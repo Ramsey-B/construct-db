@@ -97,9 +97,10 @@ Freeze physical read, latency, cost and accuracy bounds before a run.
 Preserve the existing HTTP receipts, independent raw oracle, sustained
 arrivals, capacity limits and separate real-model scoring. No repeat of
 the completed small profile is needed to establish its result.
-The [draft joined-growth protocol](tests/readcapacity/joined-growth-protocol.json)
-(2026-12-17) proposes these bounds. It is not frozen; no implementation
-or measurement starts until the user approves its thresholds.
+The [joined-growth protocol](tests/readcapacity/joined-growth-protocol.json)
+freezes these bounds; the user approved its thresholds on 2026-12-17.
+Its listed prerequisites (generator, independent oracle, three-collection
+bulk fork, sustained driver, read tracing, frozen questions) come next.
 
 **Previous decision, December 15. Pass local storage retention for the
 72-burst profile.**
