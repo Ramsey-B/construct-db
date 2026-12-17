@@ -1,0 +1,56 @@
+{
+  "date": "2026-09-09",
+  "kind": "component-qualification-not-load-benchmark",
+  "image": "sha256:f332d4f7ea405a655b039980918701dca69acd3b109523cdf89958d10dfbd926",
+  "environment": "Docker Desktop linux/arm64; isolated PostgreSQL and MinIO named volumes",
+  "duckdb_version": "v1.4.5",
+  "extension_versions": {
+    "ducklake": "41255d47",
+    "httpfs": "8f21bb4",
+    "postgres_scanner": "b9fce43"
+  },
+  "initial_records": 3,
+  "independent_reader_processes": 2,
+  "reader_idle_window_ms": 0,
+  "runs": [
+    {
+      "schema": "probe_1788971118739458876",
+      "passed": true,
+      "publication_commits": 12,
+      "maintenance_passes": 3,
+      "maintenance_passes_with_commits": 3,
+      "pinned_reader_iterations": 19,
+      "current_reader_iterations": 12,
+      "publication_through_final_checks_elapsed_ms": 713.967376
+    },
+    {
+      "schema": "probe_1788971120055530960",
+      "passed": true,
+      "publication_commits": 12,
+      "maintenance_passes": 3,
+      "maintenance_passes_with_commits": 3,
+      "pinned_reader_iterations": 19,
+      "current_reader_iterations": 12,
+      "publication_through_final_checks_elapsed_ms": 720.908751
+    },
+    {
+      "schema": "probe_1788971121352822252",
+      "passed": true,
+      "publication_commits": 12,
+      "maintenance_passes": 3,
+      "maintenance_passes_with_commits": 3,
+      "pinned_reader_iterations": 20,
+      "current_reader_iterations": 12,
+      "publication_through_final_checks_elapsed_ms": 803.801708
+    }
+  ],
+  "limitations": [
+    "Tiny backend fixture; no API, outbox, fencing, inference, models, sustained load, or 50-TB claims.",
+    "Independent OS processes share one container; no distributed single-query execution.",
+    "Publication and maintenance alternate in the parent; their mutual write conflicts are untested.",
+    "Rewrite/merge commits are checked; snapshot expiration and physical object reclamation are not.",
+    "Initial merge-only probe failed the strengthened maintenance assertion because all passes were no-ops. Corrected probe uses rewrite_data_files with delete_threshold 0.5 before merge_adjacent_files.",
+    "Durations exclude fixture/reader startup and include writer loop, reader shutdown, reopen, and rollback checks; they are not query-latency measurements.",
+    "Extension downloads are captured in the tested image, not independently pinned by the Dockerfile. Uncached rebuilds require requalification."
+  ]
+}

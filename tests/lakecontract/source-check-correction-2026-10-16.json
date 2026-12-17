@@ -1,0 +1,55 @@
+{
+  "gate":"P3.S3 source-validation correction at1GiB",
+  "result":"Cold cost improved and semantic regressions pass;concurrent availability remainsFAIL0/6. Do not count the correction as closing the capacity gate or repeat the same load unchanged.",
+  "protocol":"source-check-protocol-2026-10-16.json",
+  "profile":{
+    "log":"matching-source-profile-before-2026-10-16.log",
+    "files":["source-check-count-before-2026-10-16.pprof","source-check-sum-before-2026-10-16.pprof","source-check-records-before-2026-10-16.pprof"],
+    "count_sampled_cpu_seconds":10.18,"count_profile_duration_seconds":5.26,"json_check_valid_cumulative_seconds":2.58,"json_check_valid_percent":25.34,
+    "scope":"Go sampling attributes syntax validation,but native/cgo stacks do not resolve individual engine functions. Cumulative stacks overlap. Three profiled cold answers were exact;their10.19-10.32s timing includes profiling and is not an uninstrumented baseline.",
+    "digest_component":{"platform":"LinuxARM64 qualification runner","input_bytes":4194304,"engine_threads":2,"engine_memory":"256MB","benchtime":"500ms","native_ns":14641171,"go_udf_ns":3218294,"native_mb_per_s":286.47,"go_udf_mb_per_s":1303.27,"scope":"Same64stored BLOBs and expected hashes;independent standard-library SHA256 implementation. About4.55x component gain,not end-to-end gain."}
+  },
+  "implementation":"Combined BLOB UDF checks original SHA256,UTF8 and encoding/json.Valid once per record. Tombstones still require empty raw bytes and a matching digest;SQL NULLs fail closed. Identity,profile,duplicates,referenced-type and off-filter checks remain. The first successful full-source aggregate counts incomplete profiles;only an immediately following incomplete-path scan can be skipped when that count iszero on the same protected source. Proof state is local to one execution and reset across scans/sources. Matching still separately reads raw documents. Superseded standalone validator and unused compiler flag removed;no library,service,persistent format,provider or deployment changes.",
+  "fixture":{"warehouse":"preflight_1792173213589917989","initial_records":16408,"final_records":16420,"logical_payload":"about1GiB","preserved":"All prior records,snapshots,failed trials and operation receipts;no reseed or compaction."},
+  "resources":{"physical_vm_cpus":4,"app_cpus":4,"app_memory_bytes":2147483648,"readers":3,"engine_memory":"256MB","engine_threads":2,"engine_seconds":20,"api_seconds":30,"minio_postgres_cpus_each":0.5,"minio_postgres_memory_bytes_each":536870912,"catalog_cpus":1,"catalog_memory_bytes":805306368,"live_model_calls":0},
+  "cold":{
+    "log":"matching-source-cold-2026-10-16.log","exact":3,
+    "results":[
+      {"mode":"count","total_ms":8002,"source_check_ms":3932,"source_check_cpu_us":6903290,"matching_ms":3702,"parquet_bytes":1638376501,"bucket_requests":1724},
+      {"mode":"sum","total_ms":7696,"source_check_ms":3935,"source_check_cpu_us":7070008,"matching_ms":3504,"parquet_bytes":1637679391,"bucket_requests":1724},
+      {"mode":"records","total_ms":8258,"source_check_ms":3978,"source_check_cpu_us":7175990,"matching_ms":4013,"parquet_bytes":1647977408,"bucket_requests":1755}
+    ],
+    "scope":"Fresh engine per query,not flushed host disk. Full first source-check CPU is about30percent lower than sampled pre-correction phase counters;the redundant incomplete scan is absent. Cold result transfer is still about1.64GB:about819MB validation plus819-828MB matching. Earlier unprofiled larger-volume cold checks took10.95-11.55s at16384records;the current fixture has24more rows and additional files. No precise causal latency percentage is claimed."
+  },
+  "loaded":{
+    "log":"matching-source-capacity-2026-10-16.log","service_counters":"matching-source-capacity-2026-10-16-services.json",
+    "initial_exact":3,"loaded_exact":0,"requests":6,"timeouts":6,"writes":12,"overlapping_requests":6,
+    "failure_latency_ms":[20609,20610,20623,20615,20616,20616],"successful_latency_ms":[],"elapsed_ms":33630,"drain_ms":6013,
+    "app_cpu_us":58951581,"app_throttled_us":0,"parquet_download_bytes":5090225421,"bucket_requests":6355,"sampled_memory_bytes":1554931712,
+    "pending_peak":4,"oldest_publication_ms":3590.962,"schema_pending_peak":8,"oldest_schema_ms":25999,"db_wait_ms":627,
+    "fresh_checks":"Not run after loaded failure.16420 published heads with pending0 do not substitute for exact final-query oracles.",
+    "service_deltas":{"sample_interval_ms":33504,"app_cpu_us":58956339,"app_throttled_us":0,"minio_cpu_us":11979355,"minio_throttled_us":8712118,"postgres_cpu_us":14064034,"postgres_throttled_us":15360845,"catalog_cpu_us":800086,"catalog_throttled_us":0},
+    "interpretation":"All reads fail by deadline,not incorrect accepted answers. Partial canceled scans transfer more bytes than the earlier failed baseline;this is not a completed-query throughput comparison. Shared services still throttle. Two full raw reads remain a measured structural cost,not proof of a sole bottleneck."
+  },
+  "verification":{
+    "package":"Final go test ./internal/lakerecords PASS17.095s;local lakecontract package PASS0.683s",
+    "race":"Final focused validator/proof/integrity race tests PASS2.137s;macOS LC_DYSYMTAB linker warning retained",
+    "fuzz":"15s budget,2workers,2176executions,18new interesting inputs;PASS16.635s. Differential original hash/syntax semantics,not broad query fuzzing.",
+    "vet":"go vet ./internal/lakerecords ./tests/lakecontract PASS",
+    "bucket":"14semantic suites PASS in matching-source-regressions-2026-10-16.log,including raw/projected stopped-inference,off-filter coverage/drift,arrays,multi-joins,relationship validation and pages. Then unused legacy-validator path removed without changing selected semantics;final package/race/build/cold/load checks use cleaned source.",
+    "proof_tests":"Zero/nonzero/negative/missing incomplete counts;adjacent guard requirement;cross-source isolation;re-execution against changed data;integrity precedence;null digest/raw/deleted;exact digest casing;malformed JSON/UTF8,depth limit,tombstones,cancellation."
+  },
+  "next":"Stop this confirmation. Next implement and qualify query-local compact validated projection reuse to avoid matching's second full raw read. Preserve whole-source checks on originals,exact arrays/missing/null/numbers,original selected-record retrieval,pinned cuts,bounded memory/spill and cancellation cleanup. No persistent cache or format change. Require measurable byte reduction and the same3cold/6loaded/12write/3fresh gate before further volume/resource growth. Incomplete-profile/type-validation fallback must retain correctness;no blind scan removal.",
+  "cleanup":{"state":"Four qualification containers restored stopped;app2CPU,MinIO/PostgreSQL0.5CPU,catalog1CPU. All data/credentials/evidence retained.","final_published_heads":16420,"final_pending":0,"oom_events":0,"oom_kills":0,"swap_bytes":0,"all_container_oom_killed":false,"available_disk_kib":3892396,"retired_code":"query_json_valid.go removed after replacement/reference checks;recoverable runner copy at /tmp/query_json_valid-before-source-correction.go"},
+  "source_sha256":{
+    "internal/lakerecords/query.go":"3513d455a04d15f58c135864312d7dd1474bf77f6112a88e5e684de49dbc1904",
+    "internal/lakerecords/query_raw_valid.go":"c5abafcc61966e1f074965801f71c52d59531daf20f22ab15a1a1c5ab637f432",
+    "internal/lakerecords/query_raw_source.go":"0316531c9bf7710684cae824f85a51507201e4fd0685584d5b7d59619709dc64",
+    "internal/lakerecords/query_source_checks.go":"6c1d0311740958dd2bcf4c7006a105d74817e9f7cf178b5a13b8c7ca42e46beb",
+    "internal/lakerecords/query_coverage.go":"f5946886bfb085637f62d3dcae3feb0fc79495be9b5457a6aaa6e8225128b54b",
+    "internal/lakerecords/query_projection.go":"b36e219895123e4e9700665ab8fa423bb4dc81070a0b70daba720278ae8ecba2",
+    "internal/lakerecords/query_raw_valid_test.go":"94fe6adf66b278c6788b2506d69458b3521d3442e55155a264cba87a73f0cb8e",
+    "tests/lakecontract/layout_capacity_test.go":"643233faa48e387e96431794dd7118904865bd04b83530586abeb1e24d684a66",
+    "scripts/run-layout-matching.mjs":"51ac896669dd4d489cfcd93b4e32f6024cfc796103e797996860bdc398398239"
+  }
+}

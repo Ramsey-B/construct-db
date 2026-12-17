@@ -1,0 +1,51 @@
+{
+  "gate": "P4.V physical count-inventory manifest-list traversal without whole-list rereads per page",
+  "status": "local_bucket_io_and_exact_integrated_regressions_pass",
+  "scope": "The qualification-only count-task inventory now uses physical OCF block traversal for both manifest lists and manifest entries. Delete-target IO is unchanged. No new bucket format, dependency, service or production activation.",
+  "implementation": {
+    "reader": "internal/lakerecords/count_summary_avro.go",
+    "state_machine": "internal/lakerecords/schema_inventory.go",
+    "planner": "internal/lakerecords/count_summary_inventory.go",
+    "tests": "internal/lakerecords/count_summary_avro_list_test.go",
+    "identity": "The captured Iceberg metadata supplies the immutable manifest-list path. Inspect captures its length/ETag/version with HEAD once; the durable cursor binds all subsequent conditional range reads. Bind still rejects missing or mismatched declared lengths for files whose descriptors contain lengths.",
+    "resume": "Existing checksummed PostgreSQL state stores the bounded OCF header, object identity, physical block offset, consumed block row count and within-block path key. Every page is reconstructed from a fresh durable load; no local cache is required.",
+    "decoder": "Lists and entries share Go OCF framing and temporary single-block DuckDB decoding. The ordinary schema list reader uses the same port but retains keyset IO.",
+    "validation": "Shared sequence, partition-spec, path and file-length checks remain. Exact declared/decoded block row accounting, sync markers and end-of-object control completion. Unique manifest-path descriptor insertion and cursor CAS share one transaction, rejecting duplicates across blocks without committing progress.",
+    "bounds": {"header_bytes": 32768, "encoded_block_bytes": 8388608, "block_rows": 16384, "list_page_descriptors": 128, "entry_page_descriptors": 64, "page_json_bytes": 262144, "durable_checkpoint_bytes": 65536}
+  },
+  "comparison": {
+    "measurement": "Real local MinIO GET response-body bytes for source.avro, excluding HEAD, setup/upload verification, control and outputs. Both arms use the same 128-MB/one-thread DuckDB settings with external-file caching disabled to represent per-turn private engines.",
+    "oracle": "Independent known-schema OCF fixture writer; reverse-ordered blocks and records; every descriptor compared with both the old keyset reader and persisted inventory rows. This is a manifest-list descriptor fixture, not thousands of populated data manifests.",
+    "null": {"manifests": 4096, "blocks": 32, "rows_per_block": 128, "pages": 32, "source_bytes": 275308, "old_get_bytes": 8809856, "block_get_bytes": 308288, "reduction": 28.58},
+    "deflate": {"manifests": 4096, "blocks": 32, "rows_per_block": 128, "pages": 32, "source_bytes": 29937, "old_get_bytes": 957984, "block_get_bytes": 60115, "reduction": 15.94},
+    "multipage_deflate": {"manifests": 4096, "blocks": 16, "rows_per_block": 256, "pages": 32, "source_bytes": 27701, "old_get_bytes": 886432, "block_get_bytes": 83073, "reduction": 10.67},
+    "empty": {"manifests": 0, "blocks": 0, "pages": 1, "source_bytes": 268, "old_get_bytes": 268, "block_get_bytes": 268},
+    "interpretation": "The list can use all 128 transaction descriptor slots because each path itself is persisted, unlike entry pages which also record deleted-path duplicate markers. One page per block in the 32-block fixtures; two per block in the multipage fixture. Header prefix reading is included, and small compressed files fit entirely in that prefix. General multi-page blocks still reread only their bounded block.",
+    "timing": "Final list race suite 11.93 seconds; null 3.05s, deflate 3.07s, multipage 3.08s, duplicate 2.57s, empty 0.02s, negative controls 0.04s. Timings are local fixture qualification, not user query latency."
+  },
+  "validation": {
+    "list": "TestCountSummaryAvroListBucketPages PASS under -race: exact durable coverage, phase/cursor reset, checkpoint reload every page, successful multi-page resume, empty completion, cross-block duplicate rollback, invalid length/sequence/spec/path, within-block duplicate, legacy or inconsistent resume, changed identity and cancellation.",
+    "object_identity": "TestCountSummaryObjectRangeAndImmutableWriteFences PASS under -race, including HEAD-only inspection and rejection of zero/negative/mismatched declared lengths. Existing conditional ranges, request budget, short response, changed object and immutable-write guards remain passing.",
+    "entry_regression": "Existing 4096-entry block comparison PASS under -race in 9.58s, retaining 15.21x null / 10.67x deflate reductions and exact descriptor coverage.",
+    "iceberg_regression": "TestCountSummaryAutomaticIcebergInventory PASS under -race in 2.93s: 26 turns, 3 data files, 4 delete files, 4 links, 3 tasks, 40 exact memberships. Coordinator recreated every turn; newer catalog head ignored; omission/early-seal checks retained.",
+    "crash_regression": "TestCountSummaryBucketExecutionAndCrashRecovery PASS under -race in 2.45s: 8 tasks, 1 empty, 45 exact memberships and fenced recovery after upload-before-checkpoint process kill.",
+    "delete_regression": "TestCountSummaryDeletePruningBucket PASS under -race in 4.23s: all 781 deleted positions exact, unchanged 13.70x read reduction.",
+    "race_suite": "Selected tests all PASS, package 33.094s; no race report. Existing macOS LC_DYSYMTAB linker warning only.",
+    "root_suite": "Final go test ./... -count=1 -timeout=8m PASS; lakerecords 41.164s, records 132.279s, architecture 8.385s. Optional integrations are separately covered by the explicit fixture run above.",
+    "vet": "go vet ./internal/lakerecords PASS",
+    "documentation": "183 Markdown files, 3151 local destinations, zero broken paths; evidence JSON parses."
+  },
+  "repeat": {
+    "compose": "docker compose --env-file /dev/null -f tests/lakecontract/compose.count-summary-tasks.yaml --profile inventory up -d --wait --wait-timeout 45",
+    "environment": "COUNT_TASK_CONTROL_TEST=1; COUNT_TASK_MINIO_ENDPOINT=http://127.0.0.1:<objects-port>; COUNT_TASK_CATALOG_ENDPOINT=http://127.0.0.1:<catalog-port>; LAKE_POSTGRES_DSN=postgres://lake:count-task-local-test@127.0.0.1:<control-port>/lake_control?sslmode=disable; LAKE_EXTENSION_DIRECTORY=<signed DuckDB 1.5.5 extension directory>. COUNT_TASK_CATALOG_BOOTSTRAP=1 only on first fresh catalog integration run.",
+    "command": "go test -race ./internal/lakerecords -run 'TestCountSummary(Avro|ObjectRange|AutomaticIcebergInventory|BucketExecutionAndCrashRecovery|DeletePruningBucket)' -count=1 -timeout=3m -v",
+    "runtime": "colima-json-qualification; isolated tmpfs PostgreSQL/MinIO at 1 CPU/512 MiB each, Lakekeeper at 1 CPU/768 MiB. Cached images/extensions. No AWS or LLM spending.",
+    "cleanup": "Removed only the disposable four-container compose fixture/network and regenerable synthetic tmpfs data after testing. Existing application containers and data were not targeted."
+  },
+  "remaining": [
+    "Indexed deletion handoff to remove repeated grouped delete-target scans and the 32-descriptor input boundary",
+    "Reuse physical inventory across collections sharing an occurrence snapshot",
+    "One-pass or reusable block decoding for large multi-page blocks; oversized-work subdivision and coordinator resource qualification",
+    "Distributed exact reductions, bounded publication, safe orphan reclamation and added-worker throughput before service activation"
+  ]
+}

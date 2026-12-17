@@ -1,0 +1,225 @@
+{
+  "version": "integration-pack-v1",
+  "id": "aws",
+  "split": "development",
+  "reference_date": "2026-09-08",
+  "source_urls": [
+    "https://docs.aws.amazon.com/cli/latest/reference/ec2/describe-instances.html"
+  ],
+  "description": "Synthetic EC2 instance objects from the AWS CLI JSON Reservations[].Instances[] shape. EC2 Query wire responses are XML; this fixture models ingested CLI/SDK-shaped JSON, not the raw wire format.",
+  "records": [
+    {
+      "InstanceId": "i-00000000000000001",
+      "InstanceType": "t3.small",
+      "State": {
+        "Code": 16,
+        "Name": "running"
+      },
+      "Tags": [
+        {
+          "Key": "Environment",
+          "Value": "dev"
+        },
+        {
+          "Key": "Owner",
+          "Value": "prod"
+        }
+      ],
+      "SecurityGroups": [
+        {
+          "GroupId": "sg-00000000000000001",
+          "GroupName": "web"
+        }
+      ]
+    },
+    {
+      "InstanceId": "i-00000000000000002",
+      "InstanceType": "m5.large",
+      "State": {
+        "Code": 16,
+        "Name": "running"
+      },
+      "Tags": [
+        {
+          "Key": "Environment",
+          "Value": "prod"
+        },
+        {
+          "Key": "Owner",
+          "Value": "ops"
+        }
+      ],
+      "SecurityGroups": [
+        {
+          "GroupId": "sg-00000000000000002",
+          "GroupName": "database"
+        }
+      ]
+    },
+    {
+      "InstanceId": "i-00000000000000003",
+      "InstanceType": "t3.small",
+      "State": {
+        "Code": 80,
+        "Name": "stopped"
+      },
+      "Tags": [
+        {
+          "Key": "Environment",
+          "Value": "stage"
+        },
+        {
+          "Key": "Owner",
+          "Value": "dev"
+        }
+      ],
+      "SecurityGroups": [
+        {
+          "GroupId": "sg-00000000000000002",
+          "GroupName": "database"
+        }
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "id": "running",
+      "family": "instance-state",
+      "tier": 1,
+      "question": "How many instances have State Name equal to running?",
+      "expected": {
+        "aggregate": {
+          "op": "record_count"
+        },
+        "where": {
+          "field_id": "$[\"State\"][\"Name\"]",
+          "op": "eq",
+          "value": "running"
+        }
+      },
+      "count": 2
+    },
+    {
+      "id": "running-small",
+      "family": "instance-type",
+      "tier": 2,
+      "question": "Count instances with InstanceType t3.small and State Name running.",
+      "expected": {
+        "aggregate": {
+          "op": "record_count"
+        },
+        "where": {
+          "and": [
+            {
+              "field_id": "$[\"InstanceType\"]",
+              "op": "eq",
+              "value": "t3.small"
+            },
+            {
+              "field_id": "$[\"State\"][\"Name\"]",
+              "op": "eq",
+              "value": "running"
+            }
+          ]
+        }
+      },
+      "count": 1
+    },
+    {
+      "id": "same-tag",
+      "family": "tag-correlation",
+      "tier": 3,
+      "question": "Count instances with a Tags element whose Key is Environment and Value is prod on that same tag.",
+      "expected": {
+        "aggregate": {
+          "op": "record_count"
+        },
+        "where": {
+          "array_any": {
+            "array_field_id": "$[\"Tags\"]",
+            "where": {
+              "and": [
+                {
+                  "field_id": "$[\"Tags\"][*][\"Key\"]",
+                  "op": "eq",
+                  "value": "Environment"
+                },
+                {
+                  "field_id": "$[\"Tags\"][*][\"Value\"]",
+                  "op": "eq",
+                  "value": "prod"
+                }
+              ]
+            }
+          }
+        }
+      },
+      "count": 1
+    },
+    {
+      "id": "independent-tags",
+      "family": "tag-correlation",
+      "tier": 3,
+      "question": "Count instances with a Tags Key Environment and a Tags Value prod, even if those are different tag elements.",
+      "expected": {
+        "aggregate": {
+          "op": "record_count"
+        },
+        "where": {
+          "and": [
+            {
+              "array_any": {
+                "array_field_id": "$[\"Tags\"]",
+                "where": {
+                  "field_id": "$[\"Tags\"][*][\"Key\"]",
+                  "op": "eq",
+                  "value": "Environment"
+                }
+              }
+            },
+            {
+              "array_any": {
+                "array_field_id": "$[\"Tags\"]",
+                "where": {
+                  "field_id": "$[\"Tags\"][*][\"Value\"]",
+                  "op": "eq",
+                  "value": "prod"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "count": 2
+    },
+    {
+      "id": "security-group",
+      "family": "security-group",
+      "tier": 3,
+      "question": "How many instances have a SecurityGroups element with GroupName database?",
+      "expected": {
+        "aggregate": {
+          "op": "record_count"
+        },
+        "where": {
+          "array_any": {
+            "array_field_id": "$[\"SecurityGroups\"]",
+            "where": {
+              "field_id": "$[\"SecurityGroups\"][*][\"GroupName\"]",
+              "op": "eq",
+              "value": "database"
+            }
+          }
+        }
+      },
+      "count": 2
+    },
+    {
+      "id": "join-okta",
+      "family": "cross-integration-join",
+      "tier": 4,
+      "question": "Join these AWS instances to Okta users by owner and count instances owned by suspended users.",
+      "abstention": "unsupported_request"
+    }
+  ]
+}

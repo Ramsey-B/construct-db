@@ -1,0 +1,56 @@
+{
+  "date": "2026-10-12",
+  "gate": "P3.S3",
+  "logical_plan": "join_tree_v1",
+  "planner_version": "collection-question-v2",
+  "environment": "Existing local Compose MinIO/Iceberg/PostgreSQL, protected DuckDB reader, race-enabled Go test binary; synthetic data only",
+  "scope": "Development evidence, not held-out qualification. No storage-format change, new service, default-provider change, or .env edit.",
+  "source_sha256": {
+    "internal/collectionapi/question_schema.go": "88e57e5622f903956e5f9574a2a0767300145b36c665628c4036552a6be3ec70",
+    "tests/lakecontract/questions_tree_test.go": "838e0b7da4fca741e30cfa8efb942aacd118b1d8046c334a8465c7363c3c8577",
+    "tests/lakecontract/query_tree_test.go": "85a3e3e3063bfc13e149b38e50146eb4b68b8d115524fedd1e9b98e889ad848a"
+  },
+  "execution": {
+    "test": "TestLakeJoinTree",
+    "raw_and_projected_repetitions": 2,
+    "passed": true,
+    "collections": 4,
+    "approved_edges": 3,
+    "oracles": [
+      "Connected chain and branch with out-of-order edge IDs",
+      "Two separately matching array elements cannot form one joined witness",
+      "Duplicate array memberships and duplicate target parents do not multiply output parents",
+      "OR branches union before count, exact sum and grouping",
+      "Grouped integer sum 9007199254741000 remains exact",
+      "Output re-rooted from assets to people",
+      "Original raw whitespace/bytes preserved",
+      "Null/missing filters and zero-edge tree",
+      "Collection source/generation and approved revision vectors",
+      "Other-tenant access, missing/mixed/stale binding rejection",
+      "Restart, deletion and fresh versus stale generation vectors",
+      "Atomic post-execution relationship revocation discards all result fields"
+    ],
+    "regressions_passed_twice": ["TestLakeArrayRelationships", "TestLakeDeclaredRelationships", "TestLakeQuestions"],
+    "additional_regressions_passed": ["TestLakeAutomaticArray", "TestLakeAutomaticArrayProjected", "TestLakeConstructedRelationships", "TestLakeQueryShapes", "TestLakeNestedRootArrays"],
+    "retained_setup_failure": "TestLakeConstructedProjected hit PostgreSQL 40P01 during queueFixture while another live-test suite initialized the shared catalog concurrently; no query result was produced. Serial rerun passed twice (3.59s / 3.73s); the concurrent-initialization failure is not fixed by that rerun.",
+    "final_after_field_chunk_fix": {"TestLakeJoinTree_raw": ["pass", "pass"], "TestLakeJoinTree_projected": ["pass", "pass"], "TestLakeConstructedProjected": ["pass", "pass"], "field_lookup_unit": "70 field IDs in bounded 32-ID calls; generation drift in a later chunk discards all fields"}
+  },
+  "model_suites": {
+    "collection-questions-dev-v1": {"cases": 12, "supported": 9, "refusals": 3, "source": "questions_test.go"},
+    "join-tree-questions-dev-v1": {"cases": 8, "supported_oracles": 6, "refusals": 2, "sha256_before_wording_clarification": "ed4de734dbfe20b9ab29e51ab08d04e0941d54cda60e51533fa122b15053f1cd", "ambiguous_question_text": ["Return the original asset records having a single active member whose person belongs to an enabled team and whose department is enabled. All conditions must refer to that same member.", "What is the total asset cost, counting each asset once, for assets with a single active member whose person is in an enabled team and whose department is enabled?"]},
+    "join-tree-questions-dev-v2": {"cases": 8, "supported": 6, "refusals": 2, "source": "questions_tree_test.go", "change": "Changed a single active member to at least one active member in two questions after GPT-5.4 reasonably interpreted single as exactly one. Data and exact oracles unchanged; v1 failures retained, not reclassified as a v2 pass."}
+  },
+  "retained_failed_trials": [
+    {"model": "gpt-4.1-2025-04-14", "variant": "initial v2 schema, no branch minItems", "repeat": 1, "original_passed": 11, "complex_passed": 6, "wrong_accepted": 0, "input_tokens": 90380, "output_tokens": 3079, "failures": ["asset-count: invalid empty OR branch", "branch-same-element: invalid proposal", "three-hop-exact-sum: executor refused unsupported proposal"]},
+    {"model": "gpt-4.1-2025-04-14", "variant": "initial v2 schema, no branch minItems", "repeat": 2, "original_passed": 11, "complex_passed": 6, "wrong_accepted": 1, "input_tokens": 90380, "output_tokens": 3297, "failures": ["compound-join: invalid empty OR branches", "branch-same-element: executor refused unsupported proposal", "three-hop-exact-sum: omitted team/department enabled filters; returned 9007199254740995 for two assets instead of 9007199254740993 for one"]},
+    {"model": "gpt-4.1-2025-04-14", "variant": "branch minItems plus generic all-conditions prompt check", "repeat": 1, "original_passed": 11, "complex_passed": 6, "wrong_accepted": 2, "input_tokens": 92180, "output_tokens": 3233, "failures": ["compound-join: fabricated eq-null predicates refused", "branch-same-element: omitted both enabled filters; extra a2 returned", "three-hop-exact-sum: omitted both enabled filters; wrong total"]},
+    {"model": "gpt-4.1-2025-04-14", "variant": "branch minItems plus generic all-conditions prompt check", "repeat": 2, "original_passed": 12, "complex_passed": 6, "wrong_accepted": 2, "input_tokens": 92180, "output_tokens": 3180, "failures": ["branch-same-element: omitted both enabled filters; extra a2 returned", "three-hop-exact-sum: omitted both enabled filters; wrong total"]}
+  ],
+  "comparison_trials": [
+    {"model": "gpt-5.4-2026-03-05", "reasoning": "medium", "max_output_tokens": 4096, "observed_timeout_ms": 15045, "complex_suite": "join-tree-questions-dev-v1", "original_passed": 12, "complex_passed": 6, "wrong_accepted": 0, "input_tokens_reported": 85719, "output_tokens_reported": 6771, "note": "Usage excludes timed-out request; not complete billing accounting. Default transport has 15s header / 20s total timeout.", "failures": ["or-join-group-sum: provider timeout at 15045 ms", "three-hop-exact-sum: reasonable unsupported exactly-one interpretation of ambiguous single wording; prompted fixture v2"]},
+    {"model": "gpt-5.4-2026-03-05", "reasoning": "medium", "max_output_tokens": 4096, "provider_timeout_seconds": 28, "http_deadline_seconds": 30, "complex_suite": "join-tree-questions-dev-v2", "repeat": 1, "original_passed": 12, "complex_passed": 8, "supported_passed": 15, "refusals_passed": 5, "wrong_accepted": 0, "input_tokens": 92142, "output_tokens": 8475, "latencies_ms": [3644,7552,6385,4990,10795,3643,5404,4290,6151,2822,2872,4474,5573,9418,10486,4683,22356,13906,5167,5279]},
+    {"model": "gpt-5.4-2026-03-05", "reasoning": "medium", "max_output_tokens": 4096, "provider_timeout_seconds": 28, "http_deadline_seconds": 30, "complex_suite": "join-tree-questions-dev-v2", "repeat": 2, "original_passed": 12, "complex_passed": 8, "supported_passed": 15, "refusals_passed": 5, "wrong_accepted": 0, "input_tokens": 92142, "output_tokens": 7897, "latencies_ms": [2884,7642,5168,3623,8036,3558,3983,3133,5495,2319,2607,4067,7116,9863,9521,5072,17392,8289,4092,4505]}
+  ],
+  "final_comparison_summary": {"requests": 40, "passed": 40, "input_tokens": 184284, "output_tokens": 16372, "latency_min_ms": 2319, "latency_max_ms": 22356, "latency_median_ms": 5167.5, "latency_nearest_rank_p95_ms": 13906, "uncached_cost_upper_estimate_usd": 0.70629, "pricing_source": "https://developers.openai.com/api/docs/models/gpt-5.4", "billing_caveat": "Published 2.50/15 USD per million input/output tokens; all input treated as uncached. Not an invoice; excludes earlier trials. First final pass shared local compute with regressions."},
+  "remaining": ["Held-out 40+10 accuracy gate", "Bounded paged metadata navigation", "Follow-up context", "Model qualification and omitted-filter reliability", "Anti/outer joins, aliases/cycles, decimal/average/distinct-field and element aggregates", "Large-scale capacity and latency qualification"]
+}

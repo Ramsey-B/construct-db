@@ -1,0 +1,56 @@
+{
+  "gate": "P3.S3 resumable inference population coverage",
+  "protocol": "schema-population-protocol-2026-10-14.json",
+  "decision": "PASS: remove the compatibility inventory's default one-million/configured ten-million whole-population ceiling. Native and compatibility field-range workers retain bounded pages and exact coverage; no sampling or larger constant substitutes for complete traversal.",
+  "implementation": {
+    "inventory": "Versioned inventory-stream-v2 stores source, cursor, int64 total and 16 bounded count/digest states. InventoryPageRecords=4096 and InventoryPageBytes=1MiB remain fixed. Every turn advances one metadata page; completion requires source EOF. Old versions rebuild with revision CAS.",
+    "profile": "Raw range pages request min(128, Limits.Records), so a smaller per-profiler work admission limit does not truncate or block the population. Existing checked page/leaf accumulation and atomic indexed generation publication remain unchanged.",
+    "upgrade": "Old source_record_budget/record_count_budget refusals retry through stream-capable range ports, including old field_range_incomplete markers. population_stream_incomplete suppresses repeated same-source invalid-input retries after the new path has tried.",
+    "overflow": "Checked inventory totals and partition sums; partition-range membership refuses an extra record before incrementing an exhausted int64 counter. EOF digest/count and all source/limit/range/authority guards remain enforced."
+  },
+  "generated_inventory_component": {
+    "identities": 1000129,
+    "pages": 245,
+    "max_checkpoint_bytes": 3034,
+    "seconds": 0.78,
+    "result": "PASS: serialize/rehydrate every turn; independent per-partition ID/version digest and count oracle matches complete population",
+    "boundary_tests": "Synthetic counters advance beyond 10,000,000 and reject int64 overflow. These are arithmetic/checkpoint tests, not physical ten-million-row lake evidence. Lost reply, source reset, old algorithm CAS replacement, ordering/byte/page/corruption guards and refusal-upgrade eligibility also pass."
+  },
+  "integrated": {
+    "resources": "Existing isolated 2CPU/2GiB runner; GOMAXPROCS=2; DuckDB 256MB. Same MinIO/Iceberg contract, no model calls or new services.",
+    "native": {
+      "warehouse": "preflight_1792018917496459248",
+      "seed_records": 257,
+      "work_records_limit": 64,
+      "cold_turns": 2,
+      "final_count": 256,
+      "final_sum": "264",
+      "seconds": 2.81,
+      "result": "PASS: old incomplete generation rebuilds; replacement/delete during unfinished work; exact count/sum/array decoy and original tail-record bytes"
+    },
+    "compatibility": {
+      "warehouse": "preflight_1792018920302875620",
+      "layout": "actual identity-partitioned Iceberg table",
+      "seed_records": 4101,
+      "work_records_limit": 64,
+      "cold_turns": 21,
+      "max_inventory_checkpoint_bytes": 3067,
+      "final_count": 4100,
+      "final_sum": "4108",
+      "seconds": 30.15,
+      "result": "PASS: crosses actual 4096-identity inventory page boundary; injected old-version completed-prefix checkpoint restarts instead of trusting partial membership; old incomplete schema rebuilds; source replacement/delete during unfinished discovery; exact count/sum/array decoy/raw and no partial generation authority"
+    },
+    "suite_seconds": 32.96,
+    "experiment_budget": "One targeted run passed; no correction rerun or repeated write-read workload. Every worker turn uses a cold reader/repository."
+  },
+  "regressions": {
+    "native_wide": "PASS 512/2304 fields; 8.66s combined, exact current/historical sums, joins, correlated arrays, raw bytes and lifecycle",
+    "compatibility_wide": "PASS 512/2304 fields; 10.48s combined, same exact oracles and lifecycle",
+    "contribution_reuse": "PASS 0.59s, source/range/limits/CAS/corruption/expiry and bounded cache pressure",
+    "checkpoint_cache": "PASS 0.02s, durable corruption/deletion and cold validation, checkpoint-cache-1792018998238765557",
+    "race": "PASS internal/schemacatalog and internal/schemapg",
+    "static": "PASS go vet internal/schemacatalog internal/schemapg tests/lakecontract",
+    "package": "PASS non-integration tests/lakecontract in runner"
+  },
+  "remaining": "Legacy unpaged Walk/Inventory and legacy non-range unit repositories retain explicit finite bounds. Per-record size/depth/token and metadata budgets remain enforced. Exact population counters are int64 with refusal on overflow. Compatibility filters can rescan unrelated row groups; per-cut rebuild cost, sustained current-schema readiness and loaded/added-resource volume qualification remain separate work. No new live-LLM measurement."
+}

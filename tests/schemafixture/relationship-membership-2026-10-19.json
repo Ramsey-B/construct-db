@@ -1,0 +1,91 @@
+{
+  "date": "2026-10-19",
+  "record_type": "Summary of executed finite local tests; not a live-model or production-capacity claim",
+  "implemented": [
+    "Discovery v5 indexes eligible small string domains independently of names and UUID syntax",
+    "Rare-first bounded posting lookup; over-64 qualifying endpoint postings omitted with explicit truncation",
+    "Private backend-independent RelationshipProber implemented on existing protected Iceberg cuts",
+    "Actual typed scalar/array/compound membership with projected/raw fallback; no values sent to models or copied into PostgreSQL",
+    "Autonomous small-domain context probes; source-bound zero-match evidence skips full measurement",
+    "Overflow yields null exact counts and an observed lower bound; positive/overflow probes escalate through existing validation"
+  ],
+  "postgres": {
+    "tests": ["TestRelationshipContextPostgres", "TestRelationshipSignalsPostgres", "TestRelationshipRarePostingPostgres"],
+    "initial_result": "pass",
+    "initial_seconds": [0.07, 0.13, 0.33],
+    "final_result": "pass, including both v2 and v4 republication",
+    "final_context_signals_rare_seconds": [0.06, 0.11, 0.30],
+    "checks": ["differently named opaque singletons", "rare target inserted after 70 common-label collections is retained", "common-only omission is truncated, not absent", "tenant isolation", "replacement, rollback and reload", "old discovery versions require republication"]
+  },
+  "bucket": [
+    {
+      "test": "TestLakeHybridRelationshipRecovery",
+      "result": "pass",
+      "warehouse": "preflight_1792431025972827840",
+      "whole_test_seconds": 3.15,
+      "checks": ["zero retained-hash match recovered by autonomous context job", "exact membership 8/8 against 5000 target keys", "zero-match nominee stops before full measurement", "exact count and original JSON bytes", "full measurement cache reuse", "overflow null counts", "replacement changes source and gives seven matches", "deleted field refuses rather than reusing evidence"],
+      "qualification": "Real MinIO/Iceberg/HTTP-write path; selected adversarial sample-miss fixture; no LLM"
+    },
+    {
+      "test": "TestLakeRelationshipMembershipShapes",
+      "result": "pass",
+      "warehouse": "preflight_1792431029123497508",
+      "whole_test_seconds": 1.76,
+      "checks": ["nested same-element compound string/integer tuples", "equal marginal scalar sets do not imply a tuple match", "duplicate array elements do not inflate distinct membership", "96 padding fields plus nested keys remain reachable", "replacement", "integer/string binding guard"]
+    }
+  ],
+  "ten_million_component": {
+    "reference_distinct": 1000,
+    "reference_rows": 2000,
+    "target_generated_rows": 10000000,
+    "exact_matches": 1000,
+    "membership_seconds": 0.02969825,
+    "full_measurement_seconds_same_run": 0.683927042,
+    "duckdb_memory_limit": "256MB",
+    "threads": 2,
+    "qualification": "Generated SQL ranges, including optimizer filtering; not a measurement of reading all target rows from a bucket. Membership does not measure target cardinality/fanout. Engine memory setting is not RSS."
+  },
+  "physical_layout_component": {
+    "test": "TestRelationshipFieldValueLayouts",
+    "result": "three consecutive runs pass",
+    "rows": 5000,
+    "fields": 96,
+    "logical_values": 480000,
+    "exact_matches_each_trial": 100,
+    "duckdb_memory_limit": "256MB",
+    "threads": 2,
+    "first_final_run": [
+      {"layout": "raw_json", "bytes": 9764001, "files": 1, "build_ms": 98.356458, "membership_ms": [28.282291, 27.069125, 26.33325]},
+      {"layout": "expanded_columns", "bytes": 8641063, "files": 1, "build_ms": 200.67875, "membership_ms": [5.042292, 4.655208, 4.916625]},
+      {"layout": "field_partitioned_values", "bytes": 9937606, "files": 96, "build_ms": 628.851958, "membership_ms": [4.392166, 4.006583, 4.953417]}
+    ],
+    "interpretation": "Both derived layouts speed this scalar probe. Per-field values add build work and file count; expanded columns win size/build here. No production layout selected.",
+    "qualification": "Local Parquet only, one requested field partition, repeated reads not cold-cache IO. No Iceberg commits, proof columns, nested-array derivation, bucket requests, mutation/backfill, peak RSS or CPU accounting. Those remain part of the roadmap decision gate."
+  },
+  "retained_failures": [
+    {"test": "bucket recovery initial run", "warehouse": "preflight_1792430953553234847", "seconds": 2.76, "failure": "Test expected a zero count after target deletion removed the field; adapter returned unsupported_query", "correction": "Require explicit refusal and empty evidence when the binding no longer exists; execution safety unchanged"},
+    {"test": "initial wide layout", "failure": "96 separate JSON extraction expressions exceeded 256MB", "correction": "One batched extraction, unchanged population/memory/threads"},
+    {"test": "initial field/value layout", "failure": "Reserved value alias caused a SQL parse error", "correction": "typed_value alias and batched extraction"},
+    {"test": "single-file global field/value sort", "failure": "Passed alone but exceeded 256MB in the full suite", "correction": "Field-partitioned sorting/writing at unchanged population/memory/threads; count all 96 files"}
+  ],
+  "diagnostic_candidate_labels": {
+    "positive_retrieved": "5/5 (previous 4/5)",
+    "negative_retrieved": "3/7 (previous 2/7)",
+    "qualification": "Small diagnostic, not calibration/holdout. Added shared-status candidate remains labeled unrelated. Common posting omission limits catalog noise but does not prove rare values imply meaning. Strict automatic-use policy unchanged."
+  },
+  "regressions": {
+    "packages": ["jsonprofile", "schemacatalog", "schemapg", "lakerecords", "collectionapi", "collectionhost"],
+    "result": "pass; final lakerecords package 29.208 seconds",
+    "focused_race": "pass; macOS DuckDB linker emitted the existing LC_DYSYMTAB warning",
+    "vet": "pass",
+    "qualification": "Not a full-repository test run; legacy records suite was not resumed"
+  },
+  "remaining": [
+    "Calibrated weighted inferred use and live-model selected-edge correctness",
+    "Differing-name discovery when retained hashes miss; semantic nomination",
+    "Broader bucket-backed field-value index/layout decision including lifecycle and load",
+    "Adaptive escalation beyond the current small-domain probe",
+    "Source-keyed probe caching and record-churn refresh scheduling",
+    "Full scan-byte/CPU/RSS accounting, first-use and added-capacity qualification"
+  ]
+}

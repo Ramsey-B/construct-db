@@ -1,0 +1,59 @@
+{
+  "date": "2026-11-09",
+  "gate": "P4.V bounded typed-data replacement, source-unit isolation prerequisite",
+  "decision": "Source isolation passes; multi-file artifact publication and incremental reuse remain open.",
+  "observed_failure": "schemaSnapshot.UnitPage switched to iceberg_scan with a filename predicate at 128 applicable delete links. That path could scan unrelated source files and did not retain physical-row paging.",
+  "implementation": {
+    "production_reader": "schemaSnapshot.UnitPage now uses withSourceUnit for both native paged and compatibility inventories.",
+    "metadata": "At most 128 delete references per page, ordered-link digest verified against the sealed source unit. The common first page is cached; wider pages do not accumulate in Go.",
+    "data": "Only the selected data file is opened. Applicable delete files feed a temporary engine-owned relation containing positions for that file, with memory/spill governed by the existing reader settings.",
+    "failure_semantics": "No source consumer runs before all link pages have been verified. Missing files, invalid positions, late digest mismatch and cancellation reject. Temporary positions are removed on success and failure.",
+    "retirement": "Removed the wide-delete whole-snapshot branch and obsolete cursor-order helper/test; retained actual physical-page result assertions and legacy record-ID cursor support.",
+    "unchanged": "Raw Iceberg CRUD, artifact descriptors, query pins, publication/reclamation ownership, engine selection and model behavior. Unsupported native layouts still use their existing exact snapshot path."
+  },
+  "checks": {
+    "metadata_page_counts": [0, 1, 127, 128, 129, 257],
+    "metadata_rejections": ["missing tail", "wrong source sequence", "wrong table UUID", "wrong parent", "reordered tail", "wrong bucket path", "duplicate key", "oversized page"],
+    "physical_fixture": {
+      "source_records": 4,
+      "delete_files": 129,
+      "expected_survivor_ids": ["1", "3"],
+      "typed_integer_sum": 28,
+      "typed_proof_mismatches": 0,
+      "reader_memory_limit": "256 MiB",
+      "reader_threads": 2,
+      "checks": ["late-page delete applied", "other-file positions ignored", "physical cursor continuity", "native typed output", "source-only SQL binding", "temporary-table cleanup"]
+    },
+    "additional_rejections": ["missing delete object", "late binding failure", "cancellation", "consumer failure", "null position", "negative position", "position equal to source row count", "maximum int64 position"],
+    "repeated_deletes": "Duplicate positions/files preserve row multiplicity.",
+    "postgresql": {
+      "test": "TestSchemaInventoryDurability",
+      "inventory_units": 4097,
+      "final_run_seconds": 1.36,
+      "namespace": "inventory-guards-1794253248394480696",
+      "checks": ["restart every page", "ordered prefixes", "stale and superseded CAS", "snapshot and limits isolation", "corrupt rows and checkpoints", "missing sealed delete link", "bounded orphan cleanup"]
+    },
+    "commands_passed": [
+      "go test ./internal/queryspec ./internal/lakerecords ./internal/execution/trino -count=1 -timeout=180s",
+      "go test ./internal/lakerecords -run 'Test(SourceUnit|InventoryUnitDeletes|SchemaPhysical)' -count=1 -timeout=60s",
+      "go test -race ./internal/lakerecords -run 'Test(InventoryUnitDeletes|SourceUnit)' -count=1 -timeout=60s [pass; macOS linker LC_DYSYMTAB warning]",
+      "go test -p 2 ./internal/lakerecords -run 'Test(SchemaInventoryDurability|SourceUnit|InventoryUnitDeletes)' -count=1 -timeout=90s -v [local Docker/PostgreSQL]",
+      "go vet ./internal/lakerecords",
+      "go test -p 2 ./... -run '^$' -timeout=90s [compile only]"
+    ]
+  },
+  "limits": [
+    "Local Parquet component tests and a real PostgreSQL inventory regression, not a new MinIO/Iceberg end-to-end publication gate.",
+    "The typed writer can consume this unit source in tests; the production artifact worker still builds one file from the full snapshot.",
+    "Paged multi-file references, shared-file ownership/pins/reclamation and zero unchanged-unit rewrites are not implemented by this change.",
+    "No measured RSS, spill, object-request or backlog capacity comparison. Delete work still scales with applicable delete files and is repeated for each source-page call."
+  ],
+  "resources": {
+    "aws_spend": 0,
+    "model_calls": 0,
+    "local_profile": "colima-json-capacity",
+    "runner": "json-storage-unit-source-20261109",
+    "runner_limits": "2 CPUs, 3 GiB, no additional swap",
+    "preservation": "Existing images, volumes and data retained. The newly created test runner was stopped and removed; PostgreSQL was returned to its prior stopped state."
+  }
+}

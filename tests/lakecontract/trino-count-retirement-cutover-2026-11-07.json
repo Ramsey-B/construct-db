@@ -1,0 +1,92 @@
+{
+  "date": "2026-11-07",
+  "gate": "T1.A compatibility separation and final retirement interlock",
+  "result": "Acceptance implemented and tested. T1.B coordinated runtime, command and packaging removal is next; no application namespace was retired.",
+  "implementation": {
+    "shared_v2_readers_and_entry_encoding_separated": true,
+    "shared_occurrence_fixture_independent_of_task_runtime_and_tracing": true,
+    "fresh_init_omits_obsolete_writer_tables": true,
+    "compatibility_foreign_keys_to_writer_tables_detached_without_dropping_rows": true,
+    "legacy_initializer_explicit_in_old_operator_command_and_test_wrapper_only": true,
+    "guarded_owner_cleanup_works_without_legacy_generation_use_table": true,
+    "mutation_guarded_tables": 39,
+    "selective_database_publication_guard_covers_old_binaries": true,
+    "retirement_report_categories": 20,
+    "final_decision_requires_closed_enrollment_and_exclusive_mutation_row_lock": true,
+    "closed_enrollment_allows_existing_work_recovery": true,
+    "finalized_retirement_rejects_late_mutations_and_reinitialization": true,
+    "parked_metadata_discovery_remains_a_blocker": true
+  },
+  "tests": [
+    {
+      "command": "COUNT_TASK_CONTROL_TEST=1 LAKE_POSTGRES_DSN=<isolated-control> COUNT_TASK_CATALOG_ENDPOINT=http://127.0.0.1:18181 TRINO_SUMMARY_TEST_ENDPOINT=http://127.0.0.1:18080 go test -race ./internal/lakerecords -run '^Test(CountRuntime|TrinoSummary|FieldValueCaptureCollectionLocalCleanup$|CountSummaryPagedSourcesControl$|CountSummaryPagedSourceEpochControl$)' -count=1 -v -timeout=360s",
+      "result": "PASS",
+      "package_seconds": 192.799,
+      "seven_sigkill_cases_seconds": 59.91,
+      "scope_513_sources_seconds": 48.99,
+      "scope_513_descriptor_bytes": 976,
+      "native_checks": [
+        "Seven subprocess crash boundaries, including RUNNING cancellation and lost cancellation reply, preserve all seven exact statistics",
+        "513 sources, two automatic batches, source advancement during planning, zero exact-set differences",
+        "Current and historical source bindings survive publication/cleanup rollback and expired active-use protection",
+        "Native scope/index/assembly writes, restart and cleanup faults retain serving tables",
+        "Empty/populated replacement and autonomous two-host publication parity"
+      ],
+      "explicit_skips": [
+        "Separate 35-batch native-history qualification",
+        "Separate Metaspace diagnostic",
+        "Separate direct physical-object reclamation qualification",
+        "Subprocess child entry invoked by parent tests, not directly"
+      ]
+    },
+    {
+      "command": "COUNT_TASK_CONTROL_TEST=1 LAKE_POSTGRES_DSN=<isolated-control> go test -race ./internal/lakerecords -run '^Test(CountRuntime|CountSummaryPagedSourcesControl$|CountSummaryPagedSourceEpochControl$|TrinoSummaryQueueControl$)' -count=1 -v -timeout=120s",
+      "result": "PASS",
+      "package_seconds": 4.943,
+      "note": "Final-code focused rerun after adding parked-rescan coverage, permitting protected-work initialization while enrollment is closed, and separating shared publication dispatch.",
+      "checks": [
+        "All old runtime tables have installed mutation triggers",
+        "Existing-database compatibility foreign keys no longer reference old writer tables",
+        "Finalization waits for a concurrent mutator and refuses its committed ownership",
+        "Expired leases and parked metadata discovery cannot authorize retirement",
+        "Stale repeatable-read transaction and late INSERT/UPDATE/DELETE fail after finalization",
+        "Direct old-binary serving SQL is fenced; lightweight replacement and ingestion remain usable",
+        "Fresh DATABASE contains only shared compatibility tables, no old task/generation graph",
+        "Fresh schema serves exact current and historical v2 bindings through replacement and runs Trino queue controls",
+        "Restart/cache-miss DDL reapplication preserves durable enrollment fence",
+        "Closed enrollment still allows protected-work recovery; finalized retirement does not reopen"
+      ]
+    },
+    {
+      "command": "TRINO_SUMMARY_TEST_CONTROL=<isolated-control> go test -race ./internal/execution/trino -count=1 -timeout=90s",
+      "result": "PASS",
+      "package_seconds": 3.397
+    },
+    {
+      "command": "go test ./internal/collectionhost -run '^Test.*(CountSummary|CountPipeline)' -count=1 -timeout=90s",
+      "result": "PASS",
+      "package_seconds": 0.899
+    },
+    {
+      "command": "go vet ./internal/lakerecords ./internal/collectionhost",
+      "result": "PASS"
+    }
+  ],
+  "limits": {
+    "runtime_commands_and_packaging_not_yet_deleted": true,
+    "built_application_http_gate_not_rerun_this_change": true,
+    "foreground_query_adapter_unchanged": true,
+    "capacity_or_model_accuracy_claim": false,
+    "report_alone_is_not_finalization": true,
+    "unresolved_ownership_requires_completion_or_explicit_safe_handoff": true
+  },
+  "operations": {
+    "aws_calls": 0,
+    "model_calls": 0,
+    "resource_caps_increased": false,
+    "application_namespace_fenced": false,
+    "credentials_read": false,
+    "existing_bucket_data_or_volumes_deleted": false,
+    "fresh_database_tests_remove_only_their_new_unique_disposable_databases": true
+  }
+}

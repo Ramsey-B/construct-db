@@ -1,0 +1,40 @@
+{
+  "decision": "not_accepted; paired performance not measured",
+  "protocol": "growth-protocol.json",
+  "protocol_sha256": "f35ec50053ef32f2a134fd02311ff30107a67a369bdeb0a69461c4528fe406da",
+  "production_binary": "Unchanged json-storage-reader-capacity:local from the final independent-reader pair; no engine, query, CPU or memory changes",
+  "small_report": "growth-small-2026-11-13.json",
+  "large_report": "growth-large-2026-11-13.json",
+  "original_pair_report": "growth-pair-2026-11-13.json",
+  "small": {
+    "seed_records": 296,
+    "completed_responses": 10903,
+    "exact_responses": 1434,
+    "wrong_answers": 0,
+    "http_410_cursor_expired": 9469,
+    "error_window_ms": [47184, 55746],
+    "mutations_visible": 20,
+    "queues_drained": true,
+    "interpretation": "Both sum and selective records succeed before and after the error window. Failure is not simply unsupported predicate changes. Do not interpret fast failed responses as query performance. Exact cause of token loss/expiry is not established."
+  },
+  "large": {
+    "seed_records_admitted": 4736,
+    "seed_json_bytes": 815388,
+    "reported_monotonic_setup_seconds": 493.353969167,
+    "pending_at_setup_deadline": {"schema": 0, "fields": 1, "typed": 3, "counts": 0, "membership": 0},
+    "query_phase": "not_run",
+    "selective_p95_growth": null,
+    "exact_qps_ratio": null
+  },
+  "clock_confound": {
+    "writer_container_started_at_utc": "2026-11-13T22:50:25.110336555Z",
+    "large_report_file_created_at_utc": "2026-11-13T23:53:44Z",
+    "wall_window_seconds_approximately": 3799,
+    "recorded_setup_seconds_approximately": 493,
+    "interpretation": "Launch-to-report wall interval is much greater than reported monotonic test duration. This is consistent with suspension/clock discontinuity, but launch delay is not separately measured and does not establish the cause of either failure. Original accounting lacked wall/guest discontinuity checks; its valid flag means counters/topology checked, not an uninterrupted expiry-compatible experiment."
+  },
+  "accounting": "Docker API collected all nine containers including catalog; setup and query-plus-drain costs are separate. Raw counters retained. No valid elapsed-throughput or expiry causality conclusion from the confounded pair.",
+  "postrun_observation": "Before teardown, writer still logged field-value derive backpressure and posting-compaction failures. Preserve these as an unresolved derivation issue, not dismissed as clock-only.",
+  "followup": "Collector now records UTC start/end, wall elapsed and host/guest discontinuities versus monotonic time. More than five seconds invalidates accounting without discarding counters. A fresh finite pair needs uninterrupted local execution and unchanged thresholds; inspect/recover leftover derivation before starting it.",
+  "cleanup": "Removed only temporary capacity-writer/reader1/reader2 containers, retained all data/reports, resumed original collections-trino application. No AWS/model calls and no production code changes."
+}

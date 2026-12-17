@@ -1,0 +1,53 @@
+{
+  "version": "metadata-structural-summaries-v1",
+  "date": "2026-10-21",
+  "roadmap_gate": "weighted-intelligence step 4 deterministic structural summaries",
+  "path": "schema publication -> value-free structural summary chunks -> navigation_documents -> optional embedding worker/pgvector -> fused navigation candidates",
+  "privacy": {
+    "raw_records": false,
+    "examples": false,
+    "values": false,
+    "profiler_counts": false,
+    "cardinality_estimates": false
+  },
+  "component": {
+    "wide_fields": 2304,
+    "chunk_budget_bytes": 12288,
+    "all_fields_represented": true,
+    "count_churn_embedding_upserts": 0,
+    "count_churn_embedding_deletes": 0
+  },
+  "integration": {
+    "postgres_catalog": {
+      "collections": 1004,
+      "structural_documents": 1004,
+      "description_documents": 4,
+      "elapsed_seconds": 1.84,
+      "result": "PASS"
+    },
+    "pgvector": {
+      "test": "TestLakeSemanticMetadataNavigation",
+      "elapsed_seconds": 0.06,
+      "result": "PASS",
+      "coverage": [
+        "unavailable",
+        "partial",
+        "ready",
+        "budget_exhausted",
+        "tenant_isolation",
+        "model_migration"
+      ]
+    }
+  },
+  "verification": [
+    "go test -count=1 ./...",
+    "go vet ./...",
+    "go test -race -count=1 ./internal/metanav ./internal/schemapg"
+  ],
+  "limits": [
+    "This qualifies summary generation, complete PostgreSQL inventory and optional pgvector transport; it does not qualify unseen synonym recall or question-only accuracy across 1000 collections.",
+    "The semantic in-memory refresh remains a tenant snapshot with current 100000-document and 32 MiB bounds; streaming beyond those bounds remains open.",
+    "Embedding work scales with changed summary chunks rather than record count; extremely wide schemas can produce multiple chunks.",
+    "No hosted embedding-provider call was made for this gate."
+  ]
+}

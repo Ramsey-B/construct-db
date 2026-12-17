@@ -1,0 +1,67 @@
+{
+  "date": "2026-11-09",
+  "gate": "P4.V shared prepared-source Trino compiler and physical interoperability prerequisite",
+  "status": "pass_component_and_real_bucket_interop; protected_foreground_registration_pending",
+  "environment": {
+    "context": "colima-json-capacity",
+    "trino_version": "483",
+    "trino_cpus": 2,
+    "trino_memory_limit_bytes": 2147483648,
+    "trino_query_memory": "256MB",
+    "runner_cpus": 2,
+    "runner_memory_limit_bytes": 3221225472,
+    "duckdb_memory": "256MB",
+    "cloud_and_model_calls": 0,
+    "profile": "local standalone semantic gate, not distributed capacity",
+    "cleanup": "Removed the two disposable test containers; returned the three existing services to stopped state. Existing volumes/images and retained interop evidence fixtures preserved."
+  },
+  "final_interop": {
+    "command": "go test -p 2 ./internal/lakerecords -run '^TestProjectionArtifactTrinoInterop$' -count=1 -timeout=120s -v",
+    "schema": "prepared_1794258909669558345",
+    "test_seconds": 8.63,
+    "package_seconds": 8.650,
+    "input": "production JSON profiler/stager and typed artifact writer, explicit test-owned Iceberg registration",
+    "primary_records": 6,
+    "primary_files": 2,
+    "additional_collections": 2,
+    "exact_compiled_answers": 8,
+    "checks": [
+      "Iceberg file inventory contains the original two prepared Parquet paths; no CTAS or payload copy",
+      "Six exact existing writer proofs; all six positive rows explicitly asserted covered",
+      "Nested correlated witnesses; split witnesses excluded and duplicate child matches do not multiply parent aggregates",
+      "Missing, null and empty arrays stay distinct",
+      "Exact integers above 2^53 and minimum signed BIGINT",
+      "All C0 controls, Unicode BMP and supplementary characters, literal surrogate escape text and adjacent escaped backslashes",
+      "Production compiler count, sum and grouped results, plus differently named compound tuple join and third-collection scalar join",
+      "Raw table names deliberately absent: covered aggregate execution cannot silently rescan raw records",
+      "Previously compiled historical integrity guard remains valid after a new table snapshot",
+      "Corrupt nonmatching parent fails integrity",
+      "Valid re-signed uncovered test row passes integrity but requires coverage fallback",
+      "Duplicate parent fails even when descriptor row count matches the enlarged population"
+    ]
+  },
+  "other_checks": {
+    "regression": "go test ./internal/queryspec ./internal/execution/trino ./internal/lakerecords ./tests/architecture -count=1 -timeout=180s: pass",
+    "vet": "go vet ./internal/execution/trino ./internal/lakerecords: pass",
+    "binding_tests": "TestPreparedQuerySelectionAndBinding and TestProjectionArtifactDialect: pass",
+    "existing_native_count_gate": "TestCountSummaryTrinoIceberg: pass, 8.57s; old/new exact field/value statistics",
+    "existing_native_query_gate": "TestQueryPlanTrinoIceberg: pass, 32.40s; 14 logical plans plus corruption/type/coverage/tenant/tombstone/budget/wide/deep controls",
+    "root_compile": "go test -p 2 ./... -run '^$' -timeout=90s: pass (compile only)",
+    "initial_sandbox_test": "Unescalated full Trino package test could not bind an httptest loopback listener; rerun with loopback permission passed."
+  },
+  "retained_diagnostics": [
+    {"schema": "prepared_1794258256188835960", "failure": "Trino FORMAT JSON expression type mismatch; corrected transport expression"},
+    {"schema": "prepared_1794258337426378272", "failure": "All six proof hashes differed because json_object did not preserve key order; replaced with named ROW encoding"},
+    {"schema": "prepared_1794258577611884620", "failure": "Coverage correctly rejected one source row whose compact JSON exceeded original byte length; positive fixture padded without removing characters, and final test explicitly requires all positive rows covered"},
+    {"schema": "prepared_1794258661284673586", "failure": "Fully covered supplementary Unicode used escaped surrogate pairs in Trino versus UTF-8 in DuckDB; corrected only actual surrogate escapes, preserving literal escape text"}
+  ],
+  "limits_and_next": [
+    "This is not the protected foreground host path. The test supplies registration and prepared descriptors; production TrinoQueryReader still supplies raw sources only.",
+    "Native registration must share artifact publication/root ownership, exact paged manifest binding, table UUID/snapshot checks, remote-use holds and crash/reply-loss recovery before activation.",
+    "Prepared table retirement must unregister before shared file reclamation; generic DROP/expire/orphan cleanup cannot independently purge shared files.",
+    "Prepared aggregates avoid raw field extraction but still serialize selected typed values to verify existing integrity proofs.",
+    "Record hydration, formatted fields, constructed keys, unprepared fields and no-required-field counts retain the raw compiler path.",
+    "Pure scalar selection has compiler tests; this live gate uses typed groups, including scalar fields inside those groups.",
+    "Small synthetic data, no hosted LLM, sustained load, large-file planning, whole-stack resource measurement or performance comparison."
+  ]
+}

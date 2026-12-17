@@ -1,0 +1,98 @@
+{
+  "protocol": "constructdb-field-value-v4-volume-diagnostic-v1",
+  "corpus": {
+    "collections": 29,
+    "records": 33699000,
+    "source_files": 7424,
+    "field_value_generation": "occurrences_v4"
+  },
+  "job": {
+    "target": "aws_vpcs",
+    "relationship_workers": 1,
+    "duckdb_temp_bytes": 536870912,
+    "step_deadline_seconds": 120,
+    "model_calls": 0,
+    "result": "resource_budget_exceeded"
+  },
+  "phases": [
+    {
+      "phase": "source_domain",
+      "elapsed_ms": 5245,
+      "references": 2,
+      "probe_values_before_reference_cap": 132,
+      "http_requests": 1119,
+      "get_response_bytes": 146474220
+    },
+    {
+      "phase": "posting_coverage",
+      "elapsed_ms": 0,
+      "coverage_collections": 29
+    },
+    {
+      "phase": "posting_cuts",
+      "elapsed_ms": 120,
+      "posting_cuts": 14
+    },
+    {
+      "phase": "posting_scan",
+      "elapsed_ms": 115078,
+      "success": false,
+      "unique_probe_values": 131,
+      "http_requests": 24490,
+      "get_requests": 24476,
+      "head_requests": 14,
+      "get_response_bytes": 98939250,
+      "parquet_get_requests": 24172,
+      "parquet_get_response_bytes": 97151271,
+      "manifest_get_requests": 290,
+      "metadata_json_get_requests": 14
+    }
+  ],
+  "posting_files_touched": {
+    "parquet_files": 104,
+    "row_groups": 4054,
+    "rows": 32794525,
+    "compressed_bytes": 327507892,
+    "value_digest_bloom_row_groups": 4054
+  },
+  "decision": {
+    "v4_access_path": "rejected",
+    "reason": "Bloom pruning bounded transferred bytes but required about six ranged Parquet GETs per touched row group; object-request amplification consumed the deadline.",
+    "deadline_or_memory_increase_allowed": false,
+    "next_candidate": "source_group_v3 coalesces eight 8192-row Arrow batches into one 65536-row posting Parquet row group while retaining fixed 1e-5 value_digest Bloom filters"
+  },
+  "v5_component_capacity": {
+    "cpus": 1,
+    "container_memory_bytes": 2147483648,
+    "simultaneous_posting_writers": 32,
+    "rows": 2097152,
+    "posting_row_group_rows": 65536,
+    "peak_go_alloc_bytes": 1395579472,
+    "output_bytes": 14967583,
+    "write_elapsed_ms": 3982,
+    "oom": false,
+    "exact": true,
+    "qualification": "component_only"
+  },
+  "v5_retained_stage": {
+    "source": "armis_devices",
+    "source_records": 100000,
+    "source_compressed_bytes": 151926498,
+    "selected_fields": 109,
+    "occurrence_rows": 22707996,
+    "posting_rows": 9326231,
+    "posting_files": 32,
+    "posting_row_groups": 161,
+    "v4_row_group_lower_bound_for_same_file_populations": 1139,
+    "minimum_row_group_reduction_ratio": 7.07,
+    "peak_go_alloc_bytes": 1383113088,
+    "output_bytes": 162587940,
+    "stage_elapsed_ms": 151263,
+    "container_cpus": 1,
+    "container_memory_bytes": 2147483648,
+    "oom": false,
+    "deep_verified": true,
+    "published": false,
+    "qualification": "retained_stage_only"
+  }
+}

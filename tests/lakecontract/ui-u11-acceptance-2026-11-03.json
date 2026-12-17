@@ -1,0 +1,67 @@
+{
+  "schema": "constructdb-ui-u11-acceptance-v1",
+  "date": "2026-11-03",
+  "completed_at_utc": "2026-11-04T05:57:10Z",
+  "result": "pass",
+  "gate": "U11 bounded text-only skills, thread attachment, defaults and authority preservation",
+  "implementation": {
+    "ownership": "skill CRUD, attachment and prompt reads are scoped by token-derived tenant_id and user_id",
+    "prompt_bound": {
+      "maximum_attached_skills": 8,
+      "maximum_injected_body_bytes": 32768,
+      "maximum_skill_body_bytes": 32768
+    },
+    "authority": "skill bodies are markdown instructions only; they are never executed and cannot supply schema, data, approval or confirmation authority",
+    "concurrency": "skill updates use revision CAS and attachment limits are enforced while the thread is locked"
+  },
+  "checks": {
+    "go": {
+      "packages": "./...",
+      "result": "pass"
+    },
+    "frontend": {
+      "vitest": {
+        "tests": 29,
+        "failed": 0
+      },
+      "eslint": "pass with zero warnings",
+      "production_build": "pass",
+      "mocked_playwright": {
+        "total": 68,
+        "passed": 35,
+        "failed": 0,
+        "profile_or_live_only_skipped": 33
+      },
+      "skill_flows": [
+        "library create and edit",
+        "revision conflict",
+        "thread attach and detach",
+        "desktop",
+        "390px mobile"
+      ]
+    },
+    "live": {
+      "skill_name": "Single-count discipline",
+      "skill_body": "Prefer gauges for single counts; always confirm relationship writes.",
+      "default_widget_kind": "gauge",
+      "stale_update_status": 409,
+      "attached_exact_widget_kind": "gauge",
+      "attached_exact_count": 4,
+      "relationship_confirmation": "pending",
+      "relationship_state_before_confirmation": "draft",
+      "detached_exact_widget_kind": "stat",
+      "detached_exact_count": 4,
+      "thread_skills_after_detach": 0
+    }
+  },
+  "controls": [
+    "The deterministic local model fixture selected structured actions only; both count values were executed by the ordinary ConstructDB v2 question path.",
+    "The relationship write remained a draft while its approval confirmation stayed pending, proving that skill text cannot cross the existing authority boundary.",
+    "Detaching the skill changed only the UI default from gauge to stat; the exact count remained 4.",
+    "Defaults and tool allowlists are closed enums, and unknown values fail validation."
+  ],
+  "limits": [
+    "This is a synthetic functional qualification, not hosted-model accuracy or a capacity claim.",
+    "The eight-skill and 32768-byte injection limits are component-tested; the live flow exercises one attached skill."
+  ]
+}

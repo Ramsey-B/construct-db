@@ -1,0 +1,82 @@
+# Merge after compose.lake-services.yaml and compose.trino-summary.yaml.
+# Uses a separate trino_application warehouse and trino-application bucket.
+# Synthetic local credentials
+# only; deliberately does not inherit .env model credentials or enable inference.
+services:
+  reader-policy-init:
+    image: json-storage-reader-policy:local
+    build:
+      context: ./trino-summary
+      dockerfile: Dockerfile.reader-policy
+      args:
+        MINIO_IMAGE: ${COUNT_TASK_MINIO_IMAGE:-minio/minio:RELEASE.2025-04-22T22-12-26Z}
+    cpus: 0.25
+    mem_limit: 256m
+    memswap_limit: 256m
+    environment:
+      GOMEMLIMIT: 96MiB
+      GOMAXPROCS: "1"
+    depends_on:
+      objects: {condition: service_healthy}
+  trino:
+    image: json-storage-trino-application:483
+    build:
+      context: ./trino-summary
+      dockerfile: Dockerfile.application
+    depends_on:
+      reader-policy-init: {condition: service_completed_successfully}
+  collections-trino-init:
+    image: json-storage-collections:trino-test
+    command: [init-local]
+    environment: &application-environment
+      COLLECTION_API_TOKEN: trino-application-local-test-token
+      COLLECTION_API_TENANT: ${TRINO_APPLICATION_TENANT:-trino-application}
+      COLLECTION_COUNT_SUMMARY_WORKER: trino
+      COLLECTION_QUERY_EXECUTOR: ${COLLECTION_QUERY_EXECUTOR:-duckdb}
+      COLLECTION_SCALAR_PROJECTIONS: ${COLLECTION_SCALAR_PROJECTIONS:-16}
+      COLLECTION_TRINO_ENDPOINT: http://trino:8080
+      LAKE_CONTROL_DSN: postgres://lake:count-task-local-test@control:5432/lake_control?sslmode=disable
+      LAKE_CATALOG_URL: http://catalog:8181
+      LAKE_WAREHOUSE: trino_application
+      LAKE_BUCKET: trino-application
+      LAKE_S3_ENDPOINT: http://objects:9000
+      LAKE_S3_REGION: us-east-1
+      LAKE_S3_ACCESS_KEY: count-task-test
+      LAKE_S3_SECRET_KEY: count-task-local-test
+      LAKE_QUERY_S3_ACCESS_KEY: constructdb-reader-test
+      LAKE_QUERY_S3_SECRET_KEY: constructdb-reader-local-test
+      COLLECTION_TRINO_QUERY_USER: constructdb_reader
+      LAKE_EXTENSION_DIRECTORY: /opt/duckdb/extensions
+      PLANNER_PROVIDER: disabled
+      EMBEDDING_PROVIDER: disabled
+      GOMAXPROCS: "2"
+    cpus: 1
+    mem_limit: 512m
+    memswap_limit: 512m
+    depends_on:
+      catalog: {condition: service_healthy}
+  collections-trino:
+    image: json-storage-collections:trino-test
+    environment:
+      <<: *application-environment
+      COLLECTION_TRINO_CONTROL_CATALOG: control
+      COLLECTION_GUARD_DIRECTORY: /var/lib/collection-runtime/guards
+      COLLECTION_GUARD_DOMAIN: trino_application
+      COLLECTION_MEMBERSHIP_TEMP_DIR: /var/lib/collection-runtime/membership
+      COLLECTION_MAINTENANCE_BINARY: /usr/local/bin/lake-compact
+    volumes: [trino-application-runtime:/var/lib/collection-runtime]
+    ports: ["127.0.0.1:${TRINO_APPLICATION_PORT:-18093}:8080"]
+    cpus: 2
+    mem_limit: 2g
+    memswap_limit: 2g
+    stop_grace_period: 80s
+    depends_on:
+      trino: {condition: service_healthy}
+      collections-trino-init: {condition: service_completed_successfully}
+    healthcheck:
+      test: [CMD, json-collections, healthcheck]
+      interval: 5s
+      timeout: 3s
+      retries: 24
+volumes:
+  trino-application-runtime:

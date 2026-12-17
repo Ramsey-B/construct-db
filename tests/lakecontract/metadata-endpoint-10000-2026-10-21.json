@@ -1,0 +1,91 @@
+{
+  "version": "metadata-endpoint-10000-v2",
+  "date": "2026-10-21",
+  "roadmap_gate": "weighted-intelligence step 4 full question endpoint at 10000 collections",
+  "environment": {
+    "docker_context": "colima-json-qualification",
+    "storage": "MinIO / Iceberg / Parquet",
+    "execution": "DuckDB",
+    "catalog": "PostgreSQL",
+    "planner": "deterministic provider plus OpenAI gpt-4.1-mini over the same production model contract",
+    "semantic_nomination": "deterministic target document; live 10000-collection embedding recall is qualified separately",
+    "raw_records_sent_to_planner": 0
+  },
+  "fixture": {
+    "collections": 10000,
+    "target_collections": [
+      "software_presence",
+      "endpoint_assets",
+      "workforce_accounts"
+    ],
+    "distractor_collections": 9997,
+    "question": "Which workforce accounts own endpoints where Notepad++ release 8.6.2 is present?",
+    "required_relationship_hops": 2,
+    "array_predicates": 2,
+    "expected_records": 1
+  },
+  "results": {
+    "status": "scripted_pass_twice_and_hosted_pass_twice",
+    "discovery_calls": 1,
+    "planner_calls": 1,
+    "selected_scope": [
+      "endpoint_assets",
+      "software_presence",
+      "workforce_accounts"
+    ],
+    "selected_relationship_hops": 2,
+    "exact_record_id": "user-1",
+    "exact_original_json": "pass",
+    "executed_query_returned": "pass",
+    "exact_query_replay": "pass",
+    "maximum_context_bytes": 3665,
+    "latest_scripted_catalog_publication_seconds": 19.783795796,
+    "latest_scripted_question_seconds": 3.293796776,
+    "hosted": {
+      "model": "gpt-4.1-mini",
+      "status": "pass_twice_unchanged",
+      "planner_calls_per_question": 1,
+      "latest_catalog_publication_seconds": 17.931407555,
+      "latest_question_seconds": 7.841613633,
+      "latest_model_call_seconds": 2.080,
+      "latest_input_tokens": 3089,
+      "latest_output_tokens": 134,
+      "prior_catalog_publication_seconds": 17.666664405,
+      "prior_question_seconds": 7.417412484,
+      "prior_model_call_seconds": 1.871,
+      "prior_input_tokens": 3089,
+      "prior_output_tokens": 134
+    },
+    "post_test_current_rows": 0,
+    "post_test_generation_rows": 0,
+    "post_test_background_jobs": 0,
+    "post_test_range_heads": 0
+  },
+  "contract": [
+    "The public request contains the question and output limits, not collection IDs, field paths or relationship IDs.",
+    "The endpoint performs bounded metadata discovery, graph expansion, exact field hydration, proposal validation, bucket-backed execution and replay.",
+    "The query is rooted at the requested output collection; predicates may bind fields on any collection connected by the selected join tree.",
+    "The two package predicates share the packages array ancestry and therefore require one same-element witness.",
+    "Explicit record/count/sum, grouping and alternative wording constrain the structured plan grammar; the exact validator rejects ungrounded literals, duplicate alternatives and field paths disguised as literal filters before execution.",
+    "One rejected unexecuted plan may receive one correction against the same bounded metadata; selected schema and relationship evidence is still fenced immediately before execution and before answer release.",
+    "All ten thousand disposable schema generations are removed after the oracle completes."
+  ],
+  "verification": {
+    "tests": [
+      "TestLakeQuestionMetadataTenThousandEndpoint",
+      "TestLakeQuestionMetadataTenThousandEndpointLive"
+    ],
+    "compose_result": "scripted_pass_twice_and_hosted_pass_twice",
+    "full_go_test": "pass",
+    "go_vet": "pass",
+    "focused_race": "pass",
+    "fixture_cleanup": "verified zero rows"
+  },
+  "limits": [
+    "The semantic root is deterministic in this gate so it isolates the full endpoint handoff; separate live text-embedding-3-small evidence covers 10000-collection retrieval.",
+    "The hosted planner selected the natural-language relationship path and exact query twice, but this is one already-observed security-shaped question rather than a broad model-accuracy distribution.",
+    "The fixture contains six physical target records and metadata-only distractors, so it qualifies catalog breadth and exact handoff rather than 50 TB scan performance.",
+    "The failed development attempts remain diagnostic evidence: pre-guard plans invented join literals/status filters/aggregation/duplicate alternatives; one bounded correction exceeded the endpoint deadline; a redundant single-branch schema wrapper produced one incomplete 2048-token response. The released contract rejects or structurally prevents each class, and two unchanged confirmations passed.",
+    "This is not the sealed >=60-question release holdout."
+  ]
+}

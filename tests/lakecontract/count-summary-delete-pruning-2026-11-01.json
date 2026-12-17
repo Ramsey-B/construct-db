@@ -1,0 +1,53 @@
+{
+  "gate": "P4.V selective physical position-delete reads under unchanged exact task semantics",
+  "status": "local_bucket_selectivity_and_integrated_regressions_pass",
+  "scope": "Finite executor IO comparison against real MinIO, plus unchanged automatic real-Iceberg inventory/map and killed-worker recovery gates. The measured shared delete-file fixture is component data, not a full large-volume Iceberg estate. No new storage format, service, dependency or AWS resource.",
+  "implementation": {
+    "selection_and_budget": "internal/lakerecords/count_summary_delete_groups.go",
+    "executor": "internal/lakerecords/count_summary_task_executor.go",
+    "tests": "internal/lakerecords/count_summary_delete_groups_test.go",
+    "semantics": "Footer statistics exclude only row groups whose file-path or physical-position bounds cannot intersect the task. Selected path/position columns are decoded exactly. Missing or unsupported statistics retain groups; insufficient budgets fail rather than omit deletes. Existing sequence/spec/partition applicability and row-position checks remain.",
+    "budget": "MaxDeleteRows counts all candidate-group rows across applicable files. MaxReadBytes separately bounds cumulative requested delete bytes including footers; every request is charged before IO and changing files does not reset the allowance. Data-file reads retain their separate existing allowance. These are IO/row bounds, not a hard Arrow/RSS bound.",
+    "activation": "The new count task executor remains qualification-only pending the remaining resource, reduction and publication gates."
+  },
+  "measurement": {
+    "source_delete_file_bytes": 619279,
+    "source_delete_rows": 131072,
+    "source_delete_row_groups": 32,
+    "selected_delete_rows": 4096,
+    "selected_delete_row_groups": 1,
+    "matching_unique_deleted_positions": 781,
+    "full_projected_scan_get_response_bytes": 326971,
+    "selective_get_response_bytes": 23866,
+    "read_reduction_factor_rounded": 13.70,
+    "oracle": "Every selected position agrees with both a complete projected path/position scan and an independent generator oracle. Adjacent duplicate positions remain idempotent; another data file shares the delete file but cannot delete this task's rows.",
+    "measurement_boundary": "Same immutable Parquet file, same task interval, same bucket backend, cold independent readers; both arms project path/position only and include footer GET bytes. Excludes fixture uploads and verification GETs, control traffic, source data-file reads and output publication. This is not end-to-end query latency or a total workload cost metric.",
+    "missing_statistics": "A second real file without statistics rejects the 4096-row allowance, then produces the same 781 positions when all 131072 candidate rows are explicitly admitted. No silent pruning occurs.",
+    "budgets": "Exactly 23866 read bytes succeeds for the selective task; one byte less fails. Two applicable delete objects cannot reset the shared budget. A 4095-row allowance rejects the selected 4096-row group. Empty selections read only footer metadata."
+  },
+  "validation": {
+    "component": "TestCountSummaryDeleteGroupSelection and TestCountSummarySharedDeleteReadBudget PASS: inclusive lower/exclusive upper interval boundaries, interior/last groups, unrelated file paths, missing-statistics fallback, zero data-page reads during selection, invalid intervals, cancellation, selected-row budget and concurrent shared budget enforcement.",
+    "bucket": "TestCountSummaryDeletePruningBucket PASS in 0.73s; package 1.555s.",
+    "bucket_race": "Selection, concurrent-budget and real-MinIO pruning tests PASS under -race; bucket test 4.38s, package 6.542s. Identical measured bytes/results.",
+    "integrated_race": "Automatic captured-Iceberg inventory still returns 40 exact memberships with a newer catalog head; the existing eight-task bucket fixture still returns 45 exact memberships including its empty task, real subprocess kill and fenced retry. All pass under -race; package 6.848s.",
+    "root_suite": "go test ./... -count=1 -timeout=8m: PASS, including the shared lake reader and architecture tests.",
+    "vet": "go vet ./internal/lakerecords ./internal/collectionhost: PASS",
+    "docs": "node scripts/check-doc-links.mjs: PASS, 183 Markdown files, 3142 local destinations, zero broken paths. Evidence JSON parses.",
+    "platform_note": "macOS race linking emits its existing LC_DYSYMTAB warning; tests complete with no race reports."
+  },
+  "repeat": {
+    "compose": "docker compose --env-file /dev/null -f tests/lakecontract/compose.count-summary-tasks.yaml --profile inventory up -d --wait --wait-timeout 45",
+    "measurement_environment": "COUNT_TASK_MINIO_ENDPOINT=http://127.0.0.1:<objects-port>",
+    "measurement_command": "go test -race ./internal/lakerecords -run '^TestCountSummary(DeletePruningBucket|DeleteGroupSelection|SharedDeleteReadBudget)$' -count=1 -v -timeout=60s",
+    "integration_environment": "COUNT_TASK_CONTROL_TEST=1; COUNT_TASK_CATALOG_ENDPOINT=http://127.0.0.1:<catalog-port>; LAKE_POSTGRES_DSN=postgres://lake:count-task-local-test@127.0.0.1:<control-port>/lake_control?sslmode=disable; LAKE_EXTENSION_DIRECTORY=<signed DuckDB 1.5.5 extension cache>. Set COUNT_TASK_CATALOG_BOOTSTRAP=1 only for the first integration run of a fresh catalog.",
+    "integration_command": "go test -race ./internal/lakerecords -run '^TestCountSummary(AutomaticIcebergInventory|BucketExecutionAndCrashRecovery|DeleteGroupSelection|SharedDeleteReadBudget)$' -count=1 -v -timeout=90s",
+    "runtime": "Isolated json-storage-count-task-test on colima-json-qualification, tmpfs PostgreSQL/MinIO at 1 CPU and 512 MiB each; catalog 1 CPU/768 MiB. Existing application containers untouched. Cached images and DuckDB extensions reused from the inventory gate; no AWS/model spending.",
+    "cleanup": "Completed: compose --profile inventory down removed the four disposable test containers and network. Synthetic tmpfs database and bucket contents were discarded and cannot be recovered; fixtures regenerate them. Existing application containers and data were untouched."
+  },
+  "remaining": [
+    "Hard Arrow allocation/process resource limits; decoded candidate rows and encoded page sizes alone do not bound RSS",
+    "Missing/broad statistics and many delete files still need bounded indexed deletion handoff; current descriptor limit remains 32 and footers are reread per task",
+    "Streaming/reuse of large immutable Avro metadata and shared-snapshot inventory; the current keyset metadata pages can reread objects",
+    "Distributed full-key ownership and exact parent/value reductions, bounded verified publication, source-aware orphan cleanup and fixed-resource added-worker qualification"
+  ]
+}

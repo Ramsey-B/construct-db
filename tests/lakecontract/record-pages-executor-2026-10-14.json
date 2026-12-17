@@ -1,0 +1,72 @@
+{
+  "date": "2026-10-14",
+  "roadmap_gate": "P3.S3 / snapshot-safe raw-result pagination: protected executor slice",
+  "fixture": "query_page_test.go",
+  "scope": "Internal QueryReader.ExecuteRecordPage using inferred catalog/approved mappings and protected cuts from fresh local MinIO/Iceberg/PostgreSQL/DuckDB fixtures. HTTP is used to write/profile/approve and obtain a baseline, not to request continuation. No provider calls.",
+  "contract": {
+    "ordering": "Lexicographic UTF-8 bytes of record ID; bound SQL parameter for AfterID; no OFFSET.",
+    "window": "Rows 1..1000, raw payload bytes 1..8388608; a contiguous prefix of at most rows+1 candidates. An oversized next record errors without skipping it.",
+    "completeness": "PageComplete and HasMore are separate; no whole-query count or aggregate is computed from the page.",
+    "sources": "Same protected source vector for each page. Current one-minute cut lifetime; release/expiry rejects without recapturing.",
+    "authority": "Caller provides trusted validated catalog. Public tenant/query/relationship binding and per-page approval/revocation checks are NOT implemented by this executor."
+  },
+  "oracle": {
+    "array_join": "Four collections, correlated array witnesses, duplicate target records/elements and OR branches produce exactly a1,a3.",
+    "writes": "Between pages insert a0, delete a1, replace a3 with nonmatching fields and delete teams.t1; second page remains original a3 bytes on identical snapshots.",
+    "aggregates": {
+      "count": 2,
+      "sum": "9007199254741000",
+      "output_rows": 1,
+      "ordinary_record_query": "Same rows:1 returns ErrQueryBudget, not truncation."
+    },
+    "scalar": "Independent Go sorted ledger for uppercase, quoted SQL-like, combining Unicode and accented IDs; exact whitespace-preserving raw bytes; both legacy/tree compilers; explicit raw/typed strategy assertions.",
+    "guards": [
+      "Replay is deterministic",
+      "Empty/terminal page",
+      "Row and byte limits",
+      "Leading oversized record",
+      "Tenant/cut mismatch",
+      "Released cut",
+      "Component expired/unprotected cut",
+      "Component whole-source coverage after excluded boundary",
+      "Aggregate page rejection"
+    ]
+  },
+  "runs": [
+    {
+      "log": "record-pages-executor-2026-10-14.log",
+      "result": "PASS",
+      "note": "Initial raw/projection-enabled fixtures plus join-tree and query-replay regressions."
+    },
+    {
+      "log": "record-pages-typed-strategy-2026-10-14.log",
+      "result": "PASS",
+      "note": "Strengthened scalar predicates explicitly assert pinned_raw_json / pinned_typed_scalar in both compiler variants.",
+      "record_pages_seconds": 6.92,
+      "join_tree_seconds": 7.65,
+      "query_replay_seconds": 2.67,
+      "observed_retry": "Existing schema acceptance worker reported one PostgreSQL deadlock and retried successfully in TestLakeJoinTree/projected; retained in log. Not a newly diagnosed/fixed failure."
+    }
+  ],
+  "commands": [
+    "go test -race ./internal/queryspec ./internal/lakerecords ./internal/collectionapi ./internal/collectionhost -count=1",
+    "go vet ./internal/queryspec ./internal/lakerecords ./internal/collectionapi ./internal/collectionhost",
+    "cd tests/lakecontract && go vet .",
+    "cd tests/lakecontract && go test -c -o /tmp/lake-record-pages-test .",
+    "LAKE_INTEGRATION=1 LAKE_EXTENSION_DIRECTORY=/opt/duckdb/extensions GOMAXPROCS=2 /tmp/lake-record-pages-test -test.run '^(TestLakeRecordPages|TestLakeJoinTree|TestLakeQuestionReplay)$' -test.count=1 -test.timeout=180s -test.v"
+  ],
+  "validation": {
+    "race": "PASS, all four affected packages",
+    "vet": "PASS, affected packages and integration module",
+    "initial_vet": "Four unkeyed queryspec.Limits test literals were flagged, corrected to keyed fields, and checks rerun successfully.",
+    "openapi": "Ruby YAML parse and question-only/scope/default contract checks",
+    "models": "None; executor correctness tests, not live-model accuracy."
+  },
+  "remaining": [
+    "Durable opaque cursor storage, tenant/query/ordering/source/authority binding and public endpoints.",
+    "Per-page authorization/revocation rechecks; tampering, cross-tenant cursor, restart, expiry and bounded retention/cleanup acceptance.",
+    "Preserve executed_queries and machine-readable page metadata in the eventual HTTP response.",
+    "Page execution cost: matched joins/coverage can be recomputed per page; this slice bounds returned data, not scan work or one-query horizontal distribution.",
+    "Grouped/aggregate pagination, exports and >8-collection qualification remain separate gates."
+  ]
+}

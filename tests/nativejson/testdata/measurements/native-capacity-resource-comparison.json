@@ -1,0 +1,607 @@
+{
+  "profile": "native-resource-comparison-2026-10-08",
+  "host_vm_vcpus": 4,
+  "host_vm_memory_bytes": 16733491200,
+  "engine_memory_bytes": 6442450944,
+  "control_memory_bytes": 536870912,
+  "resource_scope": "One VM, vertical CPU quotas and bounded client pools; no independent-node capacity claim",
+  "population": "Two pairs, 256 source and 16 target records per pair; identical synthetic payloads in fresh isolated namespaces",
+  "offered_writes_per_second": 4,
+  "refresh_workers": 4,
+  "passing_sustained_baseline": {
+    "report": "native-capacity-cpu4-catalog24-sustained.json",
+    "database_queries_per_second": 24,
+    "window_seconds": 180
+  },
+  "sustained_32_queries_per_second_passed": false,
+  "live_accuracy_gate_passed": false,
+  "live_accuracy": {
+    "reports": [
+      "native-capacity-live-cpu4.json",
+      "native-capacity-live-cpu2.json"
+    ],
+    "exact_supported": 19,
+    "offered_supported": 20,
+    "correct_negative_decisions": 4,
+    "offered_negative_cases": 4,
+    "wrong_accepted": 0,
+    "actual_model_calls": 96,
+    "concurrent_replacements": 523,
+    "raw_data_sent_to_model": false
+  },
+  "totals": {
+    "completed_exact_database_queries": 34080,
+    "completed_writes": 4471,
+    "rejected_writes": 89
+  },
+  "measurement_notes": [
+    "Totals include work drained after failed capacity windows; they are correctness counts, not sustainable throughput.",
+    "The 0.5-CPU control quota was inspected before its only temporary change; older reports captured engine counters only. Final runs capture both containers.",
+    "Fresh namespaces preserve identical logical populations, but engine caches, retained earlier fixtures and background compaction are not reset between trials.",
+    "A short 32-query/s pass failed its three-minute repeat; do not promote the short pass.",
+    "Increasing PostgreSQL quota redistributes capacity inside the same four-vCPU VM; it does not add a separate host."
+  ],
+  "cases": [
+    {
+      "report": "native-capacity-cpu2-catalog24-a.json",
+      "passed": true,
+      "window_seconds": 60,
+      "source_rows_per_pair": 256,
+      "pairs": 2,
+      "query_offered_per_second": 24,
+      "query_workers": 4,
+      "sql_connections": 8,
+      "engine_cpus": 2,
+      "control_cpus": 0.5,
+      "completed": 240,
+      "rejected": 0,
+      "exact_queries": 1440,
+      "query_capacity": {
+        "tail_start_ms": 45000,
+        "tail_peak_backlog": 8,
+        "backlog_at_window_end": 2,
+        "backlog_limit": 24,
+        "all_offered_completed": true,
+        "passed": true
+      },
+      "write_capacity_by_pair": [
+        {
+          "tail_start_ms": 45000,
+          "tail_peak_backlog": 1,
+          "backlog_at_window_end": 0,
+          "backlog_limit": 2,
+          "all_offered_completed": true,
+          "passed": true
+        },
+        {
+          "tail_start_ms": 45000,
+          "tail_peak_backlog": 1,
+          "backlog_at_window_end": 0,
+          "backlog_limit": 2,
+          "all_offered_completed": true,
+          "passed": true
+        }
+      ],
+      "query_offered_to_completion_p95_ms": 560.041,
+      "query_offered_to_completion_p99_ms": 779.166,
+      "write_offered_to_completion_p95_ms": 431.577,
+      "write_offered_to_completion_p99_ms": 514.914,
+      "tail_max_index_lag_seconds": 9.989123458,
+      "tail_max_publication_age_seconds": 4.151888125,
+      "drain_seconds": 8.399643042,
+      "shared_native_sql_pool_waits": null,
+      "engine_throttled_periods": 271,
+      "engine_periods": 697
+    },
+    {
+      "report": "native-capacity-cpu4-catalog24-a.json",
+      "passed": true,
+      "window_seconds": 60,
+      "source_rows_per_pair": 256,
+      "pairs": 2,
+      "query_offered_per_second": 24,
+      "query_workers": 4,
+      "sql_connections": 8,
+      "engine_cpus": 4,
+      "control_cpus": 0.5,
+      "completed": 240,
+      "rejected": 0,
+      "exact_queries": 1440,
+      "query_capacity": {
+        "tail_start_ms": 45000,
+        "tail_peak_backlog": 8,
+        "backlog_at_window_end": 0,
+        "backlog_limit": 24,
+        "all_offered_completed": true,
+        "passed": true
+      },
+      "write_capacity_by_pair": [
+        {
+          "tail_start_ms": 45000,
+          "tail_peak_backlog": 1,
+          "backlog_at_window_end": 0,
+          "backlog_limit": 2,
+          "all_offered_completed": true,
+          "passed": true
+        },
+        {
+          "tail_start_ms": 45000,
+          "tail_peak_backlog": 1,
+          "backlog_at_window_end": 0,
+          "backlog_limit": 2,
+          "all_offered_completed": true,
+          "passed": true
+        }
+      ],
+      "query_offered_to_completion_p95_ms": 172.221,
+      "query_offered_to_completion_p99_ms": 231.479,
+      "write_offered_to_completion_p95_ms": 296.484,
+      "write_offered_to_completion_p99_ms": 412.292,
+      "tail_max_index_lag_seconds": 10.110413042,
+      "tail_max_publication_age_seconds": 4.064684042,
+      "drain_seconds": 8.119283916,
+      "shared_native_sql_pool_waits": null,
+      "engine_throttled_periods": 0,
+      "engine_periods": 696
+    },
+    {
+      "report": "native-capacity-cpu4-catalog32-a.json",
+      "passed": false,
+      "window_seconds": 60,
+      "source_rows_per_pair": 256,
+      "pairs": 2,
+      "query_offered_per_second": 32,
+      "query_workers": 4,
+      "sql_connections": 8,
+      "engine_cpus": 4,
+      "control_cpus": 0.5,
+      "completed": 240,
+      "rejected": 0,
+      "exact_queries": 1920,
+      "query_capacity": {
+        "tail_start_ms": 45000,
+        "tail_peak_backlog": 237,
+        "backlog_at_window_end": 222,
+        "backlog_limit": 32,
+        "all_offered_completed": true,
+        "passed": false
+      },
+      "write_capacity_by_pair": [
+        {
+          "tail_start_ms": 45000,
+          "tail_peak_backlog": 1,
+          "backlog_at_window_end": 0,
+          "backlog_limit": 2,
+          "all_offered_completed": true,
+          "passed": true
+        },
+        {
+          "tail_start_ms": 45000,
+          "tail_peak_backlog": 1,
+          "backlog_at_window_end": 0,
+          "backlog_limit": 2,
+          "all_offered_completed": true,
+          "passed": true
+        }
+      ],
+      "query_offered_to_completion_p95_ms": 7519.402,
+      "query_offered_to_completion_p99_ms": 7620.632,
+      "write_offered_to_completion_p95_ms": 446.525,
+      "write_offered_to_completion_p99_ms": 534.628,
+      "tail_max_index_lag_seconds": 13.857914791,
+      "tail_max_publication_age_seconds": 3.154173584,
+      "drain_seconds": 1.709334833,
+      "shared_native_sql_pool_waits": null,
+      "engine_throttled_periods": 0,
+      "engine_periods": 684
+    },
+    {
+      "report": "native-capacity-cpu2-catalog32-lanes8.json",
+      "passed": false,
+      "window_seconds": 60,
+      "source_rows_per_pair": 256,
+      "pairs": 2,
+      "query_offered_per_second": 32,
+      "query_workers": 8,
+      "sql_connections": 8,
+      "engine_cpus": 2,
+      "control_cpus": 0.5,
+      "completed": 240,
+      "rejected": 0,
+      "exact_queries": 1920,
+      "query_capacity": {
+        "tail_start_ms": 45000,
+        "tail_peak_backlog": 221,
+        "backlog_at_window_end": 218,
+        "backlog_limit": 32,
+        "all_offered_completed": true,
+        "passed": false
+      },
+      "write_capacity_by_pair": [
+        {
+          "tail_start_ms": 45000,
+          "tail_peak_backlog": 9,
+          "backlog_at_window_end": 8,
+          "backlog_limit": 2,
+          "all_offered_completed": true,
+          "passed": false
+        },
+        {
+          "tail_start_ms": 45000,
+          "tail_peak_backlog": 15,
+          "backlog_at_window_end": 14,
+          "backlog_limit": 2,
+          "all_offered_completed": true,
+          "passed": false
+        }
+      ],
+      "query_offered_to_completion_p95_ms": 7225.706,
+      "query_offered_to_completion_p99_ms": 8141.799,
+      "write_offered_to_completion_p95_ms": 7108.795,
+      "write_offered_to_completion_p99_ms": 7357.008,
+      "tail_max_index_lag_seconds": 12.174878333,
+      "tail_max_publication_age_seconds": 3.151359041,
+      "drain_seconds": 7.247772916,
+      "shared_native_sql_pool_waits": null,
+      "engine_throttled_periods": 647,
+      "engine_periods": 756
+    },
+    {
+      "report": "native-capacity-cpu4-catalog32-lanes8.json",
+      "passed": false,
+      "window_seconds": 60,
+      "source_rows_per_pair": 256,
+      "pairs": 2,
+      "query_offered_per_second": 32,
+      "query_workers": 8,
+      "sql_connections": 8,
+      "engine_cpus": 4,
+      "control_cpus": 0.5,
+      "completed": 240,
+      "rejected": 0,
+      "exact_queries": 1920,
+      "query_capacity": {
+        "tail_start_ms": 45000,
+        "tail_peak_backlog": 104,
+        "backlog_at_window_end": 98,
+        "backlog_limit": 32,
+        "all_offered_completed": true,
+        "passed": false
+      },
+      "write_capacity_by_pair": [
+        {
+          "tail_start_ms": 45000,
+          "tail_peak_backlog": 5,
+          "backlog_at_window_end": 3,
+          "backlog_limit": 2,
+          "all_offered_completed": true,
+          "passed": false
+        },
+        {
+          "tail_start_ms": 45000,
+          "tail_peak_backlog": 5,
+          "backlog_at_window_end": 5,
+          "backlog_limit": 2,
+          "all_offered_completed": true,
+          "passed": false
+        }
+      ],
+      "query_offered_to_completion_p95_ms": 3504.877,
+      "query_offered_to_completion_p99_ms": 4148.765,
+      "write_offered_to_completion_p95_ms": 2101.17,
+      "write_offered_to_completion_p99_ms": 2445.246,
+      "tail_max_index_lag_seconds": 10.310799333,
+      "tail_max_publication_age_seconds": 3.086853666,
+      "drain_seconds": 7.479886125,
+      "shared_native_sql_pool_waits": null,
+      "engine_throttled_periods": 0,
+      "engine_periods": 713
+    },
+    {
+      "report": "native-capacity-cpu4-catalog32-pool16.json",
+      "passed": true,
+      "window_seconds": 60,
+      "source_rows_per_pair": 256,
+      "pairs": 2,
+      "query_offered_per_second": 32,
+      "query_workers": 8,
+      "sql_connections": 16,
+      "engine_cpus": 4,
+      "control_cpus": 0.5,
+      "completed": 240,
+      "rejected": 0,
+      "exact_queries": 1920,
+      "query_capacity": {
+        "tail_start_ms": 45000,
+        "tail_peak_backlog": 14,
+        "backlog_at_window_end": 8,
+        "backlog_limit": 32,
+        "all_offered_completed": true,
+        "passed": true
+      },
+      "write_capacity_by_pair": [
+        {
+          "tail_start_ms": 45000,
+          "tail_peak_backlog": 2,
+          "backlog_at_window_end": 0,
+          "backlog_limit": 2,
+          "all_offered_completed": true,
+          "passed": true
+        },
+        {
+          "tail_start_ms": 45000,
+          "tail_peak_backlog": 2,
+          "backlog_at_window_end": 0,
+          "backlog_limit": 2,
+          "all_offered_completed": true,
+          "passed": true
+        }
+      ],
+      "query_offered_to_completion_p95_ms": 1952.887,
+      "query_offered_to_completion_p99_ms": 2443.566,
+      "write_offered_to_completion_p95_ms": 765.514,
+      "write_offered_to_completion_p99_ms": 1047.733,
+      "tail_max_index_lag_seconds": 11.654376208,
+      "tail_max_publication_age_seconds": 6.152663042,
+      "drain_seconds": 10.230346458,
+      "shared_native_sql_pool_waits": 0,
+      "engine_throttled_periods": 0,
+      "engine_periods": 715
+    },
+    {
+      "report": "native-capacity-cpu2-catalog32-pool16.json",
+      "passed": false,
+      "window_seconds": 60,
+      "source_rows_per_pair": 256,
+      "pairs": 2,
+      "query_offered_per_second": 32,
+      "query_workers": 8,
+      "sql_connections": 16,
+      "engine_cpus": 2,
+      "control_cpus": 0.5,
+      "completed": 240,
+      "rejected": 0,
+      "exact_queries": 1920,
+      "query_capacity": {
+        "tail_start_ms": 45000,
+        "tail_peak_backlog": 366,
+        "backlog_at_window_end": 360,
+        "backlog_limit": 32,
+        "all_offered_completed": true,
+        "passed": false
+      },
+      "write_capacity_by_pair": [
+        {
+          "tail_start_ms": 45000,
+          "tail_peak_backlog": 8,
+          "backlog_at_window_end": 6,
+          "backlog_limit": 2,
+          "all_offered_completed": true,
+          "passed": false
+        },
+        {
+          "tail_start_ms": 45000,
+          "tail_peak_backlog": 5,
+          "backlog_at_window_end": 3,
+          "backlog_limit": 2,
+          "all_offered_completed": true,
+          "passed": false
+        }
+      ],
+      "query_offered_to_completion_p95_ms": 12173.74,
+      "query_offered_to_completion_p99_ms": 13130.688,
+      "write_offered_to_completion_p95_ms": 3393.66,
+      "write_offered_to_completion_p99_ms": 3604.803,
+      "tail_max_index_lag_seconds": 11.07348175,
+      "tail_max_publication_age_seconds": 4.22311925,
+      "drain_seconds": 0.859718417,
+      "shared_native_sql_pool_waits": 0,
+      "engine_throttled_periods": 674,
+      "engine_periods": 732
+    },
+    {
+      "report": "native-capacity-cpu4-catalog32-pool16-sustained.json",
+      "passed": false,
+      "window_seconds": 180,
+      "source_rows_per_pair": 256,
+      "pairs": 2,
+      "query_offered_per_second": 32,
+      "query_workers": 8,
+      "sql_connections": 16,
+      "engine_cpus": 4,
+      "control_cpus": 0.5,
+      "completed": 720,
+      "rejected": 0,
+      "exact_queries": 5760,
+      "query_capacity": {
+        "tail_start_ms": 135000,
+        "tail_peak_backlog": 136,
+        "backlog_at_window_end": 132,
+        "backlog_limit": 32,
+        "all_offered_completed": true,
+        "passed": false
+      },
+      "write_capacity_by_pair": [
+        {
+          "tail_start_ms": 135000,
+          "tail_peak_backlog": 2,
+          "backlog_at_window_end": 1,
+          "backlog_limit": 2,
+          "all_offered_completed": true,
+          "passed": true
+        },
+        {
+          "tail_start_ms": 135000,
+          "tail_peak_backlog": 3,
+          "backlog_at_window_end": 2,
+          "backlog_limit": 2,
+          "all_offered_completed": true,
+          "passed": false
+        }
+      ],
+      "query_offered_to_completion_p95_ms": 6379.566,
+      "query_offered_to_completion_p99_ms": 8754.187,
+      "write_offered_to_completion_p95_ms": 989.145,
+      "write_offered_to_completion_p99_ms": 1169.901,
+      "tail_max_index_lag_seconds": 10.904318332999999,
+      "tail_max_publication_age_seconds": 6.151337292,
+      "drain_seconds": 6.855145959,
+      "shared_native_sql_pool_waits": 0,
+      "engine_throttled_periods": 0,
+      "engine_periods": 1930
+    },
+    {
+      "report": "native-capacity-cpu4-catalog32-lanes16-pool32.json",
+      "passed": false,
+      "window_seconds": 180,
+      "source_rows_per_pair": 256,
+      "pairs": 2,
+      "query_offered_per_second": 32,
+      "query_workers": 16,
+      "sql_connections": 32,
+      "engine_cpus": 4,
+      "control_cpus": 0.5,
+      "completed": 631,
+      "rejected": 89,
+      "exact_queries": 5760,
+      "query_capacity": {
+        "tail_start_ms": 135000,
+        "tail_peak_backlog": 77,
+        "backlog_at_window_end": 61,
+        "backlog_limit": 32,
+        "all_offered_completed": true,
+        "passed": false
+      },
+      "write_capacity_by_pair": [
+        {
+          "tail_start_ms": 135000,
+          "tail_peak_backlog": 113,
+          "backlog_at_window_end": 112,
+          "backlog_limit": 2,
+          "all_offered_completed": false,
+          "passed": false
+        },
+        {
+          "tail_start_ms": 135000,
+          "tail_peak_backlog": 106,
+          "backlog_at_window_end": 105,
+          "backlog_limit": 2,
+          "all_offered_completed": false,
+          "passed": false
+        }
+      ],
+      "query_offered_to_completion_p95_ms": 3015.904,
+      "query_offered_to_completion_p99_ms": 4544.011,
+      "write_offered_to_completion_p95_ms": 45923.684,
+      "write_offered_to_completion_p99_ms": 46742.408,
+      "tail_max_index_lag_seconds": 11.2076305,
+      "tail_max_publication_age_seconds": 4.064506584,
+      "drain_seconds": 7.237711625,
+      "shared_native_sql_pool_waits": 0,
+      "engine_throttled_periods": 0,
+      "engine_periods": 1976
+    },
+    {
+      "report": "native-capacity-cpu4-control1-catalog32.json",
+      "passed": false,
+      "window_seconds": 180,
+      "source_rows_per_pair": 256,
+      "pairs": 2,
+      "query_offered_per_second": 32,
+      "query_workers": 8,
+      "sql_connections": 16,
+      "engine_cpus": 4,
+      "control_cpus": 1,
+      "completed": 720,
+      "rejected": 0,
+      "exact_queries": 5760,
+      "query_capacity": {
+        "tail_start_ms": 135000,
+        "tail_peak_backlog": 772,
+        "backlog_at_window_end": 772,
+        "backlog_limit": 32,
+        "all_offered_completed": true,
+        "passed": false
+      },
+      "write_capacity_by_pair": [
+        {
+          "tail_start_ms": 135000,
+          "tail_peak_backlog": 4,
+          "backlog_at_window_end": 1,
+          "backlog_limit": 2,
+          "all_offered_completed": true,
+          "passed": false
+        },
+        {
+          "tail_start_ms": 135000,
+          "tail_peak_backlog": 7,
+          "backlog_at_window_end": 3,
+          "backlog_limit": 2,
+          "all_offered_completed": true,
+          "passed": false
+        }
+      ],
+      "query_offered_to_completion_p95_ms": 23579.956,
+      "query_offered_to_completion_p99_ms": 25413.599,
+      "write_offered_to_completion_p95_ms": 2520.46,
+      "write_offered_to_completion_p99_ms": 3111.919,
+      "tail_max_index_lag_seconds": 8.05415775,
+      "tail_max_publication_age_seconds": 4.064918625,
+      "drain_seconds": 0.014046542,
+      "shared_native_sql_pool_waits": 0,
+      "engine_throttled_periods": 0,
+      "engine_periods": 2022
+    },
+    {
+      "report": "native-capacity-cpu4-catalog24-sustained.json",
+      "passed": true,
+      "window_seconds": 180,
+      "source_rows_per_pair": 256,
+      "pairs": 2,
+      "query_offered_per_second": 24,
+      "query_workers": 4,
+      "sql_connections": 8,
+      "engine_cpus": 4,
+      "control_cpus": 0.5,
+      "completed": 720,
+      "rejected": 0,
+      "exact_queries": 4320,
+      "query_capacity": {
+        "tail_start_ms": 135000,
+        "tail_peak_backlog": 8,
+        "backlog_at_window_end": 1,
+        "backlog_limit": 24,
+        "all_offered_completed": true,
+        "passed": true
+      },
+      "write_capacity_by_pair": [
+        {
+          "tail_start_ms": 135000,
+          "tail_peak_backlog": 1,
+          "backlog_at_window_end": 0,
+          "backlog_limit": 2,
+          "all_offered_completed": true,
+          "passed": true
+        },
+        {
+          "tail_start_ms": 135000,
+          "tail_peak_backlog": 1,
+          "backlog_at_window_end": 0,
+          "backlog_limit": 2,
+          "all_offered_completed": true,
+          "passed": true
+        }
+      ],
+      "query_offered_to_completion_p95_ms": 176.3,
+      "query_offered_to_completion_p99_ms": 296.183,
+      "write_offered_to_completion_p95_ms": 322.405,
+      "write_offered_to_completion_p99_ms": 461.049,
+      "tail_max_index_lag_seconds": 11.548269208,
+      "tail_max_publication_age_seconds": 4.153904917,
+      "drain_seconds": 7.503041125,
+      "shared_native_sql_pool_waits": 0,
+      "engine_throttled_periods": 0,
+      "engine_periods": 1900
+    }
+  ]
+}

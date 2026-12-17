@@ -1,0 +1,1409 @@
+{
+  "gate": "P1 bounded upstream Iceberg compaction interoperability and retained-fixture repair",
+  "date": "2026-10-09",
+  "result": "safety_passed_twice; bucketed_repair_passed_twice; unpartitioned_50_percent_gate_failed_twice",
+  "previous_report": "publication-pruning-2026-10-09.json",
+  "implementation": {
+    "module": "internal/lakemaintenance",
+    "upstream": "github.com/apache/iceberg-go v0.7.0",
+    "toolchain": "go1.26.8",
+    "format_normalization": "Accept only Parquet scan tasks; normalize DuckDB lowercase parquet enum to upstream PARQUET. Preserve all other data-file metadata.",
+    "publication": "Upstream rewrite transaction plus strict base-snapshot CAS. No automatic rebase. Snapshot job marker enables same-ID unknown-outcome reconciliation.",
+    "deletes": "Shared position deletes are removed from current metadata only if no unselected scan task references them. No physical Remove or snapshot expiration.",
+    "deployment": "CLI invoked by existing isolated Compose runner; no new service. Separate Go module preserves root dependency pins.",
+    "bounds": {
+      "selected_groups": 1,
+      "data_files": 32,
+      "distinct_delete_files": 64,
+      "input_bytes": 8388608,
+      "target_file_bytes": 1048576,
+      "scan_threads": 2,
+      "deadline_seconds": 30,
+      "file_opens": 256,
+      "consumed_read_bytes": 67108864,
+      "consumed_metadata_bytes": 8388608,
+      "write_bytes": 33554432,
+      "catalog_requests": 16,
+      "catalog_response_bytes": 4194304,
+      "go_soft_memory_target_bytes": 268435456
+    },
+    "limits": "Planning still walks one table's manifests and refuses work when I/O caps are exceeded. It is not an incremental large-table scheduler. FileIO byte caps count consumed reads/writes, not SDK retries/prefetch or expanded Arrow memory. Process shares the runner's hard 2GiB limit; Go's 256MiB memory target is soft.",
+    "open": [
+      "automatic scheduling and conflict fairness",
+      "incremental metadata planning",
+      "manifest/history growth and safe expiry/orphan cleanup",
+      "compacted 1x/10x whole-publication measurement",
+      "sustained read/write capacity",
+      "LLM/API and Aurora integration"
+    ]
+  },
+  "environment": {
+    "docker_context": "colima-json-qualification",
+    "compose": "tests/lakecontract/compose.yaml",
+    "runner_cpu": 2,
+    "runner_memory": "2GiB",
+    "duckdb_threads": 2,
+    "duckdb_memory": "256MB",
+    "catalog_cpu": 1,
+    "catalog_memory": "768MiB",
+    "postgres_cpu": 0.5,
+    "postgres_memory": "512MiB",
+    "minio_cpu": 0.5,
+    "minio_memory": "512MiB",
+    "duckdb": "1.5.5",
+    "iceberg_extension": "45163a28",
+    "iceberg_sha256": "84e53979bccccf99cb0ffb389a5d4396092660750e571d34dea8ed38ba58dc60",
+    "lakekeeper": "0.14.0",
+    "qualified_build_manifest_list": "sha256:2971499ad92af717b2d1d192fe7b690cd7e987939483d7cef8dc3364108c5cc3",
+    "note": "A format-normalization unit test was added after the integration image; runtime and integration-test source unchanged. Host test/race/vet rerun."
+  },
+  "safety": {
+    "runs": [
+      {
+        "kind": "baseline",
+        "warehouse": "preflight_1791597197360272340",
+        "seconds": 14.93,
+        "conflict_warehouse": "preflight_1791597212292234689",
+        "lost_response_warehouse": "preflight_1791597217523428265",
+        "fault_suite_seconds": 9.76
+      },
+      {
+        "kind": "unchanged_confirmation",
+        "warehouse": "preflight_1791597235979808488",
+        "seconds": 14.82,
+        "conflict_warehouse": "preflight_1791597250681541710",
+        "lost_response_warehouse": "preflight_1791597256021428643",
+        "fault_suite_seconds": 14.42
+      }
+    ],
+    "checks": [
+      "Planning metadata budget failure leaves snapshot unchanged",
+      "Two-file partial rewrite preserves all row columns with shared position deletes",
+      "Complete compaction removes all live position deletes without resurrecting rows",
+      "Old snapshot full-column SHA256 fingerprints remain identical",
+      "Fresh and pinned grouped sums, correlated nested predicates and compound join match raw input oracle",
+      "Normal DuckDB replacement/deletion/insertion works after Go compaction",
+      "Independent reader succeeds while rewrite paused",
+      "Concurrent normal replacement/deletion makes stale rewrite conflict; replanned job preserves newer rows",
+      "Lost successful commit response returns unknown; same job ID returns replay without another snapshot"
+    ],
+    "fingerprint_scope": "CAST(to_json(row) AS VARCHAR) hashed per unique record ID covers exact BLOB representations, profiles, projections/states/proofs, tombstones, revision and operation fields; this is logical row equality, not byte-identical Parquet.",
+    "regressions": {
+      "result": "9 selected suites passed",
+      "tests": [
+        "TestLakeBatchAdapter",
+        "TestLakeBatchConflict",
+        "TestLakeCompaction",
+        "TestLakeProjectionConflictAndRecovery",
+        "TestLakePublicationSessions",
+        "TestLakePublicationSessionFailure",
+        "TestLakeQueryShapes",
+        "TestLakeProjectedQuery",
+        "TestLakeProjectedQueryConcurrent"
+      ],
+      "log": "    batch_test.go:288: 64 inserts: catalog_commits=1 snapshots=1 added_data_files=1; mixed 71 changes + 1 replay: catalog_commits=1 snapshots=2 added_data_files=2; lost-response 72 changes: snapshots=1 added_data_files=1; retained warehouse=preflight_1791597440559177454\n--- PASS: TestLakeBatchAdapter (2.76s)\n=== RUN   TestLakeBatchConflict\n    batch_test.go:331: retained warehouse=preflight_1791597443319573579 id=01a12387-78f7-7fb2-8b80-e07476e118fd\n    batch_test.go:430: one whole batch wins, losing exclusive insert absent; independent read succeeds while both commits are paused\n--- PASS: TestLakeBatchConflict (1.36s)\n=== RUN   TestLakeCompaction\n    compaction_test.go:95: retained warehouse=preflight_1791597444677973666 id=01a12387-7e46-79d0-b1a4-932158f0e628\n    compaction_test.go:149: compaction_result {\"Operation\":\"partial\",\"Before\":1078839013221811488,\"After\":3012645520493858004,\"Replayed\":false,\"Noop\":false,\"PlannedDataFiles\":9,\"PlannedDeleteFiles\":8,\"RemovedDataFiles\":2,\"AddedDataFiles\":1,\"RemovedDeleteFiles\":0,\"InputBytes\":40774,\"OutputBytes\":23793,\"PlanningIO\":{\"Opens\":11,\"ReadBytes\":65586,\"MetadataBytes\":65586,\"WriteBytes\":0},\"TotalIO\":{\"Opens\":43,\"ReadBytes\":235036,\"MetadataBytes\":196758,\"WriteBytes\":39560}}\n    compaction_test.go:156: compaction_result {\"Operation\":\"partial\",\"Before\":0,\"After\":3012645520493858004,\"Replayed\":true,\"Noop\":false,\"PlannedDataFiles\":0,\"PlannedDeleteFiles\":0,\"RemovedDataFiles\":0,\"AddedDataFiles\":0,\"RemovedDeleteFiles\":0,\"InputBytes\":0,\"OutputBytes\":0,\"PlanningIO\":{\"Opens\":0,\"ReadBytes\":0,\"MetadataBytes\":0,\"WriteBytes\":0},\"TotalIO\":{\"Opens\":0,\"ReadBytes\":0,\"MetadataBytes\":0,\"WriteBytes\":0}}\n    compaction_test.go:174: compaction_result {\"Operation\":\"finish-0\",\"Before\":3012645520493858004,\"After\":7876827638628696935,\"Replayed\":false,\"Noop\":false,\"PlannedDataFiles\":8,\"PlannedDeleteFiles\":8,\"RemovedDataFiles\":8,\"AddedDataFiles\":1,\"RemovedDeleteFiles\":8,\"InputBytes\":145489,\"OutputBytes\":44892,\"PlanningIO\":{\"Opens\":10,\"ReadBytes\":59207,\"MetadataBytes\":59207,\"WriteBytes\":0},\"TotalIO\":{\"Opens\":48,\"ReadBytes\":331473,\"MetadataBytes\":191269,\"WriteBytes\":68845}}\n    compaction_test.go:174: compaction_result {\"Operation\":\"finish-1\",\"Before\":7876827638628696935,\"After\":7876827638628696935,\"Replayed\":false,\"Noop\":true,\"PlannedDataFiles\":1,\"PlannedDeleteFiles\":0,\"RemovedDataFiles\":0,\"AddedDataFiles\":0,\"RemovedDeleteFiles\":0,\"InputBytes\":0,\"OutputBytes\":0,\"PlanningIO\":{\"Opens\":2,\"ReadBytes\":8654,\"MetadataBytes\":8654,\"WriteBytes\":0},\"TotalIO\":{\"Opens\":2,\"ReadBytes\":8654,\"MetadataBytes\":8654,\"WriteBytes\":0}}\n    compaction_test.go:207: bounded partial/full compaction, shared delete safety, tombstones, all-column fingerprints, held/fresh nested/grouped/compound queries and same-job replay; warehouse=preflight_1791597444677973666\n--- PASS: TestLakeCompaction (14.64s)\n=== RUN   TestLakeProjectionConflictAndRecovery\n    projection_fault_test.go:22: retained warehouse=preflight_1791597459210959356 id=01a12387-b70b-7eb0-9e1f-ecb10d8139de\n    projection_fault_test.go:131: incompatible concurrent field registration has one whole winner; dropped schema/data commit response reconciles with no extra snapshot; warehouse=preflight_1791597459210959356\n--- PASS: TestLakeProjectionConflictAndRecovery (1.75s)\n=== RUN   TestLakePublicationSessions\n=== RUN   TestLakePublicationSessions/lost_response=false\n    publication_session_test.go:23: retained warehouse=preflight_1791597460965848524 id=01a12387-bde6-7140-985a-cefbb3180bf7\n    publication_session_test.go:65: operation=1 publication_and_oracle_ms=457.960 opens=2\n    publication_session_test.go:65: operation=2 publication_and_oracle_ms=193.129 opens=2\n    publication_session_test.go:65: operation=3 publication_and_oracle_ms=207.842 opens=2\n    publication_session_test.go:65: operation=4 publication_and_oracle_ms=208.437 opens=2\n    publication_session_test.go:65: operation=5 publication_and_oracle_ms=190.700 opens=2\n    publication_session_test.go:65: operation=6 publication_and_oracle_ms=207.968 opens=2\n    publication_session_test.go:77: reused independent reader sees committed replacement, schema extension, no-op, deletion and recreation; warehouse=preflight_1791597460965848524\n=== RUN   TestLakePublicationSessions/lost_response=true\n    publication_session_test.go:23: retained warehouse=preflight_1791597462596368613 id=01a12387-c444-71b3-a3ab-6e9f292ec615\n    publication_session_test.go:65: operation=1 publication_and_oracle_ms=494.641 opens=2\n    publication_session_test.go:65: operation=2 publication_and_oracle_ms=187.049 opens=2\n    publication_session_test.go:65: operation=3 publication_and_oracle_ms=327.316 opens=3\n    publication_session_test.go:65: operation=4 publication_and_oracle_ms=194.163 opens=3\n    publication_session_test.go:65: operation=5 publication_and_oracle_ms=194.764 opens=3\n    publication_session_test.go:65: operation=6 publication_and_oracle_ms=213.846 opens=3\n    publication_session_test.go:77: reused independent reader sees committed replacement, schema extension, no-op, deletion and recreation; warehouse=preflight_1791597462596368613\n--- PASS: TestLakePublicationSessions (3.44s)\n    --- PASS: TestLakePublicationSessions/lost_response=false (1.63s)\n    --- PASS: TestLakePublicationSessions/lost_response=true (1.81s)\n=== RUN   TestLakePublicationSessionFailure\n    publication_session_test.go:86: retained warehouse=preflight_1791597464408123713 id=01a12387-cb58-7f42-a91e-0074ecc37d29\n    publication_session_test.go:122: expected retry: commit outcome unknown; reconcile before retry: commit=<nil> verification=HTTP Error: Request returned HTTP 503 for HTTP GET to 'http://127.0.0.1:41907/catalog/v1/01a12387-cb58-7f42-a91e-0074ecc37d29/namespaces/generic/tables/c_67fa5ed23b5ec719fefd59a1ac27ad5a4f5f6313192f3402d091b6d5'\n    publication_session_test.go:139: verification outage discards both warm engines, reconciles without an extra commit, then publishes successor; warehouse=preflight_1791597464408123713\n--- PASS: TestLakePublicationSessionFailure (2.38s)\n=== RUN   TestLakeQueryShapes\n    query_shapes_test.go:37: retained warehouse=preflight_1791597466687032090 id=01a12387-d43f-7893-8475-1937c2ba46ef\n    query_shapes_test.go:178: 14 grouped/nested oracle plans: typed/raw, held and fresh cuts; budgets, mismatches, parent/child correlation and nested ambiguity guards; warehouse=preflight_1791597466687032090\n--- PASS: TestLakeQueryShapes (13.33s)\n=== RUN   TestLakeProjectedQuery\n    query_test.go:310: retained warehouse=preflight_1791597480016153798 id=01a12388-0850-7f82-af0c-4889671bf9fb\n    query_test.go:479: 16 independent-oracle cases before/after live replacements and deletes; pinned snapshots, no-op visibility, compound joins, same-element arrays and exact raw; warehouse=preflight_1791597480016153798\n--- PASS: TestLakeProjectedQuery (9.88s)\n=== RUN   TestLakeProjectedQueryConcurrent\n    query_test.go:531: retained warehouse=preflight_1791597489787299189 id=01a12388-2e7b-7491-963f-ebaf685f318d\n    query_test.go:650: non-IT compound query reads while publication is paused, remains stable during commit; new cut sees receipt, old empty cut stays empty; warehouse=preflight_1791597489787299189\n--- PASS: TestLakeProjectedQueryConcurrent (4.46s)\nPASS\n"
+    },
+    "host_checks": [
+      "maintenance module go test -race ./... and go vet ./... passed",
+      "root lakerecords/lakecontract go test -race passed (integration skipped on host)",
+      "root lakerecords/lakecontract go vet passed",
+      "root go test ./... -run '^$' compile-only passed"
+    ]
+  },
+  "measurement": {
+    "adoption_gate": "All exact current/old-cut rows; fewer live data files; at least 50% less cold singleton Head consumed bucket response bytes. Run baseline plus unchanged confirmation. Never reuse repaired fixtures as new baselines.",
+    "scope": "2,560 records at the end of the previous pruning experiment, not the earlier intermediate singleton point. One cold Head before/after; not Step, Run, a latency benchmark or concurrent capacity. In-process S3 proxy counts engine-consumed responses and requests, excludes headers/catalog-originated traffic. All original files/snapshots retained. No fixture reset.",
+    "baseline": {
+      "elapsed_seconds": 58.3,
+      "exit_code": 1,
+      "plain": {
+        "warehouse": "preflight_1791590777325718357",
+        "data_files": [
+          24,
+          2
+        ],
+        "delete_files": [
+          6,
+          0
+        ],
+        "download_bytes": [
+          634076,
+          336856
+        ],
+        "parquet_bytes": [
+          460553,
+          306776
+        ],
+        "parquet_read_objects": [
+          30,
+          2
+        ],
+        "avro_read_objects": [
+          29,
+          5
+        ],
+        "requests": [
+          120,
+          14
+        ],
+        "exact_rows": 2560,
+        "gate": "FAIL"
+      },
+      "bucketed": {
+        "warehouse": "preflight_1791590809555057753",
+        "data_files": [
+          348,
+          16
+        ],
+        "delete_files": [
+          39,
+          0
+        ],
+        "download_bytes": [
+          1277623,
+          171956
+        ],
+        "parquet_bytes": [
+          409925,
+          42784
+        ],
+        "parquet_read_objects": [
+          62,
+          1
+        ],
+        "avro_read_objects": [
+          29,
+          19
+        ],
+        "requests": [
+          122,
+          24
+        ],
+        "exact_rows": 2560,
+        "gate": "PASS"
+      },
+      "jobs": [
+        {
+          "Operation": "retained-repair-00",
+          "Before": "6010267373963395255",
+          "After": "754038174920268354",
+          "Replayed": false,
+          "Noop": false,
+          "PlannedDataFiles": 24,
+          "PlannedDeleteFiles": 6,
+          "RemovedDataFiles": 16,
+          "AddedDataFiles": 1,
+          "RemovedDeleteFiles": 0,
+          "InputBytes": 1010436,
+          "OutputBytes": 802003,
+          "PlanningIO": {
+            "Opens": 29,
+            "ReadBytes": 173523,
+            "MetadataBytes": 173523,
+            "WriteBytes": 0
+          },
+          "TotalIO": {
+            "Opens": 109,
+            "ReadBytes": 1518239,
+            "MetadataBytes": 520569,
+            "WriteBytes": 822721
+          }
+        },
+        {
+          "Operation": "retained-repair-01",
+          "Before": "754038174920268354",
+          "After": "2016646892191723480",
+          "Replayed": false,
+          "Noop": false,
+          "PlannedDataFiles": 9,
+          "PlannedDeleteFiles": 6,
+          "RemovedDataFiles": 8,
+          "AddedDataFiles": 1,
+          "RemovedDeleteFiles": 6,
+          "InputBytes": 596972,
+          "OutputBytes": 438392,
+          "PlanningIO": {
+            "Opens": 14,
+            "ReadBytes": 77912,
+            "MetadataBytes": 77912,
+            "WriteBytes": 0
+          },
+          "TotalIO": {
+            "Opens": 58,
+            "ReadBytes": 846534,
+            "MetadataBytes": 256746,
+            "WriteBytes": 462008
+          }
+        },
+        {
+          "Operation": "retained-repair-02",
+          "Before": "2016646892191723480",
+          "After": "2016646892191723480",
+          "Replayed": false,
+          "Noop": true,
+          "PlannedDataFiles": 2,
+          "PlannedDeleteFiles": 0,
+          "RemovedDataFiles": 0,
+          "AddedDataFiles": 0,
+          "RemovedDeleteFiles": 0,
+          "InputBytes": 0,
+          "OutputBytes": 0,
+          "PlanningIO": {
+            "Opens": 3,
+            "ReadBytes": 15203,
+            "MetadataBytes": 15203,
+            "WriteBytes": 0
+          },
+          "TotalIO": {
+            "Opens": 3,
+            "ReadBytes": 15203,
+            "MetadataBytes": 15203,
+            "WriteBytes": 0
+          }
+        },
+        {
+          "Operation": "retained-repair-00",
+          "Before": "4787124721834086293",
+          "After": "4616411286424137778",
+          "Replayed": false,
+          "Noop": false,
+          "PlannedDataFiles": 348,
+          "PlannedDeleteFiles": 39,
+          "RemovedDataFiles": 24,
+          "AddedDataFiles": 1,
+          "RemovedDeleteFiles": 6,
+          "InputBytes": 396309,
+          "OutputBytes": 89797,
+          "PlanningIO": {
+            "Opens": 29,
+            "ReadBytes": 867698,
+            "MetadataBytes": 867698,
+            "WriteBytes": 0
+          },
+          "TotalIO": {
+            "Opens": 117,
+            "ReadBytes": 2985512,
+            "MetadataBytes": 2603094,
+            "WriteBytes": 391468
+          }
+        },
+        {
+          "Operation": "retained-repair-01",
+          "Before": "4616411286424137778",
+          "After": "928307168779194014",
+          "Replayed": false,
+          "Noop": false,
+          "PlannedDataFiles": 325,
+          "PlannedDeleteFiles": 33,
+          "RemovedDataFiles": 22,
+          "AddedDataFiles": 1,
+          "RemovedDeleteFiles": 3,
+          "InputBytes": 348474,
+          "OutputBytes": 79592,
+          "PlanningIO": {
+            "Opens": 26,
+            "ReadBytes": 280492,
+            "MetadataBytes": 280492,
+            "WriteBytes": 0
+          },
+          "TotalIO": {
+            "Opens": 107,
+            "ReadBytes": 1221069,
+            "MetadataBytes": 883834,
+            "WriteBytes": 372581
+          }
+        },
+        {
+          "Operation": "retained-repair-02",
+          "Before": "928307168779194014",
+          "After": "7866719844399434108",
+          "Replayed": false,
+          "Noop": false,
+          "PlannedDataFiles": 304,
+          "PlannedDeleteFiles": 30,
+          "RemovedDataFiles": 22,
+          "AddedDataFiles": 1,
+          "RemovedDeleteFiles": 3,
+          "InputBytes": 375537,
+          "OutputBytes": 96812,
+          "PlanningIO": {
+            "Opens": 27,
+            "ReadBytes": 279250,
+            "MetadataBytes": 279250,
+            "WriteBytes": 0
+          },
+          "TotalIO": {
+            "Opens": 110,
+            "ReadBytes": 1239316,
+            "MetadataBytes": 878496,
+            "WriteBytes": 381849
+          }
+        },
+        {
+          "Operation": "retained-repair-03",
+          "Before": "7866719844399434108",
+          "After": "1117736769550041564",
+          "Replayed": false,
+          "Noop": false,
+          "PlannedDataFiles": 283,
+          "PlannedDeleteFiles": 27,
+          "RemovedDataFiles": 22,
+          "AddedDataFiles": 1,
+          "RemovedDeleteFiles": 3,
+          "InputBytes": 372319,
+          "OutputBytes": 96126,
+          "PlanningIO": {
+            "Opens": 28,
+            "ReadBytes": 277803,
+            "MetadataBytes": 277803,
+            "WriteBytes": 0
+          },
+          "TotalIO": {
+            "Opens": 113,
+            "ReadBytes": 1233319,
+            "MetadataBytes": 874401,
+            "WriteBytes": 373058
+          }
+        },
+        {
+          "Operation": "retained-repair-04",
+          "Before": "1117736769550041564",
+          "After": "6556890826544217234",
+          "Replayed": false,
+          "Noop": false,
+          "PlannedDataFiles": 262,
+          "PlannedDeleteFiles": 24,
+          "RemovedDataFiles": 22,
+          "AddedDataFiles": 1,
+          "RemovedDeleteFiles": 3,
+          "InputBytes": 364840,
+          "OutputBytes": 88341,
+          "PlanningIO": {
+            "Opens": 29,
+            "ReadBytes": 276339,
+            "MetadataBytes": 276339,
+            "WriteBytes": 0
+          },
+          "TotalIO": {
+            "Opens": 116,
+            "ReadBytes": 1221432,
+            "MetadataBytes": 869993,
+            "WriteBytes": 357398
+          }
+        },
+        {
+          "Operation": "retained-repair-05",
+          "Before": "6556890826544217234",
+          "After": "4374642395970859810",
+          "Replayed": false,
+          "Noop": false,
+          "PlannedDataFiles": 241,
+          "PlannedDeleteFiles": 21,
+          "RemovedDataFiles": 22,
+          "AddedDataFiles": 1,
+          "RemovedDeleteFiles": 3,
+          "InputBytes": 365893,
+          "OutputBytes": 91609,
+          "PlanningIO": {
+            "Opens": 30,
+            "ReadBytes": 275125,
+            "MetadataBytes": 275125,
+            "WriteBytes": 0
+          },
+          "TotalIO": {
+            "Opens": 119,
+            "ReadBytes": 1218356,
+            "MetadataBytes": 866287,
+            "WriteBytes": 352660
+          }
+        },
+        {
+          "Operation": "retained-repair-06",
+          "Before": "4374642395970859810",
+          "After": "7192036444979627255",
+          "Replayed": false,
+          "Noop": false,
+          "PlannedDataFiles": 220,
+          "PlannedDeleteFiles": 18,
+          "RemovedDataFiles": 22,
+          "AddedDataFiles": 1,
+          "RemovedDeleteFiles": 3,
+          "InputBytes": 361136,
+          "OutputBytes": 88492,
+          "PlanningIO": {
+            "Opens": 31,
+            "ReadBytes": 273805,
+            "MetadataBytes": 273805,
+            "WriteBytes": 0
+          },
+          "TotalIO": {
+            "Opens": 122,
+            "ReadBytes": 1211501,
+            "MetadataBytes": 862215,
+            "WriteBytes": 341535
+          }
+        },
+        {
+          "Operation": "retained-repair-07",
+          "Before": "7192036444979627255",
+          "After": "6553844243963964945",
+          "Replayed": false,
+          "Noop": false,
+          "PlannedDataFiles": 199,
+          "PlannedDeleteFiles": 15,
+          "RemovedDataFiles": 22,
+          "AddedDataFiles": 1,
+          "RemovedDeleteFiles": 3,
+          "InputBytes": 380189,
+          "OutputBytes": 101512,
+          "PlanningIO": {
+            "Opens": 32,
+            "ReadBytes": 272518,
+            "MetadataBytes": 272518,
+            "WriteBytes": 0
+          },
+          "TotalIO": {
+            "Opens": 125,
+            "ReadBytes": 1224077,
+            "MetadataBytes": 858182,
+            "WriteBytes": 346568
+          }
+        },
+        {
+          "Operation": "retained-repair-08",
+          "Before": "6553844243963964945",
+          "After": "8535722694348776538",
+          "Replayed": false,
+          "Noop": false,
+          "PlannedDataFiles": 178,
+          "PlannedDeleteFiles": 12,
+          "RemovedDataFiles": 22,
+          "AddedDataFiles": 1,
+          "RemovedDeleteFiles": 3,
+          "InputBytes": 368571,
+          "OutputBytes": 93522,
+          "PlanningIO": {
+            "Opens": 33,
+            "ReadBytes": 271143,
+            "MetadataBytes": 271143,
+            "WriteBytes": 0
+          },
+          "TotalIO": {
+            "Opens": 128,
+            "ReadBytes": 1210538,
+            "MetadataBytes": 854099,
+            "WriteBytes": 330558
+          }
+        },
+        {
+          "Operation": "retained-repair-09",
+          "Before": "8535722694348776538",
+          "After": "7719310321473257555",
+          "Replayed": false,
+          "Noop": false,
+          "PlannedDataFiles": 157,
+          "PlannedDeleteFiles": 9,
+          "RemovedDataFiles": 22,
+          "AddedDataFiles": 1,
+          "RemovedDeleteFiles": 3,
+          "InputBytes": 364608,
+          "OutputBytes": 91543,
+          "PlanningIO": {
+            "Opens": 34,
+            "ReadBytes": 269739,
+            "MetadataBytes": 269739,
+            "WriteBytes": 0
+          },
+          "TotalIO": {
+            "Opens": 131,
+            "ReadBytes": 1202199,
+            "MetadataBytes": 849911,
+            "WriteBytes": 308344
+          }
+        },
+        {
+          "Operation": "retained-repair-10",
+          "Before": "7719310321473257555",
+          "After": "5355795941537604483",
+          "Replayed": false,
+          "Noop": false,
+          "PlannedDataFiles": 136,
+          "PlannedDeleteFiles": 6,
+          "RemovedDataFiles": 21,
+          "AddedDataFiles": 1,
+          "RemovedDeleteFiles": 1,
+          "InputBytes": 355841,
+          "OutputBytes": 93986,
+          "PlanningIO": {
+            "Opens": 33,
+            "ReadBytes": 255995,
+            "MetadataBytes": 255995,
+            "WriteBytes": 0
+          },
+          "TotalIO": {
+            "Opens": 125,
+            "ReadBytes": 1151178,
+            "MetadataBytes": 808961,
+            "WriteBytes": 302542
+          }
+        },
+        {
+          "Operation": "retained-repair-11",
+          "Before": "5355795941537604483",
+          "After": "7920604429968175906",
+          "Replayed": false,
+          "Noop": false,
+          "PlannedDataFiles": 116,
+          "PlannedDeleteFiles": 5,
+          "RemovedDataFiles": 21,
+          "AddedDataFiles": 1,
+          "RemovedDeleteFiles": 1,
+          "InputBytes": 337049,
+          "OutputBytes": 80073,
+          "PlanningIO": {
+            "Opens": 34,
+            "ReadBytes": 254890,
+            "MetadataBytes": 254890,
+            "WriteBytes": 0
+          },
+          "TotalIO": {
+            "Opens": 128,
+            "ReadBytes": 1130027,
+            "MetadataBytes": 804628,
+            "WriteBytes": 280639
+          }
+        },
+        {
+          "Operation": "retained-repair-12",
+          "Before": "7920604429968175906",
+          "After": "1922784725212093923",
+          "Replayed": false,
+          "Noop": false,
+          "PlannedDataFiles": 96,
+          "PlannedDeleteFiles": 4,
+          "RemovedDataFiles": 21,
+          "AddedDataFiles": 1,
+          "RemovedDeleteFiles": 1,
+          "InputBytes": 346034,
+          "OutputBytes": 88008,
+          "PlanningIO": {
+            "Opens": 35,
+            "ReadBytes": 253494,
+            "MetadataBytes": 253494,
+            "WriteBytes": 0
+          },
+          "TotalIO": {
+            "Opens": 131,
+            "ReadBytes": 1134103,
+            "MetadataBytes": 800518,
+            "WriteBytes": 280561
+          }
+        },
+        {
+          "Operation": "retained-repair-13",
+          "Before": "1922784725212093923",
+          "After": "4779280284126434228",
+          "Replayed": false,
+          "Noop": false,
+          "PlannedDataFiles": 76,
+          "PlannedDeleteFiles": 3,
+          "RemovedDataFiles": 21,
+          "AddedDataFiles": 1,
+          "RemovedDeleteFiles": 1,
+          "InputBytes": 364984,
+          "OutputBytes": 103256,
+          "PlanningIO": {
+            "Opens": 36,
+            "ReadBytes": 252117,
+            "MetadataBytes": 252117,
+            "WriteBytes": 0
+          },
+          "TotalIO": {
+            "Opens": 134,
+            "ReadBytes": 1147279,
+            "MetadataBytes": 796389,
+            "WriteBytes": 287644
+          }
+        },
+        {
+          "Operation": "retained-repair-14",
+          "Before": "4779280284126434228",
+          "After": "5467181232711475433",
+          "Replayed": false,
+          "Noop": false,
+          "PlannedDataFiles": 56,
+          "PlannedDeleteFiles": 2,
+          "RemovedDataFiles": 21,
+          "AddedDataFiles": 1,
+          "RemovedDeleteFiles": 1,
+          "InputBytes": 356034,
+          "OutputBytes": 98572,
+          "PlanningIO": {
+            "Opens": 37,
+            "ReadBytes": 250559,
+            "MetadataBytes": 250559,
+            "WriteBytes": 0
+          },
+          "TotalIO": {
+            "Opens": 137,
+            "ReadBytes": 1135160,
+            "MetadataBytes": 791763,
+            "WriteBytes": 274267
+          }
+        },
+        {
+          "Operation": "retained-repair-15",
+          "Before": "5467181232711475433",
+          "After": "2255831443444015667",
+          "Replayed": false,
+          "Noop": false,
+          "PlannedDataFiles": 36,
+          "PlannedDeleteFiles": 1,
+          "RemovedDataFiles": 21,
+          "AddedDataFiles": 1,
+          "RemovedDeleteFiles": 1,
+          "InputBytes": 352440,
+          "OutputBytes": 92713,
+          "PlanningIO": {
+            "Opens": 38,
+            "ReadBytes": 248483,
+            "MetadataBytes": 248483,
+            "WriteBytes": 0
+          },
+          "TotalIO": {
+            "Opens": 140,
+            "ReadBytes": 1125460,
+            "MetadataBytes": 785563,
+            "WriteBytes": 122408
+          }
+        },
+        {
+          "Operation": "retained-repair-16",
+          "Before": "2255831443444015667",
+          "After": "2255831443444015667",
+          "Replayed": false,
+          "Noop": true,
+          "PlannedDataFiles": 16,
+          "PlannedDeleteFiles": 0,
+          "RemovedDataFiles": 0,
+          "AddedDataFiles": 0,
+          "RemovedDeleteFiles": 0,
+          "InputBytes": 0,
+          "OutputBytes": 0,
+          "PlanningIO": {
+            "Opens": 17,
+            "ReadBytes": 109135,
+            "MetadataBytes": 109135,
+            "WriteBytes": 0
+          },
+          "TotalIO": {
+            "Opens": 17,
+            "ReadBytes": 109135,
+            "MetadataBytes": 109135,
+            "WriteBytes": 0
+          }
+        }
+      ]
+    },
+    "confirmation": {
+      "elapsed_seconds": 58.97,
+      "exit_code": 1,
+      "plain": {
+        "warehouse": "preflight_1791590894160958909",
+        "data_files": [
+          24,
+          2
+        ],
+        "delete_files": [
+          6,
+          0
+        ],
+        "download_bytes": [
+          634088,
+          336768
+        ],
+        "parquet_bytes": [
+          460565,
+          306705
+        ],
+        "parquet_read_objects": [
+          30,
+          2
+        ],
+        "avro_read_objects": [
+          29,
+          5
+        ],
+        "requests": [
+          120,
+          14
+        ],
+        "exact_rows": 2560,
+        "gate": "FAIL"
+      },
+      "bucketed": {
+        "warehouse": "preflight_1791590925745323990",
+        "data_files": [
+          348,
+          16
+        ],
+        "delete_files": [
+          39,
+          0
+        ],
+        "download_bytes": [
+          1277524,
+          171927
+        ],
+        "parquet_bytes": [
+          409833,
+          42775
+        ],
+        "parquet_read_objects": [
+          62,
+          1
+        ],
+        "avro_read_objects": [
+          29,
+          19
+        ],
+        "requests": [
+          122,
+          24
+        ],
+        "exact_rows": 2560,
+        "gate": "PASS"
+      },
+      "jobs": [
+        {
+          "Operation": "retained-repair-00",
+          "Before": "1780779679497340417",
+          "After": "626267904347537384",
+          "Replayed": false,
+          "Noop": false,
+          "PlannedDataFiles": 24,
+          "PlannedDeleteFiles": 6,
+          "RemovedDataFiles": 16,
+          "AddedDataFiles": 1,
+          "RemovedDeleteFiles": 0,
+          "InputBytes": 1010476,
+          "OutputBytes": 801895,
+          "PlanningIO": {
+            "Opens": 29,
+            "ReadBytes": 173523,
+            "MetadataBytes": 173523,
+            "WriteBytes": 0
+          },
+          "TotalIO": {
+            "Opens": 109,
+            "ReadBytes": 1518279,
+            "MetadataBytes": 520569,
+            "WriteBytes": 822594
+          }
+        },
+        {
+          "Operation": "retained-repair-01",
+          "Before": "626267904347537384",
+          "After": "4148773759888374819",
+          "Replayed": false,
+          "Noop": false,
+          "PlannedDataFiles": 9,
+          "PlannedDeleteFiles": 6,
+          "RemovedDataFiles": 8,
+          "AddedDataFiles": 1,
+          "RemovedDeleteFiles": 6,
+          "InputBytes": 596971,
+          "OutputBytes": 438675,
+          "PlanningIO": {
+            "Opens": 14,
+            "ReadBytes": 77911,
+            "MetadataBytes": 77911,
+            "WriteBytes": 0
+          },
+          "TotalIO": {
+            "Opens": 58,
+            "ReadBytes": 846497,
+            "MetadataBytes": 256707,
+            "WriteBytes": 462274
+          }
+        },
+        {
+          "Operation": "retained-repair-02",
+          "Before": "4148773759888374819",
+          "After": "4148773759888374819",
+          "Replayed": false,
+          "Noop": true,
+          "PlannedDataFiles": 2,
+          "PlannedDeleteFiles": 0,
+          "RemovedDataFiles": 0,
+          "AddedDataFiles": 0,
+          "RemovedDeleteFiles": 0,
+          "InputBytes": 0,
+          "OutputBytes": 0,
+          "PlanningIO": {
+            "Opens": 3,
+            "ReadBytes": 15210,
+            "MetadataBytes": 15210,
+            "WriteBytes": 0
+          },
+          "TotalIO": {
+            "Opens": 3,
+            "ReadBytes": 15210,
+            "MetadataBytes": 15210,
+            "WriteBytes": 0
+          }
+        },
+        {
+          "Operation": "retained-repair-00",
+          "Before": "3491124896763300027",
+          "After": "479168521720753400",
+          "Replayed": false,
+          "Noop": false,
+          "PlannedDataFiles": 348,
+          "PlannedDeleteFiles": 39,
+          "RemovedDataFiles": 24,
+          "AddedDataFiles": 1,
+          "RemovedDeleteFiles": 6,
+          "InputBytes": 396245,
+          "OutputBytes": 89928,
+          "PlanningIO": {
+            "Opens": 29,
+            "ReadBytes": 867691,
+            "MetadataBytes": 867691,
+            "WriteBytes": 0
+          },
+          "TotalIO": {
+            "Opens": 117,
+            "ReadBytes": 2985427,
+            "MetadataBytes": 2603073,
+            "WriteBytes": 391493
+          }
+        },
+        {
+          "Operation": "retained-repair-01",
+          "Before": "479168521720753400",
+          "After": "77747379627192935",
+          "Replayed": false,
+          "Noop": false,
+          "PlannedDataFiles": 325,
+          "PlannedDeleteFiles": 33,
+          "RemovedDataFiles": 22,
+          "AddedDataFiles": 1,
+          "RemovedDeleteFiles": 3,
+          "InputBytes": 348487,
+          "OutputBytes": 79529,
+          "PlanningIO": {
+            "Opens": 26,
+            "ReadBytes": 280370,
+            "MetadataBytes": 280370,
+            "WriteBytes": 0
+          },
+          "TotalIO": {
+            "Opens": 107,
+            "ReadBytes": 1220748,
+            "MetadataBytes": 883500,
+            "WriteBytes": 372378
+          }
+        },
+        {
+          "Operation": "retained-repair-02",
+          "Before": "77747379627192935",
+          "After": "3043118305733975228",
+          "Replayed": false,
+          "Noop": false,
+          "PlannedDataFiles": 304,
+          "PlannedDeleteFiles": 30,
+          "RemovedDataFiles": 22,
+          "AddedDataFiles": 1,
+          "RemovedDeleteFiles": 3,
+          "InputBytes": 375572,
+          "OutputBytes": 96823,
+          "PlanningIO": {
+            "Opens": 27,
+            "ReadBytes": 279111,
+            "MetadataBytes": 279111,
+            "WriteBytes": 0
+          },
+          "TotalIO": {
+            "Opens": 110,
+            "ReadBytes": 1238924,
+            "MetadataBytes": 878069,
+            "WriteBytes": 381731
+          }
+        },
+        {
+          "Operation": "retained-repair-03",
+          "Before": "3043118305733975228",
+          "After": "7665910090395793558",
+          "Replayed": false,
+          "Noop": false,
+          "PlannedDataFiles": 283,
+          "PlannedDeleteFiles": 27,
+          "RemovedDataFiles": 22,
+          "AddedDataFiles": 1,
+          "RemovedDeleteFiles": 3,
+          "InputBytes": 372285,
+          "OutputBytes": 96255,
+          "PlanningIO": {
+            "Opens": 28,
+            "ReadBytes": 277686,
+            "MetadataBytes": 277686,
+            "WriteBytes": 0
+          },
+          "TotalIO": {
+            "Opens": 113,
+            "ReadBytes": 1232902,
+            "MetadataBytes": 874018,
+            "WriteBytes": 373109
+          }
+        },
+        {
+          "Operation": "retained-repair-04",
+          "Before": "7665910090395793558",
+          "After": "7188089320295196538",
+          "Replayed": false,
+          "Noop": false,
+          "PlannedDataFiles": 262,
+          "PlannedDeleteFiles": 24,
+          "RemovedDataFiles": 22,
+          "AddedDataFiles": 1,
+          "RemovedDeleteFiles": 3,
+          "InputBytes": 364816,
+          "OutputBytes": 88427,
+          "PlanningIO": {
+            "Opens": 29,
+            "ReadBytes": 276266,
+            "MetadataBytes": 276266,
+            "WriteBytes": 0
+          },
+          "TotalIO": {
+            "Opens": 116,
+            "ReadBytes": 1221173,
+            "MetadataBytes": 869758,
+            "WriteBytes": 357389
+          }
+        },
+        {
+          "Operation": "retained-repair-05",
+          "Before": "7188089320295196538",
+          "After": "71728093316461570",
+          "Replayed": false,
+          "Noop": false,
+          "PlannedDataFiles": 241,
+          "PlannedDeleteFiles": 21,
+          "RemovedDataFiles": 22,
+          "AddedDataFiles": 1,
+          "RemovedDeleteFiles": 3,
+          "InputBytes": 365868,
+          "OutputBytes": 91595,
+          "PlanningIO": {
+            "Opens": 30,
+            "ReadBytes": 275042,
+            "MetadataBytes": 275042,
+            "WriteBytes": 0
+          },
+          "TotalIO": {
+            "Opens": 119,
+            "ReadBytes": 1218052,
+            "MetadataBytes": 866008,
+            "WriteBytes": 352575
+          }
+        },
+        {
+          "Operation": "retained-repair-06",
+          "Before": "71728093316461570",
+          "After": "7409947583672615541",
+          "Replayed": false,
+          "Noop": false,
+          "PlannedDataFiles": 220,
+          "PlannedDeleteFiles": 18,
+          "RemovedDataFiles": 22,
+          "AddedDataFiles": 1,
+          "RemovedDeleteFiles": 3,
+          "InputBytes": 361169,
+          "OutputBytes": 88457,
+          "PlanningIO": {
+            "Opens": 31,
+            "ReadBytes": 273740,
+            "MetadataBytes": 273740,
+            "WriteBytes": 0
+          },
+          "TotalIO": {
+            "Opens": 122,
+            "ReadBytes": 1211329,
+            "MetadataBytes": 862010,
+            "WriteBytes": 341395
+          }
+        },
+        {
+          "Operation": "retained-repair-07",
+          "Before": "7409947583672615541",
+          "After": "7443667066077692999",
+          "Replayed": false,
+          "Noop": false,
+          "PlannedDataFiles": 199,
+          "PlannedDeleteFiles": 15,
+          "RemovedDataFiles": 22,
+          "AddedDataFiles": 1,
+          "RemovedDeleteFiles": 3,
+          "InputBytes": 380091,
+          "OutputBytes": 101538,
+          "PlanningIO": {
+            "Opens": 32,
+            "ReadBytes": 272411,
+            "MetadataBytes": 272411,
+            "WriteBytes": 0
+          },
+          "TotalIO": {
+            "Opens": 125,
+            "ReadBytes": 1223664,
+            "MetadataBytes": 857867,
+            "WriteBytes": 346525
+          }
+        },
+        {
+          "Operation": "retained-repair-08",
+          "Before": "7443667066077692999",
+          "After": "3940271922432311049",
+          "Replayed": false,
+          "Noop": false,
+          "PlannedDataFiles": 178,
+          "PlannedDeleteFiles": 12,
+          "RemovedDataFiles": 22,
+          "AddedDataFiles": 1,
+          "RemovedDeleteFiles": 3,
+          "InputBytes": 368598,
+          "OutputBytes": 93511,
+          "PlanningIO": {
+            "Opens": 33,
+            "ReadBytes": 271058,
+            "MetadataBytes": 271058,
+            "WriteBytes": 0
+          },
+          "TotalIO": {
+            "Opens": 128,
+            "ReadBytes": 1210344,
+            "MetadataBytes": 853878,
+            "WriteBytes": 330467
+          }
+        },
+        {
+          "Operation": "retained-repair-09",
+          "Before": "3940271922432311049",
+          "After": "3014829876921087227",
+          "Replayed": false,
+          "Noop": false,
+          "PlannedDataFiles": 157,
+          "PlannedDeleteFiles": 9,
+          "RemovedDataFiles": 22,
+          "AddedDataFiles": 1,
+          "RemovedDeleteFiles": 3,
+          "InputBytes": 364650,
+          "OutputBytes": 91482,
+          "PlanningIO": {
+            "Opens": 34,
+            "ReadBytes": 269673,
+            "MetadataBytes": 269673,
+            "WriteBytes": 0
+          },
+          "TotalIO": {
+            "Opens": 131,
+            "ReadBytes": 1202021,
+            "MetadataBytes": 849691,
+            "WriteBytes": 308183
+          }
+        },
+        {
+          "Operation": "retained-repair-10",
+          "Before": "3014829876921087227",
+          "After": "6376383695379261513",
+          "Replayed": false,
+          "Noop": false,
+          "PlannedDataFiles": 136,
+          "PlannedDeleteFiles": 6,
+          "RemovedDataFiles": 21,
+          "AddedDataFiles": 1,
+          "RemovedDeleteFiles": 1,
+          "InputBytes": 355896,
+          "OutputBytes": 93884,
+          "PlanningIO": {
+            "Opens": 33,
+            "ReadBytes": 255926,
+            "MetadataBytes": 255926,
+            "WriteBytes": 0
+          },
+          "TotalIO": {
+            "Opens": 125,
+            "ReadBytes": 1150972,
+            "MetadataBytes": 808700,
+            "WriteBytes": 302390
+          }
+        },
+        {
+          "Operation": "retained-repair-11",
+          "Before": "6376383695379261513",
+          "After": "4263114323700434838",
+          "Replayed": false,
+          "Noop": false,
+          "PlannedDataFiles": 116,
+          "PlannedDeleteFiles": 5,
+          "RemovedDataFiles": 21,
+          "AddedDataFiles": 1,
+          "RemovedDeleteFiles": 1,
+          "InputBytes": 337066,
+          "OutputBytes": 80251,
+          "PlanningIO": {
+            "Opens": 34,
+            "ReadBytes": 254826,
+            "MetadataBytes": 254826,
+            "WriteBytes": 0
+          },
+          "TotalIO": {
+            "Opens": 128,
+            "ReadBytes": 1129884,
+            "MetadataBytes": 804468,
+            "WriteBytes": 280766
+          }
+        },
+        {
+          "Operation": "retained-repair-12",
+          "Before": "4263114323700434838",
+          "After": "309943167844650664",
+          "Replayed": false,
+          "Noop": false,
+          "PlannedDataFiles": 96,
+          "PlannedDeleteFiles": 4,
+          "RemovedDataFiles": 21,
+          "AddedDataFiles": 1,
+          "RemovedDeleteFiles": 1,
+          "InputBytes": 345995,
+          "OutputBytes": 87973,
+          "PlanningIO": {
+            "Opens": 35,
+            "ReadBytes": 253440,
+            "MetadataBytes": 253440,
+            "WriteBytes": 0
+          },
+          "TotalIO": {
+            "Opens": 131,
+            "ReadBytes": 1133916,
+            "MetadataBytes": 800370,
+            "WriteBytes": 280485
+          }
+        },
+        {
+          "Operation": "retained-repair-13",
+          "Before": "309943167844650664",
+          "After": "5697449011379386939",
+          "Replayed": false,
+          "Noop": false,
+          "PlannedDataFiles": 76,
+          "PlannedDeleteFiles": 3,
+          "RemovedDataFiles": 21,
+          "AddedDataFiles": 1,
+          "RemovedDeleteFiles": 1,
+          "InputBytes": 365054,
+          "OutputBytes": 103204,
+          "PlanningIO": {
+            "Opens": 36,
+            "ReadBytes": 252054,
+            "MetadataBytes": 252054,
+            "WriteBytes": 0
+          },
+          "TotalIO": {
+            "Opens": 134,
+            "ReadBytes": 1147196,
+            "MetadataBytes": 796236,
+            "WriteBytes": 287553
+          }
+        },
+        {
+          "Operation": "retained-repair-14",
+          "Before": "5697449011379386939",
+          "After": "8241654570626840794",
+          "Replayed": false,
+          "Noop": false,
+          "PlannedDataFiles": 56,
+          "PlannedDeleteFiles": 2,
+          "RemovedDataFiles": 21,
+          "AddedDataFiles": 1,
+          "RemovedDeleteFiles": 1,
+          "InputBytes": 356004,
+          "OutputBytes": 98624,
+          "PlanningIO": {
+            "Opens": 37,
+            "ReadBytes": 250527,
+            "MetadataBytes": 250527,
+            "WriteBytes": 0
+          },
+          "TotalIO": {
+            "Opens": 137,
+            "ReadBytes": 1135012,
+            "MetadataBytes": 791645,
+            "WriteBytes": 274300
+          }
+        },
+        {
+          "Operation": "retained-repair-15",
+          "Before": "8241654570626840794",
+          "After": "3624918185200099695",
+          "Replayed": false,
+          "Noop": false,
+          "PlannedDataFiles": 36,
+          "PlannedDeleteFiles": 1,
+          "RemovedDataFiles": 21,
+          "AddedDataFiles": 1,
+          "RemovedDeleteFiles": 1,
+          "InputBytes": 352531,
+          "OutputBytes": 92684,
+          "PlanningIO": {
+            "Opens": 38,
+            "ReadBytes": 248453,
+            "MetadataBytes": 248453,
+            "WriteBytes": 0
+          },
+          "TotalIO": {
+            "Opens": 140,
+            "ReadBytes": 1125461,
+            "MetadataBytes": 785473,
+            "WriteBytes": 122372
+          }
+        },
+        {
+          "Operation": "retained-repair-16",
+          "Before": "3624918185200099695",
+          "After": "3624918185200099695",
+          "Replayed": false,
+          "Noop": true,
+          "PlannedDataFiles": 16,
+          "PlannedDeleteFiles": 0,
+          "RemovedDataFiles": 0,
+          "AddedDataFiles": 0,
+          "RemovedDeleteFiles": 0,
+          "InputBytes": 0,
+          "OutputBytes": 0,
+          "PlanningIO": {
+            "Opens": 17,
+            "ReadBytes": 109111,
+            "MetadataBytes": 109111,
+            "WriteBytes": 0
+          },
+          "TotalIO": {
+            "Opens": 17,
+            "ReadBytes": 109111,
+            "MetadataBytes": 109111,
+            "WriteBytes": 0
+          }
+        }
+      ]
+    }
+  },
+  "retained_failures": [
+    {
+      "kind": "harness",
+      "warehouse": "preflight_1791596326596837044",
+      "error": "to_json driver value is a map, not a string",
+      "fix": "explicit CAST AS VARCHAR",
+      "committed_compaction": false
+    },
+    {
+      "kind": "interop",
+      "warehouses": [
+        "preflight_1791596392355179201",
+        "preflight_1791596646518210284",
+        "preflight_1791596649004180306"
+      ],
+      "error": "remote S3 signing unsupported",
+      "fix": "explicit configured bucket IO, not catalog remote signing",
+      "committed_compaction": false
+    },
+    {
+      "kind": "proxy",
+      "warehouses": [
+        "preflight_1791596397722331265",
+        "preflight_1791596400150452021"
+      ],
+      "error": "EOF decoding compressed catalog config",
+      "fix": "reverse proxy negotiates/decompresses Accept-Encoding itself",
+      "committed_compaction": false
+    },
+    {
+      "kind": "seed_publication",
+      "warehouse": "preflight_1791596645494720007",
+      "error": "commit outcome unknown; verification record evidence inconsistent before any compaction",
+      "status": "undetermined; retained with 8 complete and 8 pending receipts; repeated later safety runs pass but do not explain occurrence",
+      "fix": "added non-payload diagnostic categories to projection verification errors; no relaxed checks"
+    },
+    {
+      "kind": "interop",
+      "warehouses": [
+        "preflight_1791596706798038943",
+        "preflight_1791596712532010274",
+        "preflight_1791596714972571488"
+      ],
+      "error": "v0.6.0 defaults headerless DuckDB manifest lists to v1 and rejects v2 manifests",
+      "fix": "released upstream v0.7.0; https://github.com/apache/iceberg-go/pull/1762",
+      "committed_compaction": false
+    },
+    {
+      "kind": "interop",
+      "warehouses": [
+        "preflight_1791596990468082510",
+        "preflight_1791596996165568542",
+        "preflight_1791596998524141027"
+      ],
+      "error": "upstream Parquet dispatch rejects lowercase parquet",
+      "fix": "validated scan-task enum normalization",
+      "committed_compaction": false
+    },
+    {
+      "kind": "environment",
+      "warehouses": [
+        "preflight_1791597066318455715",
+        "preflight_1791597066534950138",
+        "preflight_1791597066757345539"
+      ],
+      "error": "PostgreSQL no space left on device during setup",
+      "fix": "pruned 4.81GB of obsolete lake qualification extension-install build cache, no volumes; same image then passed"
+    },
+    {
+      "kind": "initial_runner",
+      "error": "one run raced image export and used the old runner: no tests to run; not counted as qualification"
+    }
+  ],
+  "preservation": {
+    "qualification_shutdown": "Only catalog, postgres and minio in the isolated lake Compose project stopped; volumes retained. Seven unrelated distributed/architecture services remained healthy.",
+    "old_queues": {
+      "preflight_1791588692070316003": {
+        "complete": 12013,
+        "pending": 95
+      },
+      "preflight_1791589981762797431": {
+        "complete": 12046,
+        "pending": 93
+      }
+    },
+    "all_four_repaired_fixture_receipts": {
+      "complete": 2706,
+      "pending": 0
+    },
+    "data_volumes_removed": 0,
+    "physical_files_deleted": 0,
+    "aws_calls": 0,
+    "model_calls": 0,
+    "env_reads_or_edits": 0
+  },
+  "decision": "Keep default unpartitioned layout unchanged. Bounded compaction is a demonstrated prerequisite for usable bucketed reads; do not claim whole-publication or sustained capacity from Head. Next qualify compacted 1x/10x and maintenance cost, then automatic work during traffic.",
+  "source_sha256": {
+    "internal/lakemaintenance/compact.go": "de2fd99bd3ae2c749e75bb7b9e6640b112f5a65771754af7258b7ebe7cd868d3",
+    "internal/lakemaintenance/budget.go": "1b46bebfd005a15418cd8f06ebd0ee2fc9e4c91a5f4ed61ac6c42d814c707c53",
+    "internal/lakemaintenance/budget_test.go": "ed0b6803e32a1a69672c74dd28e54296dfa3d3e03dc8d7f081cc4d3adc517fa8",
+    "internal/lakemaintenance/go.mod": "5b540998a3a622f119058ef71834c6b6fc86ac71dda8431094988da28eae9830",
+    "internal/lakemaintenance/go.sum": "bf1ae3c4be4f7bdca632689f8cf79d0f04137a913be78e59870b89b12aa94abe",
+    "tests/lakecontract/compaction_test.go": "266203614569e5508ee11dcdd1fd3428905863061994cb2edf409d8c1862e6de",
+    "tests/lakecontract/compaction_retained_test.go": "61105603d7505ce179e3e08e589b10665bca97523badadc1c7d3befe36a70dd8",
+    "tests/lakecontract/fault_test.go": "0fa0032418be39e213f3f419dd4fb4ee7f4f74be99b4f40e208e5458cfc1bc31",
+    "tests/lakecontract/Dockerfile": "da3c08ed6fdf5abd868e4af1ccf0475013982981d169fa7559a5e85c10f2caca",
+    "internal/lakerecords/projection.go": "f059df29831924c61c90d3d624628e2bd0e14e8dac094f0f3529977998b473e9"
+  }
+}

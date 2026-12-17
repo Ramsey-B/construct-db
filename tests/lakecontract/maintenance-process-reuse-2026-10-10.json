@@ -1,0 +1,1341 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-10",
+  "status": "lifecycle improvement and safety pass; frozen traffic gate fails",
+  "hypothesis": "Remove per-job process startup/exit from protected publication turns without changing workload, resources, CAS or correctness.",
+  "prior_evidence": "maintenance-handoff-2026-10-10.json",
+  "source_sha256": "3db70d2b5de029cde995e24affef5843ccd9e10ef7b8649ae036965cff569b1a  internal/lakerecords/maintenance_command.go\n5e206484fab130e772c797740aa152bd6e4cf63cab4dd0d5cf147cdc02934be2  internal/lakerecords/maintenance_process.go\n5d1acaa6439630f57362bb2b7ff4ed002c4ed48dfd3c1e6d30f486ef94a9f80c  internal/lakerecords/maintenance_process_test.go\ne49c752a07843be9e956fce49aa345f70ef9a372cc18e1fcc44f4fee3dc55d4c  internal/lakemaintenance/compact.go\nfd078f8af99586f5cdba8c753e156beddda56a733a958bff02e7e4c455fcef65  internal/lakemaintenance/cmd/lake-compact/main.go\n53d3de00d8a167aca72c623ce4c47c166f69efc4443cb732df7b4092c75139f1  internal/lakemaintenance/cmd/lake-compact/serve.go\n311c4c2489526c7cc5f928e4bc4be620d212b01c451ddcac064e987fb0c75430  internal/lakemaintenance/cmd/lake-compact/serve_test.go\ne2c448a44b0ce4bf6176e26a0a1aefebb34a5db35c21c68f4651a238a3ff0d7b  tests/lakecontract/maintenance_traffic_test.go\n15ca1f92502caafd257e19498187f688d2f4bf9f7112d5a9b2613bd90c26b5dd  tests/lakecontract/maintenance_handoff_test.go\nc71d923b9c36e131b8cd7d2942f9ec72fa512b22099273e13b7e552ecae0f446  tests/lakecontract/maintenance_lifecycle_test.go\nd1f06807afc61129e51e8f1ad74f3b4bea38ce492740e026e41edfd95ec5896a  tests/lakecontract/compaction_test.go\n",
+  "binary_sha256": "b2df3f9850dc7b599d97d9a4b931a12df400ecdebfde7700bc16766dd2d3c3b2  /usr/local/bin/lake-reuse-test\n1a2451e3b47cbd99feb5e28413a3eff0e5281972e1efc27093815cba61acb72d  /usr/local/bin/lake-compact\n",
+  "runtime": {
+    "runner": "lake-maintenance-handoff",
+    "context": "colima-json-qualification",
+    "runner_limits": "2 CPU / 2 GiB",
+    "catalog_limits": "1 CPU / 768 MiB",
+    "postgres_minio_limits": "0.5 CPU / 512 MiB each",
+    "compiler": "Go 1.26.8, race enabled",
+    "pins": "Unchanged image/engine/extension/scoped-patch pins from prior handoff evidence.",
+    "disk": "3.2 GiB available on 197 GiB Docker disk before traffic"
+  },
+  "lifecycle": {
+    "warehouse": "preflight_1791646104425029093",
+    "writes": 0,
+    "head_unchanged": true,
+    "baseline_total_ns": [
+      1514917689,
+      1522367788,
+      1517201228
+    ],
+    "baseline_work_ns": [
+      121701738,
+      113957283,
+      113271479
+    ],
+    "reused_total_ns": [
+      512895384,
+      109500936,
+      110351819
+    ],
+    "reused_work_ns": [
+      123905540,
+      108592834,
+      109397169
+    ],
+    "median_total_reduction_percent": 92.72661945143113,
+    "gate": "At least 50% median reduction; all three exact committed replays; retained head unchanged.",
+    "exit": 0,
+    "log": "=== RUN   TestLakeMaintenanceLifecycle\n    maintenance_handoff_test.go:36: LIFECYCLE_TIMING total_ns=512662764 first_output_ns=512142057\n    maintenance_lifecycle_test.go:56: LIFECYCLE_REPLAY reuse=1 sample=0 total_ns=512895384 work_ns=123905540 overhead_ns=388989844\n    maintenance_handoff_test.go:36: LIFECYCLE_TIMING total_ns=109382583 first_output_ns=108928428\n    maintenance_lifecycle_test.go:56: LIFECYCLE_REPLAY reuse=1 sample=1 total_ns=109500936 work_ns=108592834 overhead_ns=908102\n    maintenance_handoff_test.go:36: LIFECYCLE_TIMING total_ns=110182376 first_output_ns=109735681\n    maintenance_lifecycle_test.go:56: LIFECYCLE_REPLAY reuse=1 sample=2 total_ns=110351819 work_ns=109397169 overhead_ns=954650\n--- PASS: TestLakeMaintenanceLifecycle (0.84s)\nPASS\n",
+    "note": "Baseline WorkNS/total were captured before the helper's first-output logger was added. No precise startup-versus-shutdown split claimed. First reused job includes cold start. Final fixture test adds explicit threshold assertion after this measurement; no extra replay run."
+  },
+  "safety": {
+    "exit": 0,
+    "log": "=== RUN   TestLakeAdmissionRecovery\n    admission_test.go:124: retained warehouse=preflight_1791647395762872244 id=01a12681-afb3-77f0-9e6d-56a7aa9de316\n    admission_test.go:198: 35 ordered operations, historical retries preserved, 4 lake snapshots, zero retained PostgreSQL raw payloads; namespace=preflight_1791647395762872244\n--- PASS: TestLakeAdmissionRecovery (1.39s)\n=== RUN   TestLakeAdmissionProcessCrash\n    admission_test.go:270: retained warehouse=preflight_1791647397158463062 id=01a12681-b526-7cd0-996c-4680013af155\n    admission_test.go:341: worker SIGKILL after catalog success; fresh automatic worker completed receipt without a new snapshot; namespace=preflight_1791647397158463062\n--- PASS: TestLakeAdmissionProcessCrash (1.72s)\n=== RUN   TestLakeAdmissionLateWorker\n    admission_test.go:350: retained warehouse=preflight_1791647398879038878 id=01a12681-bbdf-7651-aa57-b821b1e5a75c\n    admission_test.go:417: replacement worker recovered immutable batch and published successor; late prior commit rejected; admission continued during stalled lake I/O\n--- PASS: TestLakeAdmissionLateWorker (1.97s)\n=== RUN   TestLakeBatchAdapter\n    batch_test.go:162: retained warehouse=preflight_1791647400847403111 id=01a12681-c38f-7d82-ae39-e9f30ded45fc\n    batch_test.go:328: 64 inserts: catalog_commits=1 snapshots=1 added_data_files=1; mixed 71 changes + 1 replay: catalog_commits=1 snapshots=2 added_data_files=2; lost-response 72 changes: snapshots=1 added_data_files=1; retained warehouse=preflight_1791647400847403111\n--- PASS: TestLakeBatchAdapter (2.71s)\n=== RUN   TestLakeMaintenanceHandoffUnpublished\n    maintenance_handoff_test.go:84: retained warehouse=preflight_1791647403557180641 id=01a12681-ce25-7350-bcf5-14dc5b4942ca\n--- PASS: TestLakeMaintenanceHandoffUnpublished (0.59s)\n=== RUN   TestLakeMaintenanceHandoff\n    maintenance_handoff_test.go:104: retained warehouse=preflight_1791647404145585746 id=01a12681-d071-7462-b336-177908595442\n    maintenance_handoff_test.go:215: reservation/binding interruptions, durable reconstruction, bounded slot, generation CAS, fairness, independent admission/collection/read and late start pass preflight_1791647404145585746\n--- PASS: TestLakeMaintenanceHandoff (8.41s)\n=== RUN   TestLakeMaintenanceHandoffFaults\n=== RUN   TestLakeMaintenanceHandoffFaults/data/lost=false\n    maintenance_handoff_test.go:225: retained warehouse=preflight_1791647412551769720 id=01a12681-f148-7e90-9d67-546a8f5d6208\n    maintenance_handoff_test.go:312: same-job recovery, strict late CAS, held-cut and successor pass preflight_1791647412551769720\n=== RUN   TestLakeMaintenanceHandoffFaults/data/lost=true\n    maintenance_handoff_test.go:225: retained warehouse=preflight_1791647420088214042 id=01a12682-0eb8-7aa1-b90b-5a943d81bc83\n    maintenance_handoff_test.go:312: same-job recovery, strict late CAS, held-cut and successor pass preflight_1791647420088214042\n=== RUN   TestLakeMaintenanceHandoffFaults/bucket-manifests/lost=false\n    maintenance_handoff_test.go:225: retained warehouse=preflight_1791647427207157105 id=01a12682-2a87-7f22-bf29-57c8083aaf2d\n    maintenance_handoff_test.go:312: same-job recovery, strict late CAS, held-cut and successor pass preflight_1791647427207157105\n=== RUN   TestLakeMaintenanceHandoffFaults/bucket-manifests/lost=true\n    maintenance_handoff_test.go:225: retained warehouse=preflight_1791647434532247498 id=01a12682-4724-7533-b377-fa196d6f100a\n    maintenance_handoff_test.go:312: same-job recovery, strict late CAS, held-cut and successor pass preflight_1791647434532247498\n--- PASS: TestLakeMaintenanceHandoffFaults (29.71s)\n    --- PASS: TestLakeMaintenanceHandoffFaults/data/lost=false (7.54s)\n    --- PASS: TestLakeMaintenanceHandoffFaults/data/lost=true (7.12s)\n    --- PASS: TestLakeMaintenanceHandoffFaults/bucket-manifests/lost=false (7.32s)\n    --- PASS: TestLakeMaintenanceHandoffFaults/bucket-manifests/lost=true (7.74s)\n=== RUN   TestLakeMaintenanceHandoffNoop\n    maintenance_handoff_test.go:321: retained warehouse=preflight_1791647442166551189 id=01a12682-64f6-7e02-b1c7-345a60e33f85\n    maintenance_handoff_test.go:324: compaction_result {\"WorkNS\":290142023,\"VerifiedManifestFiles\":9,\"Kind\":\"bucket-manifests\",\"PlannedManifests\":10,\"SelectedManifests\":9,\"RemovedManifests\":9,\"AddedManifests\":2,\"Operation\":\"handoff-noop-seed-0\",\"Before\":697435752396901663,\"After\":806806815834695740,\"Replayed\":false,\"Noop\":false,\"PlannedDataFiles\":0,\"PlannedDeleteFiles\":0,\"RemovedDataFiles\":0,\"AddedDataFiles\":0,\"RemovedDeleteFiles\":0,\"InputBytes\":0,\"OutputBytes\":0,\"PlanningIO\":{\"Opens\":10,\"ReadBytes\":59986,\"MetadataBytes\":59986,\"WriteBytes\":0,\"ManifestListBytes\":3215},\"TotalIO\":{\"Opens\":33,\"ReadBytes\":208609,\"MetadataBytes\":208609,\"WriteBytes\":18225,\"ManifestListBytes\":6430},\"RewriteIO\":{\"Opens\":23,\"ReadBytes\":148623,\"MetadataBytes\":148623,\"WriteBytes\":18225,\"ManifestListBytes\":3215},\"CommitIO\":{\"Opens\":0,\"ReadBytes\":0,\"MetadataBytes\":0,\"WriteBytes\":0,\"ManifestListBytes\":0},\"Scope\":\"\",\"CommitMode\":\"upstream-global\"}\n    maintenance_handoff_test.go:324: maintenance_job {\"warehouse\":\"preflight_1791647442166551189\",\"job\":\"handoff-noop-seed-0\",\"cli_wall_ms\":1684.383774,\"result\":{\"CommitMode\":\"upstream-global\",\"Kind\":\"bucket-manifests\",\"Scope\":\"\",\"PlannedManifests\":10,\"SelectedManifests\":9,\"RemovedManifests\":9,\"AddedManifests\":2,\"VerifiedManifestFiles\":9,\"PlanningIO\":{\"Opens\":10,\"ReadBytes\":59986,\"MetadataBytes\":59986,\"WriteBytes\":0,\"ManifestListBytes\":3215},\"RewriteIO\":{\"Opens\":23,\"ReadBytes\":148623,\"MetadataBytes\":148623,\"WriteBytes\":18225,\"ManifestListBytes\":3215},\"CommitIO\":{\"Opens\":0,\"ReadBytes\":0,\"MetadataBytes\":0,\"WriteBytes\":0,\"ManifestListBytes\":0},\"TotalIO\":{\"Opens\":33,\"ReadBytes\":208609,\"MetadataBytes\":208609,\"WriteBytes\":18225,\"ManifestListBytes\":6430},\"Operation\":\"handoff-noop-seed-0\",\"Before\":697435752396901663,\"After\":806806815834695740,\"Replayed\":false,\"Noop\":false,\"PlannedDataFiles\":0,\"PlannedDeleteFiles\":0,\"RemovedDataFiles\":0,\"AddedDataFiles\":0,\"RemovedDeleteFiles\":0,\"InputBytes\":0,\"OutputBytes\":0}}\n    maintenance_handoff_test.go:324: compaction_result {\"WorkNS\":62490151,\"VerifiedManifestFiles\":0,\"Kind\":\"bucket-manifests\",\"PlannedManifests\":3,\"SelectedManifests\":0,\"RemovedManifests\":0,\"AddedManifests\":0,\"Operation\":\"handoff-noop-seed-1\",\"Before\":806806815834695740,\"After\":806806815834695740,\"Replayed\":false,\"Noop\":true,\"PlannedDataFiles\":0,\"PlannedDeleteFiles\":0,\"RemovedDataFiles\":0,\"AddedDataFiles\":0,\"RemovedDeleteFiles\":0,\"InputBytes\":0,\"OutputBytes\":0,\"PlanningIO\":{\"Opens\":1,\"ReadBytes\":2292,\"MetadataBytes\":2292,\"WriteBytes\":0,\"ManifestListBytes\":2292},\"TotalIO\":{\"Opens\":1,\"ReadBytes\":2292,\"MetadataBytes\":2292,\"WriteBytes\":0,\"ManifestListBytes\":2292},\"RewriteIO\":{\"Opens\":0,\"ReadBytes\":0,\"MetadataBytes\":0,\"WriteBytes\":0,\"ManifestListBytes\":0},\"CommitIO\":{\"Opens\":0,\"ReadBytes\":0,\"MetadataBytes\":0,\"WriteBytes\":0,\"ManifestListBytes\":0},\"Scope\":\"\",\"CommitMode\":\"upstream-global\"}\n    maintenance_handoff_test.go:324: maintenance_job {\"warehouse\":\"preflight_1791647442166551189\",\"job\":\"handoff-noop-seed-1\",\"cli_wall_ms\":1462.737805,\"result\":{\"CommitMode\":\"upstream-global\",\"Kind\":\"bucket-manifests\",\"Scope\":\"\",\"PlannedManifests\":3,\"SelectedManifests\":0,\"RemovedManifests\":0,\"AddedManifests\":0,\"VerifiedManifestFiles\":0,\"PlanningIO\":{\"Opens\":1,\"ReadBytes\":2292,\"MetadataBytes\":2292,\"WriteBytes\":0,\"ManifestListBytes\":2292},\"RewriteIO\":{\"Opens\":0,\"ReadBytes\":0,\"MetadataBytes\":0,\"WriteBytes\":0,\"ManifestListBytes\":0},\"CommitIO\":{\"Opens\":0,\"ReadBytes\":0,\"MetadataBytes\":0,\"WriteBytes\":0,\"ManifestListBytes\":0},\"TotalIO\":{\"Opens\":1,\"ReadBytes\":2292,\"MetadataBytes\":2292,\"WriteBytes\":0,\"ManifestListBytes\":2292},\"Operation\":\"handoff-noop-seed-1\",\"Before\":806806815834695740,\"After\":806806815834695740,\"Replayed\":false,\"Noop\":true,\"PlannedDataFiles\":0,\"PlannedDeleteFiles\":0,\"RemovedDataFiles\":0,\"AddedDataFiles\":0,\"RemovedDeleteFiles\":0,\"InputBytes\":0,\"OutputBytes\":0}}\n    maintenance_handoff_test.go:354: deterministic no-op, no extra snapshot and delayed-process base refusal pass preflight_1791647442166551189\n--- PASS: TestLakeMaintenanceHandoffNoop (9.42s)\n=== RUN   TestLakeMaintenanceHandoffActiveBatch\n    maintenance_handoff_test.go:361: retained warehouse=preflight_1791647451590171731 id=01a12682-89c6-7471-bb1b-ce3490b8f57e\n    maintenance_handoff_test.go:412: unresolved active record batch takes precedence over queued maintenance preflight_1791647451590171731\n--- PASS: TestLakeMaintenanceHandoffActiveBatch (6.47s)\n=== RUN   TestLakeMaintenanceHandoffWorker\n    maintenance_handoff_test.go:419: retained warehouse=preflight_1791647458060164015 id=01a12682-a30c-7162-9286-358eb0612d9e\n    maintenance_handoff_test.go:446: automatic requested-job recovery and bounded shutdown pass preflight_1791647458060164015\n--- PASS: TestLakeMaintenanceHandoffWorker (5.74s)\n=== RUN   TestLakeAdmissionNoopRecovery\n=== RUN   TestLakeAdmissionNoopRecovery/mixed=false\n    retention_test.go:399: retained warehouse=preflight_1791647463796245518 id=01a12682-b974-7b31-81f8-18a7417c71d6\n    retention_test.go:451: verification failure acknowledges nothing; new worker reuses durable plan without another lake snapshot\n=== RUN   TestLakeAdmissionNoopRecovery/mixed=true\n    retention_test.go:399: retained warehouse=preflight_1791647465667761193 id=01a12682-c0c3-7f43-bcd3-e330bff0903d\n    retention_test.go:451: verification failure acknowledges nothing; new worker reuses durable plan without another lake snapshot\n--- PASS: TestLakeAdmissionNoopRecovery (4.25s)\n    --- PASS: TestLakeAdmissionNoopRecovery/mixed=false (1.87s)\n    --- PASS: TestLakeAdmissionNoopRecovery/mixed=true (2.38s)\nPASS\n",
+    "unit_checks": [
+      "macOS lakerecords race: pass",
+      "Linux lakerecords race: pass",
+      "macOS maintenance default race: pass",
+      "Linux maintenance scopedcommit race: pass",
+      "affected root and maintenance vet: pass",
+      "root compile-only: pass"
+    ],
+    "scope": "Versioned serial protocol; unknown/explicit failure, positive snapshot with error, death, deadline, lock-wait deadline, malformed/oversize/mismatched/contradictory replies, reconnect, repeated success and close. Existing bucket-backed durable handoff and admission recovery suite through reused workers. Safety binary preceded only test-only WorkNS decoding and median threshold assertion changes."
+  },
+  "traffic": {
+    "exit": 1,
+    "command": "LAKE_MAINTENANCE_HANDOFF=1 LAKE_MAINTENANCE_REUSE=1 LAKE_MAINTENANCE_TRAFFIC=1 LAKE_SCOPED_COMMIT=1 GOMAXPROCS=2 lake-reuse-test -test.run '^TestLakeMaintenanceTraffic$' -test.v -test.timeout 240s",
+    "frozen_gate": "224 seed records plus 4 replacements; 60s; 600 writes at 10/s; 120 queries at 2/s through two independent clients; 12 alternating maintenance jobs; 3 attempts/job; write p95 <=2s/query p95 <=5s/pending age <=10s; unchanged independent full-cut original-input oracle; held-cut verification; 15s completion tail.",
+    "report": {
+      "admitted_during_maintenance": 112,
+      "completed": 318,
+      "data_commits": 3,
+      "elapsed_seconds": 37.99901307,
+      "exclusive_execution_ms": [
+        2282.96612,
+        890.547723,
+        1164.000439,
+        1199.809524,
+        1737.521288,
+        964.543501,
+        562.951724,
+        1283.926345,
+        1232.345413
+      ],
+      "maintenance_attempts": 9,
+      "maintenance_handoff": true,
+      "maintenance_jobs": 6,
+      "maintenance_reuse": true,
+      "manifest_commits": 3,
+      "max_maintenance_age_seconds": 5.461867449,
+      "max_pending_seconds": 5.650969,
+      "offered": 375,
+      "publication_phases": {
+        "batch.cleanup": {
+          "attempts": 37,
+          "records": 318,
+          "total_ms": 88.50166699999998
+        },
+        "batch.commit": {
+          "attempts": 37,
+          "records": 318,
+          "total_ms": 2148.587222
+        },
+        "batch.heads": {
+          "attempts": 37,
+          "records": 318,
+          "total_ms": 3813.238732000001
+        },
+        "batch.layout": {
+          "attempts": 37,
+          "records": 318,
+          "total_ms": 106.183858
+        },
+        "batch.merge": {
+          "attempts": 37,
+          "records": 318,
+          "total_ms": 3397.5248870000005
+        },
+        "batch.open": {
+          "attempts": 37,
+          "records": 318,
+          "total_ms": 165.21361999999996
+        },
+        "batch.projections": {
+          "attempts": 37,
+          "records": 318,
+          "total_ms": 850.6212499999999
+        },
+        "batch.stage": {
+          "attempts": 37,
+          "records": 318,
+          "total_ms": 478.2484600000001
+        },
+        "claim": {
+          "attempts": 540,
+          "records": 0,
+          "total_ms": 3027.312079999999
+        },
+        "finish": {
+          "attempts": 37,
+          "records": 318,
+          "total_ms": 242.79496100000003
+        },
+        "heads.open": {
+          "attempts": 37,
+          "records": 318,
+          "total_ms": 237.13116499999998
+        },
+        "heads.read": {
+          "attempts": 37,
+          "records": 318,
+          "total_ms": 4019.747164000001
+        },
+        "prepare": {
+          "attempts": 37,
+          "records": 318,
+          "total_ms": 4580.179347
+        },
+        "publish": {
+          "attempts": 37,
+          "records": 318,
+          "total_ms": 17920.645166000002
+        },
+        "verify.heads": {
+          "attempts": 37,
+          "records": 318,
+          "total_ms": 4202.849997
+        },
+        "verify.open": {
+          "attempts": 37,
+          "records": 318,
+          "total_ms": 0.03850600000000001
+        },
+        "verify.projections": {
+          "attempts": 37,
+          "records": 318,
+          "total_ms": 2574.7517580000003
+        }
+      },
+      "queries": 49,
+      "queries_during_maintenance": 12,
+      "query_p95_ms": 10088.651415,
+      "query_phases": [
+        {
+          "capture_setup_ms": 24.335223,
+          "checker_ms": 14.511914,
+          "client": 0,
+          "execute_ms": 508.287891,
+          "held_check_ms": 493.56622,
+          "index": 0,
+          "oracle_ms": 438.781186,
+          "oracle_ok": true,
+          "queue_ms": 0.17952
+        },
+        {
+          "capture_setup_ms": 23.805766,
+          "checker_ms": 13.278991,
+          "client": 1,
+          "execute_ms": 456.245734,
+          "held_check_ms": 482.183823,
+          "index": 0,
+          "oracle_ms": 482.604118,
+          "oracle_ok": true,
+          "queue_ms": 8.117662
+        },
+        {
+          "capture_setup_ms": 36.502996,
+          "checker_ms": 25.15043,
+          "client": 0,
+          "execute_ms": 514.070733,
+          "held_check_ms": 0.002459,
+          "index": 1,
+          "oracle_ms": 523.537082,
+          "oracle_ok": true,
+          "queue_ms": 479.691579
+        },
+        {
+          "capture_setup_ms": 39.209582,
+          "checker_ms": 38.522418,
+          "client": 1,
+          "execute_ms": 552.525939,
+          "held_check_ms": 0.001833,
+          "index": 1,
+          "oracle_ms": 513.891275,
+          "oracle_ok": true,
+          "queue_ms": 466.275594
+        },
+        {
+          "capture_setup_ms": 51.558335,
+          "checker_ms": 81.366149,
+          "client": 0,
+          "execute_ms": 725.20693,
+          "held_check_ms": 0.002334,
+          "index": 2,
+          "oracle_ms": 527.509645,
+          "oracle_ok": true,
+          "queue_ms": 578.97932
+        },
+        {
+          "capture_setup_ms": 21.69097,
+          "checker_ms": 38.192454,
+          "client": 1,
+          "execute_ms": 535.030016,
+          "held_check_ms": 0.00225,
+          "index": 2,
+          "oracle_ms": 553.787231,
+          "oracle_ok": true,
+          "queue_ms": 610.479726
+        },
+        {
+          "capture_setup_ms": 25.556167,
+          "checker_ms": 22.172816,
+          "client": 0,
+          "execute_ms": 574.537402,
+          "held_check_ms": 0.001959,
+          "index": 3,
+          "oracle_ms": 543.441514,
+          "oracle_ok": true,
+          "queue_ms": 964.678297
+        },
+        {
+          "capture_setup_ms": 28.027072,
+          "checker_ms": 32.033844,
+          "client": 1,
+          "execute_ms": 581.117721,
+          "held_check_ms": 0.001792,
+          "index": 3,
+          "oracle_ms": 444.830309,
+          "oracle_ok": true,
+          "queue_ms": 759.214816
+        },
+        {
+          "capture_setup_ms": 23.645911,
+          "checker_ms": 17.978165,
+          "client": 0,
+          "execute_ms": 524.376617,
+          "held_check_ms": 0.003167,
+          "index": 4,
+          "oracle_ms": 484.851041,
+          "oracle_ok": true,
+          "queue_ms": 1130.410322
+        },
+        {
+          "capture_setup_ms": 24.239767,
+          "checker_ms": 47.82852,
+          "client": 1,
+          "execute_ms": 571.057816,
+          "held_check_ms": 0.002417,
+          "index": 4,
+          "oracle_ms": 485.578767,
+          "oracle_ok": true,
+          "queue_ms": 845.245597
+        },
+        {
+          "capture_setup_ms": 20.296143,
+          "checker_ms": 18.061295,
+          "client": 0,
+          "execute_ms": 509.485652,
+          "held_check_ms": 0.001458,
+          "index": 5,
+          "oracle_ms": 502.569773,
+          "oracle_ok": true,
+          "queue_ms": 1181.290974
+        },
+        {
+          "capture_setup_ms": 34.083457,
+          "checker_ms": 25.396336,
+          "client": 1,
+          "execute_ms": 470.176958,
+          "held_check_ms": 0.002125,
+          "index": 5,
+          "oracle_ms": 539.332932,
+          "oracle_ok": true,
+          "queue_ms": 973.976052
+        },
+        {
+          "capture_setup_ms": 23.870049,
+          "checker_ms": 46.823284,
+          "client": 0,
+          "execute_ms": 587.655935,
+          "held_check_ms": 0.002208,
+          "index": 6,
+          "oracle_ms": 522.76923,
+          "oracle_ok": true,
+          "queue_ms": 1231.726796
+        },
+        {
+          "capture_setup_ms": 25.753396,
+          "checker_ms": 27.45375,
+          "client": 1,
+          "execute_ms": 613.84613,
+          "held_check_ms": 0.001542,
+          "index": 6,
+          "oracle_ms": 508.117397,
+          "oracle_ok": true,
+          "queue_ms": 1042.986193
+        },
+        {
+          "capture_setup_ms": 27.872442,
+          "checker_ms": 24.064712,
+          "client": 0,
+          "execute_ms": 508.244142,
+          "held_check_ms": 0.00175,
+          "index": 7,
+          "oracle_ms": 339.589646,
+          "oracle_ok": true,
+          "queue_ms": 1412.876671
+        },
+        {
+          "capture_setup_ms": 22.16157,
+          "checker_ms": 42.706493,
+          "client": 1,
+          "execute_ms": 569.236353,
+          "held_check_ms": 0.002083,
+          "index": 7,
+          "oracle_ms": 460.63688,
+          "oracle_ok": true,
+          "queue_ms": 1218.179118
+        },
+        {
+          "capture_setup_ms": 120.681419,
+          "checker_ms": 18.214618,
+          "client": 0,
+          "execute_ms": 439.275007,
+          "held_check_ms": 0.006834,
+          "index": 8,
+          "oracle_ms": 507.358475,
+          "oracle_ok": true,
+          "queue_ms": 1312.67774
+        },
+        {
+          "capture_setup_ms": 22.040458,
+          "checker_ms": 103.207375,
+          "client": 1,
+          "execute_ms": 718.02952,
+          "held_check_ms": 0.001876,
+          "index": 8,
+          "oracle_ms": 471.595104,
+          "oracle_ok": true,
+          "queue_ms": 1312.949541
+        },
+        {
+          "capture_setup_ms": 21.182536,
+          "checker_ms": 12.74406,
+          "client": 0,
+          "execute_ms": 541.536482,
+          "held_check_ms": 0.002375,
+          "index": 9,
+          "oracle_ms": 522.295814,
+          "oracle_ok": true,
+          "queue_ms": 1398.246014
+        },
+        {
+          "capture_setup_ms": 30.784403,
+          "checker_ms": 58.15889,
+          "client": 1,
+          "execute_ms": 586.662877,
+          "held_check_ms": 0.001583,
+          "index": 9,
+          "oracle_ms": 464.600705,
+          "oracle_ok": true,
+          "queue_ms": 1627.844875
+        },
+        {
+          "capture_setup_ms": 21.488565,
+          "checker_ms": 16.711756,
+          "client": 0,
+          "execute_ms": 608.900902,
+          "held_check_ms": 719.828301,
+          "index": 10,
+          "oracle_ms": 491.288316,
+          "oracle_ok": true,
+          "queue_ms": 1496.039327
+        },
+        {
+          "capture_setup_ms": 57.622846,
+          "checker_ms": 32.912744,
+          "client": 1,
+          "execute_ms": 754.942293,
+          "held_check_ms": 629.981678,
+          "index": 10,
+          "oracle_ms": 581.245808,
+          "oracle_ok": true,
+          "queue_ms": 1768.071502
+        },
+        {
+          "capture_setup_ms": 28.481352,
+          "checker_ms": 31.404244,
+          "client": 0,
+          "execute_ms": 591.596871,
+          "held_check_ms": 0.001876,
+          "index": 11,
+          "oracle_ms": 579.192359,
+          "oracle_ok": true,
+          "queue_ms": 2354.276585
+        },
+        {
+          "capture_setup_ms": 38.568209,
+          "checker_ms": 54.251726,
+          "client": 1,
+          "execute_ms": 518.714299,
+          "held_check_ms": 0.0025,
+          "index": 11,
+          "oracle_ms": 483.404317,
+          "oracle_ok": true,
+          "queue_ms": 2824.80104
+        },
+        {
+          "capture_setup_ms": 42.221469,
+          "checker_ms": 22.99066,
+          "client": 0,
+          "execute_ms": 559.460374,
+          "held_check_ms": 0.00275,
+          "index": 12,
+          "oracle_ms": 569.490776,
+          "oracle_ok": true,
+          "queue_ms": 2584.980121
+        },
+        {
+          "capture_setup_ms": 34.706283,
+          "checker_ms": 11.792734,
+          "client": 1,
+          "execute_ms": 599.872221,
+          "held_check_ms": 0.0025,
+          "index": 12,
+          "oracle_ms": 564.792266,
+          "oracle_ok": true,
+          "queue_ms": 2919.776261
+        },
+        {
+          "capture_setup_ms": 30.979496,
+          "checker_ms": 19.150059,
+          "client": 0,
+          "execute_ms": 640.538714,
+          "held_check_ms": 0.001751,
+          "index": 13,
+          "oracle_ms": 515.711588,
+          "oracle_ok": true,
+          "queue_ms": 2779.170902
+        },
+        {
+          "capture_setup_ms": 27.865832,
+          "checker_ms": 25.569223,
+          "client": 1,
+          "execute_ms": 733.150209,
+          "held_check_ms": 0.003083,
+          "index": 13,
+          "oracle_ms": 600.517048,
+          "oracle_ok": true,
+          "queue_ms": 3130.968768
+        },
+        {
+          "capture_setup_ms": 47.748364,
+          "checker_ms": 16.594235,
+          "client": 0,
+          "execute_ms": 602.1724,
+          "held_check_ms": 0.002042,
+          "index": 14,
+          "oracle_ms": 620.034607,
+          "oracle_ok": true,
+          "queue_ms": 2985.581304
+        },
+        {
+          "capture_setup_ms": 23.257749,
+          "checker_ms": 21.487566,
+          "client": 1,
+          "execute_ms": 527.37041,
+          "held_check_ms": 0.00175,
+          "index": 14,
+          "oracle_ms": 578.766233,
+          "oracle_ok": true,
+          "queue_ms": 3518.098957
+        },
+        {
+          "capture_setup_ms": 36.534979,
+          "checker_ms": 13.524448,
+          "client": 0,
+          "execute_ms": 582.603033,
+          "held_check_ms": 0.00225,
+          "index": 15,
+          "oracle_ms": 476.202733,
+          "oracle_ok": true,
+          "queue_ms": 3272.156746
+        },
+        {
+          "capture_setup_ms": 26.109201,
+          "checker_ms": 9.48676,
+          "client": 1,
+          "execute_ms": 615.380553,
+          "held_check_ms": 0.001458,
+          "index": 15,
+          "oracle_ms": 554.036004,
+          "oracle_ok": true,
+          "queue_ms": 3669.005501
+        },
+        {
+          "capture_setup_ms": 45.931859,
+          "checker_ms": 28.678723,
+          "client": 0,
+          "execute_ms": 654.131981,
+          "held_check_ms": 0.003,
+          "index": 16,
+          "oracle_ms": 663.019049,
+          "oracle_ok": true,
+          "queue_ms": 3381.05065
+        },
+        {
+          "capture_setup_ms": 33.507488,
+          "checker_ms": 25.292666,
+          "client": 1,
+          "execute_ms": 747.807136,
+          "held_check_ms": 0.002208,
+          "index": 16,
+          "oracle_ms": 604.134029,
+          "oracle_ok": true,
+          "queue_ms": 3874.040647
+        },
+        {
+          "capture_setup_ms": 34.264332,
+          "checker_ms": 18.874382,
+          "client": 0,
+          "execute_ms": 580.854515,
+          "held_check_ms": 0.002208,
+          "index": 17,
+          "oracle_ms": 641.786569,
+          "oracle_ok": true,
+          "queue_ms": 3772.842307
+        },
+        {
+          "capture_setup_ms": 27.125068,
+          "checker_ms": 16.708497,
+          "client": 1,
+          "execute_ms": 589.886928,
+          "held_check_ms": 0.001751,
+          "index": 17,
+          "oracle_ms": 657.357648,
+          "oracle_ok": true,
+          "queue_ms": 4284.805886
+        },
+        {
+          "capture_setup_ms": 27.501277,
+          "checker_ms": 13.406462,
+          "client": 0,
+          "execute_ms": 653.481615,
+          "held_check_ms": 0.002584,
+          "index": 18,
+          "oracle_ms": 722.079181,
+          "oracle_ok": true,
+          "queue_ms": 4048.654191
+        },
+        {
+          "capture_setup_ms": 45.068466,
+          "checker_ms": 22.174336,
+          "client": 1,
+          "execute_ms": 872.102495,
+          "held_check_ms": 0.002333,
+          "index": 18,
+          "oracle_ms": 604.478556,
+          "oracle_ok": true,
+          "queue_ms": 4575.911823
+        },
+        {
+          "capture_setup_ms": 32.662141,
+          "checker_ms": 17.810082,
+          "client": 0,
+          "execute_ms": 856.556541,
+          "held_check_ms": 0.002042,
+          "index": 19,
+          "oracle_ms": 607.287052,
+          "oracle_ok": true,
+          "queue_ms": 4465.15273
+        },
+        {
+          "capture_setup_ms": 27.977322,
+          "checker_ms": 28.291376,
+          "client": 1,
+          "execute_ms": 775.288481,
+          "held_check_ms": 0.002334,
+          "index": 19,
+          "oracle_ms": 932.48884,
+          "oracle_ok": true,
+          "queue_ms": 5119.773306
+        },
+        {
+          "capture_setup_ms": 35.509107,
+          "checker_ms": 18.78517,
+          "client": 0,
+          "execute_ms": 857.705191,
+          "held_check_ms": 1044.631326,
+          "index": 20,
+          "oracle_ms": 894.280661,
+          "oracle_ok": true,
+          "queue_ms": 4979.502135
+        },
+        {
+          "capture_setup_ms": 52.53015,
+          "checker_ms": 25.874538,
+          "client": 1,
+          "execute_ms": 1025.498993,
+          "held_check_ms": 950.613996,
+          "index": 20,
+          "oracle_ms": 981.985648,
+          "oracle_ok": true,
+          "queue_ms": 5883.850831
+        },
+        {
+          "capture_setup_ms": 33.452852,
+          "checker_ms": 29.611515,
+          "client": 0,
+          "execute_ms": 1097.62493,
+          "held_check_ms": 0.001376,
+          "index": 21,
+          "oracle_ms": 919.719147,
+          "oracle_ok": true,
+          "queue_ms": 6831.232798
+        },
+        {
+          "capture_setup_ms": 31.83137,
+          "checker_ms": 12.655811,
+          "client": 1,
+          "execute_ms": 996.794867,
+          "held_check_ms": 0.002126,
+          "index": 21,
+          "oracle_ms": 918.066026,
+          "oracle_ok": true,
+          "queue_ms": 7920.380993
+        },
+        {
+          "capture_setup_ms": 27.953966,
+          "checker_ms": 19.852694,
+          "client": 0,
+          "execute_ms": 1005.849663,
+          "held_check_ms": 0.002708,
+          "index": 22,
+          "oracle_ms": 998.757042,
+          "oracle_ok": true,
+          "queue_ms": 7911.665246
+        },
+        {
+          "capture_setup_ms": 42.268065,
+          "checker_ms": 31.791062,
+          "client": 1,
+          "execute_ms": 1154.287333,
+          "held_check_ms": 0.0015,
+          "index": 22,
+          "oracle_ms": 821.171797,
+          "oracle_ok": true,
+          "queue_ms": 8879.757239
+        },
+        {
+          "capture_setup_ms": 56.918178,
+          "checker_ms": 17.866162,
+          "client": 0,
+          "execute_ms": 1067.617369,
+          "held_check_ms": 0.001792,
+          "index": 23,
+          "oracle_ms": 702.239156,
+          "oracle_ok": true,
+          "queue_ms": 8964.115701
+        },
+        {
+          "capture_setup_ms": 26.910596,
+          "checker_ms": 20.001897,
+          "client": 1,
+          "execute_ms": 993.235988,
+          "held_check_ms": 0.00225,
+          "index": 23,
+          "oracle_ms": 1048.881476,
+          "oracle_ok": true,
+          "queue_ms": 9929.2945
+        },
+        {
+          "capture_setup_ms": 26.985443,
+          "checker_ms": 13.14797,
+          "client": 0,
+          "execute_ms": 1208.408171,
+          "held_check_ms": 0.003,
+          "index": 24,
+          "oracle_ms": 869.17828,
+          "oracle_ok": true,
+          "queue_ms": 9808.78303
+        },
+        {
+          "capture_setup_ms": 33.559072,
+          "client": 0,
+          "execute_ms": 1020.893002,
+          "index": 25,
+          "oracle_ms": 1012.649218,
+          "oracle_ok": false,
+          "queue_ms": 10926.536568
+        },
+        {
+          "capture_setup_ms": 31.875596,
+          "client": 1,
+          "execute_ms": 904.143061,
+          "index": 24,
+          "oracle_ms": 1544.451831,
+          "oracle_ok": false,
+          "queue_ms": 11018.361881
+        }
+      ],
+      "warehouse": "preflight_1791647511880522392",
+      "worker_errors": 0,
+      "write_overlap_semantics": "receipt completions observed by polling during execution, not simultaneous table commits",
+      "write_p95_ms": 2911.909008,
+      "writes_during_maintenance": 8
+    },
+    "query_phase_stats": {
+      "queue_ms": {
+        "n": 49,
+        "min": 0.17952,
+        "median": 2779.170902,
+        "p95": 8964.115701,
+        "max": 9929.2945,
+        "sum": 156489.76743399998
+      },
+      "capture_setup_ms": {
+        "n": 49,
+        "min": 20.296143,
+        "median": 28.481352,
+        "p95": 56.918178,
+        "max": 120.681419,
+        "sum": 1671.2796869999997
+      },
+      "execute_ms": {
+        "n": 49,
+        "min": 439.275007,
+        "median": 599.872221,
+        "p95": 1097.62493,
+        "max": 1208.408171,
+        "sum": 33558.440331000005
+      },
+      "oracle_ms": {
+        "n": 49,
+        "min": 339.589646,
+        "median": 554.036004,
+        "p95": 981.985648,
+        "max": 1048.881476,
+        "sum": 30039.27033600001
+      },
+      "checker_ms": {
+        "n": 49,
+        "min": 9.48676,
+        "median": 22.174336,
+        "p95": 58.15889,
+        "max": 103.207375,
+        "sum": 1344.566012
+      },
+      "held_check_ms": {
+        "n": 49,
+        "min": 0.001376,
+        "median": 0.00225,
+        "p95": 719.828301,
+        "max": 1044.631326,
+        "sum": 4320.902561
+      }
+    },
+    "attempts": [
+      {
+        "Job": 0,
+        "Attempt": 0,
+        "Kind": "data",
+        "Outcome": "success",
+        "ScheduledMS": 2766.933674,
+        "ElapsedMS": 2282.96612,
+        "Result": {
+          "WorkNS": 1539683201,
+          "CommitMode": "bucket-exclusive",
+          "Kind": "data",
+          "Scope": "snapshot=762349132869484771;spec=0;bucket=0",
+          "PlannedManifests": 0,
+          "SelectedManifests": 0,
+          "RemovedManifests": 0,
+          "AddedManifests": 0,
+          "VerifiedManifestFiles": 0,
+          "PlanningIO": {
+            "Opens": 9,
+            "ReadBytes": 53956,
+            "MetadataBytes": 53956,
+            "WriteBytes": 0,
+            "ManifestListBytes": 4671
+          },
+          "RewriteIO": {
+            "Opens": 11,
+            "ReadBytes": 48591,
+            "MetadataBytes": 0,
+            "WriteBytes": 24083,
+            "ManifestListBytes": 0
+          },
+          "CommitIO": {
+            "Opens": 11,
+            "ReadBytes": 68523,
+            "MetadataBytes": 68523,
+            "WriteBytes": 23783,
+            "ManifestListBytes": 14013
+          },
+          "TotalIO": {
+            "Opens": 31,
+            "ReadBytes": 171070,
+            "MetadataBytes": 122479,
+            "WriteBytes": 47866,
+            "ManifestListBytes": 18684
+          },
+          "Operation": "maint_b3d5d1670926021fb7cc73337ed0b5cd6377753b02fd1516bd60f0a9d0c69b06_1",
+          "Before": "762349132869484771",
+          "After": "1815531230398253019",
+          "Replayed": false,
+          "Noop": false,
+          "PlannedDataFiles": 8,
+          "PlannedDeleteFiles": 9,
+          "RemovedDataFiles": 2,
+          "AddedDataFiles": 1,
+          "RemovedDeleteFiles": 0,
+          "InputBytes": 51001,
+          "OutputBytes": 24083
+        }
+      },
+      {
+        "Job": 1,
+        "Attempt": 0,
+        "Kind": "bucket-manifests",
+        "Outcome": "success",
+        "ScheduledMS": 1064.877761,
+        "ElapsedMS": 890.547723,
+        "Result": {
+          "WorkNS": 889670840,
+          "CommitMode": "upstream-global",
+          "Kind": "bucket-manifests",
+          "Scope": "",
+          "PlannedManifests": 26,
+          "SelectedManifests": 9,
+          "RemovedManifests": 9,
+          "AddedManifests": 1,
+          "VerifiedManifestFiles": 10,
+          "PlanningIO": {
+            "Opens": 10,
+            "ReadBytes": 65319,
+            "MetadataBytes": 65319,
+            "WriteBytes": 0,
+            "ManifestListBytes": 6121
+          },
+          "RewriteIO": {
+            "Opens": 21,
+            "ReadBytes": 145077,
+            "MetadataBytes": 145077,
+            "WriteBytes": 13072,
+            "ManifestListBytes": 6121
+          },
+          "CommitIO": {
+            "Opens": 0,
+            "ReadBytes": 0,
+            "MetadataBytes": 0,
+            "WriteBytes": 0,
+            "ManifestListBytes": 0
+          },
+          "TotalIO": {
+            "Opens": 31,
+            "ReadBytes": 210396,
+            "MetadataBytes": 210396,
+            "WriteBytes": 13072,
+            "ManifestListBytes": 12242
+          },
+          "Operation": "maint_b3d5d1670926021fb7cc73337ed0b5cd6377753b02fd1516bd60f0a9d0c69b06_2",
+          "Before": "2680853117581280885",
+          "After": "5709542474985713427",
+          "Replayed": false,
+          "Noop": false,
+          "PlannedDataFiles": 0,
+          "PlannedDeleteFiles": 0,
+          "RemovedDataFiles": 0,
+          "AddedDataFiles": 0,
+          "RemovedDeleteFiles": 0,
+          "InputBytes": 0,
+          "OutputBytes": 0
+        }
+      },
+      {
+        "Job": 2,
+        "Attempt": 0,
+        "Kind": "data",
+        "Outcome": "success",
+        "ScheduledMS": 1681.153236,
+        "ElapsedMS": 1164.000439,
+        "Result": {
+          "WorkNS": 1162260911,
+          "CommitMode": "bucket-exclusive",
+          "Kind": "data",
+          "Scope": "snapshot=1736997201434331374;spec=0;bucket=0",
+          "PlannedManifests": 0,
+          "SelectedManifests": 0,
+          "RemovedManifests": 0,
+          "AddedManifests": 0,
+          "VerifiedManifestFiles": 0,
+          "PlanningIO": {
+            "Opens": 23,
+            "ReadBytes": 135712,
+            "MetadataBytes": 135712,
+            "WriteBytes": 0,
+            "ManifestListBytes": 7215
+          },
+          "RewriteIO": {
+            "Opens": 27,
+            "ReadBytes": 67581,
+            "MetadataBytes": 0,
+            "WriteBytes": 0,
+            "ManifestListBytes": 0
+          },
+          "CommitIO": {
+            "Opens": 19,
+            "ReadBytes": 131315,
+            "MetadataBytes": 131315,
+            "WriteBytes": 19835,
+            "ManifestListBytes": 21645
+          },
+          "TotalIO": {
+            "Opens": 69,
+            "ReadBytes": 334608,
+            "MetadataBytes": 267027,
+            "WriteBytes": 19835,
+            "ManifestListBytes": 28860
+          },
+          "Operation": "maint_b3d5d1670926021fb7cc73337ed0b5cd6377753b02fd1516bd60f0a9d0c69b06_3",
+          "Before": "1736997201434331374",
+          "After": "9132834151834028187",
+          "Replayed": false,
+          "Noop": false,
+          "PlannedDataFiles": 17,
+          "PlannedDeleteFiles": 25,
+          "RemovedDataFiles": 2,
+          "AddedDataFiles": 0,
+          "RemovedDeleteFiles": 0,
+          "InputBytes": 74377,
+          "OutputBytes": 0
+        }
+      },
+      {
+        "Job": 3,
+        "Attempt": 0,
+        "Kind": "bucket-manifests",
+        "Outcome": "success",
+        "ScheduledMS": 1640.616232,
+        "ElapsedMS": 1199.809524,
+        "Result": {
+          "WorkNS": 1198943551,
+          "CommitMode": "upstream-global",
+          "Kind": "bucket-manifests",
+          "Scope": "",
+          "PlannedManifests": 45,
+          "SelectedManifests": 15,
+          "RemovedManifests": 15,
+          "AddedManifests": 1,
+          "VerifiedManifestFiles": 21,
+          "PlanningIO": {
+            "Opens": 16,
+            "ReadBytes": 100351,
+            "MetadataBytes": 100351,
+            "WriteBytes": 0,
+            "ManifestListBytes": 9598
+          },
+          "RewriteIO": {
+            "Opens": 33,
+            "ReadBytes": 216272,
+            "MetadataBytes": 216272,
+            "WriteBytes": 15931,
+            "ManifestListBytes": 9598
+          },
+          "CommitIO": {
+            "Opens": 0,
+            "ReadBytes": 0,
+            "MetadataBytes": 0,
+            "WriteBytes": 0,
+            "ManifestListBytes": 0
+          },
+          "TotalIO": {
+            "Opens": 49,
+            "ReadBytes": 316623,
+            "MetadataBytes": 316623,
+            "WriteBytes": 15931,
+            "ManifestListBytes": 19196
+          },
+          "Operation": "maint_b3d5d1670926021fb7cc73337ed0b5cd6377753b02fd1516bd60f0a9d0c69b06_4",
+          "Before": "3840742431551277659",
+          "After": "5369291089070409647",
+          "Replayed": false,
+          "Noop": false,
+          "PlannedDataFiles": 0,
+          "PlannedDeleteFiles": 0,
+          "RemovedDataFiles": 0,
+          "AddedDataFiles": 0,
+          "RemovedDeleteFiles": 0,
+          "InputBytes": 0,
+          "OutputBytes": 0
+        }
+      },
+      {
+        "Job": 4,
+        "Attempt": 0,
+        "Kind": "data",
+        "Outcome": "success",
+        "ScheduledMS": 2296.626017,
+        "ElapsedMS": 1737.521288,
+        "Result": {
+          "WorkNS": 1735013520,
+          "CommitMode": "bucket-exclusive",
+          "Kind": "data",
+          "Scope": "snapshot=4751868705029440459;spec=0;bucket=0",
+          "PlannedManifests": 0,
+          "SelectedManifests": 0,
+          "RemovedManifests": 0,
+          "AddedManifests": 0,
+          "VerifiedManifestFiles": 0,
+          "PlanningIO": {
+            "Opens": 36,
+            "ReadBytes": 205469,
+            "MetadataBytes": 205469,
+            "WriteBytes": 0,
+            "ManifestListBytes": 9614
+          },
+          "RewriteIO": {
+            "Opens": 50,
+            "ReadBytes": 77253,
+            "MetadataBytes": 0,
+            "WriteBytes": 0,
+            "ManifestListBytes": 0
+          },
+          "CommitIO": {
+            "Opens": 19,
+            "ReadBytes": 136708,
+            "MetadataBytes": 136708,
+            "WriteBytes": 22759,
+            "ManifestListBytes": 28842
+          },
+          "TotalIO": {
+            "Opens": 105,
+            "ReadBytes": 419430,
+            "MetadataBytes": 342177,
+            "WriteBytes": 22759,
+            "ManifestListBytes": 38456
+          },
+          "Operation": "maint_b3d5d1670926021fb7cc73337ed0b5cd6377753b02fd1516bd60f0a9d0c69b06_5",
+          "Before": "4751868705029440459",
+          "After": "1011149961929148761",
+          "Replayed": false,
+          "Noop": false,
+          "PlannedDataFiles": 28,
+          "PlannedDeleteFiles": 48,
+          "RemovedDataFiles": 2,
+          "AddedDataFiles": 0,
+          "RemovedDeleteFiles": 0,
+          "InputBytes": 89878,
+          "OutputBytes": 0
+        }
+      },
+      {
+        "Job": 5,
+        "Attempt": 0,
+        "Kind": "bucket-manifests",
+        "Outcome": "success",
+        "ScheduledMS": 1412.830194,
+        "ElapsedMS": 964.543501,
+        "Result": {
+          "WorkNS": 963680951,
+          "CommitMode": "upstream-global",
+          "Kind": "bucket-manifests",
+          "Scope": "",
+          "PlannedManifests": 56,
+          "SelectedManifests": 14,
+          "RemovedManifests": 14,
+          "AddedManifests": 1,
+          "VerifiedManifestFiles": 31,
+          "PlanningIO": {
+            "Opens": 15,
+            "ReadBytes": 103703,
+            "MetadataBytes": 103703,
+            "WriteBytes": 0,
+            "ManifestListBytes": 11634
+          },
+          "RewriteIO": {
+            "Opens": 31,
+            "ReadBytes": 227140,
+            "MetadataBytes": 227140,
+            "WriteBytes": 19544,
+            "ManifestListBytes": 11634
+          },
+          "CommitIO": {
+            "Opens": 0,
+            "ReadBytes": 0,
+            "MetadataBytes": 0,
+            "WriteBytes": 0,
+            "ManifestListBytes": 0
+          },
+          "TotalIO": {
+            "Opens": 46,
+            "ReadBytes": 330843,
+            "MetadataBytes": 330843,
+            "WriteBytes": 19544,
+            "ManifestListBytes": 23268
+          },
+          "Operation": "maint_b3d5d1670926021fb7cc73337ed0b5cd6377753b02fd1516bd60f0a9d0c69b06_6",
+          "Before": "8546370253183468840",
+          "After": "2404365207080718271",
+          "Replayed": false,
+          "Noop": false,
+          "PlannedDataFiles": 0,
+          "PlannedDeleteFiles": 0,
+          "RemovedDataFiles": 0,
+          "AddedDataFiles": 0,
+          "RemovedDeleteFiles": 0,
+          "InputBytes": 0,
+          "OutputBytes": 0
+        }
+      },
+      {
+        "Job": 6,
+        "Attempt": 0,
+        "Kind": "data",
+        "Outcome": "maintenance unresolved: maintenance work budget exhausted",
+        "ScheduledMS": 910.997382,
+        "ElapsedMS": 562.951724,
+        "Result": {
+          "WorkNS": 519311668,
+          "CommitMode": "bucket-exclusive",
+          "Kind": "data",
+          "Scope": "snapshot=2359041778764893304;spec=0;bucket=0",
+          "PlannedManifests": 0,
+          "SelectedManifests": 0,
+          "RemovedManifests": 0,
+          "AddedManifests": 0,
+          "VerifiedManifestFiles": 0,
+          "PlanningIO": {
+            "Opens": 45,
+            "ReadBytes": 259916,
+            "MetadataBytes": 259916,
+            "WriteBytes": 0,
+            "ManifestListBytes": 11448
+          },
+          "RewriteIO": {
+            "Opens": 0,
+            "ReadBytes": 0,
+            "MetadataBytes": 0,
+            "WriteBytes": 0,
+            "ManifestListBytes": 0
+          },
+          "CommitIO": {
+            "Opens": 0,
+            "ReadBytes": 0,
+            "MetadataBytes": 0,
+            "WriteBytes": 0,
+            "ManifestListBytes": 0
+          },
+          "TotalIO": {
+            "Opens": 45,
+            "ReadBytes": 259916,
+            "MetadataBytes": 259916,
+            "WriteBytes": 0,
+            "ManifestListBytes": 11448
+          },
+          "Operation": "maint_b3d5d1670926021fb7cc73337ed0b5cd6377753b02fd1516bd60f0a9d0c69b06_7",
+          "Before": "2359041778764893304",
+          "After": 0,
+          "Replayed": false,
+          "Noop": false,
+          "PlannedDataFiles": 37,
+          "PlannedDeleteFiles": 66,
+          "RemovedDataFiles": 0,
+          "AddedDataFiles": 0,
+          "RemovedDeleteFiles": 0,
+          "InputBytes": 0,
+          "OutputBytes": 0
+        }
+      },
+      {
+        "Job": 6,
+        "Attempt": 1,
+        "Kind": "data",
+        "Outcome": "maintenance unresolved: maintenance work budget exhausted",
+        "ScheduledMS": 3235.282694,
+        "ElapsedMS": 1283.926345,
+        "Result": {
+          "WorkNS": 461665829,
+          "CommitMode": "bucket-exclusive",
+          "Kind": "data",
+          "Scope": "snapshot=2359041778764893304;spec=0;bucket=0",
+          "PlannedManifests": 0,
+          "SelectedManifests": 0,
+          "RemovedManifests": 0,
+          "AddedManifests": 0,
+          "VerifiedManifestFiles": 0,
+          "PlanningIO": {
+            "Opens": 45,
+            "ReadBytes": 259916,
+            "MetadataBytes": 259916,
+            "WriteBytes": 0,
+            "ManifestListBytes": 11448
+          },
+          "RewriteIO": {
+            "Opens": 0,
+            "ReadBytes": 0,
+            "MetadataBytes": 0,
+            "WriteBytes": 0,
+            "ManifestListBytes": 0
+          },
+          "CommitIO": {
+            "Opens": 0,
+            "ReadBytes": 0,
+            "MetadataBytes": 0,
+            "WriteBytes": 0,
+            "ManifestListBytes": 0
+          },
+          "TotalIO": {
+            "Opens": 45,
+            "ReadBytes": 259916,
+            "MetadataBytes": 259916,
+            "WriteBytes": 0,
+            "ManifestListBytes": 11448
+          },
+          "Operation": "maint_b3d5d1670926021fb7cc73337ed0b5cd6377753b02fd1516bd60f0a9d0c69b06_7",
+          "Before": "2359041778764893304",
+          "After": 0,
+          "Replayed": false,
+          "Noop": false,
+          "PlannedDataFiles": 37,
+          "PlannedDeleteFiles": 66,
+          "RemovedDataFiles": 0,
+          "AddedDataFiles": 0,
+          "RemovedDeleteFiles": 0,
+          "InputBytes": 0,
+          "OutputBytes": 0
+        }
+      },
+      {
+        "Job": 6,
+        "Attempt": 2,
+        "Kind": "data",
+        "Outcome": "maintenance unresolved: maintenance work budget exhausted",
+        "ScheduledMS": 5485.657151,
+        "ElapsedMS": 1232.345413,
+        "Result": {
+          "WorkNS": 548262264,
+          "CommitMode": "bucket-exclusive",
+          "Kind": "data",
+          "Scope": "snapshot=2359041778764893304;spec=0;bucket=0",
+          "PlannedManifests": 0,
+          "SelectedManifests": 0,
+          "RemovedManifests": 0,
+          "AddedManifests": 0,
+          "VerifiedManifestFiles": 0,
+          "PlanningIO": {
+            "Opens": 45,
+            "ReadBytes": 259916,
+            "MetadataBytes": 259916,
+            "WriteBytes": 0,
+            "ManifestListBytes": 11448
+          },
+          "RewriteIO": {
+            "Opens": 0,
+            "ReadBytes": 0,
+            "MetadataBytes": 0,
+            "WriteBytes": 0,
+            "ManifestListBytes": 0
+          },
+          "CommitIO": {
+            "Opens": 0,
+            "ReadBytes": 0,
+            "MetadataBytes": 0,
+            "WriteBytes": 0,
+            "ManifestListBytes": 0
+          },
+          "TotalIO": {
+            "Opens": 45,
+            "ReadBytes": 259916,
+            "MetadataBytes": 259916,
+            "WriteBytes": 0,
+            "ManifestListBytes": 11448
+          },
+          "Operation": "maint_b3d5d1670926021fb7cc73337ed0b5cd6377753b02fd1516bd60f0a9d0c69b06_7",
+          "Before": "2359041778764893304",
+          "After": 0,
+          "Replayed": false,
+          "Noop": false,
+          "PlannedDataFiles": 37,
+          "PlannedDeleteFiles": 66,
+          "RemovedDataFiles": 0,
+          "AddedDataFiles": 0,
+          "RemovedDeleteFiles": 0,
+          "InputBytes": 0,
+          "OutputBytes": 0
+        }
+      }
+    ],
+    "log": "=== RUN   TestLakeMaintenanceTraffic\n    maintenance_traffic_test.go:99: retained warehouse=preflight_1791647511880522392 id=01a12683-7548-7d53-978a-17b29e605e57\n    maintenance_traffic_test.go:102: compaction_result {\"WorkNS\":644183111,\"VerifiedManifestFiles\":32,\"Kind\":\"bucket-manifests\",\"PlannedManifests\":46,\"SelectedManifests\":32,\"RemovedManifests\":32,\"AddedManifests\":10,\"Operation\":\"traffic-seed-cluster-0\",\"Before\":7299175133207940505,\"After\":4196012397113245316,\"Replayed\":false,\"Noop\":false,\"PlannedDataFiles\":0,\"PlannedDeleteFiles\":0,\"RemovedDataFiles\":0,\"AddedDataFiles\":0,\"RemovedDeleteFiles\":0,\"InputBytes\":0,\"OutputBytes\":0,\"PlanningIO\":{\"Opens\":33,\"ReadBytes\":212912,\"MetadataBytes\":212912,\"WriteBytes\":0,\"ManifestListBytes\":9746},\"TotalIO\":{\"Opens\":118,\"ReadBytes\":778640,\"MetadataBytes\":778640,\"WriteBytes\":77849,\"ManifestListBytes\":19492},\"RewriteIO\":{\"Opens\":85,\"ReadBytes\":565728,\"MetadataBytes\":565728,\"WriteBytes\":77849,\"ManifestListBytes\":9746},\"CommitIO\":{\"Opens\":0,\"ReadBytes\":0,\"MetadataBytes\":0,\"WriteBytes\":0,\"ManifestListBytes\":0},\"Scope\":\"\",\"CommitMode\":\"upstream-global\"}\n    maintenance_traffic_test.go:102: maintenance_job {\"warehouse\":\"preflight_1791647511880522392\",\"job\":\"traffic-seed-cluster-0\",\"cli_wall_ms\":2027.271476,\"result\":{\"WorkNS\":644183111,\"CommitMode\":\"upstream-global\",\"Kind\":\"bucket-manifests\",\"Scope\":\"\",\"PlannedManifests\":46,\"SelectedManifests\":32,\"RemovedManifests\":32,\"AddedManifests\":10,\"VerifiedManifestFiles\":32,\"PlanningIO\":{\"Opens\":33,\"ReadBytes\":212912,\"MetadataBytes\":212912,\"WriteBytes\":0,\"ManifestListBytes\":9746},\"RewriteIO\":{\"Opens\":85,\"ReadBytes\":565728,\"MetadataBytes\":565728,\"WriteBytes\":77849,\"ManifestListBytes\":9746},\"CommitIO\":{\"Opens\":0,\"ReadBytes\":0,\"MetadataBytes\":0,\"WriteBytes\":0,\"ManifestListBytes\":0},\"TotalIO\":{\"Opens\":118,\"ReadBytes\":778640,\"MetadataBytes\":778640,\"WriteBytes\":77849,\"ManifestListBytes\":19492},\"Operation\":\"traffic-seed-cluster-0\",\"Before\":7299175133207940505,\"After\":4196012397113245316,\"Replayed\":false,\"Noop\":false,\"PlannedDataFiles\":0,\"PlannedDeleteFiles\":0,\"RemovedDataFiles\":0,\"AddedDataFiles\":0,\"RemovedDeleteFiles\":0,\"InputBytes\":0,\"OutputBytes\":0}}\n    maintenance_traffic_test.go:102: compaction_result {\"WorkNS\":577010947,\"VerifiedManifestFiles\":33,\"Kind\":\"bucket-manifests\",\"PlannedManifests\":24,\"SelectedManifests\":20,\"RemovedManifests\":20,\"AddedManifests\":8,\"Operation\":\"traffic-seed-cluster-1\",\"Before\":4196012397113245316,\"After\":6473048392246929209,\"Replayed\":false,\"Noop\":false,\"PlannedDataFiles\":0,\"PlannedDeleteFiles\":0,\"RemovedDataFiles\":0,\"AddedDataFiles\":0,\"RemovedDeleteFiles\":0,\"InputBytes\":0,\"OutputBytes\":0,\"PlanningIO\":{\"Opens\":21,\"ReadBytes\":137292,\"MetadataBytes\":137292,\"WriteBytes\":0,\"ManifestListBytes\":3024},\"TotalIO\":{\"Opens\":78,\"ReadBytes\":534016,\"MetadataBytes\":534016,\"WriteBytes\":65044,\"ManifestListBytes\":6048},\"RewriteIO\":{\"Opens\":57,\"ReadBytes\":396724,\"MetadataBytes\":396724,\"WriteBytes\":65044,\"ManifestListBytes\":3024},\"CommitIO\":{\"Opens\":0,\"ReadBytes\":0,\"MetadataBytes\":0,\"WriteBytes\":0,\"ManifestListBytes\":0},\"Scope\":\"\",\"CommitMode\":\"upstream-global\"}\n    maintenance_traffic_test.go:102: maintenance_job {\"warehouse\":\"preflight_1791647511880522392\",\"job\":\"traffic-seed-cluster-1\",\"cli_wall_ms\":1963.379416,\"result\":{\"WorkNS\":577010947,\"CommitMode\":\"upstream-global\",\"Kind\":\"bucket-manifests\",\"Scope\":\"\",\"PlannedManifests\":24,\"SelectedManifests\":20,\"RemovedManifests\":20,\"AddedManifests\":8,\"VerifiedManifestFiles\":33,\"PlanningIO\":{\"Opens\":21,\"ReadBytes\":137292,\"MetadataBytes\":137292,\"WriteBytes\":0,\"ManifestListBytes\":3024},\"RewriteIO\":{\"Opens\":57,\"ReadBytes\":396724,\"MetadataBytes\":396724,\"WriteBytes\":65044,\"ManifestListBytes\":3024},\"CommitIO\":{\"Opens\":0,\"ReadBytes\":0,\"MetadataBytes\":0,\"WriteBytes\":0,\"ManifestListBytes\":0},\"TotalIO\":{\"Opens\":78,\"ReadBytes\":534016,\"MetadataBytes\":534016,\"WriteBytes\":65044,\"ManifestListBytes\":6048},\"Operation\":\"traffic-seed-cluster-1\",\"Before\":4196012397113245316,\"After\":6473048392246929209,\"Replayed\":false,\"Noop\":false,\"PlannedDataFiles\":0,\"PlannedDeleteFiles\":0,\"RemovedDataFiles\":0,\"AddedDataFiles\":0,\"RemovedDeleteFiles\":0,\"InputBytes\":0,\"OutputBytes\":0}}\n    maintenance_traffic_test.go:102: compaction_result {\"WorkNS\":85300624,\"VerifiedManifestFiles\":0,\"Kind\":\"bucket-manifests\",\"PlannedManifests\":12,\"SelectedManifests\":0,\"RemovedManifests\":0,\"AddedManifests\":0,\"Operation\":\"traffic-seed-cluster-2\",\"Before\":6473048392246929209,\"After\":6473048392246929209,\"Replayed\":false,\"Noop\":true,\"PlannedDataFiles\":0,\"PlannedDeleteFiles\":0,\"RemovedDataFiles\":0,\"AddedDataFiles\":0,\"RemovedDeleteFiles\":0,\"InputBytes\":0,\"OutputBytes\":0,\"PlanningIO\":{\"Opens\":1,\"ReadBytes\":2462,\"MetadataBytes\":2462,\"WriteBytes\":0,\"ManifestListBytes\":2462},\"TotalIO\":{\"Opens\":1,\"ReadBytes\":2462,\"MetadataBytes\":2462,\"WriteBytes\":0,\"ManifestListBytes\":2462},\"RewriteIO\":{\"Opens\":0,\"ReadBytes\":0,\"MetadataBytes\":0,\"WriteBytes\":0,\"ManifestListBytes\":0},\"CommitIO\":{\"Opens\":0,\"ReadBytes\":0,\"MetadataBytes\":0,\"WriteBytes\":0,\"ManifestListBytes\":0},\"Scope\":\"\",\"CommitMode\":\"upstream-global\"}\n    maintenance_traffic_test.go:102: maintenance_job {\"warehouse\":\"preflight_1791647511880522392\",\"job\":\"traffic-seed-cluster-2\",\"cli_wall_ms\":1465.597524,\"result\":{\"WorkNS\":85300624,\"CommitMode\":\"upstream-global\",\"Kind\":\"bucket-manifests\",\"Scope\":\"\",\"PlannedManifests\":12,\"SelectedManifests\":0,\"RemovedManifests\":0,\"AddedManifests\":0,\"VerifiedManifestFiles\":0,\"PlanningIO\":{\"Opens\":1,\"ReadBytes\":2462,\"MetadataBytes\":2462,\"WriteBytes\":0,\"ManifestListBytes\":2462},\"RewriteIO\":{\"Opens\":0,\"ReadBytes\":0,\"MetadataBytes\":0,\"WriteBytes\":0,\"ManifestListBytes\":0},\"CommitIO\":{\"Opens\":0,\"ReadBytes\":0,\"MetadataBytes\":0,\"WriteBytes\":0,\"ManifestListBytes\":0},\"TotalIO\":{\"Opens\":1,\"ReadBytes\":2462,\"MetadataBytes\":2462,\"WriteBytes\":0,\"ManifestListBytes\":2462},\"Operation\":\"traffic-seed-cluster-2\",\"Before\":6473048392246929209,\"After\":6473048392246929209,\"Replayed\":false,\"Noop\":true,\"PlannedDataFiles\":0,\"PlannedDeleteFiles\":0,\"RemovedDataFiles\":0,\"AddedDataFiles\":0,\"RemovedDeleteFiles\":0,\"InputBytes\":0,\"OutputBytes\":0}}\n    maintenance_traffic_test.go:121: TRAFFIC_FAILED_IO_PROBE {\"WorkNS\":81834953,\"VerifiedManifestFiles\":0,\"Kind\":\"bucket-manifests\",\"PlannedManifests\":0,\"SelectedManifests\":0,\"RemovedManifests\":0,\"AddedManifests\":0,\"Operation\":\"traffic-budget-refusal\",\"Before\":6473048392246929209,\"After\":0,\"Replayed\":false,\"Noop\":false,\"PlannedDataFiles\":0,\"PlannedDeleteFiles\":0,\"RemovedDataFiles\":0,\"AddedDataFiles\":0,\"RemovedDeleteFiles\":0,\"InputBytes\":0,\"OutputBytes\":0,\"PlanningIO\":{\"Opens\":1,\"ReadBytes\":0,\"MetadataBytes\":0,\"WriteBytes\":0,\"ManifestListBytes\":0},\"TotalIO\":{\"Opens\":1,\"ReadBytes\":0,\"MetadataBytes\":0,\"WriteBytes\":0,\"ManifestListBytes\":0},\"RewriteIO\":{\"Opens\":0,\"ReadBytes\":0,\"MetadataBytes\":0,\"WriteBytes\":0,\"ManifestListBytes\":0},\"CommitIO\":{\"Opens\":0,\"ReadBytes\":0,\"MetadataBytes\":0,\"WriteBytes\":0,\"ManifestListBytes\":0},\"Scope\":\"\",\"CommitMode\":\"upstream-global\"}\n    maintenance_handoff_traffic_test.go:63: TRAFFIC_MAINTENANCE {\"Job\":0,\"Attempt\":0,\"Kind\":\"data\",\"Outcome\":\"success\",\"ScheduledMS\":2766.933674,\"ElapsedMS\":2282.96612,\"Result\":{\"WorkNS\":1539683201,\"CommitMode\":\"bucket-exclusive\",\"Kind\":\"data\",\"Scope\":\"snapshot=762349132869484771;spec=0;bucket=0\",\"PlannedManifests\":0,\"SelectedManifests\":0,\"RemovedManifests\":0,\"AddedManifests\":0,\"VerifiedManifestFiles\":0,\"PlanningIO\":{\"Opens\":9,\"ReadBytes\":53956,\"MetadataBytes\":53956,\"WriteBytes\":0,\"ManifestListBytes\":4671},\"RewriteIO\":{\"Opens\":11,\"ReadBytes\":48591,\"MetadataBytes\":0,\"WriteBytes\":24083,\"ManifestListBytes\":0},\"CommitIO\":{\"Opens\":11,\"ReadBytes\":68523,\"MetadataBytes\":68523,\"WriteBytes\":23783,\"ManifestListBytes\":14013},\"TotalIO\":{\"Opens\":31,\"ReadBytes\":171070,\"MetadataBytes\":122479,\"WriteBytes\":47866,\"ManifestListBytes\":18684},\"Operation\":\"maint_b3d5d1670926021fb7cc73337ed0b5cd6377753b02fd1516bd60f0a9d0c69b06_1\",\"Before\":762349132869484771,\"After\":1815531230398253019,\"Replayed\":false,\"Noop\":false,\"PlannedDataFiles\":8,\"PlannedDeleteFiles\":9,\"RemovedDataFiles\":2,\"AddedDataFiles\":1,\"RemovedDeleteFiles\":0,\"InputBytes\":51001,\"OutputBytes\":24083}}\n    maintenance_handoff_traffic_test.go:63: TRAFFIC_MAINTENANCE {\"Job\":1,\"Attempt\":0,\"Kind\":\"bucket-manifests\",\"Outcome\":\"success\",\"ScheduledMS\":1064.877761,\"ElapsedMS\":890.547723,\"Result\":{\"WorkNS\":889670840,\"CommitMode\":\"upstream-global\",\"Kind\":\"bucket-manifests\",\"Scope\":\"\",\"PlannedManifests\":26,\"SelectedManifests\":9,\"RemovedManifests\":9,\"AddedManifests\":1,\"VerifiedManifestFiles\":10,\"PlanningIO\":{\"Opens\":10,\"ReadBytes\":65319,\"MetadataBytes\":65319,\"WriteBytes\":0,\"ManifestListBytes\":6121},\"RewriteIO\":{\"Opens\":21,\"ReadBytes\":145077,\"MetadataBytes\":145077,\"WriteBytes\":13072,\"ManifestListBytes\":6121},\"CommitIO\":{\"Opens\":0,\"ReadBytes\":0,\"MetadataBytes\":0,\"WriteBytes\":0,\"ManifestListBytes\":0},\"TotalIO\":{\"Opens\":31,\"ReadBytes\":210396,\"MetadataBytes\":210396,\"WriteBytes\":13072,\"ManifestListBytes\":12242},\"Operation\":\"maint_b3d5d1670926021fb7cc73337ed0b5cd6377753b02fd1516bd60f0a9d0c69b06_2\",\"Before\":2680853117581280885,\"After\":5709542474985713427,\"Replayed\":false,\"Noop\":false,\"PlannedDataFiles\":0,\"PlannedDeleteFiles\":0,\"RemovedDataFiles\":0,\"AddedDataFiles\":0,\"RemovedDeleteFiles\":0,\"InputBytes\":0,\"OutputBytes\":0}}\n    maintenance_handoff_traffic_test.go:63: TRAFFIC_MAINTENANCE {\"Job\":2,\"Attempt\":0,\"Kind\":\"data\",\"Outcome\":\"success\",\"ScheduledMS\":1681.153236,\"ElapsedMS\":1164.000439,\"Result\":{\"WorkNS\":1162260911,\"CommitMode\":\"bucket-exclusive\",\"Kind\":\"data\",\"Scope\":\"snapshot=1736997201434331374;spec=0;bucket=0\",\"PlannedManifests\":0,\"SelectedManifests\":0,\"RemovedManifests\":0,\"AddedManifests\":0,\"VerifiedManifestFiles\":0,\"PlanningIO\":{\"Opens\":23,\"ReadBytes\":135712,\"MetadataBytes\":135712,\"WriteBytes\":0,\"ManifestListBytes\":7215},\"RewriteIO\":{\"Opens\":27,\"ReadBytes\":67581,\"MetadataBytes\":0,\"WriteBytes\":0,\"ManifestListBytes\":0},\"CommitIO\":{\"Opens\":19,\"ReadBytes\":131315,\"MetadataBytes\":131315,\"WriteBytes\":19835,\"ManifestListBytes\":21645},\"TotalIO\":{\"Opens\":69,\"ReadBytes\":334608,\"MetadataBytes\":267027,\"WriteBytes\":19835,\"ManifestListBytes\":28860},\"Operation\":\"maint_b3d5d1670926021fb7cc73337ed0b5cd6377753b02fd1516bd60f0a9d0c69b06_3\",\"Before\":1736997201434331374,\"After\":9132834151834028187,\"Replayed\":false,\"Noop\":false,\"PlannedDataFiles\":17,\"PlannedDeleteFiles\":25,\"RemovedDataFiles\":2,\"AddedDataFiles\":0,\"RemovedDeleteFiles\":0,\"InputBytes\":74377,\"OutputBytes\":0}}\n    maintenance_handoff_traffic_test.go:63: TRAFFIC_MAINTENANCE {\"Job\":3,\"Attempt\":0,\"Kind\":\"bucket-manifests\",\"Outcome\":\"success\",\"ScheduledMS\":1640.616232,\"ElapsedMS\":1199.809524,\"Result\":{\"WorkNS\":1198943551,\"CommitMode\":\"upstream-global\",\"Kind\":\"bucket-manifests\",\"Scope\":\"\",\"PlannedManifests\":45,\"SelectedManifests\":15,\"RemovedManifests\":15,\"AddedManifests\":1,\"VerifiedManifestFiles\":21,\"PlanningIO\":{\"Opens\":16,\"ReadBytes\":100351,\"MetadataBytes\":100351,\"WriteBytes\":0,\"ManifestListBytes\":9598},\"RewriteIO\":{\"Opens\":33,\"ReadBytes\":216272,\"MetadataBytes\":216272,\"WriteBytes\":15931,\"ManifestListBytes\":9598},\"CommitIO\":{\"Opens\":0,\"ReadBytes\":0,\"MetadataBytes\":0,\"WriteBytes\":0,\"ManifestListBytes\":0},\"TotalIO\":{\"Opens\":49,\"ReadBytes\":316623,\"MetadataBytes\":316623,\"WriteBytes\":15931,\"ManifestListBytes\":19196},\"Operation\":\"maint_b3d5d1670926021fb7cc73337ed0b5cd6377753b02fd1516bd60f0a9d0c69b06_4\",\"Before\":3840742431551277659,\"After\":5369291089070409647,\"Replayed\":false,\"Noop\":false,\"PlannedDataFiles\":0,\"PlannedDeleteFiles\":0,\"RemovedDataFiles\":0,\"AddedDataFiles\":0,\"RemovedDeleteFiles\":0,\"InputBytes\":0,\"OutputBytes\":0}}\n    maintenance_handoff_traffic_test.go:63: TRAFFIC_MAINTENANCE {\"Job\":4,\"Attempt\":0,\"Kind\":\"data\",\"Outcome\":\"success\",\"ScheduledMS\":2296.626017,\"ElapsedMS\":1737.521288,\"Result\":{\"WorkNS\":1735013520,\"CommitMode\":\"bucket-exclusive\",\"Kind\":\"data\",\"Scope\":\"snapshot=4751868705029440459;spec=0;bucket=0\",\"PlannedManifests\":0,\"SelectedManifests\":0,\"RemovedManifests\":0,\"AddedManifests\":0,\"VerifiedManifestFiles\":0,\"PlanningIO\":{\"Opens\":36,\"ReadBytes\":205469,\"MetadataBytes\":205469,\"WriteBytes\":0,\"ManifestListBytes\":9614},\"RewriteIO\":{\"Opens\":50,\"ReadBytes\":77253,\"MetadataBytes\":0,\"WriteBytes\":0,\"ManifestListBytes\":0},\"CommitIO\":{\"Opens\":19,\"ReadBytes\":136708,\"MetadataBytes\":136708,\"WriteBytes\":22759,\"ManifestListBytes\":28842},\"TotalIO\":{\"Opens\":105,\"ReadBytes\":419430,\"MetadataBytes\":342177,\"WriteBytes\":22759,\"ManifestListBytes\":38456},\"Operation\":\"maint_b3d5d1670926021fb7cc73337ed0b5cd6377753b02fd1516bd60f0a9d0c69b06_5\",\"Before\":4751868705029440459,\"After\":1011149961929148761,\"Replayed\":false,\"Noop\":false,\"PlannedDataFiles\":28,\"PlannedDeleteFiles\":48,\"RemovedDataFiles\":2,\"AddedDataFiles\":0,\"RemovedDeleteFiles\":0,\"InputBytes\":89878,\"OutputBytes\":0}}\n    maintenance_handoff_traffic_test.go:63: TRAFFIC_MAINTENANCE {\"Job\":5,\"Attempt\":0,\"Kind\":\"bucket-manifests\",\"Outcome\":\"success\",\"ScheduledMS\":1412.830194,\"ElapsedMS\":964.543501,\"Result\":{\"WorkNS\":963680951,\"CommitMode\":\"upstream-global\",\"Kind\":\"bucket-manifests\",\"Scope\":\"\",\"PlannedManifests\":56,\"SelectedManifests\":14,\"RemovedManifests\":14,\"AddedManifests\":1,\"VerifiedManifestFiles\":31,\"PlanningIO\":{\"Opens\":15,\"ReadBytes\":103703,\"MetadataBytes\":103703,\"WriteBytes\":0,\"ManifestListBytes\":11634},\"RewriteIO\":{\"Opens\":31,\"ReadBytes\":227140,\"MetadataBytes\":227140,\"WriteBytes\":19544,\"ManifestListBytes\":11634},\"CommitIO\":{\"Opens\":0,\"ReadBytes\":0,\"MetadataBytes\":0,\"WriteBytes\":0,\"ManifestListBytes\":0},\"TotalIO\":{\"Opens\":46,\"ReadBytes\":330843,\"MetadataBytes\":330843,\"WriteBytes\":19544,\"ManifestListBytes\":23268},\"Operation\":\"maint_b3d5d1670926021fb7cc73337ed0b5cd6377753b02fd1516bd60f0a9d0c69b06_6\",\"Before\":8546370253183468840,\"After\":2404365207080718271,\"Replayed\":false,\"Noop\":false,\"PlannedDataFiles\":0,\"PlannedDeleteFiles\":0,\"RemovedDataFiles\":0,\"AddedDataFiles\":0,\"RemovedDeleteFiles\":0,\"InputBytes\":0,\"OutputBytes\":0}}\n    maintenance_handoff_traffic_test.go:63: TRAFFIC_MAINTENANCE {\"Job\":6,\"Attempt\":0,\"Kind\":\"data\",\"Outcome\":\"maintenance unresolved: maintenance work budget exhausted\",\"ScheduledMS\":910.997382,\"ElapsedMS\":562.951724,\"Result\":{\"WorkNS\":519311668,\"CommitMode\":\"bucket-exclusive\",\"Kind\":\"data\",\"Scope\":\"snapshot=2359041778764893304;spec=0;bucket=0\",\"PlannedManifests\":0,\"SelectedManifests\":0,\"RemovedManifests\":0,\"AddedManifests\":0,\"VerifiedManifestFiles\":0,\"PlanningIO\":{\"Opens\":45,\"ReadBytes\":259916,\"MetadataBytes\":259916,\"WriteBytes\":0,\"ManifestListBytes\":11448},\"RewriteIO\":{\"Opens\":0,\"ReadBytes\":0,\"MetadataBytes\":0,\"WriteBytes\":0,\"ManifestListBytes\":0},\"CommitIO\":{\"Opens\":0,\"ReadBytes\":0,\"MetadataBytes\":0,\"WriteBytes\":0,\"ManifestListBytes\":0},\"TotalIO\":{\"Opens\":45,\"ReadBytes\":259916,\"MetadataBytes\":259916,\"WriteBytes\":0,\"ManifestListBytes\":11448},\"Operation\":\"maint_b3d5d1670926021fb7cc73337ed0b5cd6377753b02fd1516bd60f0a9d0c69b06_7\",\"Before\":2359041778764893304,\"After\":0,\"Replayed\":false,\"Noop\":false,\"PlannedDataFiles\":37,\"PlannedDeleteFiles\":66,\"RemovedDataFiles\":0,\"AddedDataFiles\":0,\"RemovedDeleteFiles\":0,\"InputBytes\":0,\"OutputBytes\":0}}\n    maintenance_handoff_traffic_test.go:73: traffic maintenance retry: maintenance unresolved: maintenance work budget exhausted\n    maintenance_handoff_traffic_test.go:63: TRAFFIC_MAINTENANCE {\"Job\":6,\"Attempt\":1,\"Kind\":\"data\",\"Outcome\":\"maintenance unresolved: maintenance work budget exhausted\",\"ScheduledMS\":3235.282694,\"ElapsedMS\":1283.926345,\"Result\":{\"WorkNS\":461665829,\"CommitMode\":\"bucket-exclusive\",\"Kind\":\"data\",\"Scope\":\"snapshot=2359041778764893304;spec=0;bucket=0\",\"PlannedManifests\":0,\"SelectedManifests\":0,\"RemovedManifests\":0,\"AddedManifests\":0,\"VerifiedManifestFiles\":0,\"PlanningIO\":{\"Opens\":45,\"ReadBytes\":259916,\"MetadataBytes\":259916,\"WriteBytes\":0,\"ManifestListBytes\":11448},\"RewriteIO\":{\"Opens\":0,\"ReadBytes\":0,\"MetadataBytes\":0,\"WriteBytes\":0,\"ManifestListBytes\":0},\"CommitIO\":{\"Opens\":0,\"ReadBytes\":0,\"MetadataBytes\":0,\"WriteBytes\":0,\"ManifestListBytes\":0},\"TotalIO\":{\"Opens\":45,\"ReadBytes\":259916,\"MetadataBytes\":259916,\"WriteBytes\":0,\"ManifestListBytes\":11448},\"Operation\":\"maint_b3d5d1670926021fb7cc73337ed0b5cd6377753b02fd1516bd60f0a9d0c69b06_7\",\"Before\":2359041778764893304,\"After\":0,\"Replayed\":false,\"Noop\":false,\"PlannedDataFiles\":37,\"PlannedDeleteFiles\":66,\"RemovedDataFiles\":0,\"AddedDataFiles\":0,\"RemovedDeleteFiles\":0,\"InputBytes\":0,\"OutputBytes\":0}}\n    maintenance_handoff_traffic_test.go:73: traffic maintenance retry: maintenance unresolved: maintenance work budget exhausted\n    maintenance_handoff_traffic_test.go:63: TRAFFIC_MAINTENANCE {\"Job\":6,\"Attempt\":2,\"Kind\":\"data\",\"Outcome\":\"maintenance unresolved: maintenance work budget exhausted\",\"ScheduledMS\":5485.657151,\"ElapsedMS\":1232.345413,\"Result\":{\"WorkNS\":548262264,\"CommitMode\":\"bucket-exclusive\",\"Kind\":\"data\",\"Scope\":\"snapshot=2359041778764893304;spec=0;bucket=0\",\"PlannedManifests\":0,\"SelectedManifests\":0,\"RemovedManifests\":0,\"AddedManifests\":0,\"VerifiedManifestFiles\":0,\"PlanningIO\":{\"Opens\":45,\"ReadBytes\":259916,\"MetadataBytes\":259916,\"WriteBytes\":0,\"ManifestListBytes\":11448},\"RewriteIO\":{\"Opens\":0,\"ReadBytes\":0,\"MetadataBytes\":0,\"WriteBytes\":0,\"ManifestListBytes\":0},\"CommitIO\":{\"Opens\":0,\"ReadBytes\":0,\"MetadataBytes\":0,\"WriteBytes\":0,\"ManifestListBytes\":0},\"TotalIO\":{\"Opens\":45,\"ReadBytes\":259916,\"MetadataBytes\":259916,\"WriteBytes\":0,\"ManifestListBytes\":11448},\"Operation\":\"maint_b3d5d1670926021fb7cc73337ed0b5cd6377753b02fd1516bd60f0a9d0c69b06_7\",\"Before\":2359041778764893304,\"After\":0,\"Replayed\":false,\"Noop\":false,\"PlannedDataFiles\":37,\"PlannedDeleteFiles\":66,\"RemovedDataFiles\":0,\"AddedDataFiles\":0,\"RemovedDeleteFiles\":0,\"InputBytes\":0,\"OutputBytes\":0}}\n    maintenance_traffic_test.go:497: MAINTENANCE_TRAFFIC_RESULT {\"admitted_during_maintenance\":112,\"completed\":318,\"data_commits\":3,\"elapsed_seconds\":37.99901307,\"exclusive_execution_ms\":[2282.96612,890.547723,1164.000439,1199.809524,1737.521288,964.543501,562.951724,1283.926345,1232.345413],\"maintenance_attempts\":9,\"maintenance_handoff\":true,\"maintenance_jobs\":6,\"maintenance_reuse\":true,\"manifest_commits\":3,\"max_maintenance_age_seconds\":5.461867449,\"max_pending_seconds\":5.650969,\"offered\":375,\"publication_phases\":{\"batch.cleanup\":{\"attempts\":37,\"records\":318,\"total_ms\":88.50166699999998},\"batch.commit\":{\"attempts\":37,\"records\":318,\"total_ms\":2148.587222},\"batch.heads\":{\"attempts\":37,\"records\":318,\"total_ms\":3813.238732000001},\"batch.layout\":{\"attempts\":37,\"records\":318,\"total_ms\":106.183858},\"batch.merge\":{\"attempts\":37,\"records\":318,\"total_ms\":3397.5248870000005},\"batch.open\":{\"attempts\":37,\"records\":318,\"total_ms\":165.21361999999996},\"batch.projections\":{\"attempts\":37,\"records\":318,\"total_ms\":850.6212499999999},\"batch.stage\":{\"attempts\":37,\"records\":318,\"total_ms\":478.2484600000001},\"claim\":{\"attempts\":540,\"records\":0,\"total_ms\":3027.312079999999},\"finish\":{\"attempts\":37,\"records\":318,\"total_ms\":242.79496100000003},\"heads.open\":{\"attempts\":37,\"records\":318,\"total_ms\":237.13116499999998},\"heads.read\":{\"attempts\":37,\"records\":318,\"total_ms\":4019.747164000001},\"prepare\":{\"attempts\":37,\"records\":318,\"total_ms\":4580.179347},\"publish\":{\"attempts\":37,\"records\":318,\"total_ms\":17920.645166000002},\"verify.heads\":{\"attempts\":37,\"records\":318,\"total_ms\":4202.849997},\"verify.open\":{\"attempts\":37,\"records\":318,\"total_ms\":0.03850600000000001},\"verify.projections\":{\"attempts\":37,\"records\":318,\"total_ms\":2574.7517580000003}},\"queries\":49,\"queries_during_maintenance\":12,\"query_p95_ms\":10088.651415,\"query_phases\":[{\"capture_setup_ms\":24.335223,\"checker_ms\":14.511914,\"client\":0,\"execute_ms\":508.287891,\"held_check_ms\":493.56622,\"index\":0,\"oracle_ms\":438.781186,\"oracle_ok\":true,\"queue_ms\":0.17952},{\"capture_setup_ms\":23.805766,\"checker_ms\":13.278991,\"client\":1,\"execute_ms\":456.245734,\"held_check_ms\":482.183823,\"index\":0,\"oracle_ms\":482.604118,\"oracle_ok\":true,\"queue_ms\":8.117662},{\"capture_setup_ms\":36.502996,\"checker_ms\":25.15043,\"client\":0,\"execute_ms\":514.070733,\"held_check_ms\":0.002459,\"index\":1,\"oracle_ms\":523.537082,\"oracle_ok\":true,\"queue_ms\":479.691579},{\"capture_setup_ms\":39.209582,\"checker_ms\":38.522418,\"client\":1,\"execute_ms\":552.525939,\"held_check_ms\":0.001833,\"index\":1,\"oracle_ms\":513.891275,\"oracle_ok\":true,\"queue_ms\":466.275594},{\"capture_setup_ms\":51.558335,\"checker_ms\":81.366149,\"client\":0,\"execute_ms\":725.20693,\"held_check_ms\":0.002334,\"index\":2,\"oracle_ms\":527.509645,\"oracle_ok\":true,\"queue_ms\":578.97932},{\"capture_setup_ms\":21.69097,\"checker_ms\":38.192454,\"client\":1,\"execute_ms\":535.030016,\"held_check_ms\":0.00225,\"index\":2,\"oracle_ms\":553.787231,\"oracle_ok\":true,\"queue_ms\":610.479726},{\"capture_setup_ms\":25.556167,\"checker_ms\":22.172816,\"client\":0,\"execute_ms\":574.537402,\"held_check_ms\":0.001959,\"index\":3,\"oracle_ms\":543.441514,\"oracle_ok\":true,\"queue_ms\":964.678297},{\"capture_setup_ms\":28.027072,\"checker_ms\":32.033844,\"client\":1,\"execute_ms\":581.117721,\"held_check_ms\":0.001792,\"index\":3,\"oracle_ms\":444.830309,\"oracle_ok\":true,\"queue_ms\":759.214816},{\"capture_setup_ms\":23.645911,\"checker_ms\":17.978165,\"client\":0,\"execute_ms\":524.376617,\"held_check_ms\":0.003167,\"index\":4,\"oracle_ms\":484.851041,\"oracle_ok\":true,\"queue_ms\":1130.410322},{\"capture_setup_ms\":24.239767,\"checker_ms\":47.82852,\"client\":1,\"execute_ms\":571.057816,\"held_check_ms\":0.002417,\"index\":4,\"oracle_ms\":485.578767,\"oracle_ok\":true,\"queue_ms\":845.245597},{\"capture_setup_ms\":20.296143,\"checker_ms\":18.061295,\"client\":0,\"execute_ms\":509.485652,\"held_check_ms\":0.001458,\"index\":5,\"oracle_ms\":502.569773,\"oracle_ok\":true,\"queue_ms\":1181.290974},{\"capture_setup_ms\":34.083457,\"checker_ms\":25.396336,\"client\":1,\"execute_ms\":470.176958,\"held_check_ms\":0.002125,\"index\":5,\"oracle_ms\":539.332932,\"oracle_ok\":true,\"queue_ms\":973.976052},{\"capture_setup_ms\":23.870049,\"checker_ms\":46.823284,\"client\":0,\"execute_ms\":587.655935,\"held_check_ms\":0.002208,\"index\":6,\"oracle_ms\":522.76923,\"oracle_ok\":true,\"queue_ms\":1231.726796},{\"capture_setup_ms\":25.753396,\"checker_ms\":27.45375,\"client\":1,\"execute_ms\":613.84613,\"held_check_ms\":0.001542,\"index\":6,\"oracle_ms\":508.117397,\"oracle_ok\":true,\"queue_ms\":1042.986193},{\"capture_setup_ms\":27.872442,\"checker_ms\":24.064712,\"client\":0,\"execute_ms\":508.244142,\"held_check_ms\":0.00175,\"index\":7,\"oracle_ms\":339.589646,\"oracle_ok\":true,\"queue_ms\":1412.876671},{\"capture_setup_ms\":22.16157,\"checker_ms\":42.706493,\"client\":1,\"execute_ms\":569.236353,\"held_check_ms\":0.002083,\"index\":7,\"oracle_ms\":460.63688,\"oracle_ok\":true,\"queue_ms\":1218.179118},{\"capture_setup_ms\":120.681419,\"checker_ms\":18.214618,\"client\":0,\"execute_ms\":439.275007,\"held_check_ms\":0.006834,\"index\":8,\"oracle_ms\":507.358475,\"oracle_ok\":true,\"queue_ms\":1312.67774},{\"capture_setup_ms\":22.040458,\"checker_ms\":103.207375,\"client\":1,\"execute_ms\":718.02952,\"held_check_ms\":0.001876,\"index\":8,\"oracle_ms\":471.595104,\"oracle_ok\":true,\"queue_ms\":1312.949541},{\"capture_setup_ms\":21.182536,\"checker_ms\":12.74406,\"client\":0,\"execute_ms\":541.536482,\"held_check_ms\":0.002375,\"index\":9,\"oracle_ms\":522.295814,\"oracle_ok\":true,\"queue_ms\":1398.246014},{\"capture_setup_ms\":30.784403,\"checker_ms\":58.15889,\"client\":1,\"execute_ms\":586.662877,\"held_check_ms\":0.001583,\"index\":9,\"oracle_ms\":464.600705,\"oracle_ok\":true,\"queue_ms\":1627.844875},{\"capture_setup_ms\":21.488565,\"checker_ms\":16.711756,\"client\":0,\"execute_ms\":608.900902,\"held_check_ms\":719.828301,\"index\":10,\"oracle_ms\":491.288316,\"oracle_ok\":true,\"queue_ms\":1496.039327},{\"capture_setup_ms\":57.622846,\"checker_ms\":32.912744,\"client\":1,\"execute_ms\":754.942293,\"held_check_ms\":629.981678,\"index\":10,\"oracle_ms\":581.245808,\"oracle_ok\":true,\"queue_ms\":1768.071502},{\"capture_setup_ms\":28.481352,\"checker_ms\":31.404244,\"client\":0,\"execute_ms\":591.596871,\"held_check_ms\":0.001876,\"index\":11,\"oracle_ms\":579.192359,\"oracle_ok\":true,\"queue_ms\":2354.276585},{\"capture_setup_ms\":38.568209,\"checker_ms\":54.251726,\"client\":1,\"execute_ms\":518.714299,\"held_check_ms\":0.0025,\"index\":11,\"oracle_ms\":483.404317,\"oracle_ok\":true,\"queue_ms\":2824.80104},{\"capture_setup_ms\":42.221469,\"checker_ms\":22.99066,\"client\":0,\"execute_ms\":559.460374,\"held_check_ms\":0.00275,\"index\":12,\"oracle_ms\":569.490776,\"oracle_ok\":true,\"queue_ms\":2584.980121},{\"capture_setup_ms\":34.706283,\"checker_ms\":11.792734,\"client\":1,\"execute_ms\":599.872221,\"held_check_ms\":0.0025,\"index\":12,\"oracle_ms\":564.792266,\"oracle_ok\":true,\"queue_ms\":2919.776261},{\"capture_setup_ms\":30.979496,\"checker_ms\":19.150059,\"client\":0,\"execute_ms\":640.538714,\"held_check_ms\":0.001751,\"index\":13,\"oracle_ms\":515.711588,\"oracle_ok\":true,\"queue_ms\":2779.170902},{\"capture_setup_ms\":27.865832,\"checker_ms\":25.569223,\"client\":1,\"execute_ms\":733.150209,\"held_check_ms\":0.003083,\"index\":13,\"oracle_ms\":600.517048,\"oracle_ok\":true,\"queue_ms\":3130.968768},{\"capture_setup_ms\":47.748364,\"checker_ms\":16.594235,\"client\":0,\"execute_ms\":602.1724,\"held_check_ms\":0.002042,\"index\":14,\"oracle_ms\":620.034607,\"oracle_ok\":true,\"queue_ms\":2985.581304},{\"capture_setup_ms\":23.257749,\"checker_ms\":21.487566,\"client\":1,\"execute_ms\":527.37041,\"held_check_ms\":0.00175,\"index\":14,\"oracle_ms\":578.766233,\"oracle_ok\":true,\"queue_ms\":3518.098957},{\"capture_setup_ms\":36.534979,\"checker_ms\":13.524448,\"client\":0,\"execute_ms\":582.603033,\"held_check_ms\":0.00225,\"index\":15,\"oracle_ms\":476.202733,\"oracle_ok\":true,\"queue_ms\":3272.156746},{\"capture_setup_ms\":26.109201,\"checker_ms\":9.48676,\"client\":1,\"execute_ms\":615.380553,\"held_check_ms\":0.001458,\"index\":15,\"oracle_ms\":554.036004,\"oracle_ok\":true,\"queue_ms\":3669.005501},{\"capture_setup_ms\":45.931859,\"checker_ms\":28.678723,\"client\":0,\"execute_ms\":654.131981,\"held_check_ms\":0.003,\"index\":16,\"oracle_ms\":663.019049,\"oracle_ok\":true,\"queue_ms\":3381.05065},{\"capture_setup_ms\":33.507488,\"checker_ms\":25.292666,\"client\":1,\"execute_ms\":747.807136,\"held_check_ms\":0.002208,\"index\":16,\"oracle_ms\":604.134029,\"oracle_ok\":true,\"queue_ms\":3874.040647},{\"capture_setup_ms\":34.264332,\"checker_ms\":18.874382,\"client\":0,\"execute_ms\":580.854515,\"held_check_ms\":0.002208,\"index\":17,\"oracle_ms\":641.786569,\"oracle_ok\":true,\"queue_ms\":3772.842307},{\"capture_setup_ms\":27.125068,\"checker_ms\":16.708497,\"client\":1,\"execute_ms\":589.886928,\"held_check_ms\":0.001751,\"index\":17,\"oracle_ms\":657.357648,\"oracle_ok\":true,\"queue_ms\":4284.805886},{\"capture_setup_ms\":27.501277,\"checker_ms\":13.406462,\"client\":0,\"execute_ms\":653.481615,\"held_check_ms\":0.002584,\"index\":18,\"oracle_ms\":722.079181,\"oracle_ok\":true,\"queue_ms\":4048.654191},{\"capture_setup_ms\":45.068466,\"checker_ms\":22.174336,\"client\":1,\"execute_ms\":872.102495,\"held_check_ms\":0.002333,\"index\":18,\"oracle_ms\":604.478556,\"oracle_ok\":true,\"queue_ms\":4575.911823},{\"capture_setup_ms\":32.662141,\"checker_ms\":17.810082,\"client\":0,\"execute_ms\":856.556541,\"held_check_ms\":0.002042,\"index\":19,\"oracle_ms\":607.287052,\"oracle_ok\":true,\"queue_ms\":4465.15273},{\"capture_setup_ms\":27.977322,\"checker_ms\":28.291376,\"client\":1,\"execute_ms\":775.288481,\"held_check_ms\":0.002334,\"index\":19,\"oracle_ms\":932.48884,\"oracle_ok\":true,\"queue_ms\":5119.773306},{\"capture_setup_ms\":35.509107,\"checker_ms\":18.78517,\"client\":0,\"execute_ms\":857.705191,\"held_check_ms\":1044.631326,\"index\":20,\"oracle_ms\":894.280661,\"oracle_ok\":true,\"queue_ms\":4979.502135},{\"capture_setup_ms\":52.53015,\"checker_ms\":25.874538,\"client\":1,\"execute_ms\":1025.498993,\"held_check_ms\":950.613996,\"index\":20,\"oracle_ms\":981.985648,\"oracle_ok\":true,\"queue_ms\":5883.850831},{\"capture_setup_ms\":33.452852,\"checker_ms\":29.611515,\"client\":0,\"execute_ms\":1097.62493,\"held_check_ms\":0.001376,\"index\":21,\"oracle_ms\":919.719147,\"oracle_ok\":true,\"queue_ms\":6831.232798},{\"capture_setup_ms\":31.83137,\"checker_ms\":12.655811,\"client\":1,\"execute_ms\":996.794867,\"held_check_ms\":0.002126,\"index\":21,\"oracle_ms\":918.066026,\"oracle_ok\":true,\"queue_ms\":7920.380993},{\"capture_setup_ms\":27.953966,\"checker_ms\":19.852694,\"client\":0,\"execute_ms\":1005.849663,\"held_check_ms\":0.002708,\"index\":22,\"oracle_ms\":998.757042,\"oracle_ok\":true,\"queue_ms\":7911.665246},{\"capture_setup_ms\":42.268065,\"checker_ms\":31.791062,\"client\":1,\"execute_ms\":1154.287333,\"held_check_ms\":0.0015,\"index\":22,\"oracle_ms\":821.171797,\"oracle_ok\":true,\"queue_ms\":8879.757239},{\"capture_setup_ms\":56.918178,\"checker_ms\":17.866162,\"client\":0,\"execute_ms\":1067.617369,\"held_check_ms\":0.001792,\"index\":23,\"oracle_ms\":702.239156,\"oracle_ok\":true,\"queue_ms\":8964.115701},{\"capture_setup_ms\":26.910596,\"checker_ms\":20.001897,\"client\":1,\"execute_ms\":993.235988,\"held_check_ms\":0.00225,\"index\":23,\"oracle_ms\":1048.881476,\"oracle_ok\":true,\"queue_ms\":9929.2945},{\"capture_setup_ms\":26.985443,\"checker_ms\":13.14797,\"client\":0,\"execute_ms\":1208.408171,\"held_check_ms\":0.003,\"index\":24,\"oracle_ms\":869.17828,\"oracle_ok\":true,\"queue_ms\":9808.78303},{\"capture_setup_ms\":33.559072,\"client\":0,\"execute_ms\":1020.893002,\"index\":25,\"oracle_ms\":1012.649218,\"oracle_ok\":false,\"queue_ms\":10926.536568},{\"capture_setup_ms\":31.875596,\"client\":1,\"execute_ms\":904.143061,\"index\":24,\"oracle_ms\":1544.451831,\"oracle_ok\":false,\"queue_ms\":11018.361881}],\"warehouse\":\"preflight_1791647511880522392\",\"worker_errors\":0,\"write_overlap_semantics\":\"receipt completions observed by polling during execution, not simultaneous table commits\",\"write_p95_ms\":2911.909008,\"writes_during_maintenance\":8}\n    maintenance_traffic_test.go:501: maintenance generation 7 exhausted three attempts: maintenance unresolved: maintenance work budget exhausted\n--- FAIL: TestLakeMaintenanceTraffic (70.47s)\nFAIL\n",
+    "confirmation_run": false,
+    "reason": "Generation 7 exhausted three attempts before rewrite, with 37 planned data files and 66 delete candidates. Source selection admits at most 64 unique delete files (and 8 MiB input); scoped maintenance retains all position-delete files. No limits raised; no writes after failure; no unchanged repeat.",
+    "timing_caveat": "Early-stop latency distribution, not directly equivalent to the prior completed 60s run. Oracle timings remain in each client's scheduling loop. Two oracle_ok=false phase entries follow failure cancellation, not verified answers."
+  },
+  "resources": {
+    "before": "usage_usec 150309563\nuser_usec 134864493\nsystem_usec 15445069\ncore_sched.force_idle_usec 0\nnr_periods 1032\nnr_throttled 388\nthrottled_usec 28551335\nnr_bursts 0\nburst_usec 0\nlow 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n666075136\n",
+    "after": "usage_usec 274678157\nuser_usec 241461905\nsystem_usec 33216252\ncore_sched.force_idle_usec 0\nnr_periods 1715\nnr_throttled 878\nthrottled_usec 70313566\nnr_bursts 0\nburst_usec 0\nlow 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n670359552\n",
+    "scope": "Delta includes fixture seeding/setup plus traffic/test teardown; excludes preceding builds and safety suite. No OOM or memory max event. Does not isolate maintenance CPU from other clients."
+  },
+  "retained_state": "preflight_1791588692070316003|12013|95\npreflight_1791589981762797431|12046|93\npreflight_1791596645494720007|8|8\npreflight_1791643732297343562|285|7\npreflight_1791644155688431205|304|14\npreflight_1791646104425029093|828|0\npreflight_1791647511880522392|546|57\n7|t|f|01a12683-75d5-7d90-8647-0602c833abdf|2359041778764893304||3\n",
+  "next": "Bound live position-delete lifecycle without increasing file/I/O limits or dropping needed deletes; freeze correctness proof/recovery protocol before another traffic attempt. Independently reduce measured reader engine setup/check cost without removing the oracle or exact checks.",
+  "cleanup": "Stopped lake-maintenance-handoff and the isolated catalog/postgres/minio services. Retained runner source/build cache, all snapshots, volumes and failed queues; no images, containers or data deleted. Unrelated services untouched. Runner inspect: pinned image sha256:32a3ce23a18e3cad98b29848c5ded9eb9867706f0ccc7501518e7cc44b42798d, 2 CPU/2147483648 bytes, mounts=[], OOMKilled=false, restart=0. Final host race tests for lakerecords and lakecontract (integration flags disabled) pass. Documentation check: 178 Markdown files, 2315 local destinations, zero broken paths."
+}

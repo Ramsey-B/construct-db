@@ -1,0 +1,56 @@
+{
+  "gate": "P4.V bounded subdivision of byte-oversized indexed occurrence groups",
+  "status": "local_component_and_bucket_recovery_pass",
+  "scope": "Qualification-only task path. Standard Iceberg/Parquet, existing PostgreSQL leases and MinIO/S3 remain unchanged. No AWS/model calls, service activation, increased memory limits or rewritten existing data.",
+  "implementation": {
+    "version": "count-summary-page-slice-v3",
+    "preflight": "Read bounded standard compact-Thrift offset indexes and page headers before decoding. Measure whole selected pages plus dictionaries, including seek dictionary reloads and final Arrow batch overread. Halve over-budget row windows deterministically; reject if one row still cannot fit.",
+    "bounds": "64-KiB header probe ceiling; 1-MiB offset-index wire/span ceiling; at most 32,767 page locations per column; dictionary offset allowance. Geometry, page sizes and flat-column row counts must agree. Header and payload reads share the worker's original data-read allowance.",
+    "execution": "Remeasure source-bound page charges before Arrow decoding. Native seeks preserve absolute physical positions. Exact deletes, collection filtering, lease fences and upload-before-checkpoint retry remain unchanged.",
+    "compatibility": "Old whole-group and v2 row-slice JSON/hashes remain unchanged. New cursor fields are omitted when false. Workers must understand v3 before enabling its planner. Existing unindexed oversized groups still reject; no synthetic byte estimates or missing-row fallback.",
+    "memory_boundary": "Compressed/uncompressed page charges are not an Arrow RSS bound. Dictionary expansion and decoding need resource qualification under the existing process/output/spill boundaries. This run did not repeat the Linux cgroup gate."
+  },
+  "component_matrix": {
+    "rows_per_case": 32768,
+    "physical_groups_per_case": 2,
+    "task_compressed_cap_bytes": 204800,
+    "task_decoded_cap_bytes": 358400,
+    "task_row_cap": 8192,
+    "v1": {"group_compressed_bytes": 1152740, "group_decoded_bytes": 2112050, "tasks": 20},
+    "v2": {"group_compressed_bytes": 1156753, "group_decoded_bytes": 2112185, "tasks": 24},
+    "oracle": "Every original position and value, including nullable strings, dictionary labels and plain high-entropy payloads. Page sizes 1/3/128 produce identical task IDs and final roots.",
+    "guards": "Rehashed false byte charges, gaps, overlaps, changed group extent and mid-group version changes reject. Missing indexes, indivisible oversized pages/dictionaries, truncated indexes, huge declared lists, duplicate/negative page-header fields, pages outside chunks and canceled preflight reject. The dictionary rejection fixture uses a dictionary in the first column to avoid an earlier page causing the rejection."
+  },
+  "bucket_integration": {
+    "fixture": "128 occurrence rows in one indexed group, with large unused canonical strings, nested-array membership paths, another collection and exact position deletes. The already-bound physical input is seeded into inventory; real durable root verification/enrollment is then exercised with a new planner each turn. This is not an automatic oversized-file snapshot-discovery fixture.",
+    "task_row_cap": 8,
+    "task_decoded_cap_bytes": 131072,
+    "tasks": 16,
+    "empty_tasks": 2,
+    "exact_memberships": 45,
+    "source_file_bytes": 50453,
+    "replacement_worker_data_range_bytes": 240097,
+    "failure": "Actual subprocess killed after verified membership/manifest upload but before PG completion. Lease expiry, replacement attempt and stale completion rejection preserve the independent exact oracle.",
+    "cost_scope": "Source bytes cover successful replacement-host task execution, not inventory planning or the killed attempt. Tiny compressed files are reread across tasks; this is admissibility/recovery evidence, not a throughput or request-cost improvement."
+  },
+  "regressions": {
+    "actual_iceberg": "Automatic captured-snapshot inventory retains 40 exact memberships. Shared inventory retains 40 per collection with zero repeated discovery reads; row-slice inventory retains 40 across nine tasks. Newer catalog heads are ignored.",
+    "legacy_bucket": "Eight whole-group tasks retain 45 memberships, one empty task and 150,794 source bytes. Sixteen indexed v2 tasks retain 45 memberships, two empty tasks and 346,624 source bytes.",
+    "combined_race": "PASS in 66.299s: new v3 fixtures, automatic/shared/row-slice Iceberg, legacy and indexed recovery, physical seek/task/cursor suites. No integration skips or race reports. Existing macOS LC_DYSYMTAB warning only.",
+    "final_dictionary_race": "PASS in 6.604s after strengthening the first-column dictionary negative fixture.",
+    "full_suite": "PASS: go test ./... -count=1 -timeout=8m; lakerecords 44.265s, records 130.970s, architecture 8.037s. An earlier run exposed a test expectation mismatch: Thrift rejects extremely large list counts before the custom budget check. The corrected negative test accepts either rejection without weakening admission.",
+    "vet_and_docs": "go vet ./internal/lakerecords PASS; evidence JSON parses; 183 Markdown files / 3169 local destinations / zero broken paths.",
+    "cleanup": "Removed only disposable count-task containers/network and their regenerable tmpfs fixture data. All six pre-existing application containers remain running."
+  },
+  "repeat": {
+    "services": "tests/lakecontract/compose.count-summary-tasks.yaml --profile inventory; isolated colima-json-qualification services using cached images",
+    "environment": "COUNT_TASK_CONTROL_TEST=1; COUNT_TASK_MINIO_ENDPOINT=http://127.0.0.1:<objects>; COUNT_TASK_CATALOG_ENDPOINT=http://127.0.0.1:<catalog>; LAKE_POSTGRES_DSN=postgres://lake:count-task-local-test@127.0.0.1:<control>/lake_control?sslmode=disable; LAKE_EXTENSION_DIRECTORY=<qualified DuckDB extensions>; bootstrap once per fresh catalog",
+    "command": "go test -race ./internal/lakerecords -run '^TestCountSummary(ByteOversized.*|PagePreflight.*|PageBudget.*|Physical.*|AutomaticIcebergInventory|SharedIcebergInventory|RowSliceIcebergInventory|BucketExecutionAndCrashRecovery|IndexedRowSliceBucketCrashRecovery)$' -count=1 -v -timeout=180s"
+  },
+  "remaining": [
+    "Unindexed oversized data and indivisible oversized pages/dictionaries need bounded source-position-preserving handling",
+    "Oversized physical deletion work still needs subdivision",
+    "Measure preflight request costs and decoded allocation behavior before activation; these are not inferred from compressed bytes",
+    "Mixed-collection execution reuse, distributed regrouping/publication, cleanup and added-worker throughput qualification remain roadmap gates"
+  ]
+}

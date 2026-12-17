@@ -1,0 +1,11 @@
+# Run the unchanged frozen V1 question/oracle client inside the lake network when
+# a local Docker VM cannot forward published ports to the host.
+ARG COLLECTIONS_IMAGE=json-storage-collections:local
+FROM ${COLLECTIONS_IMAGE}
+WORKDIR /src
+COPY internal/volumeworld ./internal/volumeworld
+COPY cmd/volume-question ./cmd/volume-question
+RUN --mount=type=cache,id=json-storage-lake-go,target=/root/.cache/go-build \
+    GOPROXY=off go build -o /usr/local/bin/volume-question ./cmd/volume-question
+ENTRYPOINT ["/usr/local/bin/volume-question"]
+CMD []

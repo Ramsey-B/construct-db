@@ -1,0 +1,438 @@
+{
+  "date": "2026-10-13",
+  "roadmap_gate": "P3.S3 / question-only input and configurable question policy",
+  "fixture": "questions_policy_test.go",
+  "scope": "Fresh isolated MinIO/Iceberg/PostgreSQL warehouses; real HTTP/schema/authority/DuckDB execution. Eight synthetic collections, seven approved relationships; no domain-specific production mapping.",
+  "requests": "Primary questions send only question; five/eight-collection count, sum and original-record modes. Scripted runs also test explicit scope and rows:1 on every case.",
+  "oracle": {
+    "distinct_parent_count": 2,
+    "exact_integer_sum": "9007199254741000",
+    "records": "p1,p2 including original whitespace bytes",
+    "duplicate_target": "stage2 has two matching records; neither count nor sum may multiply",
+    "replay": "Every answered query replayed and compared exactly, including source identities."
+  },
+  "final_result": {
+    "scripted_primary": 6,
+    "scripted_explicit_scope_controls": 6,
+    "live_primary": 12,
+    "live_replays": 12,
+    "live_calls": 36,
+    "live_latency_ms_including_replay": {
+      "min": 11309,
+      "max": 14131
+    },
+    "live_passes": 2
+  },
+  "model": {
+    "provider": "openai",
+    "model": "gpt-5.4-2026-03-05",
+    "reasoning_effort": "medium",
+    "max_output_tokens": 4096,
+    "provider_timeout_seconds": 28,
+    "api_timeout_seconds": 30,
+    "cost": "Model calls measured; token usage and dollar cost not measured in this fixture."
+  },
+  "policy": {
+    "max_collections": {
+      "default": 8,
+      "range": [
+        1,
+        8
+      ]
+    },
+    "discovery_calls": {
+      "default": 12,
+      "range": [
+        2,
+        32
+      ],
+      "handoff_extra_call": 1
+    },
+    "default_output_rows": 100,
+    "default_output_bytes": 1048576,
+    "max_output_rows": 1000,
+    "max_output_bytes": 8388608,
+    "explicit_scope_calls": 6,
+    "discovery_context_bytes": 32768,
+    "final_planner_context_bytes": 65536
+  },
+  "changes": [
+    "Normalize omitted/partial scope and output budgets at the HTTP boundary; reject invalid explicit values before inference; return effective limits.",
+    "Share existing eight-collection/seven-edge execution capability across validators and expose a downward-configurable planning ceiling.",
+    "Bounded breadth-first approved-neighbor look-ahead only after a unique root, under the existing staging deadline and candidate cap.",
+    "Retain complete inspection evidence for ordinary scope selection when the combined query context is oversized; do not omit fields from an emitted query.",
+    "Keep current authority, field/type/array/meaning, data-cut, tenant, raw-byte and aggregate exactness checks."
+  ],
+  "failed_trials": [
+    {
+      "log": "questions-growth-live-question-policy-first-2026-10-13.log",
+      "result": "Five-collection cases 3/3 exact; eight-count prematurely refused after two calls, mistaking unloaded candidates for unavailable inventory. Eight-sum/records not attempted."
+    },
+    {
+      "log": "questions-growth-live-question-policy-navigation-2026-10-13.log",
+      "result": "After guidance correction, five-collection cases 3/3 exact; eight-count hit unchanged 30-second deadline. Eight-sum/records not attempted."
+    },
+    {
+      "log": "questions-growth-scripted-question-policy-lookahead-2026-10-13.log",
+      "result": "Look-ahead alone preserved all exact answers but worsened eight-collection navigation to nine calls: oversized combined context discarded its neighborhood. Scope-only handoff corrected this without raising byte/deadline caps."
+    }
+  ],
+  "runs": [
+    {
+      "log": "questions-growth-live-question-policy-confirm-2026-10-13.log",
+      "passed": true,
+      "cases": [
+        {
+          "collections": 5,
+          "mode": "count",
+          "exact": true,
+          "calls": 3,
+          "elapsed_ms_including_replay": 14000
+        },
+        {
+          "collections": 5,
+          "mode": "sum",
+          "exact": true,
+          "calls": 3,
+          "elapsed_ms_including_replay": 13906
+        },
+        {
+          "collections": 5,
+          "mode": "records",
+          "exact": true,
+          "calls": 3,
+          "elapsed_ms_including_replay": 12354
+        },
+        {
+          "collections": 8,
+          "mode": "count",
+          "exact": true,
+          "calls": 3,
+          "elapsed_ms_including_replay": 11309
+        },
+        {
+          "collections": 8,
+          "mode": "sum",
+          "exact": true,
+          "calls": 3,
+          "elapsed_ms_including_replay": 13708
+        },
+        {
+          "collections": 8,
+          "mode": "records",
+          "exact": true,
+          "calls": 3,
+          "elapsed_ms_including_replay": 13520
+        }
+      ]
+    },
+    {
+      "log": "questions-growth-live-question-policy-first-2026-10-13.log",
+      "passed": false,
+      "cases": [
+        {
+          "collections": 5,
+          "mode": "count",
+          "exact": true,
+          "calls": 3,
+          "elapsed_ms_including_replay": 17984
+        },
+        {
+          "collections": 5,
+          "mode": "sum",
+          "exact": true,
+          "calls": 3,
+          "elapsed_ms_including_replay": 14386
+        },
+        {
+          "collections": 5,
+          "mode": "records",
+          "exact": true,
+          "calls": 4,
+          "elapsed_ms_including_replay": 21208
+        }
+      ]
+    },
+    {
+      "log": "questions-growth-live-question-policy-navigation-2026-10-13.log",
+      "passed": false,
+      "cases": [
+        {
+          "collections": 5,
+          "mode": "count",
+          "exact": true,
+          "calls": 5,
+          "elapsed_ms_including_replay": 24534
+        },
+        {
+          "collections": 5,
+          "mode": "sum",
+          "exact": true,
+          "calls": 4,
+          "elapsed_ms_including_replay": 16142
+        },
+        {
+          "collections": 5,
+          "mode": "records",
+          "exact": true,
+          "calls": 4,
+          "elapsed_ms_including_replay": 18503
+        }
+      ]
+    },
+    {
+      "log": "questions-growth-live-question-policy-scope-handoff-2026-10-13.log",
+      "passed": true,
+      "cases": [
+        {
+          "collections": 5,
+          "mode": "count",
+          "exact": true,
+          "calls": 3,
+          "elapsed_ms_including_replay": 14131
+        },
+        {
+          "collections": 5,
+          "mode": "sum",
+          "exact": true,
+          "calls": 3,
+          "elapsed_ms_including_replay": 12503
+        },
+        {
+          "collections": 5,
+          "mode": "records",
+          "exact": true,
+          "calls": 3,
+          "elapsed_ms_including_replay": 11792
+        },
+        {
+          "collections": 8,
+          "mode": "count",
+          "exact": true,
+          "calls": 3,
+          "elapsed_ms_including_replay": 13508
+        },
+        {
+          "collections": 8,
+          "mode": "sum",
+          "exact": true,
+          "calls": 3,
+          "elapsed_ms_including_replay": 13537
+        },
+        {
+          "collections": 8,
+          "mode": "records",
+          "exact": true,
+          "calls": 3,
+          "elapsed_ms_including_replay": 12297
+        }
+      ]
+    },
+    {
+      "log": "questions-growth-scripted-question-policy-first-2026-10-13.log",
+      "passed": true,
+      "cases": [
+        {
+          "collections": 5,
+          "mode": "count",
+          "exact": true,
+          "calls": 4,
+          "elapsed_ms_including_replay": 796
+        },
+        {
+          "collections": 5,
+          "mode": "sum",
+          "exact": true,
+          "calls": 4,
+          "elapsed_ms_including_replay": 784
+        },
+        {
+          "collections": 5,
+          "mode": "records",
+          "exact": true,
+          "calls": 4,
+          "elapsed_ms_including_replay": 798
+        },
+        {
+          "collections": 8,
+          "mode": "count",
+          "exact": true,
+          "calls": 8,
+          "elapsed_ms_including_replay": 1934
+        },
+        {
+          "collections": 8,
+          "mode": "sum",
+          "exact": true,
+          "calls": 8,
+          "elapsed_ms_including_replay": 1904
+        },
+        {
+          "collections": 8,
+          "mode": "records",
+          "exact": true,
+          "calls": 8,
+          "elapsed_ms_including_replay": 1804
+        }
+      ]
+    },
+    {
+      "log": "questions-growth-scripted-question-policy-lookahead-2026-10-13.log",
+      "passed": true,
+      "cases": [
+        {
+          "collections": 5,
+          "mode": "count",
+          "exact": true,
+          "calls": 5,
+          "elapsed_ms_including_replay": 822
+        },
+        {
+          "collections": 5,
+          "mode": "sum",
+          "exact": true,
+          "calls": 5,
+          "elapsed_ms_including_replay": 1055
+        },
+        {
+          "collections": 5,
+          "mode": "records",
+          "exact": true,
+          "calls": 5,
+          "elapsed_ms_including_replay": 911
+        },
+        {
+          "collections": 8,
+          "mode": "count",
+          "exact": true,
+          "calls": 9,
+          "elapsed_ms_including_replay": 2024
+        },
+        {
+          "collections": 8,
+          "mode": "sum",
+          "exact": true,
+          "calls": 9,
+          "elapsed_ms_including_replay": 1917
+        },
+        {
+          "collections": 8,
+          "mode": "records",
+          "exact": true,
+          "calls": 9,
+          "elapsed_ms_including_replay": 1765
+        }
+      ]
+    },
+    {
+      "log": "questions-growth-scripted-question-policy-navigation-2026-10-13.log",
+      "passed": true,
+      "cases": [
+        {
+          "collections": 5,
+          "mode": "count",
+          "exact": true,
+          "calls": 4,
+          "elapsed_ms_including_replay": 732
+        },
+        {
+          "collections": 5,
+          "mode": "sum",
+          "exact": true,
+          "calls": 4,
+          "elapsed_ms_including_replay": 767
+        },
+        {
+          "collections": 5,
+          "mode": "records",
+          "exact": true,
+          "calls": 4,
+          "elapsed_ms_including_replay": 747
+        },
+        {
+          "collections": 8,
+          "mode": "count",
+          "exact": true,
+          "calls": 8,
+          "elapsed_ms_including_replay": 1890
+        },
+        {
+          "collections": 8,
+          "mode": "sum",
+          "exact": true,
+          "calls": 8,
+          "elapsed_ms_including_replay": 1806
+        },
+        {
+          "collections": 8,
+          "mode": "records",
+          "exact": true,
+          "calls": 8,
+          "elapsed_ms_including_replay": 1767
+        }
+      ]
+    },
+    {
+      "log": "questions-growth-scripted-question-policy-scope-handoff-2026-10-13.log",
+      "passed": true,
+      "cases": [
+        {
+          "collections": 5,
+          "mode": "count",
+          "exact": true,
+          "calls": 3,
+          "elapsed_ms_including_replay": 423
+        },
+        {
+          "collections": 5,
+          "mode": "sum",
+          "exact": true,
+          "calls": 3,
+          "elapsed_ms_including_replay": 467
+        },
+        {
+          "collections": 5,
+          "mode": "records",
+          "exact": true,
+          "calls": 3,
+          "elapsed_ms_including_replay": 476
+        },
+        {
+          "collections": 8,
+          "mode": "count",
+          "exact": true,
+          "calls": 3,
+          "elapsed_ms_including_replay": 805
+        },
+        {
+          "collections": 8,
+          "mode": "sum",
+          "exact": true,
+          "calls": 3,
+          "elapsed_ms_including_replay": 685
+        },
+        {
+          "collections": 8,
+          "mode": "records",
+          "exact": true,
+          "calls": 3,
+          "elapsed_ms_including_replay": 595
+        }
+      ]
+    }
+  ],
+  "component_validation": {
+    "race": "go test -race ./internal/collectionapi ./internal/collectionhost ./internal/queryspec ./internal/lakerecords: PASS",
+    "vet": "go vet same four packages; go vet tests/lakecontract: PASS",
+    "bucket_regressions": "TestLakeJoinTree (raw and projected), TestLakeQuestionDiscovery, TestLakeQuestionDiscoveryHandoff and TestLakeQuestionReplay: PASS. Includes correlated multi-edge arrays, exact grouped sums, tenant isolation, restart/delete/stale generation, in-flight revocation, ambiguity and exhausted-coverage refusal.",
+    "documentation": "node scripts/check-doc-links.mjs: 181 Markdown files, 2536 local destinations, zero broken paths. node --check scripts/run-question-growth.mjs: PASS.",
+    "coverage": "Omitted/partial inputs, invalid budgets, configured collection/call limits, schema limits, atomic look-ahead rollback, source/meaning/revocation/array guards."
+  },
+  "limits": [
+    "Small synthetic development regression, not fresh broad model qualification or data-volume/capacity qualification.",
+    "Scripted planner passes are not live-model accuracy evidence.",
+    "Eight collections is the current executor capability, not unlimited query graph support.",
+    "Snapshot-safe output pagination and export are not implemented; oversized output explicitly fails, aggregates never use truncated inputs.",
+    "Previous rate-2 opaque-field refusal remains a separate open availability gate."
+  ]
+}

@@ -1,0 +1,73 @@
+Point-in-time samples, not peaks or per-namespace attribution.
+Docker context: colima-json-qualification
+Preserved volume prefix: json-storage-native-growth-20260928-v6
+Original VM: 4 CPUs, 16 GiB RAM, 120 GiB configured disk.
+Original FE: 1 CPU, 2 GiB container memory, 1024m heap.
+Three active BEs: each 1 CPU, 3 GiB container memory, 2304M native memory.
+Previously registered fourth backend remains stopped. No volume deletions.
+Shared submission pool: four slots, including foreground and recovery.
+Pressure profile: sixteen writers, two readers, two maintenance workers.
+Four-CPU seed sample:
+json-storage-native-replicated-be1-1 44.29% 1.356GiB / 3GiB
+json-storage-native-replicated-be2-1 15.08% 1.289GiB / 3GiB
+json-storage-native-replicated-be3-1 18.96% 1.349GiB / 3GiB
+json-storage-native-replicated-fe-1 33.42% 1.282GiB / 2GiB
+json-storage-distributed-postgres-1 13.90% 333.8MiB / 512MiB
+Four-CPU early foreground sample:
+json-storage-native-replicated-be1-1 57.42% 1.66GiB / 3GiB
+json-storage-native-replicated-be2-1 93.83% 1.708GiB / 3GiB
+json-storage-native-replicated-be3-1 68.76% 1.654GiB / 3GiB
+json-storage-native-replicated-fe-1 85.71% 1.333GiB / 2GiB
+json-storage-distributed-postgres-1 29.22% 456.7MiB / 512MiB
+Race-instrumented Go test sample during copying: 304.2% CPU, 348736 KiB RSS.
+Four-CPU live-catch-up sample:
+json-storage-native-replicated-be1-1 62.68% 1.794GiB / 3GiB
+json-storage-native-replicated-be2-1 73.25% 1.646GiB / 3GiB
+json-storage-native-replicated-be3-1 59.33% 1.661GiB / 3GiB
+json-storage-native-replicated-fe-1 75.60% 1.398GiB / 2GiB
+json-storage-distributed-postgres-1 27.23% 431.1MiB / 512MiB
+Four-CPU PostgreSQL wait sample: 25 idle ClientRead, 11 idle-in-transaction
+ClientRead, three active sessions. No sampled Lock wait; not continuous evidence.
+Four-CPU v1 ended on PostgreSQL SQLSTATE 53100 (disk full), not the time gate.
+VM data filesystem: 117.8G total, 112.5G used, zero available (reserved space).
+Docker accounting: volumes 95.69GB, images 18.38GB, containers 2.34GB,
+build cache 3.589GB; not an additive filesystem usage calculation.
+Largest sampled PostgreSQL relations: qualification.file_catalog_terms 1049MB,
+file_catalog_nodes 883MB, file_catalog_collections 622MB;
+native_authority.catalog_fields 588MB; native_authority.outbox 94MB.
+Native BE1 storage 12G and logs 513M; FE metadata 158M and logs 667M.
+Host available disk at diagnosis: 306GiB. All failed evidence/data retained.
+Disk expanded non-destructively to 200GiB before subsequent comparisons.
+After expansion: 196.6G filesystem, 112.5G used, 75.5G available.
+CPU/RAM still verified at 4 CPUs / 16733491200 bytes for the baseline repeat.
+Four-CPU v2 foreground sample:
+json-storage-native-replicated-be1-1 73.21% 1.831GiB / 3GiB
+json-storage-native-replicated-be2-1 58.03% 1.623GiB / 3GiB
+json-storage-native-replicated-be3-1 60.28% 1.734GiB / 3GiB
+json-storage-native-replicated-fe-1 94.87% 1.224GiB / 2GiB
+json-storage-distributed-postgres-1 30.41% 384.2MiB / 512MiB
+Data filesystem at that sample: 196.6G total, 108.1G used, 79.9G available.
+Four-CPU v2 late foreground disk: 196.6G total, 121.3G used, 66.7G available.
+Added-compute allocation verified after restart: VM 6 CPUs, 16733048832 bytes RAM
+(same 16GiB configured); FE 2 CPUs, 2147483648 bytes container memory.
+Backend count/CPU/memory, four submission slots, deadline and workload unchanged.
+Six-CPU pre-run filesystem: 196.6G total, 103.6G used, 84.3G available.
+No explicit deletion/pruning occurred between these samples; retained engine
+state/background housekeeping and cold starts limit causal comparisons.
+Six-CPU seed sample:
+json-storage-native-replicated-fe-1 49.16% 1.427GiB / 2GiB
+json-storage-native-replicated-be1-1 18.25% 1.259GiB / 3GiB
+json-storage-native-replicated-be2-1 14.40% 1.203GiB / 3GiB
+json-storage-native-replicated-be3-1 14.75% 1.09GiB / 3GiB
+json-storage-distributed-postgres-1 13.28% 249.3MiB / 512MiB
+Requested six-CPU foreground stats were delayed by permission review and actually
+executed AFTER foreground traffic. These are post-run/idle, NOT active-load data:
+json-storage-native-replicated-fe-1 16.31% 1.588GiB / 2GiB
+json-storage-native-replicated-be1-1 4.65% 1.696GiB / 3GiB
+json-storage-native-replicated-be2-1 4.18% 1.789GiB / 3GiB
+json-storage-native-replicated-be3-1 4.03% 1.707GiB / 3GiB
+json-storage-distributed-postgres-1 1.27% 379.2MiB / 512MiB
+Post-run filesystem: 196.6G total, 125.0G used, 63.0G available.
+Final handoff verified: all seven original app services healthy, native fixture
+stopped, native FE CPU quota restored to 1, VM restored to 4 CPUs and
+16733491200 bytes reported RAM. Expanded 200GiB disk retained; no volumes removed.

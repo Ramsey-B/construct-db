@@ -1,0 +1,45 @@
+{
+  "date": "2026-10-17",
+  "gate": "P3.S3 scale-out prerequisite 1: independent API/background roles",
+  "result": "PASS",
+  "protocol": "scaleout-protocol-2026-10-17.json",
+  "log": "collection-replica-roles-corrected-2026-10-17.log",
+  "warehouse": "preflight_1792252532853027815",
+  "test": "TestLakeCollectionReplicaRoles",
+  "elapsed_seconds": 3.77,
+  "implementation": "COLLECTION_BACKGROUND_WORKERS=all|none; all is unchanged default. none does not launch publication, schema, relationship-warmup or cursor-cleanup loops; it retains HTTP query/read/durable-write admission.",
+  "topology": "Two real json-collections serving processes with background=none, one background=all process, shared PostgreSQL/Lakekeeper/MinIO; all processes on the same kernel/test-container cgroup",
+  "assertions": {
+    "initial_queued_writes": 4,
+    "writes_remain_unpublished_without_background_host": true,
+    "separate_background_host_publishes_and_infers": true,
+    "exact_array_filtered_count_and_record_queries": 6,
+    "original_json_bytes_verified": true,
+    "cursor_continues_on_second_replica_after_origin_shutdown": true,
+    "reads_work_with_background_host_stopped": true,
+    "pending_replacement_publishes_after_background_host_restart": true,
+    "replacement_records": 1
+  },
+  "preserved_failure": {
+    "log": "collection-replica-roles-2026-10-17.log",
+    "warehouse": "preflight_1792252481805798213",
+    "cause": "Test decoder reused a RecordPage struct. The final response omits next_cursor, leaving the preceding Go field populated and causing the test to replay the last page.",
+    "fix": "Decode each response into a fresh RecordPage. No server pagination change, weakened oracle or production deadline change."
+  },
+  "checks": [
+    "Host configuration rejects invalid worker modes and retains all as default",
+    "Disabled background lifecycle never invokes the worker factory and waits for cancellation",
+    "Enabled background errors propagate",
+    "collectionhost, json-collections and lakecontract package tests pass",
+    "collectionhost race tests and vet for all three packages pass"
+  ],
+  "limits": [
+    "Functional deployment-boundary acceptance, not capacity or independent-host qualification",
+    "No new model calls, runtime resource increases, cloud provisioning or credential changes",
+    "Initial fixture schema bootstrap waits are setup only, not a load availability result",
+    "Current host lacks guarded active-I/O process recovery; do not kill active production-style readers and claim their retention is safely retired",
+    "Query replication does not distribute a single query across DuckDB workers",
+    "API-only hosts do not forward their process-local relationship warmup interests to background hosts; foreground validation remains authoritative"
+  ],
+  "next": "Wire existing guarded process lifecycle into the real host, with original per-host local guard state and safe recovery. Then establish private cross-VM connectivity and run the frozen one-versus-two replica comparison."
+}

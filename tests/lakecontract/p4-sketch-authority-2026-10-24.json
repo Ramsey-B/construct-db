@@ -1,0 +1,53 @@
+{
+  "version": "p4-sketch-authority-v2",
+  "date": "2026-10-24",
+  "result": "pass",
+  "scope": "Local MinIO/Iceberg/DuckDB integration evidence for automatic bounded compaction, the opt-in weighted-overlap-sketch-v1 relationship-authority lane, and exact queries; not AWS, production calibration, or 50-TB throughput evidence.",
+  "command": "docker compose -f tests/lakecontract/compose.yaml --profile test run --rm --no-deps -e LAKE_P4_SKETCH_AUTHORITY=1 preflight -test.run '^TestLakeP4SketchAuthority$' -test.v -test.timeout 300s",
+  "fixture": {
+    "collections": 4,
+    "records_per_collection": 960,
+    "total_records": 3840,
+    "logical_raw_bytes": 252064883,
+    "storage": "MinIO-backed Iceberg/Parquet",
+    "schema_profile": "scalar projections plus compact subtree projections"
+  },
+  "maintenance_results": {
+    "mode": "production automatic selector plus isolated larger-v1 executor",
+    "overlapped_publication": true,
+    "live_files_per_collection": 5,
+    "static_credentials": "explicit MinIO pair",
+    "aws_identity_support": "empty static pair uses the standard AWS provider chain"
+  },
+  "relationship_results": {
+    "required_inferred": 3,
+    "required_total": 3,
+    "boolean_noise_executable": 0,
+    "boolean_noise_total": 3,
+    "relationship_ready_ms": 182,
+    "authority": "statistical KMV/cardinality evidence",
+    "exact_relationship_scan_required": false,
+    "persisted_evidence_version": "weighted-overlap-sketch-v1"
+  },
+  "query_results": [
+    {"name": "broad-count", "cold_ms": 347, "warm_ms": 81, "count": 960},
+    {"name": "selective-count", "cold_ms": 319, "warm_ms": 87, "count": 256},
+    {"name": "selective-sum", "cold_ms": 341, "warm_ms": 86, "count": 256},
+    {"name": "selective-raw", "cold_ms": 372, "warm_ms": 98, "count": 1}
+  ],
+  "assertions": [
+    "All four queries passed cold and warm, for 8/8 exact results against deterministic oracles.",
+    "The selective queries traversed three inferred relationships including nested-array membership.",
+    "Each executable edge retained its schema-time overlap/population evidence and had no exact relationship evidence.",
+    "The raw-result query returned the original stored JSON bytes.",
+    "Compaction and ingestion overlapped through the ordinary admission and snapshot-CAS path.",
+    "The full repository and isolated compactor Go regression suites passed after this run."
+  ],
+  "elapsed_ms": 83518,
+  "remaining_gates": [
+    "Repeat the 65,536-record real-S3 external-host rung with automatic maintenance and the same 20-second query deadline.",
+    "Implement asynchronous exact strengthening/veto and false-edge revocation without removing a usable edge while work is pending.",
+    "Calibrate operating rules on broader unseen semantic families before making the policy a production default.",
+    "Qualify exact strengthening plus wider reader scaling independently."
+  ]
+}

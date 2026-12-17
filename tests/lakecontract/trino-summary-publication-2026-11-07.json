@@ -1,0 +1,118 @@
+{
+  "date": "2026-11-07",
+  "gate": "T1 shared paged serving publication, pinned readback and bounded source-hold cleanup",
+  "result": "pass",
+  "environment": {
+    "profile": "local PostgreSQL / Trino 483 / Iceberg REST / MinIO",
+    "docker_context": "colima-json-capacity",
+    "trino_container_cpu_limit": 2,
+    "trino_container_memory_gib": 2,
+    "aws_or_model_calls": 0
+  },
+  "implementation": {
+    "publication": "REST verifies complete assembly outputs before a short transaction commits the immutable receipt, shared descriptor and source-cleanup authority. Source epoch is checked under a transaction-local shared lock; no lock spans engine or catalog IO.",
+    "source_reference": "Version 3 binds the scope-ordered root established at paged admission. Version 2 collection-ordered references remain supported; roots are not relabeled across versions.",
+    "readback": "Shared two-output pins bind source-set ID/version and exact output snapshots. Indexed collection lookup and ordinal pages resolve immutable source metadata without reconstructing a tenant-sized list.",
+    "cleanup": "A partial index identifies published admissions with pending source holds. Restartable release advances at most 128 entries per transaction; entry references, durable-use deletion and cursor advancement commit together. Source definitions survive cleanup.",
+    "replay": "An existing publication receipt returns without new catalog IO or rewriting the current serving descriptor, including after source advancement and replacement.",
+    "retirement": "Removed count_summary_trino.go and the superseded TrinoSummaryJob/BeginTrinoSummaryJob/PublishTrinoSummaryJob APIs plus old inline source-table creation. Single/four-source semantic oracles now use the paged path. Existing retired control rows/holds and historical evidence remain untouched. The application's existing count runtime remains until host/lifecycle replacement gates pass."
+  },
+  "real_bucket_gate": {
+    "test": "TestTrinoSummaryScopeBeyondInlineBudget",
+    "namespace": "task_control_1794070904270206000",
+    "sources": 513,
+    "admission_bytes": 4512556,
+    "initial_scope_reference_bytes": 660,
+    "initial_private_assembly": {
+      "physical_cuts": 2,
+      "count_batches": 2,
+      "value_rows": 4,
+      "field_rows": 2,
+      "assembly_ctas": 2,
+      "assembly_insert": 2,
+      "bidirectional_difference_rows": 0,
+      "previous_parquet_files_retained": true,
+      "publication_rejected_after_source_advance": true,
+      "source_holds_retained_until_terminal_reconciliation": 513
+    },
+    "fresh_serving_generations": 2,
+    "fresh_count_batches_per_generation": 1,
+    "descriptor_bytes": 976,
+    "inline_source_entries": 0,
+    "source_set_version": 3,
+    "maximum_source_page_rows": 128,
+    "maximum_source_page_bytes": 1048576,
+    "cleanup_pages_per_published_generation": 5,
+    "maximum_releases_per_transaction": 128,
+    "verified_first_published_generation_remaining_source_uses": 0,
+    "historical_keyed_records_and_occurrences": [3, 1007],
+    "current_keyed_records_and_occurrences": [4, 1012],
+    "checks": [
+      "Unexecuted and uncheckpointed assemblies cannot publish",
+      "Stale unpublished generation cannot publish or release its source holds",
+      "Changed catalog row-count evidence rejects publication",
+      "Deferred publication COMMIT failure rolls back receipt, descriptor and cleanup authority",
+      "Concurrent identical publication returns the same descriptor",
+      "Forged statistics and unrelated output-table references reject",
+      "Point and paged source lookup match the complete version-3 root",
+      "Changing a pinned reference from version 3 to version 2 rejects",
+      "Missing collection lookup rejects",
+      "Expired pin with durable active use retains source lookup and exact historical output",
+      "Deferred cleanup COMMIT failure retains all 513 holds and leaves cursor zero",
+      "Restarted admission finds and drains cleanup through the pending-work index",
+      "Cleanup preserves immutable source metadata and leaves no pending queue item",
+      "Source advancement invalidates current freshness without invalidating pinned historical metadata",
+      "Historical and current snapshot reads return their exact expected statistics",
+      "Replaying the old publication after replacement cannot overwrite the current descriptor",
+      "Expired pin rejects after its active use finishes"
+    ],
+    "elapsed_seconds": 46.65,
+    "timing_scope": "Whole scope, planning, count, assembly, fault, publication, replacement and cleanup fixture; not a throughput measurement."
+  },
+  "regressions": {
+    "single_source": {
+      "namespace": "task_control_1794070950923700000",
+      "value_rows": 2,
+      "field_rows": 1,
+      "all_seven_field_statistics_exact": true
+    },
+    "four_sources_two_physical_cuts": {
+      "namespace": "task_control_1794070952853177000",
+      "value_rows": 5,
+      "field_rows": 3,
+      "all_seven_field_statistics_exact": true,
+      "quoted_names_empty_collection_and_unadmitted_shared_shard_scope": true
+    },
+    "version_2_source_reference": "TestCountSummaryPagedSourcesControl passes point/page lookup, end-of-inventory and out-of-range rejection.",
+    "root_contract": "Version-3 scope root is order-independent for supplied sources, rejects duplicate/partial coverage and is not interchangeable with a version-2 root.",
+    "combined_control_and_bucket_race_suite_seconds": 146.426,
+    "trino_package_race_suite_seconds": 1.735,
+    "fieldvalue_package_race_suite_seconds": 1.554,
+    "full_non_external_lakerecords_suite_seconds": 92.622,
+    "go_vet": "pass: internal/lakerecords, internal/execution/trino, internal/fieldvalue",
+    "retired_reference_check": "No old inline API/table symbols in Go files, module files, Dockerfiles or YAML. Historical documentation/evidence is retained."
+  },
+  "remaining": [
+    "Empty physical batches and all-empty generation completion",
+    "Terminal/unknown-write reconciliation and bounded obsolete-unpublished source/scratch cleanup",
+    "Autonomous host routing, heartbeat and process-kill qualification",
+    "Native snapshot-history maintenance: REST recovery still enforces an 8-MiB metadata budget",
+    "Sequential assembly commit cost and full capacity/product qualification",
+    "Application count-runtime cutover/retirement and validated logical-query adapter"
+  ],
+  "scope": "Large source metadata with exact small data and transaction/reply faults. Not a bulk-volume, worker-growth, live-model or end-user latency measurement. No application default changed.",
+  "sha256": {
+    "internal/lakerecords/count_summary_trino_publication.go": "2d6034be670ce32775e7aa28aaa81fee1d96d8558a72d3ea4c0f8039633823a0",
+    "internal/lakerecords/count_summary_trino_publication_test.go": "36334ca669d96f37bf647b2f16612e6964c3b55a7e7e830042bb215678e267bf",
+    "internal/lakerecords/count_summary_trino_ddl.go": "6aa25d62e31298b4d3924215974b0457379945800b7fa6e51dad6ba241c91f8a",
+    "internal/lakerecords/count_summary_trino_test.go": "eef968652ab4216a55e4bc353ec8550baa962d81323b60945ae3ff0c100b189e",
+    "internal/lakerecords/count_summary_sources.go": "94acc87c7d16086f0e96bfdb89e8373d0d7e570fdfb414b759fc205df4364972",
+    "internal/lakerecords/count_summary_sources_test.go": "ed15d3eb858751cdadf6c477fb59ca4b8db571871da4511b9e569277ab441069",
+    "internal/lakerecords/count_summary_protection.go": "9225d26f70f30cb10185062ae03a20227c87899ed16685bd089c72182781bdd7",
+    "internal/lakerecords/count_summary_publication.go": "6e69671967192f3e833fbfb1d47c8bf53ab8dc658228af6655c8b41c0c0706f6",
+    "internal/lakerecords/count_summary_trino_admission.go": "5fd133730776288d294025eca3d3e895533c345ed6a0d40cedb63a6e5e066e0d",
+    "internal/fieldvalue/count_summary.go": "3f3f296f6671b633bbf5be08ed3399f165e86b065fd57409575447ef6f61b702",
+    "internal/fieldvalue/count_summary_source_set_test.go": "cf6cfa84269b18c5b3dde471710d21465504030b0228d46cbfef43eccff212ae",
+    "internal/execution/trino/summary_assembly.go": "7cfc5a0e0fd4070978be9e37cef5fdcb7f4cffb22dbb7f8556d6e6aa4cef26d6"
+  }
+}

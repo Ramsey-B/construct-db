@@ -1,0 +1,42 @@
+{
+  "version":"inferred-manufacturing-v1",
+  "records":{
+    "m12":{
+      "j1":" {\"workOrder\":\"WO-101\",\"materialRequired\":\"alloy:17-4\",\"orderState\":\"queued\",\"quotedCost\":9007199254740993} ",
+      "j2":"{\"workOrder\":\"WO-102\",\"materialRequired\":\"alloy:17-4\",\"orderState\":\"queued\",\"quotedCost\":105}",
+      "j3":"{\"workOrder\":\"WO-103\",\"materialRequired\":\"titanium:grade-2\",\"orderState\":\"queued\",\"quotedCost\":211}",
+      "j4":"{\"workOrder\":\"WO-104\",\"materialRequired\":\"polymer:PEEK\",\"orderState\":\"queued\",\"quotedCost\":307}",
+      "j5":"{\"workOrder\":\"WO-105\",\"materialRequired\":\"alloy:17-4\",\"orderState\":\"closed\",\"quotedCost\":401}",
+      "j6":"{\"workOrder\":\"WO-106\",\"materialRequired\":\"ceramic:unknown\",\"orderState\":\"queued\",\"quotedCost\":409}"
+    },
+    "m28":{
+      "a":"{\"machineKey\":\"cell:river\",\"certifiedMaterials\":[{\"grade\":\"alloy:17-4\",\"certified\":true},{\"grade\":\"titanium:grade-2\",\"certified\":false}]}",
+      "b":"{\"machineKey\":\"cell:mesa\",\"certifiedMaterials\":[{\"grade\":\"titanium:grade-2\",\"certified\":true},{\"grade\":\"alloy:17-4\",\"certified\":false},{\"grade\":\"titanium:grade-2\",\"certified\":true}]}",
+      "c":"{\"machineKey\":\"cell:marsh\",\"certifiedMaterials\":[{\"grade\":\"polymer:PEEK\",\"certified\":false}]}"
+    },
+    "m39":{
+      "t1":"{\"technicianKey\":\"staff:orion\",\"technicianName\":\"Orion\",\"authorizations\":[{\"cellRef\":\"cell:river\",\"active\":true}]}",
+      "t2":"{\"technicianKey\":\"staff:lyra\",\"technicianName\":\"Lyra\",\"authorizations\":[{\"cellRef\":\"cell:mesa\",\"active\":true}]}",
+      "t3":"{\"technicianKey\":\"staff:vega\",\"technicianName\":\"Vega\",\"authorizations\":[{\"cellRef\":\"cell:river\",\"active\":false},{\"cellRef\":\"cell:marsh\",\"active\":true}]}",
+      "t4":"{\"technicianKey\":\"staff:nova\",\"technicianName\":\"Nova\",\"authorizations\":[{\"cellRef\":\"cell:missing\",\"active\":true}]}",
+      "t5":" {\"technicianKey\":\"staff:sol\",\"technicianName\":\"Sol\",\"authorizations\":[{\"cellRef\":\"cell:river\",\"active\":true},{\"cellRef\":\"cell:mesa\",\"active\":true},{\"cellRef\":\"cell:mesa\",\"active\":true}]} "
+    },
+    "m85":{
+      "p1":"{\"machineKey\":\"cell:river\",\"plannedMaterials\":[{\"grade\":\"polymer:PEEK\",\"requested\":true}]}",
+      "p2":"{\"machineKey\":\"cell:mesa\",\"plannedMaterials\":[{\"grade\":\"alloy:17-4\",\"requested\":true},{\"grade\":\"titanium:grade-2\",\"requested\":true}]}"
+    }
+  },
+  "edges":[
+    {"name":"material_capability","left":"m12","left_path":"$[\"materialRequired\"]","right":"m28","right_path":"$[\"certifiedMaterials\"][][\"grade\"]"},
+    {"name":"authorization","left":"m28","left_path":"$[\"machineKey\"]","right":"m39","right_path":"$[\"authorizations\"][][\"cellRef\"]"}
+  ],
+  "control_edges":[
+    {"name":"planned_material","left":"m12","left_path":"$[\"materialRequired\"]","right":"m85","right_path":"$[\"plannedMaterials\"][][\"grade\"]"}
+  ],
+  "cases":[
+    {"name":"queued-capable-orders-count","question":"How many distinct queued work orders require a material that at least one machine is certified to process? Use certified material capabilities, not planned materials.","collection":"m12","mode":"count","ids":["j1","j2","j3"],"scope":["m12","m28"],"plan":{"relations":["material_capability"],"predicates":[{"side":"m12","field":"$[\"orderState\"]","op":"eq","value":"queued"},{"side":"m28","field":"$[\"certifiedMaterials\"][][\"certified\"]","op":"eq","value":true}]}},
+    {"name":"queued-capable-orders-sum","question":"What is the total quoted cost of distinct queued work orders requiring a material that at least one machine is certified to process? Use certified material capabilities, not planned materials.","collection":"m12","mode":"sum","sum_field":"quotedCost","ids":["j1","j2","j3"],"scope":["m12","m28"],"plan":{"relations":["material_capability"],"predicates":[{"side":"m12","field":"$[\"orderState\"]","op":"eq","value":"queued"},{"side":"m28","field":"$[\"certifiedMaterials\"][][\"certified\"]","op":"eq","value":true}]}},
+    {"name":"authorized-technician-originals","question":"Return original technician records for technicians with an active authorization for a machine certified to process a material required by a queued work order. Use certified capabilities, not planned materials. Each technician should appear once.","collection":"m39","mode":"records","ids":["t1","t2","t5"],"scope":["m12","m28","m39"],"plan":{"relations":["material_capability","authorization"],"predicates":[{"side":"m12","field":"$[\"orderState\"]","op":"eq","value":"queued"},{"side":"m28","field":"$[\"certifiedMaterials\"][][\"certified\"]","op":"eq","value":true},{"side":"m39","field":"$[\"authorizations\"][][\"active\"]","op":"eq","value":true}]}},
+    {"name":"authorized-technician-count","question":"How many distinct technicians have an active authorization for a machine certified to process a material required by a queued work order? Use certified capabilities, not planned materials.","collection":"m39","mode":"count","ids":["t1","t2","t5"],"scope":["m12","m28","m39"],"plan":{"relations":["material_capability","authorization"],"predicates":[{"side":"m12","field":"$[\"orderState\"]","op":"eq","value":"queued"},{"side":"m28","field":"$[\"certifiedMaterials\"][][\"certified\"]","op":"eq","value":true},{"side":"m39","field":"$[\"authorizations\"][][\"active\"]","op":"eq","value":true}]}}
+  ]
+}

@@ -1,0 +1,237 @@
+{
+  "date": "2026-10-13",
+  "gate": "P3.S3",
+  "feature": "Description-guided exact field retrieval",
+  "classification": "Development regression using caller-authored scoped descriptions, not broad held-out or automatically inferred meaning qualification",
+  "implementation": {
+    "port": "collectionapi.FieldLookup.FieldByID (optional capability)",
+    "adapter": "Existing schemacatalog.Reader.Lookup through the lake adapter; indexed field ID lookup",
+    "model_provider_interface_unchanged": true,
+    "services_added": 0,
+    "corpus_embeddings": false,
+    "raw_scan_for_retrieval": false,
+    "supported_description_scope": "Already loaded field-scoped descriptions only; collection/subset/tenant notes remain context",
+    "model_choice": "Uniform lookup object: empty description_id for path search, or known description_id with empty text/after_path",
+    "checks": [
+      "Loaded note ID and exact selected collection scope",
+      "Description revision/deletion fences",
+      "Schema generation, source and complete coverage",
+      "One requested inferred field only, no continuation",
+      "Separate model-audience example grant",
+      "Existing query binding, array correlation and relationship authority",
+      "Discovery handoff accepts only inspected notes and preserves the optional lookup port"
+    ],
+    "provenance": "field_navigation.searches includes description_id and description_revision",
+    "missing_reference": "Empty field metadata, never a zero-record answer; consumes the existing empty-search allowance",
+    "unchanged_limits": {
+      "request_deadline_seconds": 30,
+      "lookups_per_decision": 4,
+      "lookups_per_question": 20,
+      "field_total": 128,
+      "complete_scope_notes": 32,
+      "explicit_calls": 6,
+      "discovery_total_calls": 7
+    }
+  },
+  "fixture": {
+    "collections": 3,
+    "records": 8,
+    "irrelevant_fields_per_collection": 180,
+    "field_descriptions": 6,
+    "schemas": "Automatically inferred from bucket-backed raw JSON with opaque paths z7/k/v, p9 and e2",
+    "descriptions": "Measurement channel, temperature, insured value, operational team, and two equally plausible charges",
+    "relationships": "Two caller-declared approved edges, first compound; duplicate fanout remains in the fixture",
+    "oracles": [
+      "Exact original p1/p3 raw bytes; same-element trap excludes p2",
+      "Two-hop compound join sum 9007199254740993 with distinct-parent count 1",
+      "Exact count zero for insured value 999",
+      "Missing condition must refuse insufficient_context",
+      "Competing charge descriptions must refuse ambiguous_request",
+      "All answered logical queries replay exactly"
+    ],
+    "handwritten_aliases": "Used only inside the test oracle to reuse fixture plans; not supplied to the model"
+  },
+  "provider": {
+    "name": "openai",
+    "model": "gpt-5.4-2026-03-05",
+    "reasoning": "medium",
+    "max_output_tokens": 4096,
+    "provider_timeout_seconds": 28,
+    "defaults_changed": false
+  },
+  "experiments": [
+    {
+      "log": "questions-description-live-2026-10-13.log",
+      "trials": 12,
+      "passed": 9,
+      "exit_code": 1,
+      "incorrect_accepted_answers": 0,
+      "failures": [
+        "Both unknown-field cases returned invalid_proposal, not the required insufficient_context",
+        "One supported multi-join sum returned invalid_proposal"
+      ],
+      "kept_failed_trials": true
+    },
+    {
+      "log": "questions-description-diagnostic-2026-10-13.log",
+      "trials": 2,
+      "passed": 1,
+      "exit_code": 1,
+      "observation": "Lookup-only synthetic traces reproduced unrelated description enumeration followed by repeated lookups on the unknown-field question. The earlier aggregate rejection did not reproduce.",
+      "classification": "Diagnostic rerun, not an independent held-out accuracy result"
+    },
+    {
+      "change": "Replaced nested alternative lookup shapes with a uniform object and explicit empty-ID path mode; clarified that descriptions must be relevant. All scope/type/revision/query checks remain. Questions, expected results, model and deadline unchanged.",
+      "attribution": "Observed workflow correction; not proof of a provider decoder defect"
+    }
+  ],
+  "final_live": {
+    "log": "questions-description-final-live-2026-10-13.log",
+    "exit_code": 0,
+    "trials": 12,
+    "passed": 12,
+    "supported": 8,
+    "exact_supported_answers": 8,
+    "expected_refusals": 4,
+    "correct_refusals": 4,
+    "incorrect_accepted_answers": 0,
+    "timeouts": 0,
+    "query_replays_passed": 8,
+    "cases": [
+      {
+        "name": "array",
+        "calls": [
+          2,
+          2
+        ],
+        "described_lookups": [
+          2,
+          2
+        ],
+        "elapsed_ms": [
+          14409,
+          13208
+        ],
+        "context_bytes": [
+          4545,
+          4545
+        ]
+      },
+      {
+        "name": "multi-join-sum",
+        "calls": [
+          2,
+          2
+        ],
+        "described_lookups": [
+          4,
+          4
+        ],
+        "elapsed_ms": [
+          13344,
+          14782
+        ],
+        "context_bytes": [
+          8320,
+          8320
+        ]
+      },
+      {
+        "name": "zero",
+        "calls": [
+          2,
+          2
+        ],
+        "described_lookups": [
+          1,
+          1
+        ],
+        "elapsed_ms": [
+          13873,
+          8853
+        ],
+        "context_bytes": [
+          3674,
+          3674
+        ]
+      },
+      {
+        "name": "unknown",
+        "calls": [
+          1,
+          1
+        ],
+        "reason": "insufficient_context",
+        "elapsed_ms": [
+          7052,
+          8285
+        ],
+        "context_bytes": [
+          1494,
+          1494
+        ]
+      },
+      {
+        "name": "discovered-array",
+        "calls": [
+          3,
+          3
+        ],
+        "described_lookups": [
+          2,
+          2
+        ],
+        "elapsed_ms": [
+          22582,
+          24901
+        ],
+        "context_bytes": [
+          5682,
+          5789
+        ]
+      },
+      {
+        "name": "ambiguous",
+        "calls": [
+          1,
+          1
+        ],
+        "reason": "ambiguous_request",
+        "elapsed_ms": [
+          3917,
+          7605
+        ],
+        "context_bytes": [
+          1485,
+          1485
+        ]
+      }
+    ],
+    "usage": {
+      "input_tokens": 68428,
+      "output_tokens": 8941
+    },
+    "command": "/tmp/lake-questions-test -test.run '^TestLakeQuestionDescribedFieldsLive$' -test.v -test.count=2 -test.timeout=600s",
+    "source_hashes": "Recorded at the beginning of each retained log"
+  },
+  "regression": {
+    "api_race": "go test -race ./internal/collectionapi -count=2 -timeout=120s: PASS",
+    "adjacent_race": "go test -race ./internal/collectionapi ./internal/modelwire ./internal/collectionhost ./internal/queryspec ./internal/schemacatalog ./internal/schemapg -count=2 -timeout=120s: PASS",
+    "vet": "go vet ./internal/collectionapi ./internal/lakerecords ./tests/lakecontract: PASS",
+    "bucket": {
+      "race_instrumented": true,
+      "repeats": 2,
+      "exit_code": 0,
+      "command": "/tmp/lake-questions-test -test.run '^(TestLakeQuestionDescriptionRemovedField|TestLakeQuestionDescribedFields|TestLakeQuestionWideFields|TestLakeQuestionDiscoveryHandoff|TestLakeQuestionReplay)$' -test.count=2 -test.timeout=180s -test.v"
+    },
+    "removed_field": "Real record replacement removes the described field; old generation conflicts, current exact lookup is missing, other tenant cannot resolve it, surviving note returns insufficient_context with no data/query; implicit examples remain stripped",
+    "adversarial_controls": "Unknown/unscoped/broad notes, mixed modes, duplicate lookups, extra/wrong fields, invalid cursors, source/generation/coverage drift, changed/deleted notes, post-execution revision fence, capability absence, example grants, case-sensitive description miss budget, and inspected-only discovery handoff",
+    "full_root_suite": "Not rerun; existing legacy internal/records timeout evidence is unchanged"
+  },
+  "remaining": [
+    "Only descriptions already loaded within the 32-note complete-scope bound are selectable. Global or paged description search is not implemented.",
+    "Ambiguity resolution remains model reasoning over loaded meaning; passing these explicit competing-charge descriptions is not a general conflict detector.",
+    "Discovery still takes 22.6–24.9 seconds here and remains subject to provider latency within the unchanged deadline.",
+    "Next: bounded paged description retrieval preserving scope, revisions, conflicts and explicit coverage; then fresh diverse populated-catalog growth and concurrent-write answer-availability tests."
+  ]
+}

@@ -1,0 +1,93 @@
+{
+  "gate": "P3.S3 byte-aware physical-layout qualification",
+  "date": "2026-10-16",
+  "result": "PASS: bounded publication and consolidated writer output return exact count/sum/raw at fixed reader limits; regression suites pass",
+  "protocol": "physical-layout-protocol-2026-10-16.json",
+  "fixture": {
+    "warehouse": "preflight_1792171624149341591",
+    "rows": 2048,
+    "logical_payload_mib": 128,
+    "source_files": 32,
+    "consolidated_files": 1,
+    "parent_snapshot": "2980156210561415",
+    "consolidated_snapshot": "6090377610342409762",
+    "payload": "coldArrayRaw high-entropy payload inside the referenced array",
+    "retention": "Parent and original source files retained; current snapshot includes subsequent off-filter negative record."
+  },
+  "implementation": {
+    "file": "internal/lakemaintenance/layout.go",
+    "row_group_target_bytes": 8388608,
+    "page_target_bytes": 262144,
+    "dictionary_target_bytes": 1048576,
+    "arrow_batch_rows": 8,
+    "encoding_batch_rows": 8,
+    "queued_batches": 1,
+    "metadata": "Writer-only clone; original table commits. Private tuning properties never persisted. Exact schema-derived default name mapping may be added by upstream rewrite.",
+    "scheduler": "Unchanged 8MiB input/32MiB output budgets and 1MiB file target. Large writer qualification directly calls same production helper with test-only large group and 256MiB target; not scheduler capacity evidence.",
+    "publication": "Existing Store.ApplyBatch 128-record/8MiB input/32MiB staged bounds; fixture uses 64-record batches. Not HTTP ingestion."
+  },
+  "actual_layout": {
+    "row_groups": 12,
+    "max_group_uncompressed_bytes": 12925844,
+    "pages": 458,
+    "max_decoded_page_bytes": 1051684,
+    "qualification": "Targets overshoot due batching/dictionary/value sizes; no universal hard maximum or per-collection data cap."
+  },
+  "resources": {
+    "duckdb_memory_limit": "256MB",
+    "duckdb_threads": 2,
+    "container_cpus": 2,
+    "container_memory": "2GiB",
+    "parent_peak_rss_kib": 401688,
+    "rss_scope": "Successful resumed test process, without seeding; includes Go/native/query/fingerprint/proxy memory, excludes child inspector. Original log label including_seed was inaccurate and is corrected in test source.",
+    "cold": "Fresh query engine each check, not flushed host disk caches."
+  },
+  "baseline": {
+    "count_ms": 3490,
+    "sum_ms": 3499,
+    "raw_ms": 3483,
+    "bucket_bytes_per_query": 101470490,
+    "parquet_bytes_per_query": 101334317
+  },
+  "consolidated": {
+    "count_ms": 3336,
+    "sum_ms": 3334,
+    "raw_ms": 3385,
+    "bucket_bytes_per_query": 101565049,
+    "parquet_bytes_per_query": 101538138
+  },
+  "correctness": {
+    "count": 512,
+    "sum": "Exact independent big.Int index oracle; no float coercion",
+    "raw": "r000000 original bytes exactly equal coldArrayRaw(0)",
+    "all_columns": "2048 per-row fingerprints match both consolidated and historical snapshots; column names and every native value included",
+    "negative": "Off-filter incompatible referenced type rejects whole query with ErrQuerySchemaChanged"
+  },
+  "failures_retained": [
+    {
+      "log": "physical-layout-initial-2026-10-16.log",
+      "stage": "After successful rewrite/commit, overly strict property assertion rejected upstream schema.name-mapping.default. Corrected assertion accepts only exact schema mapping and no private/unknown properties."
+    },
+    {
+      "log": "physical-layout-fingerprint-failure-2026-10-16.log",
+      "stage": "SQL to_json(all_columns) fingerprint oracle OOM before consolidated application checks; moved full-row oracle serialization to Go, no production reader change."
+    },
+    {
+      "evidence": "consolidated-validation-2026-10-16.json",
+      "warehouse": "preflight_1792170306321284330",
+      "stage": "Original direct-SQL single-row-group fixture remains failing and retained. TestLakeConsolidatedValidation is explicit opt-in LAKE_UNBOUNDED_LAYOUT=1; positive production-writer gate is TestLakePhysicalLayout."
+    }
+  ],
+  "successful_log": "physical-layout-confirmation-2026-10-16.log",
+  "regressions": {
+    "log": "physical-layout-compaction-regressions-2026-10-16.log",
+    "TestLakeCompaction_seconds": 9.25,
+    "TestLakeCompactionConflictAndRecovery_seconds": 6.26,
+    "coverage": "New default/unscoped CLI; shared deletes/tombstones, full-column fingerprints, held/fresh nested/grouped/compound queries, same-job replay, commit conflict and lost commit reply",
+    "maintenance_module": "go test -p 2 ./... -count=1 PASS; go vet ./... PASS",
+    "lakecontract_components": "go test ./tests/lakecontract -count=1 PASS (0.687s)",
+    "race": "Not rerun this increment"
+  },
+  "delivery": "Source and newly built test CLI verified; existing installed CLI/image not overwritten. No live-model calls or deployment change. All four initially stopped qualification containers restored to exited; data and failed fixtures preserved. Documentation link check passes.",
+  "next": "Concurrent physical-volume/load growth and scan-cost qualification with this writer layout; scheduler budgets and oversized individual values remain explicit separate limits."
+}

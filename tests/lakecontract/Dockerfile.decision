@@ -1,0 +1,20 @@
+# Test runner on the pinned production libraries; no runtime dependency added.
+FROM json-storage-count-cost:local
+COPY go.mod go.sum /src/
+# Replace inherited source, including files deleted from the checkout. This is
+# image build context, not a host directory or retained runtime volume.
+RUN rm -rf /src/internal
+COPY internal /src/internal
+COPY cmd/json-collections /src/cmd/json-collections
+RUN --mount=type=cache,id=json-storage-lake-go,target=/root/.cache/go-build \
+    cd /src/internal/lakemaintenance && GOPROXY=off go build -o /tmp/lake-compact ./cmd/lake-compact && \
+    install -m 0755 /tmp/lake-compact /usr/local/bin/lake-compact
+RUN --mount=type=cache,id=json-storage-lake-go,target=/root/.cache/go-build \
+    GOPROXY=off go build -o /usr/local/bin/json-collections ./cmd/json-collections && \
+    GOPROXY=off go test -c -o /usr/local/bin/query-decision.test ./internal/lakerecords && \
+    GOPROXY=off go test -c -o /usr/local/bin/prepared-host.test ./internal/collectionhost
+# Keep the shared bucket lifecycle/reuse oracle on this same source revision.
+COPY tests/lakecontract /src/tests/lakecontract
+COPY tests/schemafixture /src/tests/schemafixture
+RUN --mount=type=cache,id=json-storage-lake-go,target=/root/.cache/go-build \
+    GOPROXY=off go test -c -o /usr/local/bin/lake-test ./tests/lakecontract

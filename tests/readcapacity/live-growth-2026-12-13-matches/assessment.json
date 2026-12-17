@@ -1,0 +1,39 @@
+{
+  "decision": "REJECT",
+  "date_mountain": "2026-12-13",
+  "protocol": "../live-growth-protocol.json",
+  "protocol_sha256": "6a663114e02288cea9267201c052b2e3faeb5c2e57bf028c162dcd68fe4be6b9",
+  "baseline": "../live-growth-2026-12-13/assessment.json",
+  "profile": "Local MinIO, Iceberg, DuckDB readers, Go publisher, Spark preparation and test-only Gemini 2.5 Flash JSON relay. One fresh warehouse per arm, same verified binaries, 60 seconds per measurement. Independent 5,767,168-record immutable readers each use one CPU, 512 MiB container memory, 128 MiB DuckDB budget, 1 GiB spill and 20 s deadline. The live questions use the much smaller mutable HTTP corpus.",
+  "changes": [
+    "Typed DuckDB tree aggregates carry parent scalar inputs through joins and deduplicate after child semijoins. Group summaries reduce the groups without a second pass over every matched parent. Whole-source checks remain independent.",
+    "Shared exact array positions after filtering and semijoins. Simple qualified counts are parsed by Go. The draft planner sees an existence task for the predicates. Go verifies the requested array and applies the exact count from the original question. A single member with both conditions uses same-element existence under the documented convention. The frozen requests and answer oracles are unchanged.",
+    "Ground Boolean member adjectives, retain selected-side field choices within the draft budget and publish the common worker start timestamp atomically."
+  ],
+  "axes": {
+    "unrelated_growth": {
+      "decision": "FAIL",
+      "evidence": "Mixed growth missed its 50% throughput floor. The smaller two-unit run completed 1,823 scripted queries in-window, growth completed 855 of 912 required. 46.90% retained. The selective answer was fixed while broader data grew. Selective p95 rose from 210 to 776 ms (3.695x) and aggregate bucket bytes per completion rose 1.820x, both within 4x. Isolated per-query physical pruning remains unmeasured."
+    },
+    "relevant_growth": {
+      "decision": "PASS",
+      "evidence": "Finite spill and exactness screen. All 29 large attempts exact including trailing completions. Four grouped queries on growth finished in 12.375 to 15.104 s, down from two timeouts. Growth grouped GETs fell from 7,154 to 4,148–4,161. Peak spill rose relative to earlier successful runs. The broad live sum on growth matched 268837 over 2057 parents. The independent immutable source did not grow."
+    },
+    "added_capacity": {
+      "decision": "PASS",
+      "evidence": "Scripted throughput 15.133 to 30.383 exact completions/s (2.008x). Large in-window completions 6 to 10 (1.667x). Both exceed 1.5x. This tests independent readers serving concurrent queries."
+    },
+    "sustained_reads_and_writes": {
+      "decision": "PASS",
+      "evidence": "Short windows only. All 3596 scripted results exact including trailing responses. 60 writes visible within 9.048 s per burst. All queues empty within 5.583, 8.422 and 12.125 s after each window. Setup 46.82, 35.01 and 419.44 s. Growth logged a full count-range start during measurement and another during drain. Long-duration retention is unqualified."
+    },
+    "intelligence_and_accuracy": {
+      "decision": "PASS",
+      "evidence": "All 15 live responses had correct plans, sources and exact results within 2.773 s. Five distinct questions repeated across three estates. One inferred relationship and two supplied mappings. 16 provider calls, 77488 input and 2789 output tokens. Model inference and host client outside Docker accounting.",
+      "controls": "controls/quantifiers.log records nine separately scored verified exact responses from the final image against the earlier retained estates. Exactly one selected zero parents and exactly two selected 10, 10 and 170 with sums 85, 85 and 21845. Existence returned those same nonempty results with distinct logical plans. No controls credited to the frozen run."
+    }
+  },
+  "accounting": "See measurements.json and per-arm reports for timing and resource accounting. Peak large-reader memory 444751872 bytes, peak spill 232521728 bytes, minimum free 2805980 KiB. No observed OOM kills or swap. All checkpoint stats objects present. Growth had 56 auxiliary files outside the latest manifest, with no proof of safe removal.",
+  "prior_attempts": "pre-barrier-fix/assessment.json retains the invalid capacity comparison and its plan failures. Controls include the pre-rebind and enum-only failures. A separate diagnostic relay saw provider 429 responses outside the graded run. No arm or measurement was carried forward.",
+  "consequence": "The original grouped timeouts and live question failures are resolved in this test. The remaining throughput deficit spans records and sums. Average latency rose from 142.4 to 309.5 ms for records and from 119.6 to 249.4 ms for sums. Aggregate API-reader CPU time during measurement plus drain was 111.55 vs 108.56 CPU seconds, shared with live planning. Isolate per-request work for both modes before another comparison. No unchanged rerun."
+}

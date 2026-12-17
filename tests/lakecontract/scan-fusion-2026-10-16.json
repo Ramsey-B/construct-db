@@ -1,0 +1,65 @@
+{
+  "gate": "P3.S3 read-side scan/capacity correction",
+  "result": "Cold scan-reduction gate passes; concurrent capacity still fails2/6,improved from0/6. No wrong accepted answer.",
+  "protocols": ["scan-attribution-protocol-2026-10-16.json", "scan-fusion-protocol-2026-10-16.json"],
+  "baseline": "scan-attribution-2026-10-16.json",
+  "source_sha256": {
+    "internal/lakerecords/query_raw_source.go": "3b3d067c05aa082e11770247443b9eb7ec8e07f2916620770278295896498efb",
+    "internal/lakerecords/query_coverage.go": "342dae3520e1be4074cf628da4373f2cbc1389cc2ee6e2b97830942dc484054b",
+    "internal/lakerecords/query_source_checks.go": "34e787c31c6892608b1bcf67be9063586347fbedf65c3165398f8d8d1c207b61",
+    "internal/lakerecords/query_phase.go": "98c9f30ff8484f22e6a8daa38ce1ab77a4e89d99fd9785b974ce5786dd457a6b",
+    "internal/lakerecords/query.go": "3b5f8cebb0d9daab2e1485126b0ea031ac50c0a2b8babaa820c4be3bdb43495a",
+    "internal/lakerecords/query_tree.go": "0fac9afb066b2ba9fe323c7cf430cf02dc615a33f1955d3266f71a29c953ed23",
+    "internal/lakerecords/query_page.go": "04f7ab67b749a2c0ffd10ba6dfa77bb69d1655f55d4cf19cfb85a9ee5196ed06",
+    "tests/lakecontract/layout_capacity_test.go": "3600c4d50f14348d2c8fe9b8bcc93519babb250eaec8549e05df4ed228ec749d"
+  },
+  "implementation": "Shared rawSourceChecks builder for two-side/tree queries merges whole-source integrity and syntax/profile predicates into one streaming aggregate. CASE excludes valid tombstones from live-document parsing. Duplicate-ID/hash/identity checks remain. Separate incomplete-profile and optional referenced-type statements preserve invalid-document rejection before path inspection and integrity-over-schema precedence. No source-evidence cache,profiling wait,new dependency,format change or memory/deadline increase.",
+  "instrumentation": "Optional synchronous WithQueryPhaseObserver:acquire,projection_probe,source_check(index),matching/matching_page including row consumption. Failure phases emit completion too;no SQL,credentials or row values emitted. Existing open/close observer unchanged.",
+  "fixture": {"warehouse":"preflight_1792173213589917989","rows_before":8216,"rows_after":8228,"completed_receipts_after":8228,"retained":"All previous rows,snapshots and failures preserved;no reseeding or rewrite."},
+  "resources": {"application_cpus":4,"readers":3,"container_bytes":2147483648,"engine_memory":"256MB","engine_threads":2,"engine_deadline_seconds":20,"api_deadline_seconds":30,"minio_cpus":0.5,"vm_cpus":4,"gomaxprocs":4,"live_model_calls":0},
+  "cold": {
+    "log":"scan-fusion-cold-2026-10-16.log",
+    "exact":3,
+    "queries":[
+      {"mode":"count","before_ms":9544,"after_ms":8792,"before_parquet_bytes":1229863109,"after_parquet_bytes":819258767,"combined_guard_ms":2536,"combined_guard_parquet_bytes":410424957,"matching_ms":5365,"matching_cpu_us":10240956},
+      {"mode":"sum","before_ms":9583,"after_ms":8384,"before_parquet_bytes":1229759937,"after_parquet_bytes":819350456,"combined_guard_ms":2495,"combined_guard_parquet_bytes":410424957,"matching_ms":5346,"matching_cpu_us":10305895},
+      {"mode":"records","before_ms":9742,"after_ms":8406,"before_parquet_bytes":1238786504,"after_parquet_bytes":828226989,"combined_guard_ms":2521,"combined_guard_parquet_bytes":410424957,"matching_ms":5287,"matching_cpu_us":10260856}
+    ],
+    "meaning":"Each serial query uses a fresh engine,not flushed host cache. All three transfer less than80percent of baseline,with exact independent count/big.Int sum/original-byte oracles. Roughly33percent fewer Parquet bytes,8-14percent less latency. No aggregate input truncation."
+  },
+  "capacity": {
+    "log":"scan-fusion-capacity-2026-10-16.log",
+    "initial_snapshot_answers_exact":3,
+    "loaded_exact":2,
+    "loaded_total":6,
+    "successful_ms":[19350,19587],
+    "timeouts_ms":[20629,20553,20554,20563],
+    "writes_complete":12,
+    "requests_overlapping_admission":6,
+    "elapsed_ms":27568,
+    "parquet_download_bytes":3804455674,
+    "upload_bytes":940733,
+    "cpu_usage_us":67846577,
+    "cpu_throttled_us":0,
+    "memory_peak_sampled":1385082880,
+    "oom_events":0,
+    "swap_bytes":0,
+    "pending_peak":2,
+    "schema_pending_peak":11,
+    "oldest_observed_schema_ms":17982,
+    "drain_ms":1,
+    "fresh_after_write_queries":"Not attempted:load gate stops after four timeouts. Receipt check confirms8228/8228 complete but is not a fresh-query oracle.",
+    "scope":"Same-process replica simulation,not separate hosts. Traffic includes aborted requests;do not interpret total bytes as six successful answers. No new live-model accuracy evidence."
+  },
+  "verification": {
+    "component":"go test ./internal/lakerecords -count=1 PASS27.742s;go test ./tests/lakecontract -count=1 PASS0.675s after local-loopback sandbox approval",
+    "new_controls":"12fused-source cases cover identity,duplicate IDs,tombstones,null deleted,bad hash,syntax,profile and schema-drift precedence;phase observer verifies end events on cancellation and errors. Existing complete component suite passes.",
+    "race":"Focused source fusion,phase observer,precedence and raw-value traversal PASS2.076s;macOS LC_DYSYMTAB warning retained,not a test failure.",
+    "vet":"go vet ./internal/lakerecords ./tests/lakecontract PASS",
+    "bucket":"13/14 suites passed in first run. Raw stopped-inference suite failed in publication setup with Step(false,nil),before the next query. Its isolated confirmation passes10.27s;all14semantic suites therefore have passing evidence,not one uninterrupted14/14 run.",
+    "bucket_logs":["scan-fusion-regressions-first-2026-10-16.log","scan-fusion-nonblocking-confirmation-2026-10-16.log"],
+    "setup_failure":"Retain preflight_1792176860818184630:one unclaimed revision7 write,pending1,active_batch NULL,attempt9;previous receipts complete. Step can return no work with SKIP LOCKED/retry/maintenance guards;the exact transient cause was not captured. Single isolated rerun passed,no production publisher change or hidden retry added."
+  },
+  "next":"Do not repeat unchanged load. Attribute the remaining5.3s matching phase (~10.3core-seconds per cold query),including per-record Go pruning/native execution and shared-service CPU at actual load boundaries. Investigate repeated RawMessage parsing/copying only after profiling;do not replace exactness with sampling or assume MinIO alone is responsible. Freeze one candidate,then serial exact checks and original six-read/twelve-write gate starting from retained8228rows;fresh after-write oracles remain required. No larger deadlines,memory,backend pivot or inference-readiness wait.",
+  "cleanup":"Restore four initially stopped qualification containers and runner2CPU;all data,credentials,logs and prior failures preserved. Final disk4248464KiB available;memory.events allzero."
+}

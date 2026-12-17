@@ -1,0 +1,112 @@
+{
+  "date": "2026-11-07",
+  "gate": "T1 unpublished generation fencing and bounded source retirement for completed/known terminal operations",
+  "result": "retirement gate passes; broad run contains an admission timeout",
+  "environment": {
+    "profile": "local PostgreSQL / Trino 483 / Iceberg REST / MinIO",
+    "docker_context": "colima-json-capacity",
+    "aws_or_model_calls": 0,
+    "resource_limits_changed": false
+  },
+  "implementation": {
+    "admission": "Retiring admission prevents new enrollment and serving publication. Indexed phase/cut cursor visits scope, index, count and assembly jobs one at a time; no full job/source inventory is materialized.",
+    "journal": "Irreversible retirement increments the fence and prevents claims, renewal, observation, execution and completion. At most six operations per job are inspected. Durable successful/reconciled receipts remain evidence; unresolved known IDs require verified terminal state, final stage information and retry NONE.",
+    "durability": "Per-query proof persists before quiescent-job state and admission progress. State COMMIT failure can replay from stored proof without coordinator history. Source release and cleanup cursor commit atomically in pages of at most 128.",
+    "unknown_read_fix": "Unresolved SELECTs no longer submit another query under their original query ID. Earlier jobs are not silently certified: the retirement_safe marker defaults false for existing rows and is true only for newly enrolled jobs using this protocol.",
+    "boundary": "Source retirement does not establish output ownership for deletion, rollback or successful publication. Committed private tables and immutable source definitions are retained. Unknown query IDs and unavailable history remain protected."
+  },
+  "live_terminal_cases": [
+    {
+      "test": "TestTrinoSummaryRetirementLiveTerminal/FailedWrite",
+      "namespace": "task_control_1794072969495948000",
+      "state": "FAILED",
+      "final_query_info": true,
+      "retry_policy": "NONE",
+      "source_holds_released": 1,
+      "retired_job_cannot_be_reclaimed": true
+    },
+    {
+      "test": "TestTrinoSummaryRetirementLiveTerminal/LostCommittedReply",
+      "namespace": "task_control_1794072969726771000",
+      "state": "FINISHED",
+      "final_query_info": true,
+      "retry_policy": "NONE",
+      "source_holds_released": 1,
+      "retired_job_cannot_be_reclaimed": true,
+      "committed_private_table_still_queryable": true
+    }
+  ],
+  "bucket_generation_retirement": {
+    "test": "TestTrinoSummaryScopeBeyondInlineBudget",
+    "namespace": "task_control_1794073035833992000",
+    "source_count": 513,
+    "jobs": "scope, cut index, two counts and two assembly steps",
+    "source_release_pages": 5,
+    "max_holds_released_per_transaction": 128,
+    "retirement_phase_restarts": true,
+    "release_commit_failure_rolls_back_cursor": true,
+    "retired_generation_cannot_publish": true,
+    "elapsed_seconds_whole_scope_fixture": 93.57
+  },
+  "final_code_confirmation": {
+    "namespace": "task_control_1794073285040422000",
+    "scope_assembly_publication_retirement_result": "pass",
+    "scope_fixture_seconds": 83.08,
+    "published_admission_rejects_retirement": true,
+    "current_serving_descriptor_unchanged_after_obsolete_retirement": true,
+    "isolated_admission_result": "failed at unchanged 120-second deadline",
+    "isolated_admission_seconds": 120.02,
+    "combined_confirmation_seconds": 204.068,
+    "concurrency": "No other test suites running",
+    "diagnostic": "The timeout reproduced, so concurrency is not an adequate explanation. A sampled active statement was the source-coverage lookup. EXPLAIN ANALYZE measured 0.276 ms for a short name, 0.530 ms for a 4,013-byte name and 0.678 ms for its forced-generic prepared plan. Those lookups filter 512 other collections, but these timings do not explain the full deadline failure. Root cause remains unproven; no speculative performance patch or increased timeout/resource limit was applied."
+  },
+  "checks": [
+    "Unsubmitted job can quiesce and release its source hold",
+    "Unknown-ID intent cannot advance retirement or release its source hold",
+    "Nonfinal FAILED, RUNNING, missing retry policy, TASK retry and missing query history reject",
+    "Late observer, completion, renewal and reclaim reject after retirement fencing",
+    "Deferred quiescent-state COMMIT failure replays from persisted terminal evidence",
+    "Legacy journal with operations remains blocked rather than assuming all readers were recorded",
+    "Unknown read never executes again under its prior identity",
+    "Empty and populated publication regressions still pass"
+  ],
+  "validation": {
+    "focused_retirement_suite_seconds": 3.14,
+    "trino_component_postgres_race_suite_seconds": 2.348,
+    "fieldvalue_race_suite_seconds": 1.818,
+    "full_non_external_lakerecords_suite_seconds": 90.822,
+    "go_vet": "pass",
+    "broad_external_race_suite": {
+      "result": "failed",
+      "elapsed_seconds": 251.918,
+      "failure": "TestTrinoSummaryAdmissionBeyondInlineBudget: context deadline exceeded at 120.03 seconds while recapturing 513 sources in 13-entry pages",
+      "other_gates": "empty/replacement, planning, retirement, scope/assembly/publication, single/four-source parity all passed",
+      "concurrency": "Other local Go/component tests ran during part of this invocation",
+      "observation": "A later sample showed control PostgreSQL at 97.75% CPU and 151.4 MiB of its existing 512-MiB cap; Trino at 1.85% CPU. This alone does not establish the timeout cause.",
+      "limits_weakened": false
+    },
+    "corrected_test_compile_error": "The added serving-preservation assertion initially read a nonexistent plan.Input.Tenant; corrected to resolve the admission's tenant. No production contract changed."
+  },
+  "upstream_evidence": [
+    "https://github.com/trinodb/trino/blob/483/core/trino-main/src/main/java/io/trino/execution/QueryStateMachine.java#L629-L647",
+    "https://github.com/trinodb/trino/blob/483/core/trino-main/src/main/java/io/trino/execution/QueryInfo.java"
+  ],
+  "remaining": [
+    "Lost-query-identity submission/worker isolation or fencing, not timeout-based release",
+    "Ownership-verified private output and orphan reclamation",
+    "Automatic host routing/heartbeat and process-kill gates",
+    "Snapshot-history maintenance, application cutover and capacity/product qualification"
+  ],
+  "sha256": {
+    "internal/execution/trino/client.go": "58a90e1dcc0073577ff07e5d8670d2051a21d48d88ef87538ba110d46c49af24",
+    "internal/execution/trino/summary_journal.go": "f7344e91bde6382b9f892deda44c9cc18f27c4da4630e32e2bef091cb871a54b",
+    "internal/execution/trino/summary_retirement.go": "7e86e75d9ff385ee7baf914f9aed5db4f7cb5bcef62c084ec49db518c18603df",
+    "internal/execution/trino/summary_retirement_test.go": "ac308d14bef2bdd63c116569fdbf65fd08e120e3f453f2658c2350f24b77f8dd",
+    "internal/lakerecords/count_summary_trino_retirement.go": "769b23e2cf61745e43259fb75cd7ce2af77532bf6932209a1606c25ed7988dd7",
+    "internal/lakerecords/count_summary_trino_retirement_test.go": "8f8e0c53e36e00b61739bffd07d75b700339a8f854698ddefbfb692d6606283f",
+    "internal/lakerecords/count_summary_trino_admission.go": "cf43fe491ea8588123c6044bf285341ff03c261a912fb58984880163ed41bf0a",
+    "internal/lakerecords/count_summary_trino_ddl.go": "816409eb7ca1e69530db6739632f750bae3fa820f3a2c02ef28fac6edc001373",
+    "internal/lakerecords/count_summary_trino_publication.go": "1d9f721ec54d988edc2c51a90ed02e3d59a635f107590e6cbd4f6b6c4c0ad411",
+    "internal/lakerecords/count_summary_trino_scope_test.go": "548ac97ab3a8901f3ba9d122497018c287835553dfffa3c890a1e8cedeff407a"
+  }
+}

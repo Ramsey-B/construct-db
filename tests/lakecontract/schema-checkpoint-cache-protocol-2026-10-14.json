@@ -1,0 +1,8 @@
+{
+  "gate":"P3.S3 minimum wide-write current-query readiness",
+  "hypothesis":"Final retained timings include 1813ms decode, 993ms aggregate restore and 3189ms staging. Immutable evidence is decoded again across turns and source changes despite identical durable bytes. A repository-local bounded decoded-checkpoint cache should remove repeat validation CPU without caching database authority or suppressing durable reads.",
+  "implementation_bounds":"At most 64 entries and 8MiB encoded checkpoint bytes per repository, shared across its collections. Decoded Go structures add heap overhead within existing runner memory. Exact byte equality after hashing, immutable handles, normal source/limits/range checks and all durable CAS stay mandatory. Cache miss/eviction/restart recomputes. No data/schema limits or deadlines change.",
+  "acceptance":"Component tests for exact-byte hit, changed/corrupt payload rejection, immutable outputs, concurrent access, entry/byte bounds and eviction. Integrated reuse corruption/restart/namespace/limits controls, wide lifecycle, native inventory guards. Same 24 offered writes at 1/s, 2304 fields, >=3 late exact current answers, exact arrays/raw/large-integer sums and retained-cut restart replay.",
+  "budget":"One corrected readiness trial and one unchanged confirmation if it passes; one correction only for a newly identified defect. No model calls, volume reseed or memory/CPU/worker-budget increase. If readiness still fails, preserve evidence and choose the next cause rather than rerun unchanged.",
+  "decision":"Passing the frozen minimum is not sustained readiness qualification. A cache does not remove width-dependent profiling/staging or prove added-resource capacity."
+}

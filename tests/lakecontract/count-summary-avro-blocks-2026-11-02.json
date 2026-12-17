@@ -1,0 +1,63 @@
+{
+  "gate": "P4.V physical count-inventory manifest traversal without whole-manifest rereads per page",
+  "status": "local_bucket_io_and_exact_integrated_regressions_pass",
+  "scope": "The count-task inventory entry phase now resumes by physical Avro OCF block plus within-block key/count. Manifest-list and delete-target paging are unchanged. This is connected to the qualification-only count-task planner, not service activation or a new bucket format.",
+  "implementation": {
+    "reader": "internal/lakerecords/count_summary_avro.go",
+    "planner": "internal/lakerecords/count_summary_inventory.go",
+    "tests": "internal/lakerecords/count_summary_avro_test.go",
+    "checkpoint": "Existing PostgreSQL revision-fenced inventory checkpoint contains immutable conditional object identity, bounded original OCF header, block byte offset, within-block consumed count and key. No process-local cache is required for restart.",
+    "decoder": "Only standard OCF framing is handled in Go. Existing DuckDB Avro decodes a temporary header-plus-block file, preserving its existing schema/codec implementation. No new dependency or service.",
+    "identity": "Manifest-list file length is retained, checked by the existing object binder and protected by ETag/version conditional range requests. The captured Iceberg cut still establishes manifest membership.",
+    "validation": "Header map sizes, varints, block byte/count limits, sync marker, exact decoded/consumed block row count and exact end-of-object are checked. Every entry path, including deleted entries, has a per-manifest unique descriptor to reject duplicates across blocks. Shared sequence/partition/content semantics are unchanged.",
+    "bounds": {"header_bytes": 32768, "compressed_block_bytes": 8388608, "block_records": 16384, "page_entries": 64, "page_lookahead_entries": 1, "page_entry_json_bytes": 262144, "maximum_descriptor_writes_per_turn": 128, "durable_checkpoint_bytes": 65536},
+    "compatibility": "The ordinary schema inventory keeps its previous reader. Old unfinished count qualification inventories with legacy keyset cursors or no manifest file length reject and require a new build generation; no old data or completed receipts are removed."
+  },
+  "comparison": {
+    "method": "Actual GET-response bytes counted through an HTTP proxy to isolated MinIO, after fixture upload/verification. Both arms use the same immutable manifest. Existing whole-manifest keyset reader uses its unchanged 128-entry pages; the new path uses 64-entry pages to leave room for duplicate descriptors. External-file caching disabled in both arms to represent the planner's fresh private engine per turn. No warm-cache advantage for the new path.",
+    "oracle": "All descriptor fields match both independently constructed fixture records and the old complete traversal. Records and blocks deliberately reverse lexical order. PostgreSQL checkpoint and reader are reconstructed every page. The fixture references synthetic files; it is not 4096 populated data files.",
+    "engine_memory": "128MB",
+    "engine_threads": 1,
+    "entries_per_codec": 4096,
+    "blocks_per_codec": 32,
+    "records_per_block": 128,
+    "old_pages": 32,
+    "new_pages": 64,
+    "final_race_measurement": {
+      "null": {"source_bytes": 312496, "old_get_bytes": 9999872, "new_get_bytes": 657664, "read_reduction_rounded": 15.21},
+      "deflate": {"source_bytes": 19514, "old_get_bytes": 624448, "new_get_bytes": 58504, "read_reduction_rounded": 10.67}
+    },
+    "initial_nonrace_measurement": {
+      "null": {"source_bytes": 312496, "old_get_bytes": 9999872, "new_get_bytes": 657664},
+      "deflate": {"source_bytes": 19536, "old_get_bytes": 625152, "new_get_bytes": 58570},
+      "note": "Fresh timestamp-named bucket changes compressed source bytes slightly; every arm measures its own identical input, with the same rounded improvement."
+    },
+    "measurement_boundary": "Counts initial header and per-block range GET bodies. Excludes HEAD/header/control traffic, setup PUT/verification reads, temporary local file IO and downstream output publication. It is not end-to-end query latency or a whole-estate throughput result.",
+    "remaining_amplification": "Each fixture block spans two pages and is read twice. General blocks may span more pages within fixed block/row limits. This is bounded block rereading, not single-pass record decoding."
+  },
+  "validation": {
+    "framing": "TestCountSummaryAvroPhysicalBoundaries PASS: sequential exact-end traversal, changed ETag, corrupt sync marker, truncation, bad boundary, impossible consumed count, oversized block row count, canceled reads and malformed/truncated headers.",
+    "duplicate": "A repeated deleted path placed in different physical blocks is rejected by the existing transactional unique-key enforcement; no silent omission or keyset skip. Legacy keyset-only resume is rejected explicitly.",
+    "bucket_race": "TestCountSummaryAvroBucketPages PASS under -race in 13.57s: null 4.77s, deflate 4.53s, cross-block duplicate rejection 4.16s. All 4096 descriptors exact for each valid codec.",
+    "integrated_race": "Automatic actual Iceberg inventory PASS in 2.76s: 3 data files, 4 delete files, 4 links, 3 tasks, 40 exact memberships, coordinator recreation every turn and newer head ignored. Existing upload/crash recovery PASS in 2.18s: 8 tasks, 1 empty, 45 exact memberships. Existing delete pruning PASS in 4.16s: all 781 deleted positions exact, unchanged 13.70x read reduction.",
+    "race_suite": "All selected tests PASS, package 24.640s, no race reports. Existing macOS LC_DYSYMTAB linker warning only.",
+    "root_suite": "go test ./... -count=1 -timeout=8m PASS; lakerecords 41.309s, records 119.317s, architecture tests 7.874s.",
+    "vet": "go vet ./internal/lakerecords PASS",
+    "initial_failure": "The first comparison run rejected its fixture's output prefix before reading manifests. The fixture was corrected to the existing required /count-summary-tasks/v1 suffix; production validation and test thresholds were not changed. The real-Iceberg gate already passed in that initial run."
+  },
+  "repeat": {
+    "services": "docker compose --env-file /dev/null -f tests/lakecontract/compose.count-summary-tasks.yaml --profile inventory up -d --wait --wait-timeout 45",
+    "environment": "COUNT_TASK_CONTROL_TEST=1; COUNT_TASK_MINIO_ENDPOINT=http://127.0.0.1:<objects-port>; COUNT_TASK_CATALOG_ENDPOINT=http://127.0.0.1:<catalog-port>; LAKE_POSTGRES_DSN=postgres://lake:count-task-local-test@127.0.0.1:<control-port>/lake_control?sslmode=disable; LAKE_EXTENSION_DIRECTORY=<signed DuckDB 1.5.5 extension directory>. COUNT_TASK_CATALOG_BOOTSTRAP=1 only on first fresh catalog integration run.",
+    "command": "go test -race ./internal/lakerecords -run '^TestCountSummary(AvroPhysicalBoundaries|AvroBucketPages|AutomaticIcebergInventory|BucketExecutionAndCrashRecovery|DeletePruningBucket)$' -count=1 -v -timeout=90s",
+    "runtime": "colima-json-qualification, isolated tmpfs control/objects fixtures at 1 CPU/512 MiB each, catalog at 1 CPU/768 MiB, cached images/extensions. No AWS or model resources.",
+    "cleanup": "Disposable four-container compose fixture and network removed after testing; synthetic tmpfs data is regenerated by tests. Existing application containers and data preserved."
+  },
+  "remaining": [
+    "Physical manifest-list traversal; the outer list still uses whole-object keyset scans",
+    "Shared occurrence-snapshot inventory reuse instead of repeating discovery per collection",
+    "Delete-target/index handoff without repeated grouped scans and the current 32-descriptor input limit",
+    "One-pass decoding or bounded reusable block work for large multi-page blocks",
+    "Oversized physical-unit subdivision and coordinator allocation/resource qualification; encoded bytes and row counts are not a hard RSS limit",
+    "Distributed exact reductions, bounded verified publication, safe orphan reclamation and added-worker throughput before service activation"
+  ]
+}

@@ -1,0 +1,231 @@
+{
+  "version": 1,
+  "date": "2026-10-27",
+  "gate": "P4.V/V1 full-corpus schema and relationship qualification",
+  "status": "metadata_ready_local_checks_passing_live_qualification_pending",
+  "corpus": {
+    "generator": "constructdb-volume-world-v1.3.0",
+    "digest": "5fda3341b2060b65125e3c12d9802916497bfa28cd0ab1546d53e8e15d633a8d",
+    "collections": 29,
+    "rows": 33699000,
+    "raw_bytes": 301798917431,
+    "parquet_bytes": 63549985776,
+    "iceberg_snapshots": 29,
+    "segment_checkpoints": 7424
+  },
+  "query_source_coalescing": {
+    "contract": "All raw scalar relationship sides in one validation or join tree share one temporary DuckDB CTAS table, distinguished by an internal query_side column. Source identity, raw SHA-256, UTF-8, JSON and requested-path checks remain mandatory for every side.",
+    "component_coverage": [
+      "two-source relationship validation",
+      "relationship-bearing join_tree_v1 execution",
+      "scalar raw paths as well as array paths",
+      "one cleanup drop for the shared staged table"
+    ],
+    "tests": [
+      "TestRelationshipRawSourcesShareOneStage",
+      "go test ./... -count=1",
+      "go vet on touched query/catalog/API packages"
+    ],
+    "full_root_test_elapsed_note": "The full repository test passed before the later compound-discovery-only changes; the changed schema packages subsequently passed focused tests and race/vet checks."
+  },
+  "exact_scalar_validation": {
+    "relationship": "aws_vpcs.VpcId = aws_subnets.VpcId",
+    "active_schema_workers": 8,
+    "active_load_attempts": [
+      {
+        "status": 504,
+        "elapsed_seconds": 21.477,
+        "source_stage_seconds": 17.864,
+        "engine_open_seconds": 2.142
+      },
+      {
+        "status": 504,
+        "elapsed_seconds": 20.768,
+        "source_stage_seconds": 17.809,
+        "engine_open_seconds": 2.303
+      }
+    ],
+    "isolated_capacity_run": {
+      "status": 200,
+      "elapsed_seconds": 17.439,
+      "source_stage_seconds": 17.172,
+      "left_records": 23500,
+      "right_records": 70500,
+      "matched_distinct_keys": 7834,
+      "join_pairs": 211494,
+      "max_key_join_pairs": 27,
+      "multiplicity": "many_to_many_or_mixed_per_key"
+    },
+    "cache_hit_under_active_schema_load_seconds": 0.261,
+    "decision": "Exact semantics pass, but the fixed local host is oversubscribed when eight schema scanners and a cold exact raw scan compete for MinIO, CPU and DuckDB startup. Do not weaken validation or merely increase the request deadline. V5 owns selective field-value materialization; deployment roles need explicit capacity isolation."
+  },
+  "pair_aware_compound_discovery": {
+    "problem_corrected": "The previous repository path hydrated the first 64 fields ordered by opaque field ID, which could omit the real compound component in a wide schema.",
+    "implementation": "Join private discovery-signature hashes for the two exact schema generations before hydration; exclude base fields, arrays and standalone-ineligible noise; reserve a bounded union of 32 semantic-context, 16 population-coverage and 16 small-domain pairs with explicit truncation; then round-robin context, population and statistical-support ranks into three exact-validation components.",
+    "public_endpoint": "POST /v2/collections/aws_vpcs/relationships/suggest",
+    "status": 200,
+    "elapsed_seconds": 0.088433,
+    "raw_records_read": 0,
+    "model_calls": 0,
+    "truncated": true,
+    "eligible_components": 32,
+    "top_component": {
+      "left_path": "$.OwnerId",
+      "right_path": "$.OwnerId",
+      "left_distinct": 3,
+      "right_distinct": 3,
+      "matched_distinct": 3,
+      "left_containment": 1,
+      "right_containment": 1,
+      "population_coverage": 1
+    },
+    "lower_ranked_examples": "A fully populated sampled largeCounter and sparse matching provider-extension fields remain inspectable below OwnerId. Exact validation, not rank or a shared leaf name, decides whether any proposal is usable.",
+    "adversarial_integration": "TestLakeCompoundMetadataBounds passes with 70 sparse same-role integer pairs per endpoint plus complete same-name OwnerId and differently named TenantScope/BillingAccount fields. Both complete components survive the 64-pair repository ceiling; postings remain bounded and truncation, tenant/namespace isolation and old-version refusal remain explicit."
+  },
+  "exact_compound_validation": {
+    "relationship": [
+      "aws_vpcs.VpcId = aws_subnets.VpcId",
+      "aws_vpcs.OwnerId = aws_subnets.OwnerId"
+    ],
+    "cold_isolated_elapsed_seconds": 4.902,
+    "final_image_cache_hit_elapsed_seconds": 0.019112,
+    "left": {
+      "records": 23500,
+      "keyed_records": 23500,
+      "distinct_keys": 23500,
+      "duplicate_keys": 0,
+      "matched_records": 23500
+    },
+    "right": {
+      "records": 70500,
+      "keyed_records": 70500,
+      "distinct_keys": 23502,
+      "duplicate_keys": 23499,
+      "max_multiplicity": 3,
+      "matched_records": 70498
+    },
+    "matched_distinct_keys": 23500,
+    "join_pairs": 70498,
+    "max_key_join_pairs": 3,
+    "multiplicity": "one_to_many_per_key",
+    "planted_unmatched_right_controls": 2,
+    "refinement": {
+      "cache_hit_elapsed_seconds": 0.122712,
+      "left_to_right_improved": true,
+      "right_to_left_improved": false,
+      "right_reason": "source_matches_changed",
+      "executable": false,
+      "policy": "compound_refinement_v1"
+    },
+    "decision": "The discovered OwnerId component materially repairs copied VpcId namespaces and exact execution evidence is available. The frozen policy intentionally refuses automatic executable authority because adding the component excludes two source records. Changing that policy requires a separate calibrated decision, not fixture-specific threshold tuning."
+  },
+  "schema_readiness_correction": {
+    "root_cause": "The physical Parquet pager persisted file_row_number as its cursor but did not order the DuckDB page by that cursor. Parallel row-group output could therefore be non-monotonic; the integrity guard rejected the valid rows and the durable job retried the same checkpoint.",
+    "fix": "Physical pages explicitly ORDER BY file_row_number and logical pages ORDER BY record_id. Pages remain capped at 4096 records and 64 MiB. A distinguishable 15-second lease-budget yield prevents starting a page that cannot be checkpointed, while ordinary retained-cut ErrPending turns continue on the same snapshot. In-memory page profiling uses at most four CPU chunks and merges exact leaf evidence in deterministic chunk order.",
+    "rejected_experiments": [
+      "32768 records with the unchanged 64-MiB cap exceeded the 45-second claim on wide documents",
+      "8192 records still stalled the widest Defender/Intune documents"
+    ],
+    "capacity": {
+      "local_vm_cpus": 4,
+      "local_vm_memory_gib": 16,
+      "selected_workers": 4,
+      "worker_memory_gib": 4,
+      "selected_initial_worker_cpus": 1,
+      "active_worker_peak_memory_note": "below 1 GiB",
+      "rejected_shape": "Eight two-CPU workers oversubscribed the four-CPU VM and caused exact-query and schema deadline waste.",
+      "capacity_reallocation": "CPU quota was reassigned to remaining workers only after completed collections released it"
+    },
+    "result": {
+      "ready_schemas": 29,
+      "schema_pending": 0,
+      "live_records_seen": 29230513,
+      "live_records_profiled": 29230513,
+      "public_complete_generation_one": 29
+    },
+    "local_query_probes": {
+      "aws_vpcs_exact_count": {
+        "status": 200,
+        "count": 23500,
+        "elapsed_seconds": 1.368
+      },
+      "intune_devices_raw_count": {
+        "status": 503,
+        "result": "unavailable",
+        "source_check_seconds": 10.827,
+        "decision": "Not a pass. Metadata-only mode left all 29 field-value jobs pending and this request took the raw source-check path. The unchanged live answer gate must either use its derived path or expose the same failure; do not hide it by increasing the deadline."
+      }
+    },
+    "tests": [
+      "TestSchemaUnitPageOrdersItsCursor",
+      "TestProfilePageParallelEqualsSerialEvidence",
+      "TestInferencePageDeadlineGuard",
+      "TestRefreshClaimReturnsIntentionalPageBudgetYield",
+      "go test ./... -count=1",
+      "focused schemacatalog race tests",
+      "go vet ./..."
+    ]
+  },
+  "metadata_build_snapshot": {
+    "session": 12882,
+    "schema_hosts": 4,
+    "ready_schemas": 29,
+    "target_schemas": 29,
+    "schema_pending": 0,
+    "field_value_pending": 29,
+    "background_pending": 88,
+    "elapsed_ms": 13726000,
+    "elapsed_basis": "Reconstructed to one-second precision from the qualification service creation timestamp and the durable 29/29 observation after the successful harness run failed while writing metadata.json.",
+    "mode": "schema-only hosts; field-value and relationship lanes disabled",
+    "note": "Field-value publication is deliberately deferred to V5 because the current 128-record writer would create roughly 263,000 commits for this corpus."
+  },
+  "live_qualification_attempts": {
+    "status": "stopped_before_questions_relationship_evidence_not_ready",
+    "provider_payload": "bounded inferred schema metadata, field examples authorized by the synthetic policy, generated descriptions and relationship evidence; no raw JSON records or bucket objects",
+    "provider_calls_started": {
+      "semantic_enrichment": 11,
+      "semantic_relationship_explore": 6,
+      "total": 17
+    },
+    "metadata_embedding_vectors": 243,
+    "first_attempt_failures_corrected": [
+      "missing field-value coverage stored nullable source identities and was scanned into Go strings instead of returning incomplete coverage",
+      "semantic relationship paging attached terminal result refs to a checkpoint transition rejected by the background protocol",
+      "qualification readiness counted only active work and could therefore treat terminal failures as ready"
+    ],
+    "second_attempt_observation": {
+      "automatic_relationship_records": 2365,
+      "candidate_records": 2362,
+      "system_inferred_records": 2,
+      "internal_only_records": 1,
+      "exact_validation_jobs": 2365,
+      "terminal_nomination_budget_failures_at_abort": 10,
+      "additional_race": "concurrent nomination lanes could both miss then insert the same deterministic automatic relationship ID",
+      "validation_failure_mode": "candidate-by-candidate protected raw scans exceeded fixed step deadlines on multi-million-row sources"
+    },
+    "implemented_after_abort": [
+      "terminal background failures abort V1 readiness with kind, target, attempt and error",
+      "nomination checkpoints after four source fields while retaining 32 ranked peers per field",
+      "first automatic-candidate insert uses ON CONFLICT and re-enters the locked idempotent path"
+    ],
+    "decision": "Do not retry the paid questions, increase scan deadlines, or switch authority policy. Pull selective bulk field-value occurrence/posting derivation forward from V5 so the calibrated exact policy validates from protected bucket-backed indexes."
+  },
+  "verification": {
+    "final_image": "json-storage-collections:local",
+    "focused_tests": [
+      "go test ./internal/schemacatalog ./internal/schemapg -count=1",
+      "go test -race ./internal/schemacatalog ./internal/schemapg",
+      "29/29 final-image public schema endpoints report generation 1 and complete equal seen/profiled populations",
+      "final-image exact no-model aws_vpcs count returns 23500",
+      "TestLakeCompoundMetadataBounds in disposable MinIO/Iceberg/PostgreSQL container",
+      "go test ./... -count=1",
+      "go vet ./..."
+    ],
+    "provider_data_sent": true,
+    "raw_bucket_data_sent": false,
+    "uncompleted": [
+      "frozen 17-paraphrase public-API/oracle/replay qualification",
+      "live-model accuracy qualification"
+    ]
+  }
+}

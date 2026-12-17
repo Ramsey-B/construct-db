@@ -1,0 +1,85 @@
+{
+  "gate": "P1/P2 finite receipt history, configurable admission policy and exact-byte no-op publication",
+  "result": "pass",
+  "scope": "PostgreSQL admission/recovery against actual MinIO/Iceberg/DuckDB; no public API cutover or LLM integration",
+  "docker_context": "colima-json-qualification",
+  "compose_project": "json-storage-lake-preflight",
+  "platform": "linux_arm64",
+  "image": "sha256:2276ef745611e5412d5cbf2b830a817bd186d1af0c1fd59e4d57025df5128d8b",
+  "artifact_locks": "Unchanged DuckDB 1.5.5 and extension hashes, PostgreSQL 16.12, Lakekeeper 0.14.0, MinIO and service image digests from prior reports",
+  "go_race_instrumentation": true,
+  "race_scope": "Go code, not native DuckDB internals",
+  "services_added": 0,
+  "defaults": {"pending_records_per_collection":256,"pending_input_bytes_per_collection":16777216,"receipt_capacity_per_collection":10000,"token_ttl_hours":24,"cleanup_records_per_turn":128},
+  "source_sha256": {
+    "internal/lakerecords/admission.go":"4a60d608ebc3365c004187a21b1853b5265470d86ac7e12faae2253a2afe300b",
+    "internal/lakerecords/recovery.go":"1cc06f8991be4786269f115da47025e54c1a6da3335b28343ad03ddaa1c18a87",
+    "internal/lakerecords/retention.go":"4c1818e9e4a9c6d42ce99cd21acc59a474e61cf0d501091f4e87e0da5de85e27",
+    "internal/lakerecords/publication.go":"da9a0f923e1933e74c3521c254c3cbfff01e36d110e9ccd756d5bcc015c424d2",
+    "internal/lakerecords/retention_test.go":"d9e63f4eb66e3b5ff62e181efc60795fb281ef6f9b0b8cb305e23d4ca248e745",
+    "tests/lakecontract/admission_test.go":"73ec83a58a0ba058da640c26f084000670fa6a1005238f2bf2805ab62de0a96a",
+    "tests/lakecontract/retention_test.go":"5d3d42d266539b6735881580a134b5edbd1577fa52b587830ef1cac2c99544b5"
+  },
+  "baseline_and_unchanged_confirmation": [
+    {"test":"AdmissionRecovery","seconds":[2.49,2.50],"warehouses":["preflight_1791582757065504932","preflight_1791582825079269390"],"result":"pass"},
+    {"test":"AdmissionCapacity","seconds":[1.73,1.73],"warehouses":["preflight_1791582759551522173","preflight_1791582827576043198"],"result":"pass"},
+    {"test":"AdmissionProcessCrash","seconds":[1.51,1.48],"warehouses":["preflight_1791582761185720032","preflight_1791582829306844157"],"result":"pass"},
+    {"test":"AdmissionLateWorker","seconds":[2.25,2.20],"warehouses":["preflight_1791582762696586213","preflight_1791582830783492490"],"result":"pass"},
+    {"test":"AdmissionByteCapacity","seconds":[1.98,2.04],"warehouses":["preflight_1791582764947496948","preflight_1791582833016020476"],"result":"pass"},
+    {"test":"AdmissionConcurrent","seconds":[4.74,4.65],"warehouses":["preflight_1791582766923715455","preflight_1791582835030132952"],"result":"pass"},
+    {"test":"AdmissionIsolation","seconds":[0.91,0.95],"warehouses":["preflight_1791582771664501340","preflight_1791582839677117125"],"result":"pass"},
+    {"test":"BatchAdapter","seconds":[2.73,2.77],"warehouses":["preflight_1791582772570361142","preflight_1791582840625809108"],"result":"pass"},
+    {"test":"BatchMaximum","seconds":[1.48,1.48],"warehouses":["preflight_1791582775300123994","preflight_1791582843393354395"],"result":"pass"},
+    {"test":"BatchConflict","seconds":[1.31,1.37],"warehouses":["preflight_1791582776781320932","preflight_1791582844872684030"],"result":"pass"},
+    {"test":"RecordAdapter","seconds":[4.52,4.43],"warehouses":["preflight_1791582778088170135","preflight_1791582846239517153"],"result":"pass"},
+    {"test":"AdmissionRetention","seconds":[8.01,8.11],"warehouses":["preflight_1791582782605132255","preflight_1791582850669743859"],"result":"pass"},
+    {"test":"AdmissionExpiredPending","seconds":[1.75,1.80],"warehouses":["preflight_1791582790611163714","preflight_1791582858775656922"],"result":"pass"},
+    {"test":"AdmissionNoop","seconds":[3.28,3.32],"warehouses":["preflight_1791582792363869874","preflight_1791582860574389546"],"result":"pass"},
+    {"test":"AdmissionPolicyAndTokens","seconds":[0.29,0.30],"warehouses":["preflight_1791582795647661854","preflight_1791582863892238578"],"result":"pass"},
+    {"test":"AdmissionNoopRecovery","seconds":[4.24,4.27],"result":"pass","subtests":[
+      {"mixed":false,"seconds":[1.88,1.90],"warehouses":["preflight_1791582795934193911","preflight_1791582864194877844"]},
+      {"mixed":true,"seconds":[2.36,2.37],"warehouses":["preflight_1791582797813386706","preflight_1791582866098983058"]}
+    ]}
+  ],
+  "retained_data_after_postgres_catalog_restart": [
+    {"test":"TestLakeAdmissionReadRetained","warehouse":"preflight_1791581681909966480","seconds":5.27,"result":"pass","assertion":"New worker publishes fourteen pre-token one-MiB pending records, preserves exact bytes, clears pending raw payloads"},
+    {"test":"TestLakeAdmissionLegacyMigration","warehouse":"preflight_1791581675004668781","seconds":0.48,"result":"pass","assertion":"Legacy unsigned historical retry remains valid; new signed no-op uses migrated logical/physical heads without a new lake snapshot"}
+  ],
+  "assertions": [
+    "One-receipt cleanup pages remove only completed expired history and update capacity counters atomically",
+    "Automatic cleanup permits lifetime operations beyond the configured receipt cap, including deletion/recreation",
+    "Expired retries fail explicitly after receipt deletion and cannot resurrect a tombstone or reset record revisions",
+    "Durable retirement watermark rejects a token that would appear unexpired under a rolled-back clock",
+    "Accepted pending work survives token expiry and a reconstructed worker publishes it before cleanup",
+    "Raising policy admits 257 pending records past the former SQL 256 ceiling; lowering limits preserves retries and issued token expiry",
+    "Unsigned new operations, tampered signatures and cross-record tokens leave no receipt; unit tests also cover tenant/collection/namespace binding and future tokens",
+    "Exact-byte repeats and repeated deletes create zero new snapshots; whitespace differences are changes",
+    "A mixed changed/no-op batch verifies all members before any receipt completes",
+    "Verification outage leaves all receipts pending; reconstructed worker reuses saved plan and creates no duplicate snapshot",
+    "Logical revisions 1 through 7 coexist with physical revisions 1 through 4 across no-ops, replacement, deletion and recreation",
+    "Historical retries do not alter newer raw data; raw profile source remains bound to physical payload revision",
+    "Existing process-SIGKILL, lost-response, forced catalog conflicts, late-worker, capacity and concurrent-admission regressions pass"
+  ],
+  "development_run": {
+    "image":"sha256:450e098b5132733c0b2c30b95e137e80d13fa6a508e3b75dfc78399197c0618b",
+    "result":"pass",
+    "scope":"Admission suite before expanded above-old-ceiling and retained-legacy tests; no failed trial hidden",
+    "warehouses":["preflight_1791582639161540352","preflight_1791582641913617515","preflight_1791582643709005263","preflight_1791582645247411886","preflight_1791582647487282073","preflight_1791582649435162788","preflight_1791582654300996263","preflight_1791582655217554269","preflight_1791582663248031568","preflight_1791582665019916372","preflight_1791582668323339756","preflight_1791582668536815100","preflight_1791582670450156810"]
+  },
+  "host_checks": [
+    {"command":"go test -race ./internal/lakerecords ./internal/jsonprofile ./tests/lakecontract","result":"pass","docker_tests_enabled":false},
+    {"command":"go vet ./internal/lakerecords ./internal/jsonprofile ./tests/lakecontract","result":"pass"},
+    {"command":"go test ./... -run '^$'","result":"pass","scope":"root module compile-only, not full legacy test execution"}
+  ],
+  "remaining": [
+    "Snapshot-bound query/projection integration, exact concurrent oracle workload, Iceberg compaction/history/orphan maintenance and model integration",
+    "Receipt capacity must cover operation rate times retry window plus headroom; defaults are not production sizing",
+    "Legacy opaque receipts are deliberately not expired; safe retirement requires an explicit migration contract",
+    "Record heads/tombstones and PostgreSQL physical WAL/vacuum/bloat need separate lifecycle/space qualification",
+    "Control token secrets and monotonic watermarks require consistent backup/restore with admission and catalog state",
+    "Initialization migrates enrolled pre-token heads, not arbitrary external tables; older workers must be quiesced",
+    "Per-collection quotas are not whole-deployment capacity control; extra prepublication and no-op verification reads must be measured under sustained load",
+    "New admission token protocol is an internal Go contract, not a migrated public API or automatic client retry policy"
+  ],
+  "data_changes":"No fixture volumes or warehouses removed. Only synthetic expired completed receipts were intentionally retired; pending payloads were cleared on verified completion. Older legacy receipt history and all bucket records remain. Deliberately corrupt isolation fixtures and pending capacity fixtures remain retained. Credentials and old deployments unchanged."
+}

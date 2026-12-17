@@ -1,0 +1,68 @@
+{
+  "gate": "P4.V row-oversized deletion work subdivision with exact source positions and unchanged byte limits",
+  "status": "local_component_and_bucket_integration_pass",
+  "scope": "Qualification-only count-task path. No AWS/model calls, service activation, new storage format or rewriting existing objects. Actual oversized delete fixtures seed physical inventory entries; separate real-Iceberg tests cover snapshot discovery and logical correctness.",
+  "implementation": {
+    "inventory": "Persist a limit-aligned physical row offset plus the existing target cursor. Summarize at most 65,536 rows per window; descriptor pagination completes before advancing the window. Full projected group uncompressed bytes must still fit 16 MiB.",
+    "links": "GroupRows is the selected window length; omitted-when-zero Offset and PhysicalGroupRows preserve original coordinates. Window coordinates participate in link identity so equal target bounds cannot collide. Old whole-group JSON and keys are unchanged; old workers reject window links at the existing footer-row check.",
+    "worker": "Recheck footer extent, canonical window shape and full projected byte envelope. Indexed files seek with lazy column reads; unindexed files decode prefixes exactly. All skipped prefix rows count against the worker's existing aggregate deletion-row allowance. Only file_path and pos are projected; optional deleted-record payload is excluded.",
+    "semantics": "Exact target counts/min/max, duplicate-position idempotence, applicable sequence/partition rules, source object identities and original data positions remain unchanged. Missing/corrupt or unsupported inputs fail rather than omitting deletions."
+  },
+  "component_tests": {
+    "rows_per_case": 131089,
+    "windows": [65536, 65536, 17],
+    "cases": "Indexed and unindexed files with 192 interleaved target paths and repeating 17-position domains. Every window's target count and bounds match an independent original-row oracle; serialized cursors resume all rows exactly. Repeated bounds produce distinct window keys.",
+    "guards": "Invalid/unaligned/out-of-range offsets, false window sizes/extents, offsets without a window interpretation, changed objects, wrong row counts, invalid source paths, negative positions, cancellation and byte-oversized projected groups reject. Legacy zero-field wire/key compatibility is checked."
+  },
+  "bucket_tests": {
+    "common": "Real MinIO and PostgreSQL. One physical group has 131,089 rows, duplicate positions and an ignored deleted-row payload. Inventory reloads its durable checkpoint every turn; a lost second-window checkpoint is recomputed and must produce identical state and links. Binding repeats upload-before-CAS and must produce the same root. No writer statistics are used.",
+    "indexed": {
+      "windows": 3,
+      "inventory_turns": 6,
+      "exact_query_positions": 128,
+      "worker_delete_row_limit": 65536,
+      "baseline_worker_bytes": 75442,
+      "window_worker_bytes": 45321,
+      "inventory_bytes_including_replay": 169383
+    },
+    "unindexed": {
+      "windows": 3,
+      "inventory_turns": 6,
+      "exact_query_positions": 128,
+      "baseline_worker_bytes": 75690,
+      "window_worker_bytes": 77214,
+      "inventory_bytes_including_replay": 302760,
+      "prefix_budget": "A second-window allowance below 131,072 decoded rows rejects, including its skipped prefix; no claim that unindexed seeking is efficient."
+    },
+    "many_targets": {
+      "interleaved_targets": 192,
+      "inventory_turns": 8,
+      "links_for_live_target": 2,
+      "exact_query_positions": 128,
+      "baseline_worker_bytes": 15447,
+      "window_worker_bytes": 15413,
+      "inventory_bytes_including_replay": 95358,
+      "coverage": "Descriptor paging resumes inside each physical window. Absent data targets still count toward complete deletion-row accounting; the short final window contains no selected live target."
+    },
+    "boundaries": "Both indexed and unindexed arms retain all 20 expected positions in a cross-window query and all nine expected positions in the short final-window query. One-under row/read allowances reject, including index reads.",
+    "measurement": "Cold worker bytes include index/footer/payload reads but exclude setup/control/output traffic. Indexed/unindexed comparison fixtures use the same 8-KiB page target and plain integer position encoding. These are finite IO measurements, not wall-clock latency or whole-host scaling."
+  },
+  "validation": {
+    "race": "PASS in 73.968s: delete-window/identity/index guards and all seven bucket cases; actual/shared Iceberg inventory; original and v3 oversized-data worker-crash recovery. No integration skips or race reports; existing macOS LC_DYSYMTAB warning only.",
+    "regressions": "Real Iceberg retains 40 exact memberships per collection; shared inventory repeats zero discovery reads. Both killed-worker cases retain 45 memberships. Range-tree/footer arm retains 16/128 exact positions and unchanged measured byte totals.",
+    "full_suite": "PASS: go test ./... -count=1 -timeout=8m; lakerecords 47.588s, records 133.412s, architecture 8.242s.",
+    "vet_and_docs": "go vet ./internal/lakerecords PASS; evidence JSON parses; 183 Markdown files / 3172 local destinations / zero broken paths.",
+    "cleanup": "Removed only disposable count-task containers/network and regenerable tmpfs data. All six pre-existing application containers remain running."
+  },
+  "repeat": {
+    "services": "tests/lakecontract/compose.count-summary-tasks.yaml --profile inventory, disposable colima-json-qualification fixture",
+    "environment": "COUNT_TASK_CONTROL_TEST=1; COUNT_TASK_MINIO_ENDPOINT=http://127.0.0.1:<objects>; COUNT_TASK_CATALOG_ENDPOINT=http://127.0.0.1:<catalog>; LAKE_POSTGRES_DSN=postgres://lake:count-task-local-test@127.0.0.1:<control>/lake_control?sslmode=disable; LAKE_EXTENSION_DIRECTORY=<qualified DuckDB extensions>; bootstrap only once per fresh catalog",
+    "command": "go test -race ./internal/lakerecords -run '^TestCountSummary(DeleteWindow.*|DeleteIndex.*|AutomaticIcebergInventory|SharedIcebergInventory|ByteOversizedBucketCrashRecovery|BucketExecutionAndCrashRecovery)$' -count=1 -v -timeout=180s"
+  },
+  "remaining": [
+    "Byte-oversized deletion groups, oversized individual pages/dictionaries and unindexed byte-oversized data",
+    "Efficient unindexed prefix handling; prefix rereads still grow with window offset",
+    "Decoded-allocation/process-memory and metadata-request qualification before service activation",
+    "Distributed regrouping/publication, cleanup and added-worker throughput gates"
+  ]
+}

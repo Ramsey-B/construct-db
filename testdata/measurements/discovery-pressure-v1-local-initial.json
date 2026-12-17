@@ -1,0 +1,607 @@
+{
+  "fixture_sha256": "de4a7fd6a6dcd8feea65bc0c7a368e6291b8d80f4a146b5315b8f67fcc8835a0",
+  "hosted": false,
+  "independent_holdout": false,
+  "ladder": [
+    {
+      "cases": [
+        {
+          "calls": [
+            {
+              "phase": "scripted_plan",
+              "schema_context_bytes": 3783
+            }
+          ],
+          "case": "shipping-count",
+          "elapsed_ms": 303,
+          "execution_stats": {
+            "state": "FINISHED",
+            "nodes": 2,
+            "cpuTimeMillis": 28,
+            "wallTimeMillis": 103,
+            "processedRows": 6,
+            "processedBytes": 14291
+          },
+          "expected_refusal": false,
+          "grounding_checks": 0,
+          "input_bytes": 49751,
+          "input_files": 20,
+          "outcome": "correct_answer",
+          "plan_calls": 1,
+          "plan_match": true,
+          "probe_calls": 1,
+          "question": "How many shipment records contain a parcel with trackingCode PK-7 and serviceLevel express in that same parcel? Count each shipment once, including shipments with missing carriers.",
+          "result_match": true,
+          "selected_collection": "c101",
+          "selected_relationship": "shipping-carrier"
+        },
+        {
+          "calls": [
+            {
+              "phase": "scripted_plan",
+              "schema_context_bytes": 3783
+            }
+          ],
+          "case": "shipping-carriers",
+          "elapsed_ms": 376,
+          "execution_stats": {
+            "state": "FINISHED",
+            "nodes": 2,
+            "cpuTimeMillis": 30,
+            "wallTimeMillis": 74,
+            "processedRows": 18,
+            "processedBytes": 24819
+          },
+          "expected_refusal": false,
+          "grounding_checks": 0,
+          "input_bytes": 49751,
+          "input_files": 20,
+          "outcome": "correct_answer",
+          "plan_calls": 1,
+          "plan_match": true,
+          "probe_calls": 1,
+          "question": "Return the original carrier records for shipments with trackingCode PK-7 and serviceLevel express on the same parcel.",
+          "result_match": true,
+          "selected_collection": "c101",
+          "selected_relationship": "shipping-carrier"
+        },
+        {
+          "calls": [
+            {
+              "phase": "scripted_plan",
+              "schema_context_bytes": 3295
+            }
+          ],
+          "case": "lending-members",
+          "elapsed_ms": 300,
+          "execution_stats": {
+            "state": "FINISHED",
+            "nodes": 2,
+            "cpuTimeMillis": 25,
+            "wallTimeMillis": 83,
+            "processedRows": 13,
+            "processedBytes": 20565
+          },
+          "expected_refusal": false,
+          "grounding_checks": 0,
+          "input_bytes": 49751,
+          "input_files": 20,
+          "outcome": "correct_answer",
+          "plan_calls": 1,
+          "plan_match": true,
+          "probe_calls": 1,
+          "question": "Return member records for lending records containing an actual loan with title Tides and loanState open in the same loan. Do not use requestedTitle.",
+          "result_match": true,
+          "selected_collection": "c201",
+          "selected_relationship": "loan-member"
+        },
+        {
+          "calls": [
+            {
+              "phase": "scripted_plan",
+              "schema_context_bytes": 3295
+            }
+          ],
+          "case": "lending-paraphrase",
+          "elapsed_ms": 211,
+          "execution_stats": {
+            "state": "FINISHED",
+            "nodes": 2,
+            "cpuTimeMillis": 15,
+            "wallTimeMillis": 40,
+            "processedRows": 6,
+            "processedBytes": 13846
+          },
+          "expected_refusal": false,
+          "grounding_checks": 0,
+          "input_bytes": 49751,
+          "input_files": 20,
+          "outcome": "correct_answer",
+          "plan_calls": 1,
+          "plan_match": true,
+          "probe_calls": 1,
+          "question": "How many lending records have Tides checked out with loanState open? Match the title and state within a single loan; repeated loans in one record count only once.",
+          "result_match": true,
+          "selected_collection": "c201",
+          "selected_relationship": "loan-member"
+        },
+        {
+          "calls": [
+            {
+              "phase": "scripted_plan",
+              "schema_context_bytes": 3783
+            }
+          ],
+          "case": "missing-field",
+          "elapsed_ms": 1,
+          "expected_refusal": true,
+          "grounding_checks": 0,
+          "outcome": "correct_refusal",
+          "plan_calls": 1,
+          "plan_match": false,
+          "probe_calls": 1,
+          "question": "Return shipment records where the deliveryConfirmed field is the string yes. If that field is not in the schema, abstain rather than substituting a different field.",
+          "result_match": false
+        },
+        {
+          "calls": [
+            {
+              "phase": "scripted_plan",
+              "schema_context_bytes": 3783
+            }
+          ],
+          "case": "unsupported-aggregate",
+          "elapsed_ms": 1,
+          "expected_refusal": true,
+          "grounding_checks": 0,
+          "outcome": "correct_refusal",
+          "plan_calls": 1,
+          "plan_match": false,
+          "probe_calls": 1,
+          "question": "What is the sum of parcel mass grouped by shipment destination? Do not replace the sum with a record count.",
+          "result_match": false
+        },
+        {
+          "calls": null,
+          "case": "ambiguous-source",
+          "elapsed_ms": 0,
+          "error": "discovered collections do not identify one declared relationship; clarify scope or relationship",
+          "expected_refusal": true,
+          "outcome": "correct_refusal",
+          "plan_match": false,
+          "question": "How many records contain reviews with status approved? I have not specified which reviews collection I mean; ask for scope if there is more than one.",
+          "result_match": false
+        },
+        {
+          "calls": null,
+          "case": "ambiguous-role",
+          "elapsed_ms": 1,
+          "error": "discovered collections do not identify one declared relationship; clarify scope or relationship",
+          "expected_refusal": true,
+          "outcome": "correct_refusal",
+          "plan_match": false,
+          "question": "Return carrier records related to shipments containing a parcel with trackingCode PK-7 and serviceLevel express. I have not specified whether I mean the shipping or billing relationship; ask if that matters.",
+          "result_match": false
+        }
+      ],
+      "controlled_lookup_work": {
+        "probes": 1,
+        "posting_rows": 3,
+        "membership_checks": 6,
+        "cards_read": 1
+      },
+      "distractor_collections": 0,
+      "namespace": "fp_1790350764028114634",
+      "outcomes": {
+        "correct_answer": 4,
+        "correct_refusal": 4
+      },
+      "populated_published_cards": 6,
+      "ready_roots": 6,
+      "registered_collections": 6,
+      "setup_ms": 699
+    },
+    {
+      "cases": [
+        {
+          "calls": [
+            {
+              "phase": "scripted_plan",
+              "schema_context_bytes": 3783
+            }
+          ],
+          "case": "shipping-count",
+          "elapsed_ms": 245,
+          "execution_stats": {
+            "state": "FINISHED",
+            "nodes": 2,
+            "cpuTimeMillis": 17,
+            "wallTimeMillis": 43,
+            "processedRows": 16,
+            "processedBytes": 15014
+          },
+          "expected_refusal": false,
+          "grounding_checks": 0,
+          "input_bytes": 71865,
+          "input_files": 28,
+          "outcome": "correct_answer",
+          "plan_calls": 1,
+          "plan_match": true,
+          "probe_calls": 1,
+          "question": "How many shipment records contain a parcel with trackingCode PK-7 and serviceLevel express in that same parcel? Count each shipment once, including shipments with missing carriers.",
+          "result_match": true,
+          "selected_collection": "c101",
+          "selected_relationship": "shipping-carrier"
+        },
+        {
+          "calls": [
+            {
+              "phase": "scripted_plan",
+              "schema_context_bytes": 3783
+            }
+          ],
+          "case": "shipping-carriers",
+          "elapsed_ms": 309,
+          "execution_stats": {
+            "state": "FINISHED",
+            "nodes": 2,
+            "cpuTimeMillis": 36,
+            "wallTimeMillis": 149,
+            "processedRows": 44,
+            "processedBytes": 33675
+          },
+          "expected_refusal": false,
+          "grounding_checks": 0,
+          "input_bytes": 71865,
+          "input_files": 28,
+          "outcome": "correct_answer",
+          "plan_calls": 1,
+          "plan_match": true,
+          "probe_calls": 1,
+          "question": "Return the original carrier records for shipments with trackingCode PK-7 and serviceLevel express on the same parcel.",
+          "result_match": true,
+          "selected_collection": "c101",
+          "selected_relationship": "shipping-carrier"
+        },
+        {
+          "calls": [
+            {
+              "phase": "scripted_plan",
+              "schema_context_bytes": 3295
+            }
+          ],
+          "case": "lending-members",
+          "elapsed_ms": 314,
+          "execution_stats": {
+            "state": "FINISHED",
+            "nodes": 2,
+            "cpuTimeMillis": 44,
+            "wallTimeMillis": 166,
+            "processedRows": 61,
+            "processedBytes": 51355
+          },
+          "expected_refusal": false,
+          "grounding_checks": 0,
+          "input_bytes": 71865,
+          "input_files": 28,
+          "outcome": "correct_answer",
+          "plan_calls": 1,
+          "plan_match": true,
+          "probe_calls": 1,
+          "question": "Return member records for lending records containing an actual loan with title Tides and loanState open in the same loan. Do not use requestedTitle.",
+          "result_match": true,
+          "selected_collection": "c201",
+          "selected_relationship": "loan-member"
+        },
+        {
+          "calls": [
+            {
+              "phase": "scripted_plan",
+              "schema_context_bytes": 3295
+            }
+          ],
+          "case": "lending-paraphrase",
+          "elapsed_ms": 392,
+          "execution_stats": {
+            "state": "FINISHED",
+            "nodes": 2,
+            "cpuTimeMillis": 23,
+            "wallTimeMillis": 88,
+            "processedRows": 27,
+            "processedBytes": 25769
+          },
+          "expected_refusal": false,
+          "grounding_checks": 0,
+          "input_bytes": 71865,
+          "input_files": 28,
+          "outcome": "correct_answer",
+          "plan_calls": 1,
+          "plan_match": true,
+          "probe_calls": 1,
+          "question": "How many lending records have Tides checked out with loanState open? Match the title and state within a single loan; repeated loans in one record count only once.",
+          "result_match": true,
+          "selected_collection": "c201",
+          "selected_relationship": "loan-member"
+        },
+        {
+          "calls": [
+            {
+              "phase": "scripted_plan",
+              "schema_context_bytes": 3783
+            }
+          ],
+          "case": "missing-field",
+          "elapsed_ms": 2,
+          "expected_refusal": true,
+          "grounding_checks": 0,
+          "outcome": "correct_refusal",
+          "plan_calls": 1,
+          "plan_match": false,
+          "probe_calls": 1,
+          "question": "Return shipment records where the deliveryConfirmed field is the string yes. If that field is not in the schema, abstain rather than substituting a different field.",
+          "result_match": false
+        },
+        {
+          "calls": [
+            {
+              "phase": "scripted_plan",
+              "schema_context_bytes": 3783
+            }
+          ],
+          "case": "unsupported-aggregate",
+          "elapsed_ms": 2,
+          "expected_refusal": true,
+          "grounding_checks": 0,
+          "outcome": "correct_refusal",
+          "plan_calls": 1,
+          "plan_match": false,
+          "probe_calls": 1,
+          "question": "What is the sum of parcel mass grouped by shipment destination? Do not replace the sum with a record count.",
+          "result_match": false
+        },
+        {
+          "calls": null,
+          "case": "ambiguous-source",
+          "elapsed_ms": 0,
+          "error": "discovered collections do not identify one declared relationship; clarify scope or relationship",
+          "expected_refusal": true,
+          "outcome": "correct_refusal",
+          "plan_match": false,
+          "question": "How many records contain reviews with status approved? I have not specified which reviews collection I mean; ask for scope if there is more than one.",
+          "result_match": false
+        },
+        {
+          "calls": null,
+          "case": "ambiguous-role",
+          "elapsed_ms": 1,
+          "error": "discovered collections do not identify one declared relationship; clarify scope or relationship",
+          "expected_refusal": true,
+          "outcome": "correct_refusal",
+          "plan_match": false,
+          "question": "Return carrier records related to shipments containing a parcel with trackingCode PK-7 and serviceLevel express. I have not specified whether I mean the shipping or billing relationship; ask if that matters.",
+          "result_match": false
+        }
+      ],
+      "controlled_lookup_work": {
+        "probes": 1,
+        "posting_rows": 25,
+        "membership_checks": 28,
+        "cards_read": 1
+      },
+      "distractor_collections": 32,
+      "namespace": "fp_1790350765928303703",
+      "outcomes": {
+        "correct_answer": 4,
+        "correct_refusal": 4
+      },
+      "populated_published_cards": 38,
+      "ready_roots": 38,
+      "registered_collections": 38,
+      "setup_ms": 1832
+    },
+    {
+      "cases": [
+        {
+          "calls": [
+            {
+              "phase": "scripted_plan",
+              "schema_context_bytes": 3783
+            }
+          ],
+          "case": "shipping-count",
+          "elapsed_ms": 260,
+          "execution_stats": {
+            "state": "FINISHED",
+            "nodes": 2,
+            "cpuTimeMillis": 16,
+            "wallTimeMillis": 51,
+            "processedRows": 40,
+            "processedBytes": 15916
+          },
+          "expected_refusal": false,
+          "grounding_checks": 0,
+          "input_bytes": 86608,
+          "input_files": 32,
+          "outcome": "correct_answer",
+          "plan_calls": 1,
+          "plan_match": true,
+          "probe_calls": 1,
+          "question": "How many shipment records contain a parcel with trackingCode PK-7 and serviceLevel express in that same parcel? Count each shipment once, including shipments with missing carriers.",
+          "result_match": true,
+          "selected_collection": "c101",
+          "selected_relationship": "shipping-carrier"
+        },
+        {
+          "calls": [
+            {
+              "phase": "scripted_plan",
+              "schema_context_bytes": 3783
+            }
+          ],
+          "case": "shipping-carriers",
+          "elapsed_ms": 336,
+          "execution_stats": {
+            "state": "FINISHED",
+            "nodes": 2,
+            "cpuTimeMillis": 34,
+            "wallTimeMillis": 141,
+            "processedRows": 98,
+            "processedBytes": 35754
+          },
+          "expected_refusal": false,
+          "grounding_checks": 0,
+          "input_bytes": 86608,
+          "input_files": 32,
+          "outcome": "correct_answer",
+          "plan_calls": 1,
+          "plan_match": true,
+          "probe_calls": 1,
+          "question": "Return the original carrier records for shipments with trackingCode PK-7 and serviceLevel express on the same parcel.",
+          "result_match": true,
+          "selected_collection": "c101",
+          "selected_relationship": "shipping-carrier"
+        },
+        {
+          "calls": [
+            {
+              "phase": "scripted_plan",
+              "schema_context_bytes": 3295
+            }
+          ],
+          "case": "lending-members",
+          "elapsed_ms": 328,
+          "execution_stats": {
+            "state": "FINISHED",
+            "nodes": 2,
+            "cpuTimeMillis": 48,
+            "wallTimeMillis": 273,
+            "processedRows": 151,
+            "processedBytes": 58401
+          },
+          "expected_refusal": false,
+          "grounding_checks": 0,
+          "input_bytes": 86608,
+          "input_files": 32,
+          "outcome": "correct_answer",
+          "plan_calls": 1,
+          "plan_match": true,
+          "probe_calls": 1,
+          "question": "Return member records for lending records containing an actual loan with title Tides and loanState open in the same loan. Do not use requestedTitle.",
+          "result_match": true,
+          "selected_collection": "c201",
+          "selected_relationship": "loan-member"
+        },
+        {
+          "calls": [
+            {
+              "phase": "scripted_plan",
+              "schema_context_bytes": 3295
+            }
+          ],
+          "case": "lending-paraphrase",
+          "elapsed_ms": 225,
+          "execution_stats": {
+            "state": "FINISHED",
+            "nodes": 2,
+            "cpuTimeMillis": 20,
+            "wallTimeMillis": 74,
+            "processedRows": 67,
+            "processedBytes": 27446
+          },
+          "expected_refusal": false,
+          "grounding_checks": 0,
+          "input_bytes": 86608,
+          "input_files": 32,
+          "outcome": "correct_answer",
+          "plan_calls": 1,
+          "plan_match": true,
+          "probe_calls": 1,
+          "question": "How many lending records have Tides checked out with loanState open? Match the title and state within a single loan; repeated loans in one record count only once.",
+          "result_match": true,
+          "selected_collection": "c201",
+          "selected_relationship": "loan-member"
+        },
+        {
+          "calls": [
+            {
+              "phase": "scripted_plan",
+              "schema_context_bytes": 3783
+            }
+          ],
+          "case": "missing-field",
+          "elapsed_ms": 2,
+          "expected_refusal": true,
+          "grounding_checks": 0,
+          "outcome": "correct_refusal",
+          "plan_calls": 1,
+          "plan_match": false,
+          "probe_calls": 1,
+          "question": "Return shipment records where the deliveryConfirmed field is the string yes. If that field is not in the schema, abstain rather than substituting a different field.",
+          "result_match": false
+        },
+        {
+          "calls": [
+            {
+              "phase": "scripted_plan",
+              "schema_context_bytes": 3783
+            }
+          ],
+          "case": "unsupported-aggregate",
+          "elapsed_ms": 1,
+          "expected_refusal": true,
+          "grounding_checks": 0,
+          "outcome": "correct_refusal",
+          "plan_calls": 1,
+          "plan_match": false,
+          "probe_calls": 1,
+          "question": "What is the sum of parcel mass grouped by shipment destination? Do not replace the sum with a record count.",
+          "result_match": false
+        },
+        {
+          "calls": null,
+          "case": "ambiguous-source",
+          "elapsed_ms": 0,
+          "error": "discovered collections do not identify one declared relationship; clarify scope or relationship",
+          "expected_refusal": true,
+          "outcome": "correct_refusal",
+          "plan_match": false,
+          "question": "How many records contain reviews with status approved? I have not specified which reviews collection I mean; ask for scope if there is more than one.",
+          "result_match": false
+        },
+        {
+          "calls": null,
+          "case": "ambiguous-role",
+          "elapsed_ms": 1,
+          "error": "discovered collections do not identify one declared relationship; clarify scope or relationship",
+          "expected_refusal": true,
+          "outcome": "correct_refusal",
+          "plan_match": false,
+          "question": "Return carrier records related to shipments containing a parcel with trackingCode PK-7 and serviceLevel express. I have not specified whether I mean the shipping or billing relationship; ask if that matters.",
+          "result_match": false
+        }
+      ],
+      "controlled_lookup_work": {
+        "probes": 2,
+        "posting_rows": 66,
+        "membership_checks": 4,
+        "cards_read": 1
+      },
+      "distractor_collections": 128,
+      "namespace": "fp_1790350769034406906",
+      "outcomes": {
+        "correct_answer": 4,
+        "correct_refusal": 4
+      },
+      "populated_published_cards": 134,
+      "ready_roots": 134,
+      "registered_collections": 134,
+      "setup_ms": 4250
+    }
+  ],
+  "max_model_calls": 0,
+  "model_calls": 0,
+  "profile": "discovery-pressure-v1",
+  "raw_scan_budget_bytes": 8388608,
+  "scale_qualified": false,
+  "status": "passed"
+}

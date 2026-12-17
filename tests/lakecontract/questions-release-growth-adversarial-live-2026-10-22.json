@@ -1,0 +1,105 @@
+{
+  "date": "2026-10-22",
+  "gate": "P3.S4 adversarial late-placement live question accuracy",
+  "test": "TestLakeQuestionsReleaseCatalogGrowthAdversarialDiscovery",
+  "path": "question-only -> bounded metadata navigation -> inferred relationships -> validated logical query -> MinIO/Iceberg/DuckDB -> exact oracle and replay",
+  "provider": "openai",
+  "model": "gpt-4.1-mini",
+  "placement": {
+    "version": "late-interleaved-v1",
+    "collections_per_domain": 1000,
+    "core_positions": [750, 875, 937, 999]
+  },
+  "resources": {
+    "runner": "2 CPUs / 2 GiB",
+    "relationship_workers": 2,
+    "postgres": "0.5 CPU / 512 MiB",
+    "minio": "0.5 CPU / 512 MiB",
+    "catalog": "1 CPU / 768 MiB"
+  },
+  "aggregate": {
+    "domains": 3,
+    "supported_exact": "66/66",
+    "expected_refusals": "6/6",
+    "wrong_answers": 0,
+    "unexpected_refusals_in_passing_evidence": 0,
+    "useful_relationships": "9/9",
+    "rejected_noise_pairs": "9/9 absent",
+    "provider_calls_for_supported_passing_evidence": 74,
+    "provider_calls_for_refusals": 0,
+    "observed_supported_latency_seconds": "2.8-14.2"
+  },
+  "domains": [
+    {
+      "name": "security",
+      "fixture_sha256": "a34938372a76ad8fbe3567352042b53dfd8ffecd4f35b4323f0e306c4bf56ff2",
+      "qualification": "independent clean-stack full-domain final-code run",
+      "questions": 24,
+      "supported_exact": "22/22",
+      "expected_refusals": "2/2",
+      "provider_calls": 27,
+      "warehouse": "preflight_1792697122676246992",
+      "publication_ms": 260261,
+      "first_usable_after_publication_ms": 1299,
+      "all_relationships_after_publication_ms": 14702,
+      "total_ms": 397810,
+      "question_latency_seconds": "2.81-11.81"
+    },
+    {
+      "name": "commerce",
+      "fixture_sha256": "cd50a7f72918f04e143bcd436276591c69a650a55cc78f6cc37391e9e63f4da2",
+      "qualification": "independent clean-stack full-domain run",
+      "warehouse": "preflight_1792695977369482759",
+      "publication_ms": 287650,
+      "first_usable_after_publication_ms": 1249,
+      "all_relationships_after_publication_ms": 8563,
+      "supported_exact": "22/22",
+      "expected_refusals": "2/2 without a model call",
+      "provider_calls": 24,
+      "question_latency_seconds": "2.92-9.21"
+    },
+    {
+      "name": "research",
+      "fixture_sha256": "198e6cb346399903da038b484a33d75d9fd13cf02c285d7c2c3c2675cbe915e9",
+      "qualification": "independent clean-stack full-domain run",
+      "warehouse": "preflight_1792696401319326420",
+      "publication_ms": 281885,
+      "first_usable_after_publication_ms": 1780,
+      "all_relationships_after_publication_ms": 14171,
+      "supported_exact": "22/22",
+      "expected_refusals": "2/2 without a model call",
+      "provider_calls": 23,
+      "question_latency_seconds": "2.90-14.19"
+    }
+  ],
+  "corrections": [
+    "Candidate-path ranking now charges explicit edge-width cost and separates collection-role coverage from incidental join-key vocabulary, so a noisy wider superset cannot displace a sufficient direct route.",
+    "When lexical noise yields many isolated roots, singleton cards may be suppressed without erasing connected candidate paths; pure broad isolated ambiguity still abstains.",
+    "A production validation guard rejects a draft that omits any available collection explicitly named in the question, then retains wider correction evidence so the retry can restore the missing role."
+  ],
+  "publication_defects": [
+    "Rapid two-worker publication reproduced recoverable PostgreSQL deadlocks on fresh catalogs.",
+    "DuckDB/Iceberg verification intermittently asserted that metadata-log entries were invalid for a transaction start time near 1970-01-21. It reproduced on fresh volumes in more than one domain, indicating a publication/verification timestamp defect rather than accumulated fixture state."
+  ],
+  "invalid_metrics": [
+    "Database-derived queue-age values are excluded where the Docker/PostgreSQL clock diverged from the Go runner. Publication and readiness durations above use the Go monotonic clock."
+  ],
+  "limits": [
+    "All three domains are independent uninterrupted clean-stack full-domain runs on the final code hashes recorded below.",
+    "Failures were inspected and corrected, so this is a post-observation regression gate rather than a fresh sealed holdout.",
+    "Records are physically small. This qualifies metadata breadth and answer accuracy at 1,000 collections, not multi-terabyte scan throughput or 50-TB capacity.",
+    "Hosted model latency and output completeness varied during development; only exact oracle-checked passing evidence is counted.",
+    "The publication defects above remain release blockers even though final question answers were exact."
+  ],
+  "code_sha256": {
+    "internal/collectionapi/question_plan.go": "a997d4c8c42388e0786a5a70612d4e2dfcb89bb1b51b3d4bca4f05f634580907",
+    "internal/collectionapi/question_requirement_draft.go": "00bb992880dba06f7c44f4b726209481a751988f5eb1b545318ac967e42b907a",
+    "internal/collectionapi/question_requirement_paths.go": "867b6266c4569cc1184e2d2dc40fd06799f83506673a65b68a160a1c69858576",
+    "internal/collectionapi/question_discovery.go": "82202225b7850c51f2b91b2907c56d6f45eb805710b70df3a03b2add4d6a9844",
+    "internal/collectionapi/question_requirement_draft_test.go": "f9bd2080da3e87e612e3c3d93c0ef6bbb496d5d0ab1a95e02d22aa8880c8cfe4",
+    "internal/collectionapi/question_requirement_paths_test.go": "c2852973e85dce82f962d3f1431d0aa17d76a4dfc4bcc68a75320d4182133211",
+    "tests/lakecontract/questions_inferred_discovery_test.go": "e014ca870cbbba1bb62d3f39b6697f75b35791f51f4a3c17b36afd5631161af0",
+    "tests/lakecontract/questions_release_holdout_test.go": "fbd63cd82e3c49c19321b88cad32eb5988db68d381d357de2cf1956ca09cdff0"
+  },
+  "decision": "The adversarial late-placement 1,000-collection live accuracy gate is closed as regression evidence. Next work is independent adjudication of the frozen relationship-pair corpus and correction of publication/verification defects before concurrent-write live growth qualification."
+}

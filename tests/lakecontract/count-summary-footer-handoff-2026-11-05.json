@@ -1,0 +1,88 @@
+{
+  "date": "2026-11-05",
+  "gate": "P4.V step 5: durable large-footer handoff",
+  "outcome": "PASS local durable inventory, worker, header, delete and repair boundaries; guarded-image large-footer publication remains next",
+  "implementation": {
+    "preparation_owner": "Existing shared physical inventory, keyed by immutable source path and checked URI/ETag/VersionID/length/rows",
+    "control_state": "Independent CAS checkpoint and logarithmic frontier; adding footer preparation does not reopen an already-ready inventory",
+    "bucket_state": "Hash-bearing JSON descriptor leaves, binary carry nodes and a sealed manifest; at most 128 groups per leaf and 64 KiB per object",
+    "ownership": "Existing pre-PUT registry, in-flight source uses, shared inventory consumers and exact-version reclaimer; no new queue or storage protocol",
+    "input_binding": "Optional manifest root checked against the exact protected inventory's ready footer state",
+    "readers": ["ordinary single-group", "row-sliced", "indexed V1/V2 pages", "reconstructed V1/V2 headers", "position-delete discovery and masks", "bounded repair"],
+    "coordinates": "Persisted tasks retain original file/group/row coordinates; private Arrow views rebase to group zero; emitted positions and repair plans remain original-coordinate",
+    "budgets": "Directory, selected metadata and payload share the attempt read budget; original production 1-MiB selected-view and process limits are not raised",
+    "compatibility": "Nil-footer input/request JSON remains unchanged; small footers and private/legacy inventories retain existing admission; application default remains gated"
+  },
+  "durable_inventory": {
+    "test": "TestCountSummaryFooterInventoryDurability",
+    "storage": ["PostgreSQL plus in-memory object fixture", "PostgreSQL plus versioned MinIO"],
+    "row_groups": 259,
+    "turns_including_lost_ack_retry_and_ready_read": 6,
+    "verified_preowned_put_attempts": 7,
+    "lost_upload_acknowledgments_retried": 1,
+    "checks": [
+      "Fresh planner and deserialized durable state across turns",
+      "No parent ready-state/revision mutation",
+      "Stale checkpoint CAS rejected",
+      "Canceled producer cannot commit",
+      "Second protected collection reuses the same root after producer cancellation",
+      "Input binding rejects forged roots and accepts the owned ready root",
+      "Selected task/cursor equality against the independent full-footer reader",
+      "Directory reads obey the shared byte budget",
+      "Changed source identity rejected",
+      "Live and canceled-but-running consumers prevent cleanup",
+      "All six derived shared objects reclaimed after consumer drain",
+      "Original source version remains unchanged",
+      "Retired inventory cannot be rebound; late consumer creates a fresh generation"
+    ],
+    "cleanup_turns_final_race_run": 15,
+    "fixture_note": "Seeded authoritative physical inventory entries, not a full Iceberg manifest walk; lowered test footer caps exercise routing cheaply without raising production limits"
+  },
+  "worker": {
+    "test": "TestCountSummaryFooterWorkerHandoff",
+    "records_exact": 320,
+    "row_groups": 20,
+    "tasks_exact": 60,
+    "oracle": "Every planned task and cursor equals the full-footer reader for the same bound input; every emitted record ID and absolute row position matches the generated source",
+    "negative_controls": ["Rehashed foreign task rejected", "Corrupt manifest rejected without whole-footer fallback"]
+  },
+  "automatic_delete_inventory": {
+    "test": "TestCountSummaryFooterDeleteInventoryHandoff",
+    "storage": "PostgreSQL and MinIO",
+    "restartable_turns": 34,
+    "committed_links": 31,
+    "exact_worker_delete_positions": 496,
+    "scope": "Automatic footer preparation -> persisted delete cursor/links -> bucket delete tree -> worker mask; no caller-supplied prepared footer"
+  },
+  "header_and_repair": {
+    "tests": ["TestCountSummaryFooterPageHeaderHandoff", "TestCountSummaryFooterDeleteAndRepairHandoff"],
+    "page_modes": ["indexed V1", "indexed V2", "reconstructed V1", "reconstructed V2"],
+    "page_oracle": "16,384 exact rows from original group 1 in each mode, with fresh selected metadata/header restoration each turn",
+    "repair_oracle": "Original group 15's exact position values survive bounded repair; forged original first-row coordinate rejected",
+    "delete_oracle": "Three original groups produce exactly 48 expected mask positions; end cursor is explicit exhaustion"
+  },
+  "regression": {
+    "footer_race_with_postgres_minio": "PASS 23.819s, including durable ownership, automatic delete discovery, worker/header/repair and generated 16,384-group parser fixture",
+    "saved_aws_footer_and_physical_view_components": "PASS 2.215s; all 3,244 saved AWS groups compared to Arrow",
+    "existing_shared_header_repair_and_artifact_controls": "PASS 20.031s; source-use retention, takeover, lost acknowledgment, cleanup, retirement serialization and single-connection guard tests",
+    "affected_packages": "PASS final code: lakerecords 61.651s, countworker 0.756s, collectionhost 2.435s",
+    "vet": "PASS all three affected packages on final code",
+    "all_packages_compile": "PASS go test ./... -run '^$' on final code",
+    "race_warning": "Existing macOS linker LC_DYSYMTAB warning; no race reports"
+  },
+  "commands": {
+    "footer_race": "COUNT_TASK_CONTROL_TEST=1 LAKE_POSTGRES_DSN=<isolated-test-dsn> COUNT_TASK_MINIO_ENDPOINT=<isolated-minio-endpoint> GOCACHE=/tmp/json-storage-go-cache go test -race ./internal/lakerecords -run '^TestCountSummaryFooter' -count=1 -v",
+    "existing_recovery": "COUNT_TASK_CONTROL_TEST=1 LAKE_POSTGRES_DSN=<isolated-test-dsn> COUNT_TASK_MINIO_ENDPOINT=<isolated-minio-endpoint> GOCACHE=/tmp/json-storage-go-cache go test ./internal/lakerecords -run '^TestCountSummary(DeleteHeaderSharedRecovery|DeleteRepairSharedRecovery)$|^TestCountSharedArtifact' -count=1 -v",
+    "saved_footers": "COUNT_SUMMARY_RETAINED_FOOTERS=$PWD/.local/count-footer-20261105 GOCACHE=/tmp/json-storage-go-cache go test ./internal/lakerecords -run '^TestCountSummary(FooterPreparation|PreparedFooter)' -count=1",
+    "regression": "GOCACHE=/tmp/json-storage-go-cache go test ./internal/lakerecords ./internal/countworker ./internal/collectionhost -count=1",
+    "vet": "GOCACHE=/tmp/json-storage-go-cache go vet ./internal/lakerecords ./internal/countworker ./internal/collectionhost",
+    "compile": "GOCACHE=/tmp/json-storage-go-cache go test ./... -run '^$'"
+  },
+  "remaining_gate": [
+    "Actual guarded image/host with larger-than-1-MiB source footers, ordinary and repair MinIO/Iceberg publication, restart and protected old-reader controls",
+    "Peak process-memory measurements with unchanged worker limits",
+    "Same retained AWS readiness/exact-pair request, followed by frozen 17-question/oracle/replay exit"
+  ],
+  "cloud_resources_started": false,
+  "model_calls": 0
+}

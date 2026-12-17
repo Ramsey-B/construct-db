@@ -1,0 +1,85 @@
+{
+  "date": "2026-11-07",
+  "gate": "T1 native private-assembly snapshot and tracked metadata-file history",
+  "outcome": "pass",
+  "hypothesis": "Native expiration between durable assembly writes and checkpointing can bound private snapshot history without changing exact counts, recovery or final published snapshots; native table properties can independently bound tracked metadata JSON files.",
+  "implementation": {
+    "entry_point": "trino.MaintainSummaryAssemblyHistory",
+    "scheduler": "existing TrinoSummaryHost assembly job, before CompleteTrinoSummaryAssemblyStep",
+    "snapshot_trigger": 32,
+    "snapshots_retained_at_trim": 2,
+    "native_command": "ALTER TABLE <owned assembly table> EXECUTE expire_snapshots(retention_threshold => '0s', retain_last => 2)",
+    "retention_override": "private client copy uses catalog.expire_snapshots_min_retention=0s for these commands only; shared client and catalog defaults unchanged",
+    "journal": "existing two writes at ordinals 0/1, optional native maintenance at 2/3; enrolled maintenance must complete before checkpoint; only write receipts become serving outputs",
+    "metadata_file_retention": "new assembly tables use delete_after_commit_enabled=true,max_previous_versions=4",
+    "compatibility": "omitted MetadataRetentionVersion=0 preserves immutable historical bindings and SQL; new plans use 1, later steps inherit their first step's version",
+    "safety": ["exact owner/schema verification through existing REST catalog adapter", "current UUID, snapshot and row count must match durable assembly receipts", "unknown/uncommitted native mutations are not blindly retried", "retirement covers maintenance through the same at-most-six-operation journal", "only final per-generation heads are public; intermediate private snapshots have no public readers", "no Go bucket walker or production object deletion added"],
+    "new_services": 0
+  },
+  "profile": {
+    "docker_context": "colima-json-capacity",
+    "coordinator": "Trino 483, existing three-plugin profile",
+    "container_id": "ffac6a902ebba36ae364c7c835699f35433b8ee0781653ae1ca26a9272659a57",
+    "started_at_utc": "2026-11-08T01:49:55.783401821Z",
+    "restart_count_at_end": 0,
+    "cpu_limit": 2,
+    "memory_limit_bytes": 2147483648,
+    "heap_mib": 768,
+    "metaspace_mib": 256,
+    "rest_metadata_byte_budget": 8388608,
+    "resources_increased": false,
+    "bucket": "isolated unversioned MinIO trino-summary warehouse",
+    "aws_or_model_calls": 0
+  },
+  "native_gate": {
+    "command": "go test -race ./internal/lakerecords -run '^TestTrinoSummaryNativeHistory$' -count=1 -v -timeout=180s",
+    "environment": "COUNT_TASK_CONTROL_TEST=1, explicit local PostgreSQL/catalog/Trino/MinIO endpoints, TRINO_SUMMARY_HISTORY_TEST=1; full reproduction in trino-summary/README.md",
+    "fixture": "task_control_1794103289025261000",
+    "physical_cuts": 35,
+    "collections": 35,
+    "batches": 35,
+    "hosts": 2,
+    "test_seconds": 67.53,
+    "package_seconds": 69.505,
+    "observed_max_snapshots": 32,
+    "observed_max_rest_metadata_bytes": 100482,
+    "final_snapshots_per_table": 5,
+    "journaled_qualified_native_trims": 2,
+    "exact_value_rows": 70,
+    "exact_field_rows": 35,
+    "field_statistics_per_row": 7,
+    "injected_fault": "catalog transport reply lost immediately after real native expiration commits, before its durable maintenance receipt",
+    "recovery": "same admission, two native trims total, no manual enrollment or lease repair",
+    "historical_sql": "protected final snapshot queried FOR VERSION AS OF after source coverage advancement; all seven-statistic rows equal the prior exact result",
+    "object_inventory": [
+      {"prefix": "tav_ba187f775c2952a5c56cf5808944ac03fe3dd27678e8688eabaa-2fad1dd00dec44188732f4aa0ed5c2da/", "metadata_json_files": 5, "current_parquet_files": 35},
+      {"prefix": "taf_ba187f775c2952a5c56cf5808944ac03fe3dd27678e8688eabaa-b4df069f8ab24385a4b0d812b059a229/", "metadata_json_files": 5, "current_parquet_files": 35}
+    ],
+    "inventory_scope": "finite test-only listing of the two exact owned serving-table roots; no test-client deletion",
+    "completed_lifecycle": "capture, planning, counts, assembly, maintenance, publication, source release and published-scratch cleanup"
+  },
+  "incremental_runs": [
+    {"purpose": "native snapshot expiration baseline, before fault/metadata-file extension", "fixture": "task_control_1794102738560210000", "test_seconds": 83.93, "result": "pass"},
+    {"purpose": "native post-expiration reply-loss recovery and actual REST history instrumentation", "fixture": "task_control_1794102904125931000", "test_seconds": 70.08, "max_snapshots": 32, "max_rest_metadata_bytes": 106481, "result": "pass"},
+    {"purpose": "native tracked metadata-file retention from table creation", "fixture": "task_control_1794103046991898000", "test_seconds": 68.04, "max_snapshots": 32, "max_rest_metadata_bytes": 100482, "metadata_json_files_per_table": 5, "result": "pass"}
+  ],
+  "regressions": [
+    {"command": "go test -race ./internal/lakerecords -run '^Test(TrinoSummary|FieldValueCaptureCollectionLocalCleanup$|CountSummaryPagedSourcesControl$)' -count=1 -v -timeout=360s", "package_seconds": 138.481, "result": "pass", "all_five_sigkill_cases_seconds": 31.73, "scope_513_source_lifecycle_seconds": 45.42, "explicit_skips": ["separately run native-history gate", "opt-in Metaspace diagnostic", "physical retired-table inventory gate", "child-process entry point outside child mode"]},
+    {"command": "go test -race ./internal/execution/trino -count=1 -timeout=90s", "control_database_enabled": true, "package_seconds": 2.883, "result": "pass", "history_controls": ["no trim below threshold", "lost committed reply", "unknown uncommitted trim never resubmits", "partial maintenance blocks checkpoint", "failed maintenance receipt COMMIT recovers without mutation replay", "wrong head/UUID/row count rejected", "private session override does not escape", "maintenance job quiescence/fencing", "old assembly bindings byte-for-byte preserved"]},
+    {"command": "go vet ./internal/lakerecords ./internal/execution/trino", "result": "pass"}
+  ],
+  "primary_sources": [
+    "https://github.com/trinodb/trino/blob/483/plugin/trino-iceberg/src/main/java/io/trino/plugin/iceberg/IcebergMetadata.java#L2151-L2176",
+    "https://github.com/trinodb/trino/blob/483/docs/src/main/sphinx/connector/iceberg.md",
+    "https://iceberg.apache.org/docs/latest/maintenance/"
+  ],
+  "limits": [
+    "Prepared occurrence-source lifecycle gate, not an HTTP JSON-ingestion/image or live-LLM test.",
+    "One local coordinator; distributed throughput and sequential assembly commit cost remain capacity gates.",
+    "Historical serving generations are not deleted by this maintenance.",
+    "Version-zero pre-existing tables retain their old metadata-file policy; already-untracked metadata/orphans are not swept.",
+    "Versioned-bucket physical reclamation and recovery from failed native file deletion remain separate qualification.",
+    "Application execution default is unchanged; the replaced protected count runtime is not yet retired."
+  ],
+  "cleanup": "Native maintenance removed regenerable intermediate metadata/manifests and ordinary fixture scratch. Source data, final serving data and Docker volumes remain. The four isolated services are stopped after verification."
+}

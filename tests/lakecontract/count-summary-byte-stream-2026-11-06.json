@@ -1,0 +1,964 @@
+{
+  "gate": "P4.V byte-bounded downstream aggregation",
+  "date": "2026-11-06",
+  "protocol": "count-summary-byte-stream-protocol-2026-11-06.json",
+  "decision": "Keep explicit byte-stream-v1 support: large verified reduction in work, IO and CPU with exact results. Full scaling exit remains open: one-to-two passes, four-worker strong and proportional-data cases still miss 1.5x, including control-CPU experiment. No deployment-default cutover.",
+  "implementation": "New immutable execution policy reuses existing DuckDB stream/spill kernels, removes the legacy total-job row bound only for explicit new streaming builds, retains independent encoded/page-decoded/expanded byte bounds and writer batches. Unknown modes, legacy-build enrollment, unsupported workers, resource escalation and policy mutation are rejected. No engine or public query semantic change.",
+  "images": {
+    "capacity": {
+      "tag": "count-stream-byte-test:20261106-1",
+      "manifest_list": "sha256:29fbb471674018cfebd9dbaae63585a60904ae14340c2e89e71ee78d2e46f65c"
+    },
+    "recovery_tests": {
+      "tag": "count-stream-byte-test:20261106-3",
+      "manifest_list": "sha256:b595fb9fdd14ae15cbf4f0436ddf9c5148240ab7dc543ef714e4f4fb5be3f0b6"
+    }
+  },
+  "resources": {
+    "child_memory_bytes": 402653184,
+    "child_swap_bytes": 0,
+    "child_timeout_seconds": 20,
+    "child_pids": 128,
+    "duckdb_memory_mib": 128,
+    "duckdb_spill_mib": 256,
+    "reduction_bytes": 8388608,
+    "batch_rows": 512,
+    "membership_rows": 8192,
+    "pg_memory_mib": 512,
+    "original_pg_cpus": 1,
+    "diagnostic_pg_cpus": 2,
+    "pg_cpu_restored_to": 1
+  },
+  "original_order": [
+    {
+      "arm": "pipeline-four",
+      "baseline": {
+        "fields": 9,
+        "memberships": 53239,
+        "scope": "direct pinned bucket scan and local exact aggregate tables; excludes durable registration and background recovery guarantees",
+        "seconds": 0.083323038,
+        "values": 49929
+      },
+      "bucket_sdk_registrar_read_bytes": 39675463,
+      "bucket_sdk_registrar_requests": 4458,
+      "bucket_sdk_registrar_write_bytes": 10203009,
+      "collections": 9,
+      "container_cpu_seconds": 19.66035,
+      "control_trace": {
+        "job_timeline": null,
+        "ready_to_executor": {
+          "attempts": 0,
+          "max_seconds": 0,
+          "mean_seconds": 0,
+          "p95_seconds": 0
+        },
+        "sql_totals": {
+          "stream_runtime": {
+            "calls": 14760,
+            "worked": 0,
+            "seconds": 18.112783263000008
+          }
+        },
+        "stages": null,
+        "top_sql": [
+          {
+            "stage": "stream_runtime",
+            "sql": "commit",
+            "calls": 1191,
+            "seconds": 1.9030945470000022
+          },
+          {
+            "stage": "stream_runtime",
+            "sql": "WITH candidate AS MATERIALIZED (\n SELECT b.id FROM lake_admission.count_summary_task_builds b\n WHERE b.namespace=$1 AND b.state='planning' AND b.inventory_queued AND b.inventory_ready_at<=statement_timestamp()\n AND (\n b.inventory_wait_kind='' OR\n (b.inventory_wait_kind='physical' AND (\n   EXISTS(SELECT 1 FROM lake_admission.count_physical_inventories p\n    WHERE p.namespace=b.namespace AND p.identity=b.inventory_wait_key AND NOT p.retired\n    AND (p.dispatch_ready OR (b.inventory_wait_until<=statement_timestamp() AND NOT EXISTS(\n      SELECT 1 FROM lake_admission.count_summary_task_builds o\n      WHERE o.namespace=p.namespace AND o.id=p.dispatch_build AND o.state='planning' AND o.inventory_queued\n      AND (o.inventory_until>statement_timestamp() OR p.dispatch_until>statement_timestamp())))))\n   OR (b.inventory_wait_until<=statement_timestamp() AND NOT EXISTS(\n    SELECT 1 FROM lake_admission.count_physical_inventories p\n    WHERE p.namespace=b.namespace AND p.identity=b.inventory_wait_key AND NOT p.retired)))) OR\n (b.inventory_wait_kind='repair' AND (\n   b.inventory_wait_until<=statement_timestamp() OR EXISTS(\n    SELECT 1 FROM lake_admission.count_summary_inventories i\n    JOIN lake_admission.count_summary_inventory_rows r ON r.build=i.id\n    WHERE i.namespace=b.namespace AND i.build=b.id AND r.kind='repair-ready' AND r.key=b.inventory_wait_key)))\n)\n ORDER BY inventory_ready_at,id LIMIT 1 FOR UPDATE SKIP LOCKED\n)\nUPDATE lake_admission.count_summary_task_builds b SET inventory_attempt=b.inventory_attempt+1,\n inventory_wait_kind='',inventory_wait_key='',inventory_wait_until='-infinity',\n inventory_owner=$2,inventory_until=statement_timestamp()+$3::interval,inventory_ready_at=statement_timestamp()+$3::interval\nFROM candidate c WHERE b.namespace=$1 AND b.id=c.id\nRETURNING b.id,b.inventory_attempt",
+            "calls": 446,
+            "seconds": 1.2694341399999998
+          },
+          {
+            "stage": "stream_runtime",
+            "sql": "SELECT b.id FROM lake_admission.count_summary_task_builds b WHERE b.namespace=$1 AND b.id>$2 AND b.state='ready' AND NOT EXISTS(SELECT 1 FROM lake_admission.count_reduction_frontiers f WHERE f.namespace=b.namespace AND f.build=b.id AND f.state='blocked') AND NOT EXISTS(SELECT 1 FROM lake_admission.count_regroup_stages s WHERE s.namespace=b.namespace AND s.build=b.id AND s.state='blocked') AND NOT EXISTS(SELECT 1 FROM lake_admission.count_summary_exports e WHERE e.namespace=b.namespace AND e.build=b.id AND e.state='blocked') AND EXISTS(SELECT 1 FROM lake_admission.count_reduction_jobs j WHERE j.namespace=b.namespace AND j.build=b.id AND j.state!='complete' AND j.ready_at<=clock_timestamp() AND j.lease_until<=clock_timestamp()) ORDER BY b.id LIMIT 1",
+            "calls": 739,
+            "seconds": 1.2281626590000003
+          },
+          {
+            "stage": "stream_runtime",
+            "sql": "WITH candidate AS MATERIALIZED (\n SELECT w.build,w.key FROM lake_admission.count_summary_inventory_rows w\n JOIN lake_admission.count_summary_inventories i ON i.id=w.build\n JOIN lake_admission.count_summary_task_builds b ON b.namespace=i.namespace AND b.id=i.build\n WHERE i.namespace=$1 AND b.state='planning' AND b.inventory_queued AND w.kind='repair-owner'\n AND w.repair_queued AND w.repair_ready_at<=statement_timestamp()\n ORDER BY w.repair_ready_at,w.build,w.key LIMIT 1 FOR UPDATE OF w SKIP LOCKED\n ) UPDATE lake_admission.count_summary_inventory_rows w SET repair_attempt=w.repair_attempt+1,\n repair_worker=$2,repair_until=statement_timestamp()+$3::interval,repair_ready_at=statement_timestamp()+$3::interval\n FROM candidate c, lake_admission.count_summary_inventories i\n WHERE w.build=c.build AND w.kind='repair-owner' AND w.key=c.key AND i.id=w.build\n RETURNING i.build,w.build,w.parent,w.key,w.repair_attempt",
+            "calls": 446,
+            "seconds": 1.2243982249999996
+          },
+          {
+            "stage": "stream_runtime",
+            "sql": "SELECT b.id FROM lake_admission.count_summary_task_builds b\nWHERE b.namespace=$1 AND b.id>$2 AND b.state='running' AND b.work_kind=$3 AND EXISTS (\n SELECT 1 FROM lake_admission.count_summary_tasks t WHERE t.namespace=b.namespace AND t.build=b.id\n AND t.state!='complete' AND t.stream_split IS NULL AND t.ready_at<=clock_timestamp() AND t.lease_until<=clock_timestamp())\nORDER BY b.id LIMIT 1",
+            "calls": 574,
+            "seconds": 0.7691340679999991
+          },
+          {
+            "stage": "stream_runtime",
+            "sql": "begin",
+            "calls": 1203,
+            "seconds": 0.7503490870000004
+          },
+          {
+            "stage": "stream_runtime",
+            "sql": "INSERT INTO lake_admission.field_value_uses(namespace,token,execution) VALUES($1,$2,$3)",
+            "calls": 283,
+            "seconds": 0.5054440839999997
+          },
+          {
+            "stage": "stream_runtime",
+            "sql": "SELECT b.id FROM lake_admission.count_summary_task_builds b\nJOIN lake_admission.count_reduction_frontiers m ON m.namespace=b.namespace AND m.build=b.id\nWHERE b.namespace=$1 AND b.id>$2 AND b.state='ready' AND m.state='ready'\nAND NOT EXISTS(SELECT 1 FROM lake_admission.count_regroup_stages s WHERE s.namespace=b.namespace AND s.build=b.id AND (s.state='blocked' OR s.stage='field' AND s.state='ready'))\nAND (EXISTS(SELECT 1 FROM lake_admission.count_regroup_nodes n WHERE n.namespace=b.namespace AND n.build=b.id AND n.runnable)\n OR EXISTS(SELECT 1 FROM lake_admission.count_regroup_stages s WHERE s.namespace=b.namespace AND s.build=b.id AND s.state='seeding')\n OR (SELECT count(*) FROM lake_admission.count_regroup_stages s WHERE s.namespace=b.namespace AND s.build=b.id)<2\n OR ((SELECT count(*) FROM lake_admission.count_regroup_stages s WHERE s.namespace=b.namespace AND s.build=b.id AND s.state='ready')=2\n     AND NOT EXISTS(SELECT 1 FROM lake_admission.count_regroup_stages s WHERE s.namespace=b.namespace AND s.build=b.id AND s.stage='field')))\nORDER BY b.id LIMIT 1",
+            "calls": 187,
+            "seconds": 0.37734241099999993
+          },
+          {
+            "stage": "stream_runtime",
+            "sql": "SELECT set_id FROM lake_admission.count_summary_enrollments\nWHERE namespace=$1 AND NOT done AND set_id>$2 ORDER BY set_id LIMIT 1",
+            "calls": 195,
+            "seconds": 0.3721972480000001
+          },
+          {
+            "stage": "stream_runtime",
+            "sql": "SELECT definition,checksum,state,revision,files,last_file,file_root,inventory_queued\nFROM lake_admission.count_summary_task_builds WHERE namespace=$1 AND id=$2  FOR SHARE",
+            "calls": 445,
+            "seconds": 0.36630240999999986
+          },
+          {
+            "stage": "stream_runtime",
+            "sql": "SELECT definition,checksum,state,revision,files,last_file,file_root,inventory_queued\nFROM lake_admission.count_summary_task_builds WHERE namespace=$1 AND id=$2  AND inventory_attempt=$3 AND inventory_owner=$4 AND inventory_until>clock_timestamp() FOR SHARE",
+            "calls": 323,
+            "seconds": 0.33406619699999984
+          },
+          {
+            "stage": "stream_runtime",
+            "sql": "SELECT b.id FROM lake_admission.count_summary_task_builds b LEFT JOIN lake_admission.count_reduction_frontiers f ON f.namespace=b.namespace AND f.build=b.id WHERE b.namespace=$1 AND b.id>$2 AND b.state='ready' AND (f.build IS NULL OR f.state='running' AND EXISTS(SELECT 1 FROM lake_admission.count_reduction_nodes n WHERE n.namespace=b.namespace AND n.build=b.id AND n.runnable)) ORDER BY b.id LIMIT 1",
+            "calls": 164,
+            "seconds": 0.3045740760000001
+          }
+        ]
+      },
+      "exact_checks": 11,
+      "exact_memberships": 53239,
+      "exact_occurrences": 212908,
+      "files": 4,
+      "first_host_error": "",
+      "foreground_write_seconds": [
+        0.050366754,
+        0.092555484,
+        0.047712316,
+        0.055097679
+      ],
+      "host_errors": {},
+      "memberships_per_second": 3820.9633307922327,
+      "oracle_digest": "98f6d8dd634c22ebed5544542151fd0324f9136822a2480b0fd06003edf7d48e",
+      "owned_objects": 297,
+      "peak_child_bytes": 92356608,
+      "peak_process_calls": 4,
+      "pinned_reads_during_writes": 4,
+      "process_modes": {
+        "reduce": 90,
+        "stream": 36
+      },
+      "readiness_seconds": 13.933397259,
+      "reduction_execution": "byte-stream-v1",
+      "reduction_jobs": 90,
+      "tasks": 36,
+      "transient_windows": 144,
+      "worker_launches": 126,
+      "workers": 4
+    },
+    {
+      "arm": "pipeline-one",
+      "baseline": {
+        "fields": 9,
+        "memberships": 53239,
+        "scope": "direct pinned bucket scan and local exact aggregate tables; excludes durable registration and background recovery guarantees",
+        "seconds": 0.082179597,
+        "values": 49929
+      },
+      "bucket_sdk_registrar_read_bytes": 39671305,
+      "bucket_sdk_registrar_requests": 4458,
+      "bucket_sdk_registrar_write_bytes": 10200907,
+      "collections": 9,
+      "container_cpu_seconds": 14.564891,
+      "control_trace": {
+        "job_timeline": null,
+        "ready_to_executor": {
+          "attempts": 0,
+          "max_seconds": 0,
+          "mean_seconds": 0,
+          "p95_seconds": 0
+        },
+        "sql_totals": {
+          "stream_runtime": {
+            "calls": 13021,
+            "worked": 0,
+            "seconds": 2.719047901
+          }
+        },
+        "stages": null,
+        "top_sql": [
+          {
+            "stage": "stream_runtime",
+            "sql": "commit",
+            "calls": 1168,
+            "seconds": 0.6810172820000006
+          },
+          {
+            "stage": "stream_runtime",
+            "sql": "begin",
+            "calls": 1168,
+            "seconds": 0.1193988740000001
+          },
+          {
+            "stage": "stream_runtime",
+            "sql": "WITH candidate AS MATERIALIZED (\n SELECT b.id FROM lake_admission.count_summary_task_builds b\n WHERE b.namespace=$1 AND b.state='planning' AND b.inventory_queued AND b.inventory_ready_at<=statement_timestamp()\n AND (\n b.inventory_wait_kind='' OR\n (b.inventory_wait_kind='physical' AND (\n   EXISTS(SELECT 1 FROM lake_admission.count_physical_inventories p\n    WHERE p.namespace=b.namespace AND p.identity=b.inventory_wait_key AND NOT p.retired\n    AND (p.dispatch_ready OR (b.inventory_wait_until<=statement_timestamp() AND NOT EXISTS(\n      SELECT 1 FROM lake_admission.count_summary_task_builds o\n      WHERE o.namespace=p.namespace AND o.id=p.dispatch_build AND o.state='planning' AND o.inventory_queued\n      AND (o.inventory_until>statement_timestamp() OR p.dispatch_until>statement_timestamp())))))\n   OR (b.inventory_wait_until<=statement_timestamp() AND NOT EXISTS(\n    SELECT 1 FROM lake_admission.count_physical_inventories p\n    WHERE p.namespace=b.namespace AND p.identity=b.inventory_wait_key AND NOT p.retired)))) OR\n (b.inventory_wait_kind='repair' AND (\n   b.inventory_wait_until<=statement_timestamp() OR EXISTS(\n    SELECT 1 FROM lake_admission.count_summary_inventories i\n    JOIN lake_admission.count_summary_inventory_rows r ON r.build=i.id\n    WHERE i.namespace=b.namespace AND i.build=b.id AND r.kind='repair-ready' AND r.key=b.inventory_wait_key)))\n)\n ORDER BY inventory_ready_at,id LIMIT 1 FOR UPDATE SKIP LOCKED\n)\nUPDATE lake_admission.count_summary_task_builds b SET inventory_attempt=b.inventory_attempt+1,\n inventory_wait_kind='',inventory_wait_key='',inventory_wait_until='-infinity',\n inventory_owner=$2,inventory_until=statement_timestamp()+$3::interval,inventory_ready_at=statement_timestamp()+$3::interval\nFROM candidate c WHERE b.namespace=$1 AND b.id=c.id\nRETURNING b.id,b.inventory_attempt",
+            "calls": 224,
+            "seconds": 0.09732525199999996
+          },
+          {
+            "stage": "stream_runtime",
+            "sql": "SELECT definition,checksum,state,revision,files,last_file,file_root,inventory_queued\nFROM lake_admission.count_summary_task_builds WHERE namespace=$1 AND id=$2  FOR SHARE",
+            "calls": 432,
+            "seconds": 0.06829457600000005
+          },
+          {
+            "stage": "stream_runtime",
+            "sql": "SELECT b.id FROM lake_admission.count_summary_task_builds b WHERE b.namespace=$1 AND b.id>$2 AND b.state='ready' AND NOT EXISTS(SELECT 1 FROM lake_admission.count_reduction_frontiers f WHERE f.namespace=b.namespace AND f.build=b.id AND f.state='blocked') AND NOT EXISTS(SELECT 1 FROM lake_admission.count_regroup_stages s WHERE s.namespace=b.namespace AND s.build=b.id AND s.state='blocked') AND NOT EXISTS(SELECT 1 FROM lake_admission.count_summary_exports e WHERE e.namespace=b.namespace AND e.build=b.id AND e.state='blocked') AND EXISTS(SELECT 1 FROM lake_admission.count_reduction_jobs j WHERE j.namespace=b.namespace AND j.build=b.id AND j.state!='complete' AND j.ready_at<=clock_timestamp() AND j.lease_until<=clock_timestamp()) ORDER BY b.id LIMIT 1",
+            "calls": 264,
+            "seconds": 0.06387838100000003
+          },
+          {
+            "stage": "stream_runtime",
+            "sql": "WITH candidate AS MATERIALIZED (\n SELECT w.build,w.key FROM lake_admission.count_summary_inventory_rows w\n JOIN lake_admission.count_summary_inventories i ON i.id=w.build\n JOIN lake_admission.count_summary_task_builds b ON b.namespace=i.namespace AND b.id=i.build\n WHERE i.namespace=$1 AND b.state='planning' AND b.inventory_queued AND w.kind='repair-owner'\n AND w.repair_queued AND w.repair_ready_at<=statement_timestamp()\n ORDER BY w.repair_ready_at,w.build,w.key LIMIT 1 FOR UPDATE OF w SKIP LOCKED\n ) UPDATE lake_admission.count_summary_inventory_rows w SET repair_attempt=w.repair_attempt+1,\n repair_worker=$2,repair_until=statement_timestamp()+$3::interval,repair_ready_at=statement_timestamp()+$3::interval\n FROM candidate c, lake_admission.count_summary_inventories i\n WHERE w.build=c.build AND w.kind='repair-owner' AND w.key=c.key AND i.id=w.build\n RETURNING i.build,w.build,w.parent,w.key,w.repair_attempt",
+            "calls": 224,
+            "seconds": 0.056133216000000055
+          },
+          {
+            "stage": "stream_runtime",
+            "sql": "SELECT b.id FROM lake_admission.count_summary_task_builds b\nJOIN lake_admission.count_reduction_frontiers m ON m.namespace=b.namespace AND m.build=b.id\nWHERE b.namespace=$1 AND b.id>$2 AND b.state='ready' AND m.state='ready'\nAND NOT EXISTS(SELECT 1 FROM lake_admission.count_regroup_stages s WHERE s.namespace=b.namespace AND s.build=b.id AND (s.state='blocked' OR s.stage='field' AND s.state='ready'))\nAND (EXISTS(SELECT 1 FROM lake_admission.count_regroup_nodes n WHERE n.namespace=b.namespace AND n.build=b.id AND n.runnable)\n OR EXISTS(SELECT 1 FROM lake_admission.count_regroup_stages s WHERE s.namespace=b.namespace AND s.build=b.id AND s.state='seeding')\n OR (SELECT count(*) FROM lake_admission.count_regroup_stages s WHERE s.namespace=b.namespace AND s.build=b.id)<2\n OR ((SELECT count(*) FROM lake_admission.count_regroup_stages s WHERE s.namespace=b.namespace AND s.build=b.id AND s.state='ready')=2\n     AND NOT EXISTS(SELECT 1 FROM lake_admission.count_regroup_stages s WHERE s.namespace=b.namespace AND s.build=b.id AND s.stage='field')))\nORDER BY b.id LIMIT 1",
+            "calls": 166,
+            "seconds": 0.05324294900000003
+          },
+          {
+            "stage": "stream_runtime",
+            "sql": "INSERT INTO lake_admission.count_reduction_objects(namespace,uri,build,job,attempt,source_token,exported) VALUES($1,$2,$3,$4,$5,$6,$7) ON CONFLICT DO NOTHING",
+            "calls": 180,
+            "seconds": 0.05240705299999999
+          },
+          {
+            "stage": "stream_runtime",
+            "sql": "SELECT definition,checksum,state,revision,files,last_file,file_root,inventory_queued\nFROM lake_admission.count_summary_task_builds WHERE namespace=$1 AND id=$2  AND inventory_attempt=$3 AND inventory_owner=$4 AND inventory_until>clock_timestamp() FOR SHARE",
+            "calls": 310,
+            "seconds": 0.05091120399999999
+          },
+          {
+            "stage": "stream_runtime",
+            "sql": "SELECT prefix,first_task,tasks,state,mode,job,output,ref FROM lake_admission.count_reduction_nodes WHERE namespace=$1 AND build=$2 AND id=$3",
+            "calls": 351,
+            "seconds": 0.04262461100000002
+          },
+          {
+            "stage": "stream_runtime",
+            "sql": "INSERT INTO lake_admission.field_value_uses(namespace,token,execution) VALUES($1,$2,$3)",
+            "calls": 275,
+            "seconds": 0.04232450400000001
+          },
+          {
+            "stage": "stream_runtime",
+            "sql": "SELECT definition,checksum,state,revision,files,last_file,file_root,inventory_queued\nFROM lake_admission.count_summary_task_builds WHERE namespace=$1 AND id=$2  FOR UPDATE",
+            "calls": 252,
+            "seconds": 0.03665085099999999
+          }
+        ]
+      },
+      "exact_checks": 11,
+      "exact_memberships": 53239,
+      "exact_occurrences": 212908,
+      "files": 4,
+      "first_host_error": "",
+      "foreground_write_seconds": [
+        0.049417201,
+        0.048915308,
+        0.045055068,
+        0.04725364
+      ],
+      "host_errors": {},
+      "memberships_per_second": 3031.4528155988924,
+      "oracle_digest": "98f6d8dd634c22ebed5544542151fd0324f9136822a2480b0fd06003edf7d48e",
+      "owned_objects": 297,
+      "peak_child_bytes": 80797696,
+      "peak_process_calls": 1,
+      "pinned_reads_during_writes": 4,
+      "process_modes": {
+        "reduce": 90,
+        "stream": 36
+      },
+      "readiness_seconds": 17.562206387,
+      "reduction_execution": "byte-stream-v1",
+      "reduction_jobs": 90,
+      "tasks": 36,
+      "transient_windows": 144,
+      "worker_launches": 126,
+      "workers": 1
+    },
+    {
+      "arm": "pipeline-two",
+      "baseline": {
+        "fields": 9,
+        "memberships": 53239,
+        "scope": "direct pinned bucket scan and local exact aggregate tables; excludes durable registration and background recovery guarantees",
+        "seconds": 0.066923946,
+        "values": 49929
+      },
+      "bucket_sdk_registrar_read_bytes": 39673953,
+      "bucket_sdk_registrar_requests": 4458,
+      "bucket_sdk_registrar_write_bytes": 10202245,
+      "collections": 9,
+      "container_cpu_seconds": 12.893927,
+      "control_trace": {
+        "job_timeline": null,
+        "ready_to_executor": {
+          "attempts": 0,
+          "max_seconds": 0,
+          "mean_seconds": 0,
+          "p95_seconds": 0
+        },
+        "sql_totals": {
+          "stream_runtime": {
+            "calls": 13168,
+            "worked": 0,
+            "seconds": 3.5244173239999985
+          }
+        },
+        "stages": null,
+        "top_sql": [
+          {
+            "stage": "stream_runtime",
+            "sql": "commit",
+            "calls": 1179,
+            "seconds": 0.4390291179999998
+          },
+          {
+            "stage": "stream_runtime",
+            "sql": "WITH candidate AS MATERIALIZED (\n SELECT w.build,w.key FROM lake_admission.count_summary_inventory_rows w\n JOIN lake_admission.count_summary_inventories i ON i.id=w.build\n JOIN lake_admission.count_summary_task_builds b ON b.namespace=i.namespace AND b.id=i.build\n WHERE i.namespace=$1 AND b.state='planning' AND b.inventory_queued AND w.kind='repair-owner'\n AND w.repair_queued AND w.repair_ready_at<=statement_timestamp()\n ORDER BY w.repair_ready_at,w.build,w.key LIMIT 1 FOR UPDATE OF w SKIP LOCKED\n ) UPDATE lake_admission.count_summary_inventory_rows w SET repair_attempt=w.repair_attempt+1,\n repair_worker=$2,repair_until=statement_timestamp()+$3::interval,repair_ready_at=statement_timestamp()+$3::interval\n FROM candidate c, lake_admission.count_summary_inventories i\n WHERE w.build=c.build AND w.kind='repair-owner' AND w.key=c.key AND i.id=w.build\n RETURNING i.build,w.build,w.parent,w.key,w.repair_attempt",
+            "calls": 249,
+            "seconds": 0.24524455199999992
+          },
+          {
+            "stage": "stream_runtime",
+            "sql": "WITH candidate AS MATERIALIZED (\n SELECT b.id FROM lake_admission.count_summary_task_builds b\n WHERE b.namespace=$1 AND b.state='planning' AND b.inventory_queued AND b.inventory_ready_at<=statement_timestamp()\n AND (\n b.inventory_wait_kind='' OR\n (b.inventory_wait_kind='physical' AND (\n   EXISTS(SELECT 1 FROM lake_admission.count_physical_inventories p\n    WHERE p.namespace=b.namespace AND p.identity=b.inventory_wait_key AND NOT p.retired\n    AND (p.dispatch_ready OR (b.inventory_wait_until<=statement_timestamp() AND NOT EXISTS(\n      SELECT 1 FROM lake_admission.count_summary_task_builds o\n      WHERE o.namespace=p.namespace AND o.id=p.dispatch_build AND o.state='planning' AND o.inventory_queued\n      AND (o.inventory_until>statement_timestamp() OR p.dispatch_until>statement_timestamp())))))\n   OR (b.inventory_wait_until<=statement_timestamp() AND NOT EXISTS(\n    SELECT 1 FROM lake_admission.count_physical_inventories p\n    WHERE p.namespace=b.namespace AND p.identity=b.inventory_wait_key AND NOT p.retired)))) OR\n (b.inventory_wait_kind='repair' AND (\n   b.inventory_wait_until<=statement_timestamp() OR EXISTS(\n    SELECT 1 FROM lake_admission.count_summary_inventories i\n    JOIN lake_admission.count_summary_inventory_rows r ON r.build=i.id\n    WHERE i.namespace=b.namespace AND i.build=b.id AND r.kind='repair-ready' AND r.key=b.inventory_wait_key)))\n)\n ORDER BY inventory_ready_at,id LIMIT 1 FOR UPDATE SKIP LOCKED\n)\nUPDATE lake_admission.count_summary_task_builds b SET inventory_attempt=b.inventory_attempt+1,\n inventory_wait_kind='',inventory_wait_key='',inventory_wait_until='-infinity',\n inventory_owner=$2,inventory_until=statement_timestamp()+$3::interval,inventory_ready_at=statement_timestamp()+$3::interval\nFROM candidate c WHERE b.namespace=$1 AND b.id=c.id\nRETURNING b.id,b.inventory_attempt",
+            "calls": 249,
+            "seconds": 0.227985438
+          },
+          {
+            "stage": "stream_runtime",
+            "sql": "SELECT b.id FROM lake_admission.count_summary_task_builds b WHERE b.namespace=$1 AND b.id>$2 AND b.state='ready' AND NOT EXISTS(SELECT 1 FROM lake_admission.count_reduction_frontiers f WHERE f.namespace=b.namespace AND f.build=b.id AND f.state='blocked') AND NOT EXISTS(SELECT 1 FROM lake_admission.count_regroup_stages s WHERE s.namespace=b.namespace AND s.build=b.id AND s.state='blocked') AND NOT EXISTS(SELECT 1 FROM lake_admission.count_summary_exports e WHERE e.namespace=b.namespace AND e.build=b.id AND e.state='blocked') AND EXISTS(SELECT 1 FROM lake_admission.count_reduction_jobs j WHERE j.namespace=b.namespace AND j.build=b.id AND j.state!='complete' AND j.ready_at<=clock_timestamp() AND j.lease_until<=clock_timestamp()) ORDER BY b.id LIMIT 1",
+            "calls": 316,
+            "seconds": 0.11618682300000004
+          },
+          {
+            "stage": "stream_runtime",
+            "sql": "begin",
+            "calls": 1181,
+            "seconds": 0.09928739600000004
+          },
+          {
+            "stage": "stream_runtime",
+            "sql": "SELECT b.id FROM lake_admission.count_summary_task_builds b\nJOIN lake_admission.count_reduction_frontiers m ON m.namespace=b.namespace AND m.build=b.id\nWHERE b.namespace=$1 AND b.id>$2 AND b.state='ready' AND m.state='ready'\nAND NOT EXISTS(SELECT 1 FROM lake_admission.count_regroup_stages s WHERE s.namespace=b.namespace AND s.build=b.id AND (s.state='blocked' OR s.stage='field' AND s.state='ready'))\nAND (EXISTS(SELECT 1 FROM lake_admission.count_regroup_nodes n WHERE n.namespace=b.namespace AND n.build=b.id AND n.runnable)\n OR EXISTS(SELECT 1 FROM lake_admission.count_regroup_stages s WHERE s.namespace=b.namespace AND s.build=b.id AND s.state='seeding')\n OR (SELECT count(*) FROM lake_admission.count_regroup_stages s WHERE s.namespace=b.namespace AND s.build=b.id)<2\n OR ((SELECT count(*) FROM lake_admission.count_regroup_stages s WHERE s.namespace=b.namespace AND s.build=b.id AND s.state='ready')=2\n     AND NOT EXISTS(SELECT 1 FROM lake_admission.count_regroup_stages s WHERE s.namespace=b.namespace AND s.build=b.id AND s.stage='field')))\nORDER BY b.id LIMIT 1",
+            "calls": 174,
+            "seconds": 0.09731461199999998
+          },
+          {
+            "stage": "stream_runtime",
+            "sql": "SELECT b.id FROM lake_admission.count_summary_task_builds b\nWHERE b.namespace=$1 AND b.id>$2 AND b.state='running' AND NOT EXISTS (\n SELECT 1 FROM lake_admission.count_summary_tasks t WHERE t.namespace=b.namespace AND t.build=b.id AND t.state!='complete' AND t.stream_split IS NULL)\n\tORDER BY b.id LIMIT 1",
+            "calls": 70,
+            "seconds": 0.08505485299999999
+          },
+          {
+            "stage": "stream_runtime",
+            "sql": "SELECT definition,checksum,state,revision,files,last_file,file_root,inventory_queued\nFROM lake_admission.count_summary_task_builds WHERE namespace=$1 AND id=$2  FOR SHARE",
+            "calls": 434,
+            "seconds": 0.07882565300000009
+          },
+          {
+            "stage": "stream_runtime",
+            "sql": "SELECT definition,checksum,state,revision,files,last_file,file_root,inventory_queued\nFROM lake_admission.count_summary_task_builds WHERE namespace=$1 AND id=$2  AND inventory_attempt=$3 AND inventory_owner=$4 AND inventory_until>clock_timestamp() FOR SHARE",
+            "calls": 313,
+            "seconds": 0.07032740100000001
+          },
+          {
+            "stage": "stream_runtime",
+            "sql": "INSERT INTO lake_admission.count_reduction_objects(namespace,uri,build,job,attempt,source_token,exported) VALUES($1,$2,$3,$4,$5,$6,$7) ON CONFLICT DO NOTHING",
+            "calls": 180,
+            "seconds": 0.06680760800000003
+          },
+          {
+            "stage": "stream_runtime",
+            "sql": "INSERT INTO lake_admission.field_value_uses(namespace,token,execution) VALUES($1,$2,$3)",
+            "calls": 280,
+            "seconds": 0.06418006700000006
+          },
+          {
+            "stage": "stream_runtime",
+            "sql": "SELECT b.id FROM lake_admission.count_summary_task_builds b\nWHERE b.namespace=$1 AND b.id>$2 AND b.state='running' AND b.work_kind=$3 AND EXISTS (\n SELECT 1 FROM lake_admission.count_summary_tasks t WHERE t.namespace=b.namespace AND t.build=b.id\n AND t.state!='complete' AND t.stream_split IS NULL AND t.ready_at<=clock_timestamp() AND t.lease_until<=clock_timestamp())\nORDER BY b.id LIMIT 1",
+            "calls": 202,
+            "seconds": 0.058264907
+          }
+        ]
+      },
+      "exact_checks": 11,
+      "exact_memberships": 53239,
+      "exact_occurrences": 212908,
+      "files": 4,
+      "first_host_error": "",
+      "foreground_write_seconds": [
+        0.102430909,
+        0.099725414,
+        0.066796621,
+        0.097832472
+      ],
+      "host_errors": {},
+      "memberships_per_second": 6228.100941194909,
+      "oracle_digest": "98f6d8dd634c22ebed5544542151fd0324f9136822a2480b0fd06003edf7d48e",
+      "owned_objects": 297,
+      "peak_child_bytes": 87830528,
+      "peak_process_calls": 2,
+      "pinned_reads_during_writes": 4,
+      "process_modes": {
+        "reduce": 90,
+        "stream": 36
+      },
+      "readiness_seconds": 8.548191576,
+      "reduction_execution": "byte-stream-v1",
+      "reduction_jobs": 90,
+      "tasks": 36,
+      "transient_windows": 144,
+      "worker_launches": 126,
+      "workers": 2
+    },
+    {
+      "arm": "pipeline-four-double",
+      "baseline": {
+        "fields": 9,
+        "memberships": 106487,
+        "scope": "direct pinned bucket scan and local exact aggregate tables; excludes durable registration and background recovery guarantees",
+        "seconds": 0.138913817,
+        "values": 99849
+      },
+      "bucket_sdk_registrar_read_bytes": 110350117,
+      "bucket_sdk_registrar_requests": 8881,
+      "bucket_sdk_registrar_write_bytes": 33248681,
+      "collections": 9,
+      "container_cpu_seconds": 30.637334,
+      "control_trace": {
+        "job_timeline": null,
+        "ready_to_executor": {
+          "attempts": 0,
+          "max_seconds": 0,
+          "mean_seconds": 0,
+          "p95_seconds": 0
+        },
+        "sql_totals": {
+          "stream_runtime": {
+            "calls": 22448,
+            "worked": 0,
+            "seconds": 14.858867959000003
+          }
+        },
+        "stages": null,
+        "top_sql": [
+          {
+            "stage": "stream_runtime",
+            "sql": "commit",
+            "calls": 1812,
+            "seconds": 1.6300387430000003
+          },
+          {
+            "stage": "stream_runtime",
+            "sql": "WITH candidate AS MATERIALIZED (\n SELECT w.build,w.key FROM lake_admission.count_summary_inventory_rows w\n JOIN lake_admission.count_summary_inventories i ON i.id=w.build\n JOIN lake_admission.count_summary_task_builds b ON b.namespace=i.namespace AND b.id=i.build\n WHERE i.namespace=$1 AND b.state='planning' AND b.inventory_queued AND w.kind='repair-owner'\n AND w.repair_queued AND w.repair_ready_at<=statement_timestamp()\n ORDER BY w.repair_ready_at,w.build,w.key LIMIT 1 FOR UPDATE OF w SKIP LOCKED\n ) UPDATE lake_admission.count_summary_inventory_rows w SET repair_attempt=w.repair_attempt+1,\n repair_worker=$2,repair_until=statement_timestamp()+$3::interval,repair_ready_at=statement_timestamp()+$3::interval\n FROM candidate c, lake_admission.count_summary_inventories i\n WHERE w.build=c.build AND w.kind='repair-owner' AND w.key=c.key AND i.id=w.build\n RETURNING i.build,w.build,w.parent,w.key,w.repair_attempt",
+            "calls": 529,
+            "seconds": 1.2227342090000006
+          },
+          {
+            "stage": "stream_runtime",
+            "sql": "WITH candidate AS MATERIALIZED (\n SELECT b.id FROM lake_admission.count_summary_task_builds b\n WHERE b.namespace=$1 AND b.state='planning' AND b.inventory_queued AND b.inventory_ready_at<=statement_timestamp()\n AND (\n b.inventory_wait_kind='' OR\n (b.inventory_wait_kind='physical' AND (\n   EXISTS(SELECT 1 FROM lake_admission.count_physical_inventories p\n    WHERE p.namespace=b.namespace AND p.identity=b.inventory_wait_key AND NOT p.retired\n    AND (p.dispatch_ready OR (b.inventory_wait_until<=statement_timestamp() AND NOT EXISTS(\n      SELECT 1 FROM lake_admission.count_summary_task_builds o\n      WHERE o.namespace=p.namespace AND o.id=p.dispatch_build AND o.state='planning' AND o.inventory_queued\n      AND (o.inventory_until>statement_timestamp() OR p.dispatch_until>statement_timestamp())))))\n   OR (b.inventory_wait_until<=statement_timestamp() AND NOT EXISTS(\n    SELECT 1 FROM lake_admission.count_physical_inventories p\n    WHERE p.namespace=b.namespace AND p.identity=b.inventory_wait_key AND NOT p.retired)))) OR\n (b.inventory_wait_kind='repair' AND (\n   b.inventory_wait_until<=statement_timestamp() OR EXISTS(\n    SELECT 1 FROM lake_admission.count_summary_inventories i\n    JOIN lake_admission.count_summary_inventory_rows r ON r.build=i.id\n    WHERE i.namespace=b.namespace AND i.build=b.id AND r.kind='repair-ready' AND r.key=b.inventory_wait_key)))\n)\n ORDER BY inventory_ready_at,id LIMIT 1 FOR UPDATE SKIP LOCKED\n)\nUPDATE lake_admission.count_summary_task_builds b SET inventory_attempt=b.inventory_attempt+1,\n inventory_wait_kind='',inventory_wait_key='',inventory_wait_until='-infinity',\n inventory_owner=$2,inventory_until=statement_timestamp()+$3::interval,inventory_ready_at=statement_timestamp()+$3::interval\nFROM candidate c WHERE b.namespace=$1 AND b.id=c.id\nRETURNING b.id,b.inventory_attempt",
+            "calls": 529,
+            "seconds": 1.0181954539999996
+          },
+          {
+            "stage": "stream_runtime",
+            "sql": "SELECT b.id FROM lake_admission.count_summary_task_builds b WHERE b.namespace=$1 AND b.id>$2 AND b.state='ready' AND NOT EXISTS(SELECT 1 FROM lake_admission.count_reduction_frontiers f WHERE f.namespace=b.namespace AND f.build=b.id AND f.state='blocked') AND NOT EXISTS(SELECT 1 FROM lake_admission.count_regroup_stages s WHERE s.namespace=b.namespace AND s.build=b.id AND s.state='blocked') AND NOT EXISTS(SELECT 1 FROM lake_admission.count_summary_exports e WHERE e.namespace=b.namespace AND e.build=b.id AND e.state='blocked') AND EXISTS(SELECT 1 FROM lake_admission.count_reduction_jobs j WHERE j.namespace=b.namespace AND j.build=b.id AND j.state!='complete' AND j.ready_at<=clock_timestamp() AND j.lease_until<=clock_timestamp()) ORDER BY b.id LIMIT 1",
+            "calls": 890,
+            "seconds": 0.7690889840000011
+          },
+          {
+            "stage": "stream_runtime",
+            "sql": "begin",
+            "calls": 1820,
+            "seconds": 0.5624142539999988
+          },
+          {
+            "stage": "stream_runtime",
+            "sql": "SELECT pin_token FROM lake_admission.count_summary_task_builds WHERE namespace=$1 AND id=$2",
+            "calls": 485,
+            "seconds": 0.5181556050000004
+          },
+          {
+            "stage": "stream_runtime",
+            "sql": "SELECT b.id FROM lake_admission.count_summary_task_builds b\nWHERE b.namespace=$1 AND b.id>$2 AND b.state='running' AND b.work_kind=$3 AND EXISTS (\n SELECT 1 FROM lake_admission.count_summary_tasks t WHERE t.namespace=b.namespace AND t.build=b.id\n AND t.state!='complete' AND t.stream_split IS NULL AND t.ready_at<=clock_timestamp() AND t.lease_until<=clock_timestamp())\nORDER BY b.id LIMIT 1",
+            "calls": 565,
+            "seconds": 0.493198988
+          },
+          {
+            "stage": "stream_runtime",
+            "sql": "SELECT definition,checksum,state,revision,files,last_file,file_root,inventory_queued\nFROM lake_admission.count_summary_task_builds WHERE namespace=$1 AND id=$2  FOR SHARE",
+            "calls": 746,
+            "seconds": 0.39696321200000034
+          },
+          {
+            "stage": "stream_runtime",
+            "sql": "SELECT b.id FROM lake_admission.count_summary_task_builds b\nJOIN lake_admission.count_reduction_frontiers m ON m.namespace=b.namespace AND m.build=b.id\nWHERE b.namespace=$1 AND b.id>$2 AND b.state='ready' AND m.state='ready'\nAND NOT EXISTS(SELECT 1 FROM lake_admission.count_regroup_stages s WHERE s.namespace=b.namespace AND s.build=b.id AND (s.state='blocked' OR s.stage='field' AND s.state='ready'))\nAND (EXISTS(SELECT 1 FROM lake_admission.count_regroup_nodes n WHERE n.namespace=b.namespace AND n.build=b.id AND n.runnable)\n OR EXISTS(SELECT 1 FROM lake_admission.count_regroup_stages s WHERE s.namespace=b.namespace AND s.build=b.id AND s.state='seeding')\n OR (SELECT count(*) FROM lake_admission.count_regroup_stages s WHERE s.namespace=b.namespace AND s.build=b.id)<2\n OR ((SELECT count(*) FROM lake_admission.count_regroup_stages s WHERE s.namespace=b.namespace AND s.build=b.id AND s.state='ready')=2\n     AND NOT EXISTS(SELECT 1 FROM lake_admission.count_regroup_stages s WHERE s.namespace=b.namespace AND s.build=b.id AND s.stage='field')))\nORDER BY b.id LIMIT 1",
+            "calls": 300,
+            "seconds": 0.3148231939999999
+          },
+          {
+            "stage": "stream_runtime",
+            "sql": "SELECT definition,checksum,state,revision,files,last_file,file_root,inventory_queued\nFROM lake_admission.count_summary_task_builds WHERE namespace=$1 AND id=$2  AND inventory_attempt=$3 AND inventory_owner=$4 AND inventory_until>clock_timestamp() FOR SHARE",
+            "calls": 509,
+            "seconds": 0.30593985300000026
+          },
+          {
+            "stage": "stream_runtime",
+            "sql": "INSERT INTO lake_admission.field_value_uses(namespace,token,execution) VALUES($1,$2,$3)",
+            "calls": 453,
+            "seconds": 0.28102869500000016
+          },
+          {
+            "stage": "stream_runtime",
+            "sql": "INSERT INTO lake_admission.count_summary_inventory_rows(build,kind,key,parent,ordinal,prefix,value,checksum) VALUES($1,$2,$3,$4,$5,$6,$7,$8)",
+            "calls": 144,
+            "seconds": 0.22266368500000006
+          }
+        ]
+      },
+      "exact_checks": 11,
+      "exact_memberships": 106487,
+      "exact_occurrences": 425852,
+      "files": 8,
+      "first_host_error": "reduction-worker: lake query output exceeds budget",
+      "foreground_write_seconds": [
+        0.035791915,
+        0.035443383,
+        0.029560503,
+        0.02868144
+      ],
+      "host_errors": {
+        "reduction-worker": 3
+      },
+      "memberships_per_second": 6748.343034743282,
+      "oracle_digest": "984a9333d28ec2898eb511c2123c4d2160aa0a2db7739ac40e3a3ba3e0b870bd",
+      "owned_objects": 525,
+      "peak_child_bytes": 125480960,
+      "peak_process_calls": 4,
+      "pinned_reads_during_writes": 4,
+      "process_modes": {
+        "reduce": 147,
+        "stream": 72
+      },
+      "readiness_seconds": 15.779725401,
+      "reduction_execution": "byte-stream-v1",
+      "reduction_jobs": 147,
+      "tasks": 72,
+      "transient_windows": 288,
+      "worker_launches": 219,
+      "workers": 4
+    }
+  ],
+  "diagnostics": {
+    "no_overlapping_tests": {
+      "arm": "pipeline-four",
+      "baseline": {
+        "fields": 9,
+        "memberships": 53239,
+        "scope": "direct pinned bucket scan and local exact aggregate tables; excludes durable registration and background recovery guarantees",
+        "seconds": 0.080981282,
+        "values": 49929
+      },
+      "bucket_sdk_registrar_read_bytes": 39674745,
+      "bucket_sdk_registrar_requests": 4458,
+      "bucket_sdk_registrar_write_bytes": 10202652,
+      "collections": 9,
+      "container_cpu_seconds": 15.492805,
+      "control_trace": {
+        "job_timeline": null,
+        "ready_to_executor": {
+          "attempts": 0,
+          "max_seconds": 0,
+          "mean_seconds": 0,
+          "p95_seconds": 0
+        },
+        "sql_totals": {
+          "stream_runtime": {
+            "calls": 13753,
+            "worked": 0,
+            "seconds": 11.170747922999999
+          }
+        },
+        "stages": null,
+        "top_sql": [
+          {
+            "stage": "stream_runtime",
+            "sql": "commit",
+            "calls": 1183,
+            "seconds": 1.3810426770000015
+          },
+          {
+            "stage": "stream_runtime",
+            "sql": "WITH candidate AS MATERIALIZED (\n SELECT w.build,w.key FROM lake_admission.count_summary_inventory_rows w\n JOIN lake_admission.count_summary_inventories i ON i.id=w.build\n JOIN lake_admission.count_summary_task_builds b ON b.namespace=i.namespace AND b.id=i.build\n WHERE i.namespace=$1 AND b.state='planning' AND b.inventory_queued AND w.kind='repair-owner'\n AND w.repair_queued AND w.repair_ready_at<=statement_timestamp()\n ORDER BY w.repair_ready_at,w.build,w.key LIMIT 1 FOR UPDATE OF w SKIP LOCKED\n ) UPDATE lake_admission.count_summary_inventory_rows w SET repair_attempt=w.repair_attempt+1,\n repair_worker=$2,repair_until=statement_timestamp()+$3::interval,repair_ready_at=statement_timestamp()+$3::interval\n FROM candidate c, lake_admission.count_summary_inventories i\n WHERE w.build=c.build AND w.kind='repair-owner' AND w.key=c.key AND i.id=w.build\n RETURNING i.build,w.build,w.parent,w.key,w.repair_attempt",
+            "calls": 319,
+            "seconds": 0.9852594050000002
+          },
+          {
+            "stage": "stream_runtime",
+            "sql": "WITH candidate AS MATERIALIZED (\n SELECT b.id FROM lake_admission.count_summary_task_builds b\n WHERE b.namespace=$1 AND b.state='planning' AND b.inventory_queued AND b.inventory_ready_at<=statement_timestamp()\n AND (\n b.inventory_wait_kind='' OR\n (b.inventory_wait_kind='physical' AND (\n   EXISTS(SELECT 1 FROM lake_admission.count_physical_inventories p\n    WHERE p.namespace=b.namespace AND p.identity=b.inventory_wait_key AND NOT p.retired\n    AND (p.dispatch_ready OR (b.inventory_wait_until<=statement_timestamp() AND NOT EXISTS(\n      SELECT 1 FROM lake_admission.count_summary_task_builds o\n      WHERE o.namespace=p.namespace AND o.id=p.dispatch_build AND o.state='planning' AND o.inventory_queued\n      AND (o.inventory_until>statement_timestamp() OR p.dispatch_until>statement_timestamp())))))\n   OR (b.inventory_wait_until<=statement_timestamp() AND NOT EXISTS(\n    SELECT 1 FROM lake_admission.count_physical_inventories p\n    WHERE p.namespace=b.namespace AND p.identity=b.inventory_wait_key AND NOT p.retired)))) OR\n (b.inventory_wait_kind='repair' AND (\n   b.inventory_wait_until<=statement_timestamp() OR EXISTS(\n    SELECT 1 FROM lake_admission.count_summary_inventories i\n    JOIN lake_admission.count_summary_inventory_rows r ON r.build=i.id\n    WHERE i.namespace=b.namespace AND i.build=b.id AND r.kind='repair-ready' AND r.key=b.inventory_wait_key)))\n)\n ORDER BY inventory_ready_at,id LIMIT 1 FOR UPDATE SKIP LOCKED\n)\nUPDATE lake_admission.count_summary_task_builds b SET inventory_attempt=b.inventory_attempt+1,\n inventory_wait_kind='',inventory_wait_key='',inventory_wait_until='-infinity',\n inventory_owner=$2,inventory_until=statement_timestamp()+$3::interval,inventory_ready_at=statement_timestamp()+$3::interval\nFROM candidate c WHERE b.namespace=$1 AND b.id=c.id\nRETURNING b.id,b.inventory_attempt",
+            "calls": 319,
+            "seconds": 0.9045989639999994
+          },
+          {
+            "stage": "stream_runtime",
+            "sql": "SELECT b.id FROM lake_admission.count_summary_task_builds b WHERE b.namespace=$1 AND b.id>$2 AND b.state='ready' AND NOT EXISTS(SELECT 1 FROM lake_admission.count_reduction_frontiers f WHERE f.namespace=b.namespace AND f.build=b.id AND f.state='blocked') AND NOT EXISTS(SELECT 1 FROM lake_admission.count_regroup_stages s WHERE s.namespace=b.namespace AND s.build=b.id AND s.state='blocked') AND NOT EXISTS(SELECT 1 FROM lake_admission.count_summary_exports e WHERE e.namespace=b.namespace AND e.build=b.id AND e.state='blocked') AND EXISTS(SELECT 1 FROM lake_admission.count_reduction_jobs j WHERE j.namespace=b.namespace AND j.build=b.id AND j.state!='complete' AND j.ready_at<=clock_timestamp() AND j.lease_until<=clock_timestamp()) ORDER BY b.id LIMIT 1",
+            "calls": 540,
+            "seconds": 0.5852227559999996
+          },
+          {
+            "stage": "stream_runtime",
+            "sql": "begin",
+            "calls": 1197,
+            "seconds": 0.3787210389999993
+          },
+          {
+            "stage": "stream_runtime",
+            "sql": "SELECT b.id FROM lake_admission.count_summary_task_builds b\nJOIN lake_admission.count_reduction_frontiers m ON m.namespace=b.namespace AND m.build=b.id\nWHERE b.namespace=$1 AND b.id>$2 AND b.state='ready' AND m.state='ready'\nAND NOT EXISTS(SELECT 1 FROM lake_admission.count_regroup_stages s WHERE s.namespace=b.namespace AND s.build=b.id AND (s.state='blocked' OR s.stage='field' AND s.state='ready'))\nAND (EXISTS(SELECT 1 FROM lake_admission.count_regroup_nodes n WHERE n.namespace=b.namespace AND n.build=b.id AND n.runnable)\n OR EXISTS(SELECT 1 FROM lake_admission.count_regroup_stages s WHERE s.namespace=b.namespace AND s.build=b.id AND s.state='seeding')\n OR (SELECT count(*) FROM lake_admission.count_regroup_stages s WHERE s.namespace=b.namespace AND s.build=b.id)<2\n OR ((SELECT count(*) FROM lake_admission.count_regroup_stages s WHERE s.namespace=b.namespace AND s.build=b.id AND s.state='ready')=2\n     AND NOT EXISTS(SELECT 1 FROM lake_admission.count_regroup_stages s WHERE s.namespace=b.namespace AND s.build=b.id AND s.stage='field')))\nORDER BY b.id LIMIT 1",
+            "calls": 158,
+            "seconds": 0.2634366970000002
+          },
+          {
+            "stage": "stream_runtime",
+            "sql": "SELECT b.id FROM lake_admission.count_summary_task_builds b\nWHERE b.namespace=$1 AND b.id>$2 AND b.state='running' AND b.work_kind=$3 AND EXISTS (\n SELECT 1 FROM lake_admission.count_summary_tasks t WHERE t.namespace=b.namespace AND t.build=b.id\n AND t.state!='complete' AND t.stream_split IS NULL AND t.ready_at<=clock_timestamp() AND t.lease_until<=clock_timestamp())\nORDER BY b.id LIMIT 1",
+            "calls": 360,
+            "seconds": 0.25040325299999994
+          },
+          {
+            "stage": "stream_runtime",
+            "sql": "SELECT pin_token FROM lake_admission.count_summary_task_builds WHERE namespace=$1 AND id=$2",
+            "calls": 306,
+            "seconds": 0.24879608700000008
+          },
+          {
+            "stage": "stream_runtime",
+            "sql": "SELECT definition,checksum,state,revision,files,last_file,file_root,inventory_queued\nFROM lake_admission.count_summary_task_builds WHERE namespace=$1 AND id=$2  AND inventory_attempt=$3 AND inventory_owner=$4 AND inventory_until>clock_timestamp() FOR SHARE",
+            "calls": 315,
+            "seconds": 0.23528099799999996
+          },
+          {
+            "stage": "stream_runtime",
+            "sql": "SELECT definition,checksum,state,revision,files,last_file,file_root,inventory_queued\nFROM lake_admission.count_summary_task_builds WHERE namespace=$1 AND id=$2  FOR SHARE",
+            "calls": 446,
+            "seconds": 0.21361447799999986
+          },
+          {
+            "stage": "stream_runtime",
+            "sql": "INSERT INTO lake_admission.field_value_uses(namespace,token,execution) VALUES($1,$2,$3)",
+            "calls": 281,
+            "seconds": 0.2032627049999999
+          },
+          {
+            "stage": "stream_runtime",
+            "sql": "UPDATE lake_admission.count_reduction_nodes n SET runnable=true WHERE n.namespace=$1 AND n.build=$2 AND n.job=$3 AND n.state='job' AND EXISTS(SELECT 1 FROM lake_admission.count_reduction_jobs j WHERE j.namespace=n.namespace AND j.build=n.build AND j.id=n.job AND (j.state='complete' OR j.needs_split))",
+            "calls": 117,
+            "seconds": 0.171439176
+          }
+        ]
+      },
+      "exact_checks": 11,
+      "exact_memberships": 53239,
+      "exact_occurrences": 212908,
+      "files": 4,
+      "first_host_error": "",
+      "foreground_write_seconds": [
+        0.063705121,
+        0.078927955,
+        0.076462589,
+        0.039301537
+      ],
+      "host_errors": {},
+      "memberships_per_second": 6168.220279275921,
+      "oracle_digest": "98f6d8dd634c22ebed5544542151fd0324f9136822a2480b0fd06003edf7d48e",
+      "owned_objects": 297,
+      "peak_child_bytes": 84500480,
+      "peak_process_calls": 4,
+      "pinned_reads_during_writes": 4,
+      "process_modes": {
+        "reduce": 90,
+        "stream": 36
+      },
+      "readiness_seconds": 8.631176837,
+      "reduction_execution": "byte-stream-v1",
+      "reduction_jobs": 90,
+      "tasks": 36,
+      "transient_windows": 144,
+      "worker_launches": 126,
+      "workers": 4
+    },
+    "doubled_control_cpu_and_data": {
+      "arm": "pipeline-four-double",
+      "baseline": {
+        "fields": 9,
+        "memberships": 106487,
+        "scope": "direct pinned bucket scan and local exact aggregate tables; excludes durable registration and background recovery guarantees",
+        "seconds": 0.16530722,
+        "values": 99849
+      },
+      "bucket_sdk_registrar_read_bytes": 110348400,
+      "bucket_sdk_registrar_requests": 8883,
+      "bucket_sdk_registrar_write_bytes": 33246072,
+      "collections": 9,
+      "container_cpu_seconds": 30.704032,
+      "control_trace": {
+        "job_timeline": null,
+        "ready_to_executor": {
+          "attempts": 0,
+          "max_seconds": 0,
+          "mean_seconds": 0,
+          "p95_seconds": 0
+        },
+        "sql_totals": {
+          "stream_runtime": {
+            "calls": 21988,
+            "worked": 0,
+            "seconds": 11.174446028000002
+          }
+        },
+        "stages": null,
+        "top_sql": [
+          {
+            "stage": "stream_runtime",
+            "sql": "commit",
+            "calls": 1807,
+            "seconds": 1.319152938999999
+          },
+          {
+            "stage": "stream_runtime",
+            "sql": "WITH candidate AS MATERIALIZED (\n SELECT w.build,w.key FROM lake_admission.count_summary_inventory_rows w\n JOIN lake_admission.count_summary_inventories i ON i.id=w.build\n JOIN lake_admission.count_summary_task_builds b ON b.namespace=i.namespace AND b.id=i.build\n WHERE i.namespace=$1 AND b.state='planning' AND b.inventory_queued AND w.kind='repair-owner'\n AND w.repair_queued AND w.repair_ready_at<=statement_timestamp()\n ORDER BY w.repair_ready_at,w.build,w.key LIMIT 1 FOR UPDATE OF w SKIP LOCKED\n ) UPDATE lake_admission.count_summary_inventory_rows w SET repair_attempt=w.repair_attempt+1,\n repair_worker=$2,repair_until=statement_timestamp()+$3::interval,repair_ready_at=statement_timestamp()+$3::interval\n FROM candidate c, lake_admission.count_summary_inventories i\n WHERE w.build=c.build AND w.kind='repair-owner' AND w.key=c.key AND i.id=w.build\n RETURNING i.build,w.build,w.parent,w.key,w.repair_attempt",
+            "calls": 502,
+            "seconds": 0.683178412
+          },
+          {
+            "stage": "stream_runtime",
+            "sql": "WITH candidate AS MATERIALIZED (\n SELECT b.id FROM lake_admission.count_summary_task_builds b\n WHERE b.namespace=$1 AND b.state='planning' AND b.inventory_queued AND b.inventory_ready_at<=statement_timestamp()\n AND (\n b.inventory_wait_kind='' OR\n (b.inventory_wait_kind='physical' AND (\n   EXISTS(SELECT 1 FROM lake_admission.count_physical_inventories p\n    WHERE p.namespace=b.namespace AND p.identity=b.inventory_wait_key AND NOT p.retired\n    AND (p.dispatch_ready OR (b.inventory_wait_until<=statement_timestamp() AND NOT EXISTS(\n      SELECT 1 FROM lake_admission.count_summary_task_builds o\n      WHERE o.namespace=p.namespace AND o.id=p.dispatch_build AND o.state='planning' AND o.inventory_queued\n      AND (o.inventory_until>statement_timestamp() OR p.dispatch_until>statement_timestamp())))))\n   OR (b.inventory_wait_until<=statement_timestamp() AND NOT EXISTS(\n    SELECT 1 FROM lake_admission.count_physical_inventories p\n    WHERE p.namespace=b.namespace AND p.identity=b.inventory_wait_key AND NOT p.retired)))) OR\n (b.inventory_wait_kind='repair' AND (\n   b.inventory_wait_until<=statement_timestamp() OR EXISTS(\n    SELECT 1 FROM lake_admission.count_summary_inventories i\n    JOIN lake_admission.count_summary_inventory_rows r ON r.build=i.id\n    WHERE i.namespace=b.namespace AND i.build=b.id AND r.kind='repair-ready' AND r.key=b.inventory_wait_key)))\n)\n ORDER BY inventory_ready_at,id LIMIT 1 FOR UPDATE SKIP LOCKED\n)\nUPDATE lake_admission.count_summary_task_builds b SET inventory_attempt=b.inventory_attempt+1,\n inventory_wait_kind='',inventory_wait_key='',inventory_wait_until='-infinity',\n inventory_owner=$2,inventory_until=statement_timestamp()+$3::interval,inventory_ready_at=statement_timestamp()+$3::interval\nFROM candidate c WHERE b.namespace=$1 AND b.id=c.id\nRETURNING b.id,b.inventory_attempt",
+            "calls": 502,
+            "seconds": 0.6465040700000002
+          },
+          {
+            "stage": "stream_runtime",
+            "sql": "SELECT b.id FROM lake_admission.count_summary_task_builds b WHERE b.namespace=$1 AND b.id>$2 AND b.state='ready' AND NOT EXISTS(SELECT 1 FROM lake_admission.count_reduction_frontiers f WHERE f.namespace=b.namespace AND f.build=b.id AND f.state='blocked') AND NOT EXISTS(SELECT 1 FROM lake_admission.count_regroup_stages s WHERE s.namespace=b.namespace AND s.build=b.id AND s.state='blocked') AND NOT EXISTS(SELECT 1 FROM lake_admission.count_summary_exports e WHERE e.namespace=b.namespace AND e.build=b.id AND e.state='blocked') AND EXISTS(SELECT 1 FROM lake_admission.count_reduction_jobs j WHERE j.namespace=b.namespace AND j.build=b.id AND j.state!='complete' AND j.ready_at<=clock_timestamp() AND j.lease_until<=clock_timestamp()) ORDER BY b.id LIMIT 1",
+            "calls": 787,
+            "seconds": 0.6270538599999999
+          },
+          {
+            "stage": "stream_runtime",
+            "sql": "SELECT definition,checksum,state,revision,files,last_file,file_root,inventory_queued\nFROM lake_admission.count_summary_task_builds WHERE namespace=$1 AND id=$2  FOR SHARE",
+            "calls": 755,
+            "seconds": 0.3637929479999994
+          },
+          {
+            "stage": "stream_runtime",
+            "sql": "begin",
+            "calls": 1823,
+            "seconds": 0.34022887200000007
+          },
+          {
+            "stage": "stream_runtime",
+            "sql": "SELECT b.id FROM lake_admission.count_summary_task_builds b\nJOIN lake_admission.count_reduction_frontiers m ON m.namespace=b.namespace AND m.build=b.id\nWHERE b.namespace=$1 AND b.id>$2 AND b.state='ready' AND m.state='ready'\nAND NOT EXISTS(SELECT 1 FROM lake_admission.count_regroup_stages s WHERE s.namespace=b.namespace AND s.build=b.id AND (s.state='blocked' OR s.stage='field' AND s.state='ready'))\nAND (EXISTS(SELECT 1 FROM lake_admission.count_regroup_nodes n WHERE n.namespace=b.namespace AND n.build=b.id AND n.runnable)\n OR EXISTS(SELECT 1 FROM lake_admission.count_regroup_stages s WHERE s.namespace=b.namespace AND s.build=b.id AND s.state='seeding')\n OR (SELECT count(*) FROM lake_admission.count_regroup_stages s WHERE s.namespace=b.namespace AND s.build=b.id)<2\n OR ((SELECT count(*) FROM lake_admission.count_regroup_stages s WHERE s.namespace=b.namespace AND s.build=b.id AND s.state='ready')=2\n     AND NOT EXISTS(SELECT 1 FROM lake_admission.count_regroup_stages s WHERE s.namespace=b.namespace AND s.build=b.id AND s.stage='field')))\nORDER BY b.id LIMIT 1",
+            "calls": 256,
+            "seconds": 0.30076101800000016
+          },
+          {
+            "stage": "stream_runtime",
+            "sql": "SELECT b.id FROM lake_admission.count_summary_task_builds b\nWHERE b.namespace=$1 AND b.id>$2 AND b.state='running' AND b.work_kind=$3 AND EXISTS (\n SELECT 1 FROM lake_admission.count_summary_tasks t WHERE t.namespace=b.namespace AND t.build=b.id\n AND t.state!='complete' AND t.stream_split IS NULL AND t.ready_at<=clock_timestamp() AND t.lease_until<=clock_timestamp())\nORDER BY b.id LIMIT 1",
+            "calls": 502,
+            "seconds": 0.266339674
+          },
+          {
+            "stage": "stream_runtime",
+            "sql": "INSERT INTO lake_admission.field_value_uses(namespace,token,execution) VALUES($1,$2,$3)",
+            "calls": 451,
+            "seconds": 0.22846721699999994
+          },
+          {
+            "stage": "stream_runtime",
+            "sql": "INSERT INTO lake_admission.count_reduction_objects(namespace,uri,build,job,attempt,source_token,exported) VALUES($1,$2,$3,$4,$5,$6,$7) ON CONFLICT DO NOTHING",
+            "calls": 300,
+            "seconds": 0.21080809200000009
+          },
+          {
+            "stage": "stream_runtime",
+            "sql": "SELECT definition,checksum,state,revision,files,last_file,file_root,inventory_queued\nFROM lake_admission.count_summary_task_builds WHERE namespace=$1 AND id=$2  AND inventory_attempt=$3 AND inventory_owner=$4 AND inventory_until>clock_timestamp() FOR SHARE",
+            "calls": 507,
+            "seconds": 0.20618488100000024
+          },
+          {
+            "stage": "stream_runtime",
+            "sql": "UPDATE lake_admission.count_regroup_nodes n SET runnable=true WHERE n.namespace=$1 AND n.build=$2 AND n.job=$3 AND n.state='job' AND EXISTS(SELECT 1 FROM lake_admission.count_reduction_jobs j WHERE j.namespace=n.namespace AND j.build=n.build AND j.id=n.job AND (j.state='complete' OR j.needs_split))",
+            "calls": 278,
+            "seconds": 0.18703732099999998
+          }
+        ]
+      },
+      "exact_checks": 11,
+      "exact_memberships": 106487,
+      "exact_occurrences": 425852,
+      "files": 8,
+      "first_host_error": "reduction-worker: lake query output exceeds budget",
+      "foreground_write_seconds": [
+        0.092991606,
+        0.069130267,
+        0.049870746,
+        0.038255175
+      ],
+      "host_errors": {
+        "reduction-worker": 3
+      },
+      "memberships_per_second": 7542.750640504015,
+      "oracle_digest": "984a9333d28ec2898eb511c2123c4d2160aa0a2db7739ac40e3a3ba3e0b870bd",
+      "owned_objects": 525,
+      "peak_child_bytes": 109953024,
+      "peak_process_calls": 4,
+      "pinned_reads_during_writes": 4,
+      "process_modes": {
+        "reduce": 147,
+        "stream": 72
+      },
+      "readiness_seconds": 14.117794035,
+      "reduction_execution": "byte-stream-v1",
+      "reduction_jobs": 147,
+      "tasks": 72,
+      "transient_windows": 288,
+      "worker_launches": 219,
+      "workers": 4
+    },
+    "pg_counters_around_no_overlap_run": {
+      "before": {
+        "usage_usec": 31164040,
+        "user_usec": 16362919,
+        "system_usec": 14801121,
+        "core_sched.force_idle_usec": 0,
+        "nr_periods": 2180,
+        "nr_throttled": 86,
+        "throttled_usec": 9581653,
+        "nr_bursts": 0,
+        "burst_usec": 0
+      },
+      "after": {
+        "usage_usec": 38005462,
+        "user_usec": 19952457,
+        "system_usec": 18053005,
+        "core_sched.force_idle_usec": 0,
+        "nr_periods": 2435,
+        "nr_throttled": 122,
+        "throttled_usec": 13724610,
+        "nr_bursts": 0,
+        "burst_usec": 0
+      },
+      "delta": {
+        "usage_usec": 6841422,
+        "user_usec": 3589538,
+        "system_usec": 3251884,
+        "core_sched.force_idle_usec": 0,
+        "nr_periods": 255,
+        "nr_throttled": 36,
+        "throttled_usec": 4142957,
+        "nr_bursts": 0,
+        "burst_usec": 0
+      },
+      "observation_interval_seconds": 43.577,
+      "scope": "Wider than the test, includes setup and idle; throttling is evidence of quota pressure, not sufficient critical-path attribution."
+    }
+  },
+  "comparisons": {
+    "one_to_two_speedup": 2.0544937757721584,
+    "two_to_four_initial_speedup": 0.613503757705499,
+    "two_to_four_no_overlap_speedup": 0.9903854060034711,
+    "double_data_throughput_ratio_with_control_1_cpu": 1.0835314164719625,
+    "double_data_throughput_ratio_with_control_2_cpu": 1.2110835568854605,
+    "required": 1.5,
+    "matched_previous_double_data": {
+      "reference": "count-summary-stream-scale-2026-11-06.json original_arms pipeline-four-double",
+      "readiness_before": 61.846360447,
+      "readiness_after": 15.779725401,
+      "cpu_before": 92.959555,
+      "cpu_after": 30.637334,
+      "jobs_before": 1006,
+      "jobs_after": 147,
+      "objects_before": 2288,
+      "objects_after": 525
+    }
+  },
+  "correctness": "Every capacity execution: 11 exact value/field/three-way-join checks, four committed Iceberg writes and four exact pinned reads; fixed-size and double-size oracle digests match previous runs. No live-model or raw API-ingestion gate executed here.",
+  "verification": {
+    "component": "PASS: exact duplicate cross-file membership counts above legacy row bound, compressed-but-expanded rejection, overlapping intervals, byte-derived preflight, unknown/unsupported policy, old encoding; same seven-measure oracle on legacy and byte modes (10 vs 0 splits).",
+    "race": "PASS focused ByteStream/RegroupExact (78.461s); existing macOS linker warning.",
+    "recovery": {
+      "chunk_id": "14b1da",
+      "wall_time_seconds": 0.000001708,
+      "exit_code": 0,
+      "original_token_count": 156,
+      "output": "    count_summary_stream_store_test.go:463: stream_leaf_inputs=7 exported_values=64 exported_fields=1 exact_occurrences=65536 publication_control=passed catalog_registrar=fake\n    count_summary_stream_store_test.go:468: physical_rows=65536 transient_windows=8 original_units=4 results=7 exact_records=64 occurrences_per_record=1024 concurrent_hosts=2 prewrite_ownership=true stale_completion=rejected restart=passed publication=not_exercised\n--- PASS: TestCountSummaryByteStreamRecoveryPublication (1.64s)\n=== RUN   TestCountSummaryReductionPreflightControl\n--- PASS: TestCountSummaryReductionPreflightControl (0.07s)\nPASS\n"
+    },
+    "recovery_scope": "Real PG/MinIO payloads and leases; post-upload lease loss/takeover, rejected stale completion, immutable policy conflict, exact 65536 occurrences/64 values, fake publication registrar. Not an OS-kill test of byte-mode reducers; existing legacy OS-kill evidence is separate.",
+    "packages_before_test_only_additions": "PASS lakerecords 90.054s, countworker 0.796s, taskprocess 1.793s",
+    "final_packages": "PASS final tree: lakerecords 89.470s, countworker 1.008s, taskprocess 0.258s; no benchmark overlapped this final run",
+    "vet": "PASS final tree: lakerecords, countworker, taskprocess"
+  },
+  "limitations": [
+    "Single measurements, no confidence intervals. Initial four-worker screen overlapped host-side race/regression tests; retained separately from one no-overlap diagnostic. Cannot attribute the entire difference to contention.",
+    "Shared control quota experiment gave 14.118s vs15.780s at double data, still below required proportional throughput; do not call control CPU the sole bottleneck.",
+    "Bucket counts exclude DuckDB metadata/foreground traffic. Control query durations overlap. Empty job timeline metrics are not populated for this host.",
+    "Direct pinned DuckDB baseline excludes durable recovery/publication. Independent membership oracle checked; baseline value/field tables not separately oracle-compared.",
+    "No source/data/provider hardcoding in runtime; collection names and fixture geometry remain test inputs."
+  ],
+  "next": "Keep this execution policy and fixed resource ceilings. Attribute the four-worker critical path across inventory, executor occupancy, reduction/regroup and publication on the existing fixture before another capacity change. Do not repeat RAM/partition sweeps or a retained-corpus run. The unchanged API-ingestion, exact-pair and frozen 17-question gate remains the release exit.",
+  "failures_retained": [
+    "Compose up attempted to pull the pinned MinIO image and failed access; restarted the existing identical containers directly instead, preserving images/volumes.",
+    "New recovery test initially omitted errors import: host test build and image :20261106-2 failed; corrected test-only import, built :20261106-3 and passed.",
+    "Read-only host ps blocked by sandbox; no utilization attribution from that command."
+  ],
+  "cost": "Local tests only; no AWS or model calls. Services stopped and original PostgreSQL CPU quota restored; volumes retained.",
+  "reproduction": {
+    "reference": "Same run template in count-summary-stream-scale-2026-11-06.json, with image count-stream-byte-test:20261106-1 and COUNT_STREAM_REDUCTION=byte-stream-v1. Use a fresh database for each arm; frozen namespace is shared within one run only.",
+    "report_files": [
+      "/work/byte-stream-a1.json",
+      "/work/byte-stream-b1.json",
+      "/work/byte-stream-c1.json",
+      "/work/byte-stream-d1.json",
+      "/work/byte-stream-e1.json",
+      "/work/byte-stream-f1.json"
+    ],
+    "databases": [
+      "count_byte_stream_a1",
+      "count_byte_stream_b1",
+      "count_byte_stream_c1",
+      "count_byte_stream_d1",
+      "count_byte_stream_e1",
+      "count_byte_stream_f1"
+    ]
+  },
+  "source_sha256": {
+    "internal/lakerecords/count_summary_reduce_jobs.go": "fa09e5f7b25e80f27867d8f5b887ea4c4a5e5932f947af7de2c221740699d3fb",
+    "internal/lakerecords/count_summary_reduce_executor.go": "e8e72456e4874eb38b522317dfff3ae4e99353ad5a23df366ee8e0d4bc090fbd",
+    "internal/lakerecords/count_summary_regroup.go": "7554c408f77b778be51bdbc5ae87485d1407438d2c4ebf76ab6c67fd98be3813",
+    "internal/lakerecords/count_summary_regroup_executor.go": "d43d7ddf8880e0553fe2c2b33688fdda3367ffb3601bf027c06d5842ba2f2832",
+    "internal/lakerecords/count_summary_regroup_jobs.go": "df917881916ea6648706b41a13a29fb75dd36bc5f2aeaeb9d69feab559e8682a",
+    "internal/lakerecords/count_summary_reduce_preflight.go": "a7877d4d9c1a0bbf2e83df23131d24a97b66541dcf0444efe6ffd735b929edec",
+    "internal/countworker/worker.go": "2c28fe6a6b5b09825a3aca4ac7775664262b978ddf4f0e45a0425bb9e04933e9"
+  }
+}

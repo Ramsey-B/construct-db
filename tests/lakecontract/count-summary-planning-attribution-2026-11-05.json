@@ -1,0 +1,565 @@
+{
+  "date": "2026-11-05",
+  "gate": "P4.V step 5 local phase/SQL/bucket attribution before retained AWS retry",
+  "outcome": "Local diagnostic comparison passes. Upload was blocked at this run; subsequent explicit approval and retained AWS retry are recorded separately.",
+  "subsequent_evidence": "count-summary-planning-aws-2026-11-05.json",
+  "scope": "Real MinIO/Iceberg captured sources, three collections sharing one physical inventory, two ready large-footer indexes; production inventory dispatcher and unchanged task limits. Diagnostic only: no map/reduction or answer execution.",
+  "test": "TestCountSummaryPlanningProfile",
+  "baseline": {
+    "committed_pages": 387,
+    "conflicts": 2,
+    "consumers": 3,
+    "http": {
+      "bind/GET": {
+        "Calls": 160,
+        "Seconds": 0.13432753300000003,
+        "Bytes": 5567113
+      },
+      "bind/HEAD": {
+        "Calls": 95,
+        "Seconds": 0.047651103999999986,
+        "Bytes": 0
+      },
+      "bind/PUT": {
+        "Calls": 49,
+        "Seconds": 0.04407175700000001,
+        "Bytes": 1708
+      },
+      "enroll/GET": {
+        "Calls": 2313,
+        "Seconds": 1.5766431400000023,
+        "Bytes": 16169697
+      },
+      "enroll/HEAD": {
+        "Calls": 1920,
+        "Seconds": 0.9468398250000003,
+        "Bytes": 0
+      },
+      "physical/deletes/GET": {
+        "Calls": 24,
+        "Seconds": 0.014643267000000001,
+        "Bytes": 5302
+      },
+      "physical/deletes/HEAD": {
+        "Calls": 4,
+        "Seconds": 0.003025382,
+        "Bytes": 0
+      },
+      "physical/entries/GET": {
+        "Calls": 12,
+        "Seconds": 0.0069430640000000005,
+        "Bytes": 22929
+      },
+      "physical/entries/HEAD": {
+        "Calls": 4,
+        "Seconds": 0.002866942,
+        "Bytes": 0
+      },
+      "physical/manifests/GET": {
+        "Calls": 3,
+        "Seconds": 0.0018509339999999998,
+        "Bytes": 2685
+      },
+      "physical/manifests/HEAD": {
+        "Calls": 1,
+        "Seconds": 0.000852466,
+        "Bytes": 0
+      }
+    },
+    "idle_polls": 162,
+    "page_size": 1,
+    "parked": 2,
+    "phases": {
+      "begin": {
+        "calls": 3,
+        "worked": 1,
+        "seconds": 0.151745803
+      },
+      "bind": {
+        "calls": 34,
+        "worked": 32,
+        "seconds": 0.5833597699999998
+      },
+      "diagnostic-probe": {
+        "calls": 450,
+        "worked": 0,
+        "seconds": 0.07785639499999997
+      },
+      "enroll": {
+        "calls": 393,
+        "worked": 393,
+        "seconds": 4.791558578
+      },
+      "physical/deletes": {
+        "calls": 5,
+        "worked": 5,
+        "seconds": 0.048586145
+      },
+      "physical/entries": {
+        "calls": 5,
+        "worked": 5,
+        "seconds": 0.7246674780000001
+      },
+      "physical/manifests": {
+        "calls": 1,
+        "worked": 1,
+        "seconds": 0.182116435
+      },
+      "physical/ready": {
+        "calls": 2,
+        "worked": 2,
+        "seconds": 0.006614889
+      },
+      "physical/units": {
+        "calls": 4,
+        "worked": 4,
+        "seconds": 0.017211674
+      },
+      "root": {
+        "calls": 3,
+        "worked": 3,
+        "seconds": 0.006896979000000001
+      }
+    },
+    "physical_inventories": 1,
+    "pool_wait_seconds": 0,
+    "pool_waits": 0,
+    "ready_footers": 2,
+    "sampled_ready_age_max_seconds": 1.106207,
+    "sql": {
+      "job_timeline": null,
+      "ready_to_executor": {
+        "attempts": 0,
+        "max_seconds": 0,
+        "mean_seconds": 0,
+        "p95_seconds": 0
+      },
+      "sql_totals": {
+        "begin": {
+          "calls": 56,
+          "worked": 0,
+          "seconds": 0.020922033000000003
+        },
+        "bind": {
+          "calls": 1606,
+          "worked": 0,
+          "seconds": 0.238950725
+        },
+        "enroll": {
+          "calls": 9024,
+          "worked": 0,
+          "seconds": 1.3237165599999998
+        },
+        "physical/deletes": {
+          "calls": 147,
+          "worked": 0,
+          "seconds": 0.021671872
+        },
+        "physical/entries": {
+          "calls": 153,
+          "worked": 0,
+          "seconds": 0.026076369
+        },
+        "physical/manifests": {
+          "calls": 30,
+          "worked": 0,
+          "seconds": 0.005459451999999999
+        },
+        "physical/ready": {
+          "calls": 46,
+          "worked": 0,
+          "seconds": 0.005593293
+        },
+        "physical/units": {
+          "calls": 118,
+          "worked": 0,
+          "seconds": 0.014854933000000002
+        },
+        "root": {
+          "calls": 45,
+          "worked": 0,
+          "seconds": 0.0058163780000000005
+        }
+      },
+      "stages": null,
+      "top_sql": [
+        {
+          "stage": "enroll",
+          "sql": "SELECT parent,ordinal,prefix,value,checksum FROM lake_admission.count_summary_inventory_rows WHERE build=$1 AND kind=$2 AND key=$3",
+          "calls": 1161,
+          "seconds": 0.1601272120000001
+        },
+        {
+          "stage": "enroll",
+          "sql": "SELECT definition,checksum,state,revision,files,last_file,file_root,inventory_queued\nFROM lake_admission.count_summary_task_builds WHERE namespace=$1 AND id=$2  AND inventory_attempt=$3 AND inventory_owner=$4 AND inventory_until>clock_timestamp() FOR SHARE",
+          "calls": 780,
+          "seconds": 0.1534862279999999
+        },
+        {
+          "stage": "enroll",
+          "sql": "begin",
+          "calls": 1179,
+          "seconds": 0.15151315799999981
+        },
+        {
+          "stage": "enroll",
+          "sql": "commit",
+          "calls": 1179,
+          "seconds": 0.13253039300000008
+        },
+        {
+          "stage": "enroll",
+          "sql": "SELECT id,identity,revision,state,checksum FROM lake_admission.count_summary_inventories WHERE namespace=$1 AND build=$2",
+          "calls": 786,
+          "seconds": 0.1130309459999999
+        },
+        {
+          "stage": "enroll",
+          "sql": "INSERT INTO lake_admission.count_summary_tasks(namespace,build,id,file_identity,definition,checksum,map_key)\nVALUES($1,$2,$3,$4,$5,$6,$7)",
+          "calls": 387,
+          "seconds": 0.094809036
+        },
+        {
+          "stage": "enroll",
+          "sql": "SELECT definition,checksum,revision,cursor,cursor_checksum,sealed\nFROM lake_admission.count_summary_task_files WHERE namespace=$1 AND build=$2 AND identity=$3 FOR UPDATE",
+          "calls": 387,
+          "seconds": 0.07386362200000002
+        },
+        {
+          "stage": "enroll",
+          "sql": "UPDATE lake_admission.count_summary_task_files SET revision=$4,cursor=$5,cursor_checksum=$6,sealed=$7\nWHERE namespace=$1 AND build=$2 AND identity=$3",
+          "calls": 387,
+          "seconds": 0.061038980999999916
+        },
+        {
+          "stage": "enroll",
+          "sql": "SELECT definition,checksum,state,revision,files,last_file,file_root,inventory_queued\nFROM lake_admission.count_summary_task_builds WHERE namespace=$1 AND id=$2  AND inventory_attempt=$3 AND inventory_owner=$4 AND inventory_until>clock_timestamp() ",
+          "calls": 393,
+          "seconds": 0.05939810600000001
+        },
+        {
+          "stage": "enroll",
+          "sql": "SELECT definition,checksum,state,revision,files,last_file,file_root,inventory_queued\nFROM lake_admission.count_summary_task_builds WHERE namespace=$1 AND id=$2  AND inventory_attempt=$3 AND inventory_owner=$4 AND inventory_until>clock_timestamp() FOR UPDATE",
+          "calls": 399,
+          "seconds": 0.058390735
+        },
+        {
+          "stage": "enroll",
+          "sql": "INSERT INTO lake_admission.field_value_uses(namespace,token,execution) VALUES($1,$2,$3)",
+          "calls": 393,
+          "seconds": 0.05835039200000002
+        },
+        {
+          "stage": "enroll",
+          "sql": "SELECT key,parent,ordinal,prefix,value,checksum FROM lake_admission.count_summary_inventory_rows WHERE build=$1 AND kind=$2 AND key>$3 ORDER BY key LIMIT $4",
+          "calls": 396,
+          "seconds": 0.05275136300000001
+        }
+      ]
+    },
+    "tasks": 387,
+    "turns": 610,
+    "wall_seconds": 4.522630648
+  },
+  "batched": {
+    "committed_pages": 51,
+    "conflicts": 2,
+    "consumers": 3,
+    "http": {
+      "bind/GET": {
+        "Calls": 166,
+        "Seconds": 0.15223432500000003,
+        "Bytes": 5897527
+      },
+      "bind/HEAD": {
+        "Calls": 97,
+        "Seconds": 0.05087735400000001,
+        "Bytes": 0
+      },
+      "bind/PUT": {
+        "Calls": 51,
+        "Seconds": 0.045160556,
+        "Bytes": 3540
+      },
+      "enroll/GET": {
+        "Calls": 633,
+        "Seconds": 0.6558949299999994,
+        "Bytes": 13751799
+      },
+      "enroll/HEAD": {
+        "Calls": 240,
+        "Seconds": 0.12610924100000004,
+        "Bytes": 0
+      },
+      "physical/deletes/GET": {
+        "Calls": 24,
+        "Seconds": 0.013484041,
+        "Bytes": 5302
+      },
+      "physical/deletes/HEAD": {
+        "Calls": 4,
+        "Seconds": 0.002815142,
+        "Bytes": 0
+      },
+      "physical/entries/GET": {
+        "Calls": 12,
+        "Seconds": 0.006568643,
+        "Bytes": 22943
+      },
+      "physical/entries/HEAD": {
+        "Calls": 4,
+        "Seconds": 0.002687546,
+        "Bytes": 0
+      },
+      "physical/manifests/GET": {
+        "Calls": 3,
+        "Seconds": 0.001734322,
+        "Bytes": 2689
+      },
+      "physical/manifests/HEAD": {
+        "Calls": 1,
+        "Seconds": 0.000763506,
+        "Bytes": 0
+      }
+    },
+    "idle_polls": 157,
+    "page_size": 8,
+    "parked": 3,
+    "phases": {
+      "begin": {
+        "calls": 3,
+        "worked": 1,
+        "seconds": 0.124818124
+      },
+      "bind": {
+        "calls": 34,
+        "worked": 32,
+        "seconds": 0.628072589
+      },
+      "diagnostic-probe": {
+        "calls": 115,
+        "worked": 0,
+        "seconds": 0.025044307000000012
+      },
+      "enroll": {
+        "calls": 57,
+        "worked": 57,
+        "seconds": 1.346411486
+      },
+      "physical/deletes": {
+        "calls": 5,
+        "worked": 5,
+        "seconds": 0.045242137999999994
+      },
+      "physical/entries": {
+        "calls": 5,
+        "worked": 5,
+        "seconds": 0.715640239
+      },
+      "physical/manifests": {
+        "calls": 1,
+        "worked": 1,
+        "seconds": 0.179018159
+      },
+      "physical/ready": {
+        "calls": 3,
+        "worked": 2,
+        "seconds": 0.010441045
+      },
+      "physical/units": {
+        "calls": 4,
+        "worked": 4,
+        "seconds": 0.017429499
+      },
+      "root": {
+        "calls": 3,
+        "worked": 3,
+        "seconds": 0.009262895
+      }
+    },
+    "physical_inventories": 1,
+    "pool_wait_seconds": 0,
+    "pool_waits": 0,
+    "ready_footers": 2,
+    "sampled_ready_age_max_seconds": 1.072542,
+    "sql": {
+      "job_timeline": null,
+      "ready_to_executor": {
+        "attempts": 0,
+        "max_seconds": 0,
+        "mean_seconds": 0,
+        "p95_seconds": 0
+      },
+      "sql_totals": {
+        "begin": {
+          "calls": 56,
+          "worked": 0,
+          "seconds": 0.014104080000000003
+        },
+        "bind": {
+          "calls": 1632,
+          "worked": 0,
+          "seconds": 0.25374111499999996
+        },
+        "enroll": {
+          "calls": 1632,
+          "worked": 0,
+          "seconds": 0.268597625
+        },
+        "physical/deletes": {
+          "calls": 147,
+          "worked": 0,
+          "seconds": 0.020282586000000002
+        },
+        "physical/entries": {
+          "calls": 153,
+          "worked": 0,
+          "seconds": 0.023856307999999996
+        },
+        "physical/manifests": {
+          "calls": 30,
+          "worked": 0,
+          "seconds": 0.005171517
+        },
+        "physical/ready": {
+          "calls": 57,
+          "worked": 0,
+          "seconds": 0.008764879
+        },
+        "physical/units": {
+          "calls": 118,
+          "worked": 0,
+          "seconds": 0.014928522000000003
+        },
+        "root": {
+          "calls": 45,
+          "worked": 0,
+          "seconds": 0.007837995
+        }
+      },
+      "stages": null,
+      "top_sql": [
+        {
+          "stage": "enroll",
+          "sql": "INSERT INTO lake_admission.count_summary_tasks(namespace,build,id,file_identity,definition,checksum,map_key)\nVALUES($1,$2,$3,$4,$5,$6,$7)",
+          "calls": 387,
+          "seconds": 0.07943976200000001
+        },
+        {
+          "stage": "bind",
+          "sql": "SELECT definition,checksum,state,revision,files,last_file,file_root,inventory_queued\nFROM lake_admission.count_summary_task_builds WHERE namespace=$1 AND id=$2  AND inventory_attempt=$3 AND inventory_owner=$4 AND inventory_until>clock_timestamp() FOR SHARE",
+          "calls": 139,
+          "seconds": 0.028665439000000015
+        },
+        {
+          "stage": "enroll",
+          "sql": "SELECT parent,ordinal,prefix,value,checksum FROM lake_admission.count_summary_inventory_rows WHERE build=$1 AND kind=$2 AND key=$3",
+          "calls": 153,
+          "seconds": 0.023328184
+        },
+        {
+          "stage": "bind",
+          "sql": "SELECT parent,ordinal,prefix,value,checksum FROM lake_admission.count_physical_inventory_rows WHERE build=$1 AND kind=$2 AND key=$3",
+          "calls": 168,
+          "seconds": 0.022853209
+        },
+        {
+          "stage": "enroll",
+          "sql": "SELECT definition,checksum,state,revision,files,last_file,file_root,inventory_queued\nFROM lake_admission.count_summary_task_builds WHERE namespace=$1 AND id=$2  AND inventory_attempt=$3 AND inventory_owner=$4 AND inventory_until>clock_timestamp() FOR SHARE",
+          "calls": 108,
+          "seconds": 0.020796770000000006
+        },
+        {
+          "stage": "bind",
+          "sql": "commit",
+          "calls": 171,
+          "seconds": 0.020789185999999998
+        },
+        {
+          "stage": "enroll",
+          "sql": "commit",
+          "calls": 171,
+          "seconds": 0.020103569
+        },
+        {
+          "stage": "enroll",
+          "sql": "begin",
+          "calls": 171,
+          "seconds": 0.019788820999999988
+        },
+        {
+          "stage": "bind",
+          "sql": "begin",
+          "calls": 173,
+          "seconds": 0.018295097999999996
+        },
+        {
+          "stage": "bind",
+          "sql": "SELECT pin_token FROM lake_admission.count_summary_task_builds WHERE namespace=$1 AND id=$2",
+          "calls": 140,
+          "seconds": 0.017776139
+        },
+        {
+          "stage": "enroll",
+          "sql": "SELECT id,identity,revision,state,checksum FROM lake_admission.count_summary_inventories WHERE namespace=$1 AND build=$2",
+          "calls": 114,
+          "seconds": 0.016790377999999998
+        },
+        {
+          "stage": "bind",
+          "sql": "SELECT id,identity,revision,state,checksum FROM lake_admission.count_physical_inventories WHERE namespace=$1 AND id=$2 AND NOT retired ",
+          "calls": 102,
+          "seconds": 0.015366314
+        }
+      ]
+    },
+    "tasks": 387,
+    "turns": 270,
+    "wall_seconds": 2.734774284
+  },
+  "interpretation": {
+    "wall_speedup": 1.6537491501437562,
+    "enrollment_sql_call_reduction": 0.8191489361702128,
+    "notes": [
+      "Single finite local comparison, not a statistical benchmark or AWS throughput extrapolation.",
+      "Phase/SQL/HTTP client timings overlap across concurrent lanes; do not sum as wall time.",
+      "HTTP seconds measure request-to-response headers, bytes count consumed response bodies; DuckDB metadata HTTP is outside this SDK meter.",
+      "Diagnostic phase probes are separately measured; SQL bind arguments and record payloads are not logged.",
+      "Ready age is sampled during idle/error polling, not a complete per-job queue latency distribution.",
+      "Full collection planning before claims remains unchanged."
+    ]
+  },
+  "retry_decision": {
+    "request": "volume-v1-bounded-pipeline-v1",
+    "resource_changes": false,
+    "readiness_deadline_seconds": 3600,
+    "checkpoints_seconds": [
+      300,
+      600
+    ],
+    "shutdown_fuse_minutes": 80,
+    "stop_conditions": [
+      "Stop at checkpoints if no execution progress and remaining preparation/enrollment cost makes the unchanged gate implausible.",
+      "Stop on memory/visibility/correctness violations or repeated non-transient failure; preserve data/checkpoints.",
+      "Do not run paid-model questions until readiness/exact-pair prerequisites pass."
+    ],
+    "status": "Not started during this local run; source upload rejected before command execution. Subsequently explicitly approved and executed; see subsequent_evidence."
+  },
+  "source_bundle": {
+    "path": "/tmp/count-planning-delta-20261105.tgz",
+    "sha256": "752fb2d8ae93ab7801c3d97f8798754b2aaa62c6de1e49b94df30f269a40fa30",
+    "destination": "s3://json-storage-p4-779131335483-20261030225326013700000002/qualification-inputs/count-planning-delta-20261105.tgz",
+    "contents": "Seven Go source/test files only; excludes credentials, .env and datasets"
+  },
+  "aws_instance": "i-02e8e26c9ed6cae94",
+  "aws_verified_stopped_before_attempt": true,
+  "aws_started": false,
+  "model_calls": 0,
+  "local_services_verified_stopped": true,
+  "regression": {
+    "lakerecords": "PASS 72.287s",
+    "countworker": "PASS 0.774s",
+    "collectionhost": "PASS 0.917s",
+    "vet_lakerecords": "PASS"
+  }
+}

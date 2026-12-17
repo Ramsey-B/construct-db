@@ -1,0 +1,44 @@
+{
+  "gate": "P3.S2/S3 collection grouping context",
+  "date": "2026-10-19",
+  "implementation": [
+    "backend-independent CollectionTagStore with durable caller-owned metadata",
+    "authenticated GET/PUT tags endpoints with host write permission and revision CAS",
+    "exact all-tag collection filtering and indexed tag-term navigation",
+    "tags and independent revisions in collection pages and planner metadata",
+    "no raw data scans, embeddings, model enrichment or new services"
+  ],
+  "evidence": {
+    "active_go_packages": {"passed": 7},
+    "postgres": {
+      "test": "TestCollectionTagsPostgres",
+      "passed": true,
+      "seconds": 0.06,
+      "checks": ["pre-ingest annotation", "schema publication preservation", "reopen and idempotent initialization", "exact all-tag filtering and pagination", "tenant and repository namespace isolation", "lexical nomination by tags with opaque collection names", "stale replacement rejection", "one winner for two concurrent replacements", "clear retains revision and removes search evidence"]
+    },
+    "bucket_http": {
+      "test": "TestLakeCollectionTags",
+      "passed": true,
+      "seconds": 1.70,
+      "warehouse": "preflight_1792435171131777025",
+      "exact_answers": 3,
+      "tag_discovered_scope_answers": 1,
+      "planner": "scripted",
+      "hosted_model_calls": 0,
+      "checks": ["tags before ingestion", "shared devices tag on Intune and CrowdStrike collections", "tenant isolation and mutation authorization", "schema change and host restart", "two scoped counts and one tag-discovered count", "no relationship created by tags", "stale-write conflict and clear"]
+    },
+    "relationship_regression": {
+      "test": "TestLakeInferredRelationships",
+      "passed": true,
+      "seconds": 6.55,
+      "warehouse": "preflight_1792435069007344809"
+    }
+  },
+  "boundaries": [
+    "Tags are semantic groups, not access scopes or ID namespaces.",
+    "Tags do not approve relationships, deduplicate records or automatically union collections.",
+    "Copied-namespace scorer false positives remain open; this metadata increment does not claim to fix them.",
+    "Dynamic tag-based description scopes and automatic tagging remain unimplemented.",
+    "This run validates deterministic integration, not live-model interpretation or large-catalog load."
+  ]
+}

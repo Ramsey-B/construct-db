@@ -1,0 +1,61 @@
+{
+  "gate": "P3.S1 opt-in HTTP record/schema/query slice; full S1 remains open",
+  "date": "2026-10-10 America/Boise",
+  "deployment": "Real httptest HTTP listener in the existing isolated Compose MinIO/Lakekeeper/PostgreSQL stack; race-enabled Go binary; no default app cutover",
+  "test": "TestLakeCollectionHTTPWorkflow",
+  "runs": [
+    {"seconds": 2.30, "warehouse": "preflight_1791696205387604476", "result": "pass", "scope": "initial workflow"},
+    {"seconds": 1.92, "warehouse": "preflight_1791696401548874133", "result": "pass", "scope": "workflow confirmation"},
+    {"seconds": 1.84, "warehouse": "preflight_1791696406112696879", "result": "pass", "scope": "workflow confirmation"},
+    {"seconds": 2.05, "warehouse": "preflight_1791696599818983381", "result": "pass", "scope": "final workflow including ambiguous JSON preservation/refusal"},
+    {"seconds": 1.99, "warehouse": "preflight_1791696601863584972", "result": "pass", "scope": "workflow including ambiguous JSON preservation/refusal"},
+    {"seconds": 2.21, "warehouse": "preflight_1791696795782640580", "result": "pass", "scope": "final lifecycle with independently owned background and foreground readers"},
+    {"seconds": 2.24, "warehouse": "preflight_1791696797987924232", "result": "pass", "scope": "final lifecycle with independently owned background and foreground readers"}
+  ],
+  "verified": [
+    "All record writes, replacements, deletes, raw retrieval, receipt polling, schema readiness, field navigation and query execution use HTTP, not direct test-side publication/inference triggers",
+    "RunWorkers automatically publishes and profiles durable enrollment; inference owns a separate protected reader instead of the foreground reader's serial engine gate",
+    "Receipt acceptance is not publication; read-after pending operations return 409",
+    "Encoded slash/space/bracket collection and record IDs remain opaque identities",
+    "Inferred path/type search pages one field at a time and returns stable IDs without a test-authored catalog",
+    "Correlated array query returns one expected record, not a cross-element false positive; original raw bytes are preserved",
+    "Same-token retry preserves revision; changed-body retry conflicts",
+    "Missing authentication returns 401; a different authenticated tenant cannot retrieve raw records or field catalogs",
+    "Fresh data with old schema returns stale readiness and query refusal while exact raw GET remains available",
+    "New handler, repository and reader instances recover automatically; prior generation cursors/plans conflict",
+    "Replaced/deleted fields disappear from current metadata; complete empty collection count is zero",
+    "Duplicate-key JSON remains byte-exact and retrievable, but its incomplete inferred schema refuses even an unfiltered query",
+    "Public responses omit physical metadata addresses"
+  ],
+  "schema_regressions": [
+    {"test": "TestLakeAutomaticSchemaQuery", "seconds": [1.83, 1.85], "result": "pass twice"},
+    {"test": "TestLakeSchemaIncompleteRefuses", "seconds": [0.82, 0.82], "result": "pass twice"}
+  ],
+  "query_regressions": [
+    {"test": "TestLakeQueryShapes", "seconds": 13.20, "warehouse": "preflight_1791696613361885016", "result": "pass; 14 grouped/nested oracle plans"},
+    {"test": "TestLakeQuery", "seconds": 9.45, "warehouse": "preflight_1791696626563462417", "result": "pass; 16 independent-oracle cases"},
+    {"test": "TestLakeQueryFailureAndRootArray", "seconds": 0.96, "warehouse": "preflight_1791696636016443723", "result": "pass"}
+  ],
+  "component_checks": {
+    "race": "collectionapi, lakerecords, schemacatalog, jsonprofile pass; queryspec and schemapg compile with no standalone test files",
+    "request_validation": "unknown/duplicate/case-folded keys, malformed/oversized bodies, wrong collection, invented SQL, page budgets, empty tenant resolver, raw identity, encoded dot-only IDs, error privacy",
+    "dependency_boundary": "AST import test excludes concrete storage and database dependencies from collectionapi/queryspec/schemacatalog/jsonprofile",
+    "vet": "affected packages and lake integration tests pass",
+    "root_compile": "go test ./... -run '^$' passes; compile-only, not a full-root test run",
+    "openapi": "YAML parses; six paths/eight operations; 28 local references resolve",
+    "development_corrections": "Removed an unused import after extracting query decoding; kept a named adapter limits type to preserve existing unkeyed test-literal vet compatibility. Existing macOS cgo linker warning remains non-fatal."
+  },
+  "remaining": [
+    "Mount handler and RunWorkers in an opt-in serving deployment with authenticated tenant resolution and server-level resource/time limits; default legacy v1 remains unchanged",
+    "Exact numeric inference/query capability support, indexed field-level catalog lookup and resumable changed-partition profiling",
+    "Existing bounded full-cut rebuild and catalog payload limits remain unchanged",
+    "No model inference or automatically discovered relationship is exercised by this test",
+    "Tests exercise graceful service/reader recreation, not arbitrary process-kill recovery of HTTP workers",
+    "Elapsed times include fixture setup and assertions, not production latency claims"
+  ],
+  "test_environment": {
+    "disk": "About 208 MiB available in the Docker VM at start and 161 MiB at finish; no fixture/volume pruning or other cleanup",
+    "build": "Existing cached isolated runner recompiled changed packages; Dockerfile source-copy rules corrected, but a clean full image rebuild was not run",
+    "unrelated_services": "Untouched; the four isolated lake test containers were returned to their initially stopped state"
+  }
+}

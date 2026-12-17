@@ -1,0 +1,85 @@
+{
+  "gate": "P3.S4 retained-stack automatic relationship readiness",
+  "date": "2026-10-20",
+  "fixture": {
+    "version": "inferred-mixed-v1",
+    "sha256": "15a7201fcfe3883fdc93afeeecc93aa27d690763500be08bab45e475c44b7a63",
+    "collections": 100,
+    "required_relationships": 9,
+    "noise_controls": 4,
+    "deadline_after_publication_seconds": 60,
+    "model_calls": 0
+  },
+  "resources": {
+    "runner": "2 CPUs / 2 GiB",
+    "postgres": "0.5 CPU / 512 MiB",
+    "minio": "0.5 CPU / 512 MiB",
+    "catalog": "1 CPU / 768 MiB",
+    "persistence": "retained across trials"
+  },
+  "failure": {
+    "evidence": "questions-growth-live-candidate-path-cards-silent-union-guard-repeat-2026-10-20.log",
+    "result": "3/9 relationships ready before model evaluation",
+    "publication_ms": 28953,
+    "total_ready_wait_ms": 88972,
+    "observation": "One tenant-wide active lease and one relationship runner prevented added capacity from serving independent collection groups."
+  },
+  "iterations": [
+    {
+      "configuration": "4 independent engines, group-level leases, before stable mixed-kind enqueue ordering",
+      "result": "0/9",
+      "publication_ms": 25511,
+      "total_ms": 85535,
+      "diagnosis": "19 candidate seed jobs retried after PostgreSQL deadlocks; four engines also oversubscribed the fixed two-CPU/half-CPU-PostgreSQL profile"
+    },
+    {
+      "configuration": "4 independent engines, stable mixed-kind enqueue lock ordering",
+      "result": "8/9",
+      "publication_ms": 26086,
+      "total_ms": 86176,
+      "diagnosis": "no enqueue deadlock; the final equally plausible c17 candidate was sixth in its collection group and remained pending behind the four-member batch boundary"
+    },
+    {
+      "configuration": "2 independent engines, stable enqueue ordering, at most 8 same-group validation members",
+      "result": "9/9 plus 6/6 exact scripted aggregate/join/filter queries",
+      "publication_ms": 25978,
+      "total_ms": 66239,
+      "discovery_after_publication_ms": 40261
+    },
+    {
+      "configuration": "unchanged retained-stack confirmation",
+      "result": "9/9 plus 6/6 exact scripted aggregate/join/filter queries",
+      "publication_ms": 25869,
+      "total_ms": 70407,
+      "discovery_after_publication_ms": 44538
+    }
+  ],
+  "implementation": [
+    "Durable claims serialize one tenant/kind/scheduling-group, not an entire tenant.",
+    "The selector favors tenants with fewer active groups, so one large tenant cannot consume every worker while another is idle.",
+    "Each hosted relationship lane owns an independent protected reader/serial DuckDB engine; foreground questions keep their own engine.",
+    "COLLECTION_RELATIONSHIP_WORKERS defaults to 2 and is bounded to 1..16.",
+    "Mixed-kind enqueue batches acquire scheduling and job rows in deterministic order.",
+    "Relationship seed enqueue uses the existing bounded 32-item port maximum.",
+    "A collection validation turn may share fresh source observations across at most 8 independently fenced jobs under the unchanged 30-second deadline."
+  ],
+  "component_evidence": [
+    "PostgreSQL mixed-order concurrent enqueue regression passes.",
+    "PostgreSQL four independent same-tenant groups, same-group exclusion, related batching, and cross-tenant progress regressions pass.",
+    "go test ./... passes.",
+    "go test -race ./internal/backgroundwork ./internal/schemapg ./internal/lakerecords ./internal/collectionhost passes.",
+    "go vet ./... passes."
+  ],
+  "code_sha256": {
+    "internal/schemapg/background_work.go": "7f57c1a12d364e9cdbfb4629196430f454deedea09f5798da488d0472cee97bc",
+    "internal/schemapg/background_claim_batch.go": "77abb74848e04cd112117ffd46774582ead55c189c5c532fff376955a85f8fe4",
+    "internal/schemapg/background_batch.go": "5ae87d904cc3d60ba3ab616af4c5b7054b7f352188542007665c4a4e4236acc6",
+    "internal/lakerecords/relationship_enqueue.go": "85aafa3ad5d38f28c4fc54227262ec61cae91159984f266e7cd7daa63a7a4024",
+    "internal/lakerecords/relationship_background.go": "4f999669de81082acfc188fcfabe4eecc88139c00a562e63dad62092d80e3907",
+    "internal/backgroundwork/claim_batch.go": "14575282f46a3f1f85e9e34247ac0d98dd25e7eedfc12dca7e4fcb8e06ebf3b1",
+    "internal/collectionhost/lake.go": "7e7018de1a1502d74152a8383c9665e65c07ddbd85b174e1b5530af265b915d8",
+    "internal/collectionhost/config.go": "78f64c4f4667921ff0ca82ee4647534d60b5b57c0dc879826454fbd47d51b8a0",
+    "tests/lakecontract/questions_inferred_discovery_test.go": "8055f246391764b8d2706a21b67fe0898a64322c429c9a6e2348832b8d619783"
+  },
+  "decision": "The reproduced 3/9 retained-stack blocker is closed at the same deadlines and service limits. This is model-free readiness and exact scripted execution evidence, not new live-model accuracy, arbitrary-catalog recall, 50-TB throughput, or permission to add workers without proportional CPU/database capacity."
+}

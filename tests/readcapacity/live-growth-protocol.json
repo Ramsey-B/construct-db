@@ -1,0 +1,20 @@
+{
+  "gate": "P4.V integrated live question growth v1",
+  "profile": "Local MinIO and Iceberg, DuckDB readers, Go range publisher, two Spark workers. One fresh warehouse per arm. No embeddings. Ordinary HTTP records and questions.",
+  "arms": [
+    {"name":"one","units":1,"growth":1},
+    {"name":"two","units":2,"growth":1},
+    {"name":"growth","units":2,"growth":16}
+  ],
+  "data": "growth-protocol.json triples plus 16 depots and 32 shipments per shard with duplicate and split line witnesses and one archive collection per shard. Only ownership and membership are declared. The shipment to depot link must be inferred. Items, owners and groups change every burst. For selective queries use the same bucket0 selection. Record both core and supplementary seed counts.",
+  "load": "external-capacity-protocol.json workload and per-unit limits, including the retained 5767168-record external reader on every unit. Start with all queues empty. Setup including Spark bootstrap up to 900 s, fixed 60 s write window, 90 s final drain as in large-mutation-protocol.json. Require zero wrong scripted results, >=99% exact, p95 <=10s, every burst visible <=15s, exact large queries <=20s with actual spill, valid accounting, no OOM or swap. Require >=1.5x API and large throughput from one to two units, then >=0.5x API throughput and <=4x selective p95 as volume grows. Compare physical bucket traffic per completed API plus large query at two units, maximum 4x. This mixed metric cannot certify pruning in isolation.",
+  "planner": "gemini-2.5-flash, temperature 0, 2048 output tokens per call, 4 calls per question. The test-only loopback transport sends the complete schema as a system instruction and requests JSON object output because Gemini rejects the full constrained union. Production validation is unchanged. No expected plans, scopes, hints or rows in user requests. Include all requests, including errors. The test client and remote provider are outside local Docker accounting.",
+  "grading": "Ask the inferred question at the start and one fresh unscoped question after each verified burst. All five must start in the write window, finish within 20 s each, return the intended plan and exact complete result at verified sources. Unknown cuts fail closed. Abstentions, errors and timeouts count as unavailable. Save attempts, latency and plan separately. One run per arm. Retain failures and stop on disk below 512 MiB, OOM, or lost source integrity.",
+  "questions": [
+    "What is the total shipping fee for shipments from open depots that have a single line with both sku Amber and approved true? Count each shipment once.",
+    "Count distinct items with an enabled link to an owner whose team is an active group. Match principal and realm on the same link.",
+    "Sum the cost of items with an enabled link to an owner whose team is an active group. Match principal and realm on the same link and count each item once.",
+    "How many items labeled bucket0 have an enabled link to an owner whose team is an active group? Match principal and realm on the same link and count each item once.",
+    "Return the original records of items labeled bucket0 with an enabled link to an owner whose team is an active group. Match principal and realm on the same link and return each item once."
+  ]
+}

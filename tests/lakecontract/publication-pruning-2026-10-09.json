@@ -1,0 +1,710 @@
+{
+  "gate": "P1 selective publication reads at 1x and 10x unrelated populated data",
+  "date": "2026-10-09",
+  "result": "reject_bucket_only_layout_small_file_and_manifest_amplification",
+  "previous_report": "publication-2026-10-09.json",
+  "experiment": {
+    "sizes": [
+      256,
+      2560
+    ],
+    "bucket_counts": [
+      0,
+      16
+    ],
+    "seed_batch_records": 128,
+    "probes": {
+      "256": [
+        1
+      ],
+      "2560": [
+        1,
+        16,
+        128
+      ]
+    },
+    "fixture": "Same workloadID/workloadRaw functions, fixed tenant/collection and random-looking SHA-256 IDs, seed order and replacements for both layouts. Separate new warehouses. All writes go through durable admission and verified Step.",
+    "limits": {
+      "runner_cpu": 2,
+      "runner_memory": "2GiB",
+      "duckdb_threads": 2,
+      "duckdb_memory": "256MB",
+      "catalog_cpu": 1,
+      "catalog_memory": "768MiB",
+      "postgres_cpu": 0.5,
+      "postgres_memory": "512MiB",
+      "minio_cpu": 0.5,
+      "minio_memory": "512MiB"
+    },
+    "engines": "DuckDB 1.5.5; iceberg 45163a28 (84e53979bccccf99cb0ffb389a5d4396092660750e571d34dea8ed38ba58dc60); same Lakekeeper 0.14.0 and services as preceding publication report.",
+    "adoption_gate": "At both sizes, singleton prepare-head, conditional-head, MERGE, independent raw and projection verification phases must halve Parquet read objects and response bytes without increasing total bucket body response bytes. Both layouts must preserve exact results/cuts. A zero-I/O phase must remain zero, not claim another pruning benefit.",
+    "measurement_scope": "Cold Step uses three independent engine initializations; this is not warm Run or concurrent load. In-process proxy counts consumed request/response bodies, excluding headers and catalog-originated S3 traffic. Parquet read objects include data and positional-delete files; Avro read objects include manifests and manifest lists. Parent phases include children and must not be summed with them. Uploads are counted separately. Outside-timing oracle checks are excluded from phase meters.",
+    "code": "A bounded parameterized target.record_id IN predicate is present in both layouts' MERGE, equivalent to the frozen source set. Revision remains the matched-row precondition. Defaults remain unpartitioned; bucket DDL exists only in this opted-in qualification.",
+    "measurement_build_manifest_list": "sha256:b214e63a2c179dd5360f26c99f5cd94d0297787b959ecab39f99970ae16491a7",
+    "elapsed_seconds": {
+      "baseline": 92.91,
+      "unchanged_confirmation": 91.84
+    },
+    "unchanged_confirmation": true
+  },
+  "correctness": {
+    "result": "Both layout subtests passed in both runs; parent test failed the pruning/cost gates.",
+    "checks": [
+      "Every seed/probe uses normal raw/profile identity checks and independent exact raw plus projection value/state/proof verification before acknowledgment.",
+      "All current records after each probe compared with input-derived exact raw/revision/operation oracle, including unrelated records.",
+      "Published receipts checked complete with expected payload revision.",
+      "Pre-probe immutable snapshot read after publication: all IDs/revisions/original raw bytes plus profile completeness/source identity; no duplicates or omissions.",
+      "No live LLM, public API or concurrent-capacity claim from this experiment."
+    ],
+    "caveat": "The held-cut test checks profile completeness and source identity, not independently recomputed full statistical summaries."
+  },
+  "measurement_gate_harness_correction": "Original measurement image additionally failed zero-read MERGE phases because it required baseline Parquet objects >0. Both runs had zero incremental MERGE download bytes. After the unchanged pair, remove that invalid requirement; six unit cases cover zero/nonzero, file/byte and metadata gates. Re-evaluating the recorded metrics still fails heads.read, batch.heads and verify.heads at BOTH sizes, in BOTH runs. No rates, inputs, thresholds or measured outputs changed and no third layout run.",
+  "effective_failures": [
+    {
+      "run": "baseline",
+      "failed_checks": [
+        {
+          "case": "16/256/1",
+          "phase": "heads.read"
+        },
+        {
+          "case": "16/256/1",
+          "phase": "batch.heads"
+        },
+        {
+          "case": "16/256/1",
+          "phase": "verify.heads"
+        },
+        {
+          "case": "16/2560/1",
+          "phase": "heads.read"
+        },
+        {
+          "case": "16/2560/1",
+          "phase": "batch.heads"
+        },
+        {
+          "case": "16/2560/1",
+          "phase": "verify.heads"
+        }
+      ]
+    },
+    {
+      "run": "confirmation",
+      "failed_checks": [
+        {
+          "case": "16/256/1",
+          "phase": "heads.read"
+        },
+        {
+          "case": "16/256/1",
+          "phase": "batch.heads"
+        },
+        {
+          "case": "16/256/1",
+          "phase": "verify.heads"
+        },
+        {
+          "case": "16/2560/1",
+          "phase": "heads.read"
+        },
+        {
+          "case": "16/2560/1",
+          "phase": "batch.heads"
+        },
+        {
+          "case": "16/2560/1",
+          "phase": "verify.heads"
+        }
+      ]
+    }
+  ],
+  "interpretation": [
+    "Partition support is functional, but bucket-only layout does not bound publication fan-out with 128-record scattered batches.",
+    "At 2560 records, preparation touches 22 unpartitioned versus 21 bucketed Parquet objects. Total response bytes approximately double (530 KB to 1086 KB), dominated by larger manifest bodies.",
+    "All three head reads have essentially linear file/metadata growth across 10x unrelated rows; 16 buckets do not remove one relevant small file per ingestion batch.",
+    "128-record replacement adds 1 versus 16 data files. Historical added-data-file counts at the end are 24 versus 348; these are accumulated data-file additions, NOT live data+delete-file totals.",
+    "Singleton projection verification downloads fall substantially, but this does not offset multi-record fan-out: 128-record total Step time 1.28/1.29 seconds unpartitioned versus 3.72/3.84 bucketed.",
+    "MERGE downloads zero extra bodies after transaction head reads in all measured cases. Cache reuse is not evidence of standalone MERGE scan pruning."
+  ],
+  "decision": "Do not enable bucket-only default or repeat broad load. Keep bounded static identity predicate with full correctness regressions. Qualify already-selected upstream iceberg-go v0.6.0 bounded compaction, including manifest planning/bytes, on retained fixtures; preserve old cuts/files and prove concurrent mutation and unknown-outcome safety before scheduling it. Recompare compacted layouts at same resources, then rerun original concurrent workload only after measured improvement.",
+  "final_source_sha256": {
+    "internal/lakerecords/batch.go": "3efe27218111e6a5e8790a7fbf851969589f92cbb3216ebd924aa46c920324f8",
+    "tests/lakecontract/publication_pruning_test.go": "f8572abe53164dbf1ace4013eaf8cc648abba2c678b795d39dac6c264c058116"
+  },
+  "regression_build_manifest_list": "sha256:137a2e12663bb3e6437ffb5f3e62c17a954afe66793b67d6484f103d5eee92a5",
+  "tests": {
+    "host": "Race tests internal/lakerecords, internal/jsonprofile, tests/lakecontract passed; vet lakerecords/lakecontract passed; root compile-only passed.",
+    "integration": "16 lake correctness suites plus six-case diagnostic gate unit test passed twice unchanged on the final race image. Includes max batch, same-ID/whole-batch conflicts, lost response/process crash, late writer, no-op recovery, schema/projection checks and concurrent grouped/nested queries.",
+    "docs": "178 Markdown files; 2287 local destinations; zero broken paths; anchors/remote URLs not checked."
+  },
+  "preservation": "All four comparison warehouses and older failure fixtures retained. No old pending workload was drained. No bucket/catalog volumes deleted, no public API/storage-default change, no provider/AWS calls, no credentials modified.",
+  "regression_runs": [
+    {
+      "run": "baseline",
+      "tests": [
+        {
+          "test": "TestLakeAdmissionRecovery",
+          "seconds": 1.17
+        },
+        {
+          "test": "TestLakeAdmissionProcessCrash",
+          "seconds": 1.45
+        },
+        {
+          "test": "TestLakeAdmissionLateWorker",
+          "seconds": 1.8
+        },
+        {
+          "test": "TestLakeAdmissionConcurrent",
+          "seconds": 1.28
+        },
+        {
+          "test": "TestLakeBatchAdapter",
+          "seconds": 2.64
+        },
+        {
+          "test": "TestLakeBatchMaximum",
+          "seconds": 1.48
+        },
+        {
+          "test": "TestLakeBatchConflict",
+          "seconds": 1.31
+        },
+        {
+          "test": "TestLakeProjectionConflictAndRecovery",
+          "seconds": 1.66
+        },
+        {
+          "test": "TestLakeScalarProjections",
+          "seconds": 4.94
+        },
+        {
+          "test": "TestPublicationPruningGate",
+          "seconds": 0
+        },
+        {
+          "test": "TestLakePublicationSessions",
+          "seconds": 3.39
+        },
+        {
+          "test": "TestLakePublicationSessionFailure",
+          "seconds": 2.29
+        },
+        {
+          "test": "TestLakeQueryShapes",
+          "seconds": 12.92
+        },
+        {
+          "test": "TestLakeProjectedQueryConcurrent",
+          "seconds": 4.29
+        },
+        {
+          "test": "TestLakeRecordAdapter",
+          "seconds": 4.42
+        },
+        {
+          "test": "TestLakeInsertConflict",
+          "seconds": 0.6
+        },
+        {
+          "test": "TestLakeAdmissionNoopRecovery",
+          "seconds": 4.22
+        }
+      ],
+      "warehouses": [
+        "preflight_1791591034312685069",
+        "preflight_1791591035481333335",
+        "preflight_1791591036935160520",
+        "preflight_1791591038736756076",
+        "preflight_1791591040014501018",
+        "preflight_1791591042651809404",
+        "preflight_1791591044127419017",
+        "preflight_1791591045433006421",
+        "preflight_1791591046992301326",
+        "preflight_1791591051964376542",
+        "preflight_1791591053517235744",
+        "preflight_1791591055325173329",
+        "preflight_1791591057612969837",
+        "preflight_1791591070427501272",
+        "preflight_1791591074714983299",
+        "preflight_1791591079134800556",
+        "preflight_1791591079739233194",
+        "preflight_1791591081614185402"
+      ]
+    },
+    {
+      "run": "unchanged_confirmation",
+      "tests": [
+        {
+          "test": "TestLakeAdmissionRecovery",
+          "seconds": 1.24
+        },
+        {
+          "test": "TestLakeAdmissionProcessCrash",
+          "seconds": 1.53
+        },
+        {
+          "test": "TestLakeAdmissionLateWorker",
+          "seconds": 1.81
+        },
+        {
+          "test": "TestLakeAdmissionConcurrent",
+          "seconds": 1.25
+        },
+        {
+          "test": "TestLakeBatchAdapter",
+          "seconds": 2.61
+        },
+        {
+          "test": "TestLakeBatchMaximum",
+          "seconds": 1.47
+        },
+        {
+          "test": "TestLakeBatchConflict",
+          "seconds": 1.31
+        },
+        {
+          "test": "TestLakeProjectionConflictAndRecovery",
+          "seconds": 1.6
+        },
+        {
+          "test": "TestLakeScalarProjections",
+          "seconds": 4.95
+        },
+        {
+          "test": "TestPublicationPruningGate",
+          "seconds": 0
+        },
+        {
+          "test": "TestLakePublicationSessions",
+          "seconds": 3.23
+        },
+        {
+          "test": "TestLakePublicationSessionFailure",
+          "seconds": 2.4
+        },
+        {
+          "test": "TestLakeQueryShapes",
+          "seconds": 12.96
+        },
+        {
+          "test": "TestLakeProjectedQueryConcurrent",
+          "seconds": 4.3
+        },
+        {
+          "test": "TestLakeRecordAdapter",
+          "seconds": 4.4
+        },
+        {
+          "test": "TestLakeInsertConflict",
+          "seconds": 0.56
+        },
+        {
+          "test": "TestLakeAdmissionNoopRecovery",
+          "seconds": 4.2
+        }
+      ],
+      "warehouses": [
+        "preflight_1791591120897246496",
+        "preflight_1791591122133573733",
+        "preflight_1791591123668683579",
+        "preflight_1791591125482615483",
+        "preflight_1791591126730993322",
+        "preflight_1791591129338620554",
+        "preflight_1791591130812620794",
+        "preflight_1791591132125572932",
+        "preflight_1791591133728867008",
+        "preflight_1791591138682081516",
+        "preflight_1791591140211888636",
+        "preflight_1791591141912932954",
+        "preflight_1791591144316385747",
+        "preflight_1791591157278681520",
+        "preflight_1791591161584103298",
+        "preflight_1791591165988490951",
+        "preflight_1791591166550772717",
+        "preflight_1791591168436677667"
+      ]
+    }
+  ],
+  "retained_queue_check": [
+    {
+      "warehouse": "preflight_1791588692070316003",
+      "complete": 12013,
+      "pending": 95,
+      "role": "previous failure unchanged"
+    },
+    {
+      "warehouse": "preflight_1791589981762797431",
+      "complete": 12046,
+      "pending": 93,
+      "role": "previous failure unchanged"
+    },
+    {
+      "warehouse": "preflight_1791590777325718357",
+      "complete": 2706,
+      "pending": 0,
+      "role": "new comparison"
+    },
+    {
+      "warehouse": "preflight_1791590809555057753",
+      "complete": 2706,
+      "pending": 0,
+      "role": "new comparison"
+    },
+    {
+      "warehouse": "preflight_1791590894160958909",
+      "complete": 2706,
+      "pending": 0,
+      "role": "new comparison"
+    },
+    {
+      "warehouse": "preflight_1791590925745323990",
+      "complete": 2706,
+      "pending": 0,
+      "role": "new comparison"
+    }
+  ],
+  "measurements": {
+    "baseline": [
+      {
+        "summary": {"case":"0/256/1","ms":465.572,"added_data_files":1,"historical_added_data_files":3,"snapshot":"8669193351774750318","warehouse":"preflight_1791590777325718357"},
+        "phases": [
+          {"case":"0/256/1","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":2.012696,"phase":"claim"},
+          {"case":"0/256/1","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":115.736374,"phase":"heads.open"},
+          {"case":"0/256/1","cost":{"requests":12,"download_bytes":70385,"upload_bytes":0,"parquet_download_bytes":56301,"parquet_read_objects":2,"avro_read_objects":3},"ms":27.71014,"phase":"heads.read"},
+          {"case":"0/256/1","cost":{"requests":12,"download_bytes":70385,"upload_bytes":0,"parquet_download_bytes":56301,"parquet_read_objects":2,"avro_read_objects":3},"ms":147.906592,"phase":"prepare"},
+          {"case":"0/256/1","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":92.687489,"phase":"batch.open"},
+          {"case":"0/256/1","cost":{"requests":12,"download_bytes":70385,"upload_bytes":0,"parquet_download_bytes":56301,"parquet_read_objects":2,"avro_read_objects":3},"ms":18.419793,"phase":"batch.heads"},
+          {"case":"0/256/1","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":1.374564,"phase":"batch.stage"},
+          {"case":"0/256/1","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":0.560815,"phase":"batch.layout"},
+          {"case":"0/256/1","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":4.83893,"phase":"batch.projections"},
+          {"case":"0/256/1","cost":{"requests":2,"download_bytes":0,"upload_bytes":12999,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":35.318756,"phase":"batch.merge"},
+          {"case":"0/256/1","cost":{"requests":5,"download_bytes":0,"upload_bytes":12823,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":34.946336,"phase":"batch.commit"},
+          {"case":"0/256/1","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":85.746031,"phase":"verify.open"},
+          {"case":"0/256/1","cost":{"requests":15,"download_bytes":75996,"upload_bytes":0,"parquet_download_bytes":50821,"parquet_read_objects":4,"avro_read_objects":5},"ms":25.999532,"phase":"verify.heads"},
+          {"case":"0/256/1","cost":{"requests":2,"download_bytes":109888,"upload_bytes":0,"parquet_download_bytes":109888,"parquet_read_objects":2,"avro_read_objects":0},"ms":7.601953,"phase":"verify.projections"},
+          {"case":"0/256/1","cost":{"requests":36,"download_bytes":256269,"upload_bytes":25822,"parquet_download_bytes":217010,"parquet_read_objects":4,"avro_read_objects":6},"ms":312.642064,"phase":"publish"},
+          {"case":"0/256/1","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":2.533326,"phase":"finish"}
+        ]
+      },
+      {
+        "summary": {"case":"0/2560/1","ms":773.257,"added_data_files":1,"historical_added_data_files":22,"snapshot":"6497457377461882852","warehouse":"preflight_1791590777325718357"},
+        "phases": [
+          {"case":"0/2560/1","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":1.808129,"phase":"claim"},
+          {"case":"0/2560/1","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":127.099974,"phase":"heads.open"},
+          {"case":"0/2560/1","cost":{"requests":105,"download_bytes":530465,"upload_bytes":0,"parquet_download_bytes":391147,"parquet_read_objects":22,"avro_read_objects":23},"ms":85.368989,"phase":"heads.read"},
+          {"case":"0/2560/1","cost":{"requests":105,"download_bytes":530465,"upload_bytes":0,"parquet_download_bytes":391147,"parquet_read_objects":22,"avro_read_objects":23},"ms":218.08613,"phase":"prepare"},
+          {"case":"0/2560/1","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":122.082876,"phase":"batch.open"},
+          {"case":"0/2560/1","cost":{"requests":105,"download_bytes":530465,"upload_bytes":0,"parquet_download_bytes":391147,"parquet_read_objects":22,"avro_read_objects":23},"ms":82.787242,"phase":"batch.heads"},
+          {"case":"0/2560/1","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":1.602295,"phase":"batch.stage"},
+          {"case":"0/2560/1","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":0.806653,"phase":"batch.layout"},
+          {"case":"0/2560/1","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":4.789157,"phase":"batch.projections"},
+          {"case":"0/2560/1","cost":{"requests":2,"download_bytes":0,"upload_bytes":12997,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":19.254021,"phase":"batch.merge"},
+          {"case":"0/2560/1","cost":{"requests":5,"download_bytes":0,"upload_bytes":16128,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":26.517402,"phase":"batch.commit"},
+          {"case":"0/2560/1","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":93.155152,"phase":"verify.open"},
+          {"case":"0/2560/1","cost":{"requests":109,"download_bytes":554553,"upload_bytes":0,"parquet_download_bytes":404144,"parquet_read_objects":24,"avro_read_objects":25},"ms":166.18381,"phase":"verify.heads"},
+          {"case":"0/2560/1","cost":{"requests":20,"download_bytes":1096160,"upload_bytes":0,"parquet_download_bytes":1096160,"parquet_read_objects":20,"avro_read_objects":0},"ms":27.094572,"phase":"verify.projections"},
+          {"case":"0/2560/1","cost":{"requests":241,"download_bytes":2181178,"upload_bytes":29125,"parquet_download_bytes":1891451,"parquet_read_objects":24,"avro_read_objects":26},"ms":551.239758,"phase":"publish"},
+          {"case":"0/2560/1","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":1.636747,"phase":"finish"}
+        ]
+      },
+      {
+        "summary": {"case":"0/2560/16","ms":731.389,"added_data_files":1,"historical_added_data_files":23,"snapshot":"257637487467315522","warehouse":"preflight_1791590777325718357"},
+        "phases": [
+          {"case":"0/2560/16","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":3.009194,"phase":"claim"},
+          {"case":"0/2560/16","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":96.029007,"phase":"heads.open"},
+          {"case":"0/2560/16","cost":{"requests":89,"download_bytes":923130,"upload_bytes":0,"parquet_download_bytes":772721,"parquet_read_objects":24,"avro_read_objects":25},"ms":96.853492,"phase":"heads.read"},
+          {"case":"0/2560/16","cost":{"requests":89,"download_bytes":923130,"upload_bytes":0,"parquet_download_bytes":772721,"parquet_read_objects":24,"avro_read_objects":25},"ms":198.656466,"phase":"prepare"},
+          {"case":"0/2560/16","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":113.400068,"phase":"batch.open"},
+          {"case":"0/2560/16","cost":{"requests":89,"download_bytes":923130,"upload_bytes":0,"parquet_download_bytes":772721,"parquet_read_objects":24,"avro_read_objects":25},"ms":87.637156,"phase":"batch.heads"},
+          {"case":"0/2560/16","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":12.425634,"phase":"batch.stage"},
+          {"case":"0/2560/16","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":1.183793,"phase":"batch.layout"},
+          {"case":"0/2560/16","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":17.051629,"phase":"batch.projections"},
+          {"case":"0/2560/16","cost":{"requests":3,"download_bytes":0,"upload_bytes":23033,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":27.086073,"phase":"batch.merge"},
+          {"case":"0/2560/16","cost":{"requests":5,"download_bytes":0,"upload_bytes":16921,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":27.687456,"phase":"batch.commit"},
+          {"case":"0/2560/16","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":94.371768,"phase":"verify.open"},
+          {"case":"0/2560/16","cost":{"requests":96,"download_bytes":957713,"upload_bytes":0,"parquet_download_bytes":795750,"parquet_read_objects":27,"avro_read_objects":27},"ms":94.962893,"phase":"verify.heads"},
+          {"case":"0/2560/16","cost":{"requests":20,"download_bytes":727583,"upload_bytes":0,"parquet_download_bytes":727583,"parquet_read_objects":20,"avro_read_objects":0},"ms":43.445116,"phase":"verify.projections"},
+          {"case":"0/2560/16","cost":{"requests":213,"download_bytes":2608426,"upload_bytes":39954,"parquet_download_bytes":2296054,"parquet_read_objects":27,"avro_read_objects":28},"ms":526.818027,"phase":"publish"},
+          {"case":"0/2560/16","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":2.4145,"phase":"finish"}
+        ]
+      },
+      {
+        "summary": {"case":"0/2560/128","ms":1279.339,"added_data_files":1,"historical_added_data_files":24,"snapshot":"6010267373963395255","warehouse":"preflight_1791590777325718357"},
+        "phases": [
+          {"case":"0/2560/128","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":10.222478,"phase":"claim"},
+          {"case":"0/2560/128","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":94.164134,"phase":"heads.open"},
+          {"case":"0/2560/128","cost":{"requests":96,"download_bytes":957713,"upload_bytes":0,"parquet_download_bytes":795750,"parquet_read_objects":27,"avro_read_objects":27},"ms":178.701018,"phase":"heads.read"},
+          {"case":"0/2560/128","cost":{"requests":96,"download_bytes":957713,"upload_bytes":0,"parquet_download_bytes":795750,"parquet_read_objects":27,"avro_read_objects":27},"ms":282.409801,"phase":"prepare"},
+          {"case":"0/2560/128","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":105.274178,"phase":"batch.open"},
+          {"case":"0/2560/128","cost":{"requests":96,"download_bytes":957713,"upload_bytes":0,"parquet_download_bytes":795750,"parquet_read_objects":27,"avro_read_objects":27},"ms":177.293701,"phase":"batch.heads"},
+          {"case":"0/2560/128","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":91.841648,"phase":"batch.stage"},
+          {"case":"0/2560/128","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":6.716023,"phase":"batch.layout"},
+          {"case":"0/2560/128","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":109.983255,"phase":"batch.projections"},
+          {"case":"0/2560/128","cost":{"requests":3,"download_bytes":0,"upload_bytes":76786,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":27.238613,"phase":"batch.merge"},
+          {"case":"0/2560/128","cost":{"requests":5,"download_bytes":0,"upload_bytes":17255,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":19.774424,"phase":"batch.commit"},
+          {"case":"0/2560/128","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":86.041958,"phase":"verify.open"},
+          {"case":"0/2560/128","cost":{"requests":99,"download_bytes":984174,"upload_bytes":0,"parquet_download_bytes":810651,"parquet_read_objects":30,"avro_read_objects":29},"ms":212.424018,"phase":"verify.heads"},
+          {"case":"0/2560/128","cost":{"requests":22,"download_bytes":789464,"upload_bytes":0,"parquet_download_bytes":789464,"parquet_read_objects":22,"avro_read_objects":0},"ms":131.93794,"phase":"verify.projections"},
+          {"case":"0/2560/128","cost":{"requests":225,"download_bytes":2731351,"upload_bytes":94041,"parquet_download_bytes":2395865,"parquet_read_objects":30,"avro_read_objects":30},"ms":980.345905,"phase":"publish"},
+          {"case":"0/2560/128","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":5.797349,"phase":"finish"}
+        ]
+      },
+      {
+        "summary": {"case":"16/256/1","ms":437.657,"added_data_files":1,"historical_added_data_files":33,"snapshot":"5577161961225275640","warehouse":"preflight_1791590809555057753"},
+        "phases": [
+          {"case":"16/256/1","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":1.876559,"phase":"claim"},
+          {"case":"16/256/1","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":85.50025,"phase":"heads.open"},
+          {"case":"16/256/1","cost":{"requests":8,"download_bytes":95459,"upload_bytes":0,"parquet_download_bytes":18895,"parquet_read_objects":1,"avro_read_objects":3},"ms":24.129837,"phase":"heads.read"},
+          {"case":"16/256/1","cost":{"requests":8,"download_bytes":95459,"upload_bytes":0,"parquet_download_bytes":18895,"parquet_read_objects":1,"avro_read_objects":3},"ms":114.681004,"phase":"prepare"},
+          {"case":"16/256/1","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":96.832848,"phase":"batch.open"},
+          {"case":"16/256/1","cost":{"requests":8,"download_bytes":95459,"upload_bytes":0,"parquet_download_bytes":18895,"parquet_read_objects":1,"avro_read_objects":3},"ms":51.610312,"phase":"batch.heads"},
+          {"case":"16/256/1","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":1.679472,"phase":"batch.stage"},
+          {"case":"16/256/1","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":0.636189,"phase":"batch.layout"},
+          {"case":"16/256/1","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":4.706919,"phase":"batch.projections"},
+          {"case":"16/256/1","cost":{"requests":2,"download_bytes":0,"upload_bytes":13124,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":14.665743,"phase":"batch.merge"},
+          {"case":"16/256/1","cost":{"requests":5,"download_bytes":0,"upload_bytes":13335,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":24.249272,"phase":"batch.commit"},
+          {"case":"16/256/1","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":87.372068,"phase":"verify.open"},
+          {"case":"16/256/1","cost":{"requests":11,"download_bytes":118076,"upload_bytes":0,"parquet_download_bytes":29945,"parquet_read_objects":3,"avro_read_objects":5},"ms":22.401156,"phase":"verify.heads"},
+          {"case":"16/256/1","cost":{"requests":1,"download_bytes":2074,"upload_bytes":0,"parquet_download_bytes":2074,"parquet_read_objects":1,"avro_read_objects":0},"ms":8.585134,"phase":"verify.projections"},
+          {"case":"16/256/1","cost":{"requests":27,"download_bytes":215609,"upload_bytes":26459,"parquet_download_bytes":50914,"parquet_read_objects":3,"avro_read_objects":6},"ms":318.244151,"phase":"publish"},
+          {"case":"16/256/1","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":2.427922,"phase":"finish"}
+        ]
+      },
+      {
+        "summary": {"case":"16/2560/1","ms":755.898,"added_data_files":1,"historical_added_data_files":322,"snapshot":"616404072175781448","warehouse":"preflight_1791590809555057753"},
+        "phases": [
+          {"case":"16/2560/1","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":1.476673,"phase":"claim"},
+          {"case":"16/2560/1","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":115.254157,"phase":"heads.open"},
+          {"case":"16/2560/1","cost":{"requests":74,"download_bytes":1086190,"upload_bytes":0,"parquet_download_bytes":321589,"parquet_read_objects":21,"avro_read_objects":23},"ms":90.601066,"phase":"heads.read"},
+          {"case":"16/2560/1","cost":{"requests":74,"download_bytes":1086190,"upload_bytes":0,"parquet_download_bytes":321589,"parquet_read_objects":21,"avro_read_objects":23},"ms":213.673584,"phase":"prepare"},
+          {"case":"16/2560/1","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":114.934699,"phase":"batch.open"},
+          {"case":"16/2560/1","cost":{"requests":74,"download_bytes":1086190,"upload_bytes":0,"parquet_download_bytes":321589,"parquet_read_objects":21,"avro_read_objects":23},"ms":95.06915,"phase":"batch.heads"},
+          {"case":"16/2560/1","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":2.219431,"phase":"batch.stage"},
+          {"case":"16/2560/1","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":0.574478,"phase":"batch.layout"},
+          {"case":"16/2560/1","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":5.390193,"phase":"batch.projections"},
+          {"case":"16/2560/1","cost":{"requests":2,"download_bytes":0,"upload_bytes":13128,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":34.479505,"phase":"batch.merge"},
+          {"case":"16/2560/1","cost":{"requests":5,"download_bytes":0,"upload_bytes":17003,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":27.01133,"phase":"batch.commit"},
+          {"case":"16/2560/1","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":117.825159,"phase":"verify.open"},
+          {"case":"16/2560/1","cost":{"requests":78,"download_bytes":1110883,"upload_bytes":0,"parquet_download_bytes":334717,"parquet_read_objects":23,"avro_read_objects":25},"ms":101.478,"phase":"verify.heads"},
+          {"case":"16/2560/1","cost":{"requests":6,"download_bytes":7995,"upload_bytes":0,"parquet_download_bytes":7995,"parquet_read_objects":6,"avro_read_objects":0},"ms":30.445245,"phase":"verify.projections"},
+          {"case":"16/2560/1","cost":{"requests":165,"download_bytes":2205068,"upload_bytes":30131,"parquet_download_bytes":664301,"parquet_read_objects":23,"avro_read_objects":26},"ms":538.070355,"phase":"publish"},
+          {"case":"16/2560/1","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":1.845683,"phase":"finish"}
+        ]
+      },
+      {
+        "summary": {"case":"16/2560/16","ms":2148.445,"added_data_files":10,"historical_added_data_files":332,"snapshot":"4781322925088786185","warehouse":"preflight_1791590809555057753"},
+        "phases": [
+          {"case":"16/2560/16","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":3.861949,"phase":"claim"},
+          {"case":"16/2560/16","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":121.249017,"phase":"heads.open"},
+          {"case":"16/2560/16","cost":{"requests":466,"download_bytes":4129881,"upload_bytes":0,"parquet_download_bytes":3353715,"parquet_read_objects":203,"avro_read_objects":25},"ms":495.385905,"phase":"heads.read"},
+          {"case":"16/2560/16","cost":{"requests":466,"download_bytes":4129881,"upload_bytes":0,"parquet_download_bytes":3353715,"parquet_read_objects":203,"avro_read_objects":25},"ms":626.534809,"phase":"prepare"},
+          {"case":"16/2560/16","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":108.633461,"phase":"batch.open"},
+          {"case":"16/2560/16","cost":{"requests":466,"download_bytes":4129881,"upload_bytes":0,"parquet_download_bytes":3353715,"parquet_read_objects":203,"avro_read_objects":25},"ms":562.581852,"phase":"batch.heads"},
+          {"case":"16/2560/16","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":12.705204,"phase":"batch.stage"},
+          {"case":"16/2560/16","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":1.32529,"phase":"batch.layout"},
+          {"case":"16/2560/16","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":18.99133,"phase":"batch.projections"},
+          {"case":"16/2560/16","cost":{"requests":21,"download_bytes":0,"upload_bytes":136392,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":108.501162,"phase":"batch.merge"},
+          {"case":"16/2560/16","cost":{"requests":5,"download_bytes":0,"upload_bytes":41342,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":25.253583,"phase":"batch.commit"},
+          {"case":"16/2560/16","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":128.565341,"phase":"verify.open"},
+          {"case":"16/2560/16","cost":{"requests":489,"download_bytes":4301815,"upload_bytes":0,"parquet_download_bytes":3490107,"parquet_read_objects":224,"avro_read_objects":27},"ms":470.233821,"phase":"verify.heads"},
+          {"case":"16/2560/16","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":63.668236,"phase":"verify.projections"},
+          {"case":"16/2560/16","cost":{"requests":981,"download_bytes":8431696,"upload_bytes":177734,"parquet_download_bytes":6843822,"parquet_read_objects":224,"avro_read_objects":28},"ms":1514.377946,"phase":"publish"},
+          {"case":"16/2560/16","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":2.700357,"phase":"finish"}
+        ]
+      },
+      {
+        "summary": {"case":"16/2560/128","ms":3720.22,"added_data_files":16,"historical_added_data_files":348,"snapshot":"4787124721834086293","warehouse":"preflight_1791590809555057753"},
+        "phases": [
+          {"case":"16/2560/128","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":10.455735,"phase":"claim"},
+          {"case":"16/2560/128","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":105.776487,"phase":"heads.open"},
+          {"case":"16/2560/128","cost":{"requests":751,"download_bytes":6310307,"upload_bytes":0,"parquet_download_bytes":5498599,"parquet_read_objects":344,"avro_read_objects":27},"ms":876.403065,"phase":"heads.read"},
+          {"case":"16/2560/128","cost":{"requests":751,"download_bytes":6310307,"upload_bytes":0,"parquet_download_bytes":5498599,"parquet_read_objects":344,"avro_read_objects":27},"ms":999.376657,"phase":"prepare"},
+          {"case":"16/2560/128","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":98.237796,"phase":"batch.open"},
+          {"case":"16/2560/128","cost":{"requests":751,"download_bytes":6310307,"upload_bytes":0,"parquet_download_bytes":5498599,"parquet_read_objects":344,"avro_read_objects":27},"ms":971.391149,"phase":"batch.heads"},
+          {"case":"16/2560/128","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":90.678995,"phase":"batch.stage"},
+          {"case":"16/2560/128","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":7.440273,"phase":"batch.layout"},
+          {"case":"16/2560/128","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":110.817899,"phase":"batch.projections"},
+          {"case":"16/2560/128","cost":{"requests":42,"download_bytes":0,"upload_bytes":298884,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":174.416911,"phase":"batch.merge"},
+          {"case":"16/2560/128","cost":{"requests":5,"download_bytes":0,"upload_bytes":62156,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":28.979143,"phase":"batch.commit"},
+          {"case":"16/2560/128","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":111.266286,"phase":"verify.open"},
+          {"case":"16/2560/128","cost":{"requests":795,"download_bytes":6651908,"upload_bytes":0,"parquet_download_bytes":5784210,"parquet_read_objects":386,"avro_read_objects":29},"ms":926.659341,"phase":"verify.heads"},
+          {"case":"16/2560/128","cost":{"requests":9,"download_bytes":13237,"upload_bytes":0,"parquet_download_bytes":13237,"parquet_read_objects":9,"avro_read_objects":0},"ms":164.225283,"phase":"verify.projections"},
+          {"case":"16/2560/128","cost":{"requests":1602,"download_bytes":12975452,"upload_bytes":361040,"parquet_download_bytes":11296046,"parquet_read_objects":386,"avro_read_objects":30},"ms":2703.779498,"phase":"publish"},
+          {"case":"16/2560/128","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":5.617529,"phase":"finish"}
+        ]
+      }
+    ],
+    "confirmation": [
+      {
+        "summary": {"case":"0/256/1","ms":466.647,"added_data_files":1,"historical_added_data_files":3,"snapshot":"2649704074641296054","warehouse":"preflight_1791590894160958909"},
+        "phases": [
+          {"case":"0/256/1","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":2.045303,"phase":"claim"},
+          {"case":"0/256/1","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":117.617919,"phase":"heads.open"},
+          {"case":"0/256/1","cost":{"requests":12,"download_bytes":70386,"upload_bytes":0,"parquet_download_bytes":56301,"parquet_read_objects":2,"avro_read_objects":3},"ms":23.524585,"phase":"heads.read"},
+          {"case":"0/256/1","cost":{"requests":12,"download_bytes":70386,"upload_bytes":0,"parquet_download_bytes":56301,"parquet_read_objects":2,"avro_read_objects":3},"ms":145.915988,"phase":"prepare"},
+          {"case":"0/256/1","cost":{"requests":15,"download_byte…1577 tokens truncated…s":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":106.299344,"phase":"batch.open"},
+          {"case":"0/256/1","cost":{"requests":12,"download_bytes":70386,"upload_bytes":0,"parquet_download_bytes":56301,"parquet_read_objects":2,"avro_read_objects":3},"ms":18.31008,"phase":"batch.heads"},
+          {"case":"0/256/1","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":1.491871,"phase":"batch.stage"},
+          {"case":"0/256/1","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":0.563323,"phase":"batch.layout"},
+          {"case":"0/256/1","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":4.243079,"phase":"batch.projections"},
+          {"case":"0/256/1","cost":{"requests":2,"download_bytes":0,"upload_bytes":12992,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":32.479774,"phase":"batch.merge"},
+          {"case":"0/256/1","cost":{"requests":5,"download_bytes":0,"upload_bytes":12822,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":24.909032,"phase":"batch.commit"},
+          {"case":"0/256/1","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":99.554711,"phase":"verify.open"},
+          {"case":"0/256/1","cost":{"requests":15,"download_bytes":75988,"upload_bytes":0,"parquet_download_bytes":50814,"parquet_read_objects":4,"avro_read_objects":5},"ms":24.65774,"phase":"verify.heads"},
+          {"case":"0/256/1","cost":{"requests":2,"download_bytes":109946,"upload_bytes":0,"parquet_download_bytes":109946,"parquet_read_objects":2,"avro_read_objects":0},"ms":7.2041,"phase":"verify.projections"},
+          {"case":"0/256/1","cost":{"requests":36,"download_bytes":256320,"upload_bytes":25814,"parquet_download_bytes":217061,"parquet_read_objects":4,"avro_read_objects":6},"ms":315.507088,"phase":"publish"},
+          {"case":"0/256/1","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":2.706561,"phase":"finish"}
+        ]
+      },
+      {
+        "summary": {"case":"0/2560/1","ms":666.236,"added_data_files":1,"historical_added_data_files":22,"snapshot":"378493598579510692","warehouse":"preflight_1791590894160958909"},
+        "phases": [
+          {"case":"0/2560/1","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":1.728215,"phase":"claim"},
+          {"case":"0/2560/1","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":116.422707,"phase":"heads.open"},
+          {"case":"0/2560/1","cost":{"requests":105,"download_bytes":530460,"upload_bytes":0,"parquet_download_bytes":391140,"parquet_read_objects":22,"avro_read_objects":23},"ms":90.342312,"phase":"heads.read"},
+          {"case":"0/2560/1","cost":{"requests":105,"download_bytes":530460,"upload_bytes":0,"parquet_download_bytes":391140,"parquet_read_objects":22,"avro_read_objects":23},"ms":211.598073,"phase":"prepare"},
+          {"case":"0/2560/1","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":108.355818,"phase":"batch.open"},
+          {"case":"0/2560/1","cost":{"requests":105,"download_bytes":530460,"upload_bytes":0,"parquet_download_bytes":391140,"parquet_read_objects":22,"avro_read_objects":23},"ms":80.939032,"phase":"batch.heads"},
+          {"case":"0/2560/1","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":1.741829,"phase":"batch.stage"},
+          {"case":"0/2560/1","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":0.541187,"phase":"batch.layout"},
+          {"case":"0/2560/1","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":4.895488,"phase":"batch.projections"},
+          {"case":"0/2560/1","cost":{"requests":2,"download_bytes":0,"upload_bytes":13006,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":18.065111,"phase":"batch.merge"},
+          {"case":"0/2560/1","cost":{"requests":5,"download_bytes":0,"upload_bytes":16128,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":19.394693,"phase":"batch.commit"},
+          {"case":"0/2560/1","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":89.946284,"phase":"verify.open"},
+          {"case":"0/2560/1","cost":{"requests":109,"download_bytes":554555,"upload_bytes":0,"parquet_download_bytes":404146,"parquet_read_objects":24,"avro_read_objects":25},"ms":93.606655,"phase":"verify.heads"},
+          {"case":"0/2560/1","cost":{"requests":20,"download_bytes":1096187,"upload_bytes":0,"parquet_download_bytes":1096187,"parquet_read_objects":20,"avro_read_objects":0},"ms":27.607005,"phase":"verify.projections"},
+          {"case":"0/2560/1","cost":{"requests":241,"download_bytes":2181202,"upload_bytes":29134,"parquet_download_bytes":1891473,"parquet_read_objects":24,"avro_read_objects":26},"ms":450.741925,"phase":"publish"},
+          {"case":"0/2560/1","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":1.712481,"phase":"finish"}
+        ]
+      },
+      {
+        "summary": {"case":"0/2560/16","ms":764.391,"added_data_files":1,"historical_added_data_files":23,"snapshot":"8678239379317671510","warehouse":"preflight_1791590894160958909"},
+        "phases": [
+          {"case":"0/2560/16","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":2.542264,"phase":"claim"},
+          {"case":"0/2560/16","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":105.07394,"phase":"heads.open"},
+          {"case":"0/2560/16","cost":{"requests":89,"download_bytes":923100,"upload_bytes":0,"parquet_download_bytes":772691,"parquet_read_objects":24,"avro_read_objects":25},"ms":91.342892,"phase":"heads.read"},
+          {"case":"0/2560/16","cost":{"requests":89,"download_bytes":923100,"upload_bytes":0,"parquet_download_bytes":772691,"parquet_read_objects":24,"avro_read_objects":25},"ms":202.322604,"phase":"prepare"},
+          {"case":"0/2560/16","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":106.299344,"phase":"batch.open"},
+          {"case":"0/2560/16","cost":{"requests":89,"download_bytes":923100,"upload_bytes":0,"parquet_download_bytes":772691,"parquet_read_objects":24,"avro_read_objects":25},"ms":88.071009,"phase":"batch.heads"},
+          {"case":"0/2560/16","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":13.061653,"phase":"batch.stage"},
+          {"case":"0/2560/16","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":1.40036,"phase":"batch.layout"},
+          {"case":"0/2560/16","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":17.181211,"phase":"batch.projections"},
+          {"case":"0/2560/16","cost":{"requests":3,"download_bytes":0,"upload_bytes":23009,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":22.930082,"phase":"batch.merge"},
+          {"case":"0/2560/16","cost":{"requests":5,"download_bytes":0,"upload_bytes":16923,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":22.239014,"phase":"batch.commit"},
+          {"case":"0/2560/16","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":126.292134,"phase":"verify.open"},
+          {"case":"0/2560/16","cost":{"requests":96,"download_bytes":957661,"upload_bytes":0,"parquet_download_bytes":795696,"parquet_read_objects":27,"avro_read_objects":27},"ms":94.066762,"phase":"verify.heads"},
+          {"case":"0/2560/16","cost":{"requests":20,"download_bytes":727642,"upload_bytes":0,"parquet_download_bytes":727642,"parquet_read_objects":20,"avro_read_objects":0},"ms":57.042592,"phase":"verify.projections"},
+          {"case":"0/2560/16","cost":{"requests":213,"download_bytes":2608403,"upload_bytes":39932,"parquet_download_bytes":2296029,"parquet_read_objects":27,"avro_read_objects":28},"ms":556.660232,"phase":"publish"},
+          {"case":"0/2560/16","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":2.358259,"phase":"finish"}
+        ]
+      },
+      {
+        "summary": {"case":"0/2560/128","ms":1289.484,"added_data_files":1,"historical_added_data_files":24,"snapshot":"1780779679497340417","warehouse":"preflight_1791590894160958909"},
+        "phases": [
+          {"case":"0/2560/128","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":10.242252,"phase":"claim"},
+          {"case":"0/2560/128","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":111.940377,"phase":"heads.open"},
+          {"case":"0/2560/128","cost":{"requests":96,"download_bytes":957661,"upload_bytes":0,"parquet_download_bytes":795696,"parquet_read_objects":27,"avro_read_objects":27},"ms":181.199347,"phase":"heads.read"},
+          {"case":"0/2560/128","cost":{"requests":96,"download_bytes":957661,"upload_bytes":0,"parquet_download_bytes":795696,"parquet_read_objects":27,"avro_read_objects":27},"ms":302.378829,"phase":"prepare"},
+          {"case":"0/2560/128","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":104.402049,"phase":"batch.open"},
+          {"case":"0/2560/128","cost":{"requests":96,"download_bytes":957661,"upload_bytes":0,"parquet_download_bytes":795696,"parquet_read_objects":27,"avro_read_objects":27},"ms":184.698698,"phase":"batch.heads"},
+          {"case":"0/2560/128","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":91.859287,"phase":"batch.stage"},
+          {"case":"0/2560/128","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":6.171792,"phase":"batch.layout"},
+          {"case":"0/2560/128","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":109.233156,"phase":"batch.projections"},
+          {"case":"0/2560/128","cost":{"requests":3,"download_bytes":0,"upload_bytes":76823,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":27.613887,"phase":"batch.merge"},
+          {"case":"0/2560/128","cost":{"requests":5,"download_bytes":0,"upload_bytes":17255,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":19.197902,"phase":"batch.commit"},
+          {"case":"0/2560/128","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":85.95879,"phase":"verify.open"},
+          {"case":"0/2560/128","cost":{"requests":99,"download_bytes":984154,"upload_bytes":0,"parquet_download_bytes":810631,"parquet_read_objects":30,"avro_read_objects":29},"ms":207.077284,"phase":"verify.heads"},
+          {"case":"0/2560/128","cost":{"requests":22,"download_bytes":789526,"upload_bytes":0,"parquet_download_bytes":789526,"parquet_read_objects":22,"avro_read_objects":0},"ms":121.30144,"phase":"verify.projections"},
+          {"case":"0/2560/128","cost":{"requests":225,"download_bytes":2731341,"upload_bytes":94078,"parquet_download_bytes":2395853,"parquet_read_objects":30,"avro_read_objects":30},"ms":970.210415,"phase":"publish"},
+          {"case":"0/2560/128","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":6.112263,"phase":"finish"}
+        ]
+      },
+      {
+        "summary": {"case":"16/256/1","ms":465.288,"added_data_files":1,"historical_added_data_files":33,"snapshot":"2515855885403440808","warehouse":"preflight_1791590925745323990"},
+        "phases": [
+          {"case":"16/256/1","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":2.059651,"phase":"claim"},
+          {"case":"16/256/1","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":124.866614,"phase":"heads.open"},
+          {"case":"16/256/1","cost":{"requests":8,"download_bytes":95475,"upload_bytes":0,"parquet_download_bytes":18912,"parquet_read_objects":1,"avro_read_objects":3},"ms":27.523746,"phase":"heads.read"},
+          {"case":"16/256/1","cost":{"requests":8,"download_bytes":95475,"upload_bytes":0,"parquet_download_bytes":18912,"parquet_read_objects":1,"avro_read_objects":3},"ms":158.183849,"phase":"prepare"},
+          {"case":"16/256/1","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":90.027874,"phase":"batch.open"},
+          {"case":"16/256/1","cost":{"requests":8,"download_bytes":95475,"upload_bytes":0,"parquet_download_bytes":18912,"parquet_read_objects":1,"avro_read_objects":3},"ms":18.48352,"phase":"batch.heads"},
+          {"case":"16/256/1","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":1.467656,"phase":"batch.stage"},
+          {"case":"16/256/1","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":0.489191,"phase":"batch.layout"},
+          {"case":"16/256/1","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":5.028326,"phase":"batch.projections"},
+          {"case":"16/256/1","cost":{"requests":2,"download_bytes":0,"upload_bytes":13122,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":13.714902,"phase":"batch.merge"},
+          {"case":"16/256/1","cost":{"requests":5,"download_bytes":0,"upload_bytes":13332,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":29.676377,"phase":"batch.commit"},
+          {"case":"16/256/1","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":107.514241,"phase":"verify.open"},
+          {"case":"16/256/1","cost":{"requests":11,"download_bytes":118071,"upload_bytes":0,"parquet_download_bytes":29943,"parquet_read_objects":3,"avro_read_objects":5},"ms":21.759898,"phase":"verify.heads"},
+          {"case":"16/256/1","cost":{"requests":1,"download_bytes":2091,"upload_bytes":0,"parquet_download_bytes":2091,"parquet_read_objects":1,"avro_read_objects":0},"ms":8.290825,"phase":"verify.projections"},
+          {"case":"16/256/1","cost":{"requests":27,"download_bytes":215637,"upload_bytes":26454,"parquet_download_bytes":50946,"parquet_read_objects":3,"avro_read_objects":6},"ms":302.228114,"phase":"publish"},
+          {"case":"16/256/1","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":2.393779,"phase":"finish"}
+        ]
+      },
+      {
+        "summary": {"case":"16/2560/1","ms":682.885,"added_data_files":1,"historical_added_data_files":322,"snapshot":"5068104704374097694","warehouse":"preflight_1791590925745323990"},
+        "phases": [
+          {"case":"16/2560/1","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":1.921521,"phase":"claim"},
+          {"case":"16/2560/1","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":94.080251,"phase":"heads.open"},
+          {"case":"16/2560/1","cost":{"requests":74,"download_bytes":1086127,"upload_bytes":0,"parquet_download_bytes":321531,"parquet_read_objects":21,"avro_read_objects":23},"ms":88.954334,"phase":"heads.read"},
+          {"case":"16/2560/1","cost":{"requests":74,"download_bytes":1086127,"upload_bytes":0,"parquet_download_bytes":321531,"parquet_read_objects":21,"avro_read_objects":23},"ms":190.745451,"phase":"prepare"},
+          {"case":"16/2560/1","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":102.063848,"phase":"batch.open"},
+          {"case":"16/2560/1","cost":{"requests":74,"download_bytes":1086127,"upload_bytes":0,"parquet_download_bytes":321531,"parquet_read_objects":21,"avro_read_objects":23},"ms":80.571729,"phase":"batch.heads"},
+          {"case":"16/2560/1","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":2.107437,"phase":"batch.stage"},
+          {"case":"16/2560/1","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":0.652537,"phase":"batch.layout"},
+          {"case":"16/2560/1","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":5.374471,"phase":"batch.projections"},
+          {"case":"16/2560/1","cost":{"requests":2,"download_bytes":0,"upload_bytes":13124,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":30.420484,"phase":"batch.merge"},
+          {"case":"16/2560/1","cost":{"requests":5,"download_bytes":0,"upload_bytes":17000,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":21.426714,"phase":"batch.commit"},
+          {"case":"16/2560/1","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":85.66189,"phase":"verify.open"},
+          {"case":"16/2560/1","cost":{"requests":78,"download_bytes":1110818,"upload_bytes":0,"parquet_download_bytes":334655,"parquet_read_objects":23,"avro_read_objects":25},"ms":122.507576,"phase":"verify.heads"},
+          {"case":"16/2560/1","cost":{"requests":6,"download_bytes":7999,"upload_bytes":0,"parquet_download_bytes":7999,"parquet_read_objects":6,"avro_read_objects":0},"ms":27.909589,"phase":"verify.projections"},
+          {"case":"16/2560/1","cost":{"requests":165,"download_bytes":2204944,"upload_bytes":30124,"parquet_download_bytes":664185,"parquet_read_objects":23,"avro_read_objects":26},"ms":487.371299,"phase":"publish"},
+          {"case":"16/2560/1","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":2.011901,"phase":"finish"}
+        ]
+      },
+      {
+        "summary": {"case":"16/2560/16","ms":2127.481,"added_data_files":10,"historical_added_data_files":332,"snapshot":"1054374811447018845","warehouse":"preflight_1791590925745323990"},
+        "phases": [
+          {"case":"16/2560/16","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":2.535592,"phase":"claim"},
+          {"case":"16/2560/16","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":100.530594,"phase":"heads.open"},
+          {"case":"16/2560/16","cost":{"requests":466,"download_bytes":4129742,"upload_bytes":0,"parquet_download_bytes":3353579,"parquet_read_objects":203,"avro_read_objects":25},"ms":474.221758,"phase":"heads.read"},
+          {"case":"16/2560/16","cost":{"requests":466,"download_bytes":4129742,"upload_bytes":0,"parquet_download_bytes":3353579,"parquet_read_objects":203,"avro_read_objects":25},"ms":583.146316,"phase":"prepare"},
+          {"case":"16/2560/16","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":92.211013,"phase":"batch.open"},
+          {"case":"16/2560/16","cost":{"requests":466,"download_bytes":4129742,"upload_bytes":0,"parquet_download_bytes":3353579,"parquet_read_objects":203,"avro_read_objects":25},"ms":519.191222,"phase":"batch.heads"},
+          {"case":"16/2560/16","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":14.701602,"phase":"batch.stage"},
+          {"case":"16/2560/16","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":1.295891,"phase":"batch.layout"},
+          {"case":"16/2560/16","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":18.712204,"phase":"batch.projections"},
+          {"case":"16/2560/16","cost":{"requests":21,"download_bytes":0,"upload_bytes":136412,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":130.399593,"phase":"batch.merge"},
+          {"case":"16/2560/16","cost":{"requests":5,"download_bytes":0,"upload_bytes":41337,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":25.030207,"phase":"batch.commit"},
+          {"case":"16/2560/16","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":102.823936,"phase":"verify.open"},
+          {"case":"16/2560/16","cost":{"requests":489,"download_bytes":4301694,"upload_bytes":0,"parquet_download_bytes":3489991,"parquet_read_objects":224,"avro_read_objects":27},"ms":527.457685,"phase":"verify.heads"},
+          {"case":"16/2560/16","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":74.813169,"phase":"verify.projections"},
+          {"case":"16/2560/16","cost":{"requests":981,"download_bytes":8431436,"upload_bytes":177749,"parquet_download_bytes":6843570,"parquet_read_objects":224,"avro_read_objects":28},"ms":1536.686857,"phase":"publish"},
+          {"case":"16/2560/16","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":4.145133,"phase":"finish"}
+        ]
+      },
+      {
+        "summary": {"case":"16/2560/128","ms":3842.561,"added_data_files":16,"historical_added_data_files":348,"snapshot":"3491124896763300027","warehouse":"preflight_1791590925745323990"},
+        "phases": [
+          {"case":"16/2560/128","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":10.748466,"phase":"claim"},
+          {"case":"16/2560/128","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":97.491146,"phase":"heads.open"},
+          {"case":"16/2560/128","cost":{"requests":751,"download_bytes":6310422,"upload_bytes":0,"parquet_download_bytes":5498719,"parquet_read_objects":344,"avro_read_objects":27},"ms":958.641462,"phase":"heads.read"},
+          {"case":"16/2560/128","cost":{"requests":751,"download_bytes":6310422,"upload_bytes":0,"parquet_download_bytes":5498719,"parquet_read_objects":344,"avro_read_objects":27},"ms":1071.191179,"phase":"prepare"},
+          {"case":"16/2560/128","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":107.016809,"phase":"batch.open"},
+          {"case":"16/2560/128","cost":{"requests":751,"download_bytes":6310422,"upload_bytes":0,"parquet_download_bytes":5498719,"parquet_read_objects":344,"avro_read_objects":27},"ms":873.657196,"phase":"batch.heads"},
+          {"case":"16/2560/128","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":94.824593,"phase":"batch.stage"},
+          {"case":"16/2560/128","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":6.65113,"phase":"batch.layout"},
+          {"case":"16/2560/128","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":110.410377,"phase":"batch.projections"},
+          {"case":"16/2560/128","cost":{"requests":42,"download_bytes":0,"upload_bytes":298835,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":183.790758,"phase":"batch.merge"},
+          {"case":"16/2560/128","cost":{"requests":5,"download_bytes":0,"upload_bytes":62149,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":36.313669,"phase":"batch.commit"},
+          {"case":"16/2560/128","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":110.878353,"phase":"verify.open"},
+          {"case":"16/2560/128","cost":{"requests":795,"download_bytes":6651955,"upload_bytes":0,"parquet_download_bytes":5784264,"parquet_read_objects":386,"avro_read_objects":29},"ms":1049.20674,"phase":"verify.heads"},
+          {"case":"16/2560/128","cost":{"requests":9,"download_bytes":13254,"upload_bytes":0,"parquet_download_bytes":13254,"parquet_read_objects":9,"avro_read_objects":0},"ms":160.467418,"phase":"verify.projections"},
+          {"case":"16/2560/128","cost":{"requests":1602,"download_bytes":12975631,"upload_bytes":360984,"parquet_download_bytes":11296237,"parquet_read_objects":386,"avro_read_objects":30},"ms":2753.320399,"phase":"publish"},
+          {"case":"16/2560/128","cost":{"requests":0,"download_bytes":0,"upload_bytes":0,"parquet_download_bytes":0,"parquet_read_objects":0,"avro_read_objects":0},"ms":6.22387,"phase":"finish"}
+        ]
+      }
+    ]
+  }
+}

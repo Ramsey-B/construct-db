@@ -1,0 +1,57 @@
+{
+  "date": "2026-10-15",
+  "gate": "P3.S3 published-schema queries without ingestion/profile readiness waits",
+  "contract": "Plan from complete published metadata; execute current committed data with referenced-contract checks; do not wait for profiling. Schema drift may replan within existing budgets, never weaken authority or receipt visibility.",
+  "test": "TestLakePublishedSchemaNonblocking",
+  "fixture": "Fresh synthetic MinIO/Iceberg/DuckDB collections; initial inference only, then no inference worker or Refresh during all query cases.",
+  "final": {
+    "passed": true,
+    "duration_seconds": 9.02,
+    "log": "schema-nonblocking-final-2026-10-15.log",
+    "warehouse": "preflight_1792104261975213879",
+    "scoped_planner_calls": 1,
+    "omitted_scope_planner_calls": 2,
+    "model": "scripted, no external provider",
+    "checks": [
+      "Published schema reads remain ready while diagnostic schema is stale",
+      "New-cut exact sum reports data source distinct from older profile source",
+      "Same-array-member filters reject cross-element matches",
+      "Approved compound join returns exact original bytes and grouped sum",
+      "Retained historical sum remains fixed across subsequent writes",
+      "Raw record pages retain original cut and bytes across replacement",
+      "Scoped NL query reads replacement published during its one model call",
+      "Question-only discovery reads replacement published during its second model call",
+      "String, decimal and integer-overflow drift reject even behind an empty filter",
+      "Array-container and join-key drift reject before returning a false empty answer",
+      "Uncommitted receipt returns write_not_visible",
+      "Published schema generation/source are unchanged throughout query phase"
+    ]
+  },
+  "retained_runs": [
+    {"log": "schema-nonblocking-2026-10-15.log", "passed": false, "cause": "Fixture omitted provisioning its second collection; fixed setup without changing acceptance."},
+    {"log": "schema-nonblocking-corrected-2026-10-15.log", "passed": true, "duration_seconds": 5.71, "scope": "Initial stopped-inference cases"},
+    {"log": "schema-nonblocking-regression-2026-10-15.log", "passed": true, "tests": ["TestLakeCollectionHTTPWorkflow", "TestLakeQuestionSnapshot", "TestLakePublishedSchemaNonblocking", "TestLakeAutomaticSchemaQuery"]},
+    {"log": "schema-nonblocking-discovery-2026-10-15.log", "passed": true, "duration_seconds": 9.11, "scope": "Extended omitted-scope, pagination and join-key cases"}
+  ],
+  "component_checks": {
+    "full_packages_pass": ["internal/collectionapi", "internal/lakerecords", "internal/schemacatalog", "tests/lakecontract"],
+    "focused_race_pass": true,
+    "vet_pass": true,
+    "runtime_field_contract_cases": 25,
+    "metadata_port_has_no_data_plane_dependencies": true,
+    "schema_execution_error_permits_one_compact_scope_replan": true,
+    "visibility_or_incomplete_schema_does_not_retry": true,
+    "integrity_error_cannot_cancel_or_become_schema_mismatch": true
+  },
+  "final_source_sha256": {
+    "internal/collectionapi/question_readiness.go": "87c6c1d2e6be17951ca29d1e247e9a817dd8420906dd66995b3ef0dfc2b236a8",
+    "internal/lakerecords/schema.go": "d3ce955a5acabae43f5e1aa105270d30835e24f4372b043323a861030fc46de1",
+    "internal/lakerecords/query_coverage.go": "451ded82c7495f23a1ae4684b99328ef94ee7e6f4fe1a6344be0883a71641c8a",
+    "tests/lakecontract/schema_nonblocking_test.go": "21efb3bdbb49ec511a0918e5927ef370db92f40380816336db5cf124998981b5"
+  },
+  "remaining": [
+    "Measure raw referenced-contract guard cost under wider/loaded retrieval; projection acceleration on lagging cuts is not implemented",
+    "Requalify broader live discovery/handoff latency under a new frozen protocol; previous 2/10 live result remains failed evidence",
+    "Automatic full-navigation recovery for wide/discovered structural drift remains bounded by existing planner capabilities; failures do not wait for profiling"
+  ]
+}

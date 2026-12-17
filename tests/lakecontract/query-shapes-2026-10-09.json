@@ -1,0 +1,65 @@
+{
+  "gate": "P1 grouped aggregates and correlated nested-array correctness",
+  "result": "pass",
+  "image": "sha256:8b78c8d6aa576154c60fdeaa7588e8305f982efed4121ea2c18723c59ffd4c0c",
+  "docker_context": "colima-json-qualification",
+  "go_race_instrumentation": true,
+  "race_scope": "Go code, not DuckDB native internals",
+  "resources": {"runner_cpus": 2, "runner_memory_bytes": 2147483648, "duckdb_threads": 2, "duckdb_memory_bytes": 268435456, "catalog_cpus": 1, "catalog_memory_bytes": 805306368, "postgres_cpus": 0.5, "postgres_memory_bytes": 536870912, "minio_cpus": 0.5, "minio_memory_bytes": 536870912},
+  "artifact_locks": "Unchanged Compose and extension pins; DuckDB 1.5.5/Linux ARM64, Lakekeeper 0.14.0, PostgreSQL 16.12 and MinIO",
+  "acceptance": "Zero wrong/partial accepted answers, no lost parent/child correlation or null/missing/type precision; fixed baseline plus unchanged confirmation",
+  "source_sha256": {
+    "internal/lakerecords/query.go": "e1d79054b7f8439f0118270d4ff11114b61cf2c6679da5540096cb49703e122f",
+    "internal/lakerecords/query_arrays.go": "695aa825e49f9afc354aa32788beb5abc2f00e9258b3f3406055c1713e43e802",
+    "internal/lakerecords/query_groups.go": "bf96928cc5303a8ff5c39764bc3bab52c281e94c997bb682503c3c788fe3f2d3",
+    "internal/lakerecords/query_coverage.go": "99d0a70d9a61190dad79a09f70117eeb1311cc0f74c0b3df98a7780489ed8999",
+    "internal/lakerecords/projection.go": "8477c9ed812eac041627c6a0932acaa0f7f869f44c8d9c8f7625f8ee4ac30391",
+    "internal/lakerecords/query_shapes_test.go": "7155501793169660d9984a0fde5a3598513da00d4fbfb82ca33993610450c8de",
+    "tests/lakecontract/query_test.go": "cce2cbf8768f4e66303a0e4ac33bf209fec0068ad98755cd418b850ee6f93059",
+    "tests/lakecontract/query_shapes_test.go": "63ba992b03d0ed9d809c68ac07a18cdc8f6e30f0960022de4563a0415351a250",
+    "tests/lakecontract/workload_test.go": "edbdc227449a37972ee77f38488728a5ecd5447d7bdc6e2711c0bbd3140d2523"
+  },
+  "command": "docker --context colima-json-qualification compose --env-file /dev/null -f tests/lakecontract/compose.yaml run --rm --no-deps preflight -test.run '^TestLake(QueryShapes|NestedRootArrays|Query|ProjectedQuery|QueryConcurrent|ProjectedQueryConcurrent|QueryFieldCoverage|QueryCoverageEvidence|ScalarProjections|ProjectionPruning|ProjectionConflictAndRecovery)$' -test.v -test.timeout 240s",
+  "baseline_and_unchanged_confirmation": [
+    {"test": "TestLakeProjectionConflictAndRecovery", "seconds": [2.14,1.70], "warehouses": ["preflight_1791587710132190522","preflight_1791587854798029762"]},
+    {"test": "TestLakeProjectionPruning", "seconds": [4.09,4.08], "warehouses": ["preflight_1791587712274465586","preflight_1791587856494065104"]},
+    {"test": "TestLakeScalarProjections", "seconds": [5.08,5.16], "warehouses": ["preflight_1791587716364196784","preflight_1791587860576845597"]},
+    {"test": "TestLakeQueryFieldCoverage", "seconds": [14.40,14.40], "warehouses": ["preflight_1791587721445379879","preflight_1791587865741171694"]},
+    {"test": "TestLakeQueryCoverageEvidence", "seconds": [6.23,6.26], "warehouses": ["preflight_1791587735849242326","preflight_1791587880036109871"]},
+    {"test": "TestLakeQueryShapes", "seconds": [13.31,13.40], "warehouses": ["preflight_1791587742081649215","preflight_1791587886294063000"]},
+    {"test": "TestLakeNestedRootArrays", "seconds": [0.76,0.76], "warehouses": ["preflight_1791587755285112777","preflight_1791587899692651982"]},
+    {"test": "TestLakeQuery", "seconds": [9.61,9.60], "warehouses": ["preflight_1791587756044052913","preflight_1791587900454179195"]},
+    {"test": "TestLakeProjectedQuery", "seconds": [9.93,10.04], "warehouses": ["preflight_1791587765649159377","preflight_1791587910055519736"]},
+    {"test": "TestLakeQueryConcurrent", "seconds": [4.35,4.36], "warehouses": ["preflight_1791587775577780100","preflight_1791587920092349429"]},
+    {"test": "TestLakeProjectedQueryConcurrent", "seconds": [4.42,4.40], "warehouses": ["preflight_1791587779926076726","preflight_1791587924453373887"]}
+  ],
+  "assertions": [
+    "Fourteen new oracle plans execute against automatic scalar projection and forced raw baseline, held cuts after replacement/deletion, and fresh read-after cuts",
+    "Group-by supports one to four scalar output-side keys for count/sum, preserves overall parent count/exact sum, and distinguishes missing/null/typed values",
+    "Integer grouping above 2^53 and sums above int64 remain exact; string 'null' is not JSON null; type mismatches refuse rather than silently disappearing",
+    "Duplicate join targets and repeated matching children do not inflate group counts/sums; grouping the opposite join output counts its distinct parents",
+    "Group row/serialized-byte overflow rejects with no partial groups; empty grouped sums return no groups and no fabricated zero",
+    "Nested parent and child predicates cannot match different ancestors or different descendants; primitive tag arrays, null/missing children, non-arrays and empty arrays keep exact semantics",
+    "Four-level root/object/arrays-of-arrays nesting returns only the correct parent and its exact original bytes",
+    "Ambiguous member/container/tag keys in nonmatching nested branches reject even a zero-match query",
+    "Grouped and ungrouped joins/sums finish while a writer is paused before commit; old cut remains stable during publication and a fresh cut sees completed changes",
+    "Invalid sibling chains, absent outer arrays, excessive nesting, array-valued grouping, duplicate/unknown group fields, record grouping and case/duplicate wire fields reject",
+    "Independent oracle uses Go JSON token values/object traversal, typed equality indexing and big.Int aggregation, not engine SQL or profiler values"
+  ],
+  "development_evidence": [
+    {"result": "build_fail", "error": "Missing collection-map closing brace in new test fixture; corrected before integration execution"},
+    {"result": "fail", "test": "TestLakeQueryShapes", "seconds": 1.78, "warehouse": "preflight_1791587444286116713", "image": "sha256:348ac149c151ab65930280b0e1a72f073738157f83b539b196d39705ab54f64a", "error": "Parser Error: reserved alias groups in group_stats", "decision": "Rename internal alias to ngroups, preserving every contract and gate"},
+    {"result": "pass", "image": "sha256:f80aef5c96f63187e82e40f990f137c7fbf4d9fa7f3dd8880aa33ef979625e9f", "tests": [
+      {"test": "TestLakeQueryShapes", "seconds": 13.37, "warehouse": "preflight_1791587522101490839"},
+      {"test": "TestLakeQueryConcurrent", "seconds": 4.25, "warehouse": "preflight_1791587535469130435"},
+      {"test": "TestLakeProjectedQueryConcurrent", "seconds": 4.47, "warehouse": "preflight_1791587539719924809"}
+    ]}
+  ],
+  "host_checks": [
+    {"command": "go test -race ./internal/lakerecords ./internal/jsonprofile ./tests/lakecontract", "result": "pass", "container_flags_enabled": false},
+    {"command": "go vet ./internal/lakerecords ./internal/jsonprofile ./tests/lakecontract", "result": "pass"},
+    {"command": "go test ./... -run '^$'", "result": "pass", "scope": "root compile only"}
+  ],
+  "boundary": "This is deterministic bucket-backed query correctness, not live-model accuracy, public API integration, projected LIST/STRUCT arrays, multi-hop, decimal aggregation or Aurora execution. The separately opted-in fixed workload is recorded independently.",
+  "preservation": "All prior reports and warehouses, including the failed parser fixture, remain retained; no credentials, existing deployments or durable storage format changed."
+}

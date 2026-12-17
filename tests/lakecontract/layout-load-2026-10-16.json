@@ -1,0 +1,230 @@
+{
+  "gate": "P3.S3 concurrent physical-volume and added-reader capacity",
+  "date": "2026-10-16",
+  "result": "PARTIAL: 128MiB load/current-data checks pass;512MiB standalone exact queries and bounded layout pass;512MiB concurrent availability fails,including added reader/CPU comparison and a no-write diagnostic.",
+  "protocols": [
+    "layout-load-protocol-2026-10-16.json",
+    "layout-capacity-protocol-2026-10-16.json"
+  ],
+  "scope": "Actual bucket-backed admission,automatic inferred schemas,approved compound/ordinary relationships,three-edge joins,correlated arrays,exact big.Int sums and original bytes. Scripted question provider;no live-model calls. Three-API capacity comparison is in-process replica simulation,not separate processes or hosts.",
+  "files": [
+    "questions-growth-scripted-layout-load-first-2026-10-16.log",
+    "questions-growth-scripted-layout-load-current-binding-2026-10-16.log",
+    "questions-growth-scripted-layout-capacity-cpu4-2026-10-16.log",
+    "layout-read-diagnostic-2026-10-16.log"
+  ],
+  "resources": {
+    "baseline": {
+      "application_cpus": 2,
+      "readers": 1
+    },
+    "capacity": {
+      "application_cpus": 4,
+      "readers": 3,
+      "gomaxprocs": 4
+    },
+    "unchanged": {
+      "container_bytes": 2147483648,
+      "per_engine_memory": "256MB",
+      "threads_per_engine": 2,
+      "engine_deadline_seconds": 20,
+      "request_deadline_seconds": 30,
+      "minio_cpus": 0.5,
+      "catalog_cpus": 1,
+      "postgres_cpus": 0.5
+    },
+    "vm_cpus": 4,
+    "other_containers": "Existing unrelated services untouched;comparison does not add physical VM CPUs."
+  },
+  "baseline128": {
+    "warehouse": "preflight_1792173004098458130",
+    "rows": 2048,
+    "raw_bytes": 134597820,
+    "compressed_column_bytes": 102178470,
+    "input_files": 32,
+    "output_files": 1,
+    "row_groups": 12,
+    "max_group_uncompressed_bytes": 13050920,
+    "pages": 712,
+    "max_decoded_page_bytes": 1051684,
+    "writer_peak_rss_kib": 384348,
+    "writer_ms": 4134,
+    "seed_ms": 41227,
+    "schema_ms": 2913,
+    "cold_count": {
+      "ms": 2211,
+      "parquet_download_bytes": 102251595,
+      "amplification": 1.0007156595709448
+    },
+    "scripted_questions": {
+      "exact": 3,
+      "latency_ms": [
+        2562,
+        2080,
+        2129
+      ],
+      "calls_each": 2,
+      "context_bytes": [
+        8564,
+        8705,
+        8681
+      ]
+    },
+    "load": {
+      "exact_replays": 6,
+      "writes": 12,
+      "latency_ms": [
+        2063,
+        2198,
+        4152,
+        4229,
+        6208,
+        6252
+      ],
+      "elapsed_ms": 13259,
+      "peak_pending": 1,
+      "peak_schema_pending": 1,
+      "drain_ms": 0,
+      "memory_peak_bytes": 808361984
+    },
+    "current": {
+      "rows": 2060,
+      "count": 516,
+      "exact_checks": 3,
+      "latency_ms": [
+        2337,
+        1981,
+        1999
+      ]
+    },
+    "fixture_correction": "Initial final-current check incorrectly reused old explicit generations and got409. The public replay contract requires this rejection. Corrected only test generation bindings;resumed unrun current checks without repeating seeding/rewrite/passing load."
+  },
+  "baseline512": {
+    "warehouse": "preflight_1792173213589917989",
+    "rows": 8192,
+    "raw_bytes": 538394556,
+    "compressed_column_bytes": 408715554,
+    "input_files": 128,
+    "output_files": 1,
+    "row_groups": 47,
+    "max_group_uncompressed_bytes": 13050979,
+    "pages": 2820,
+    "max_decoded_page_bytes": 1051717,
+    "writer_peak_rss_kib": 405072,
+    "writer_ms": 15518,
+    "seed_ms": 202828,
+    "schema_ms": 10731,
+    "cold_count": {
+      "ms": 9110,
+      "parquet_download_bytes": 1225316430,
+      "amplification": 2.9979686801936585,
+      "memory_peak_bytes": 975024128
+    },
+    "scripted_questions": {
+      "exact": 3,
+      "latency_ms": [
+        9189,
+        9102,
+        9146
+      ],
+      "calls_each": 2,
+      "context_bytes": [
+        8564,
+        8705,
+        8681
+      ]
+    },
+    "load": {
+      "result": "FAIL",
+      "observed_exact_replays": 2,
+      "first_timeout_ms": 20540,
+      "exact_reply_ms": [
+        9291,
+        18303
+      ],
+      "remaining_replies": "Original grading stopped at first failed response;three later replies not graded/logged. Do not infer full success count.",
+      "writes": 12,
+      "write_verification": "Read-only control query confirms8204/8204exhibition receipts complete."
+    }
+  },
+  "capacity512": {
+    "rows_before": 8204,
+    "rows_after": 8216,
+    "result": "FAIL",
+    "exact_replays": 0,
+    "attempted": 6,
+    "writes": 12,
+    "latencies_ms": [
+      20546,
+      20553,
+      20556,
+      20542,
+      20543,
+      20548
+    ],
+    "errors": "AllHTTP504 deadline_exceeded;no partial answer labeled complete",
+    "cpu_usage_usec": 62676487,
+    "elapsed_ms": 27549,
+    "cpu_throttled_usec": 0,
+    "parquet_download_bytes": 5397798007,
+    "memory_peak_bytes": 1737310208,
+    "oom_events": 0,
+    "memory_limit_events": 0,
+    "swap_bytes": 0,
+    "peak_pending": 2,
+    "peak_schema_pending": 5,
+    "peak_schema_age_ms": 4634,
+    "drain_ms": 0,
+    "overlap": "Allsixrequests overlapped writes per individual logs. The old summary overlap counter counted only successful replies and incorrectly showed0;future instrumentation now counts all attempts.",
+    "population_difference": "Retained12newrecords from the first trial;not a bit-identical baseline dataset. No data reset."
+  },
+  "no_write_diagnostic": {
+    "rows": 8216,
+    "initial_sequential_snapshot_checks": "All3count/sum/raw checks exact against current8216records before concurrent wave;count2054.",
+    "concurrent_exact": 0,
+    "concurrent_attempted": 3,
+    "latencies_ms": [
+      20534,
+      20535,
+      20537
+    ],
+    "cpu_usage_usec": 41695909,
+    "cpu_throttled_usec": 0,
+    "elapsed_ms": 20537,
+    "parquet_download_bytes": 3389874887,
+    "upload_bytes": 0,
+    "minio_cpu_delta": {
+      "usage_usec": 18700983,
+      "user_usec": 10268489,
+      "system_usec": 8432495,
+      "core_sched.force_idle_usec": 0,
+      "nr_periods": 697,
+      "nr_throttled": 124,
+      "throttled_usec": 9500935,
+      "nr_bursts": 0,
+      "burst_usec": 0
+    },
+    "minio_observation_interval_ms": 76925,
+    "minio_scope": "76.925s external counter window includes50.01s diagnostic plus setup/idle;diagnostic itself includes3sequential preparation queries. MinIO throttling occurred,but this is not proof of sole cause. The docker stats sample arrived after completion and is idle,not active-load evidence."
+  },
+  "findings": [
+    "One serial reused engine explains baseline queue accumulation;the API's request concurrency is not engine parallelism.",
+    "Larger-file writer working set remains nearly constant across4xlogical volume;layout alone does not solve query throughput.",
+    "Ingestion is not required to reproduce the read-side timeout:the no-write wave also fails.",
+    "Adding readers and applicationCPU alone does not qualify this workload. Shared storage/native/Go execution attribution remains open;there is no evidence for a new schema-readiness dependency.",
+    "A cold512MiBcount transfers about3xcompressed columns;source integrity/coverage/type checks and matching perform separate passes. Bound LLM context did not grow with payload volume."
+  ],
+  "next": "Instrument individual source-validation/matching phases and per-service resource deltas at actual workload boundaries. Reduce redundant full-raw passes without weakening off-filter integrity/type checks,sentinel precedence,original-byte results or snapshots. Qualify the same retained512MiB cold and loaded oracles before another capacity claim;no unchanged whole-ladder reruns or architecture pivot.",
+  "verification": {
+    "lakecontract_components": "PASS0.692s after final edits",
+    "oracle_race": "PASS1.967s;macOS linker warning retained",
+    "vet": "PASS ./tests/lakecontract",
+    "runner_syntax": "PASS",
+    "maintenance_module": "go test -p2 ./... -count=1 PASS (0.158s library,0.077s CLI);go vet ./... PASS"
+  },
+  "cleanup": {
+    "binary_archive": "/private/tmp/jsonstorage-test-binaries.MvEeJu",
+    "archive": "38explicit old compiled test binaries moved to host archive;each SHA256 verified before removing VM copy. About3GiB recovered. No datasets,credentials,source or evidence deleted.",
+    "restore": "Original two-CPU allocation restored;all four initially stopped qualification containers exited,OOMKilled=false. Other containers untouched. All retained fixture data and logs preserved."
+  }
+}

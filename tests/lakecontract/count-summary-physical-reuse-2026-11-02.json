@@ -1,0 +1,69 @@
+{
+  "date": "2026-11-02",
+  "gate": "P4.V bounded metadata reduction: durable reuse across later cohorts",
+  "status": "ownership/reuse correctness components pass; full-window layout fails efficiency decision; opt-in only",
+  "hypothesis": "Complete physical-window evidence can survive producer loss and be reused by later collection cohorts without inheriting the producer's logical filtering or deletion authority.",
+  "implementation": {
+    "port": "CountSummaryPhysicalMapStore",
+    "executor_option": "CountSummaryBucketExecutor.PhysicalMaps",
+    "control": "PostgreSQL count_physical_maps and count_physical_map_uploads",
+    "bulk": "immutable auxiliary bucket Parquet, not a replacement for authoritative Iceberg or raw JSON",
+    "contents": "all projected occurrence rows in the bounded physical window, original absolute positions, unfiltered logical provenance",
+    "ownership": "register attempt URI before upload; preserve all owners on takeover; live task and producer fences at publication",
+    "consumer": "independent input/deletion validation, full artifact checksum, exact coordinates, per-recipient provenance/digest/noise checks",
+    "activation_changed": false,
+    "caps_raised": false,
+    "new_services": 0,
+    "garbage_collection": "not implemented or authorized; expiry is not quiescence"
+  },
+  "executor_fixture": {
+    "tests": ["TestCountSummaryPhysicalMapReuse", "TestCountSummaryPhysicalMapReuseBucket"],
+    "storage": ["in-memory object test double", "disposable MinIO"],
+    "control": "serialized test adapter, recreated with executor across cohorts; NOT PostgreSQL integration",
+    "input_origin": "explicit trusted task inputs; NOT captured-Iceberg inventory discovery",
+    "recipients": 13,
+    "nonempty_collections": 12,
+    "cohort_sizes": [8, 5],
+    "physical_rows": 193,
+    "unrequested_rows": 1,
+    "delete_positions": [0, 0, 191],
+    "live_requested_rows": 190,
+    "array_field": "nested[].members[].key",
+    "oracle": "independent Go membership/multiplicity enumeration compared with emitted Parquet through SQL",
+    "collection_results": "all exact, including explicit empty collection; overlapping parent IDs/digests with different collection provenance/counts",
+    "faults": ["wrong later source provenance", "different independently supplied delete plan", "lost publication after upload", "new-attempt recovery", "wrong cached checksum", "wrong original coordinate", "small output budget"]
+  },
+  "measured_io": {
+    "singleton_original_read_bytes": 57148,
+    "existing_two_batch_original_read_bytes": 8792,
+    "reuse_original_read_bytes": 4396,
+    "later_cohort_original_read_bytes": 0,
+    "reuse_derivative_read_bytes": 4446,
+    "reuse_original_plus_derivative_read_bytes": 8842,
+    "derivative_stored_bytes": 4446,
+    "additional_minio_upload_verification_read_bytes": 4446,
+    "scope": "source and auxiliary map payload reads only; input manifests, delete plans and common result outputs excluded on both paths",
+    "decision": "Do not activate whole-window reuse as a scaling optimization. It shifts repeated decoding/reads into the derivative and costs more than existing batching. Require selective consumption and account for cold creation, verification, CPU and requests."
+  },
+  "control_fixture": {
+    "test": "TestCountSummaryPhysicalMapOwnership",
+    "storage": "disposable PostgreSQL; seeded control-fixture map hints, no bucket execution",
+    "checks": ["no publication before ownership", "live producer exclusion", "reject invented key", "expired producer takeover", "retain both upload owners", "reject stale publication", "idempotent identical publication", "reject changed ready descriptor", "reuse after adapter restart", "reuse after producer build release", "collection enrolled after publication and producer release", "reject corrupt descriptor checksum"]
+  },
+  "verification": {
+    "race_matrix": "passed; 12.434 seconds before adding direct two-batch measurement (previous comparison was arithmetic)",
+    "final_focused_race": "passed; 9.219 seconds; direct two-batch measurement matches prior arithmetic comparison",
+    "full_repository_go_test": "passed twice; final lakerecords run 46.442 seconds",
+    "go_vet_lakerecords": "passed",
+    "doc_links": "183 Markdown files; 3211 local destinations; 0 broken paths; anchors and remote URLs not checked",
+    "warning": "existing macOS race linker LC_DYSYMTAB warning; tests pass"
+  },
+  "remaining": [
+    "selective bounded reads/decoding of completed physical evidence rather than whole-window copying",
+    "integrated PostgreSQL+captured-Iceberg+MinIO path with independently arriving collections and actual process loss",
+    "Linux memory qualification of the optional all-scope staging path",
+    "added-worker throughput including cold creation and derived IO",
+    "distributed exact reduction/publication and quiescence-safe artifact GC"
+  ],
+  "aws_or_model_calls": 0
+}

@@ -1,0 +1,325 @@
+{
+  "gate": "P4.V large-collection mutation and readiness",
+  "date": "2026-12-12 Mountain",
+  "protocol": "../large-mutation-protocol.json",
+  "previous": "../integer-totals-2026-12-12/assessment.json",
+  "profile": "Local Go publisher with two Spark preparation workers, DuckDB reader, PostgreSQL, MinIO and Iceberg. No cloud or model calls.",
+  "decision": "REJECT on timed count and membership publication. PASS exact read results, field drain and separate untimed recovery audit.",
+  "limits": "Unchanged publisher, reader, Spark and bucket resource limits and unmodified deadlines. Local VM disk expanded from 116 to 124 GiB to preserve earlier evidence. The first preflight after restart lacked MinIO request counters and stopped before seeding (cold-counters.log). The untimed recovery needed the local VM disk increased again to 128 GiB after the 512 MiB free-space stop. No retained fixtures were removed.",
+  "cause": "The previous field-value generation crossed the integer nomination floor from six to eight distinct values. Its one added field was the cost path. The first additional group alone took 57.249 s after the change checkpoint.",
+  "previous_added_field": {
+    "namespace": "large_mutation_1797099568",
+    "field_id": "f9ee374952ac7494d49aaa323e6e64301fa24ef3f433c31f85944bd22aca66ea",
+    "path": "$[\"cost\"]"
+  },
+  "previous_initial_groups": {
+    "source_records": 3145728,
+    "occurrence_rows": 16777216,
+    "posting_rows": 14155776,
+    "output_bytes": 1827234232,
+    "elapsed_ms": 257409
+  },
+  "correction": "New jobs store eligible exact integers before global nomination. Resumes preserve the checkpoint selection. Complete multi-group collections in the Spark profile batch sparse writes from the first dirty publication for at most one minute. Large jobs close the mutation engine at handoff. Complete incremental replacements provide an origin for pruning the new side of a Spark delta.",
+  "tradeoff": "Field output bytes cover the initial four staged occurrence and posting groups only. The fixture adds one repetitive integer field per record. The change can delay new relationship evidence and uses more initial storage. The driver still consolidates and exports the collection.",
+  "checks": [
+    "go-test.log",
+    "postgres.log",
+    "low-cardinality.log",
+    "life/lifecycle.log",
+    "life/typed.log",
+    "life/spark-batches.log",
+    "audit.log"
+  ],
+  "evidence": "API logs preserve the last pinned replay counter in place of thousands of identical successes. Phase logs are filtered. The independent snapshot oracle grades each current answer and all twelve raw/deletion checks. The repeat read is one pinned integer sum.",
+  "runs": {
+    "first": {
+      "note": "Integer enrollment fixed the field expansion. Overlapping projection and mutation work hit the publisher cgroup limit. Measurement accounting invalid. See first/kernel.log.",
+      "api_log": "first/api.log",
+      "coverage": "first/coverage.txt",
+      "initial_groups": {
+        "source_records": 3145728,
+        "occurrence_rows": 19922944,
+        "posting_rows": 17301504,
+        "output_bytes": 1960118098,
+        "elapsed_ms": 255766
+      },
+      "cpu_seconds": {
+        "setup": 1468.946,
+        "measurement": null,
+        "seed": 118.996
+      },
+      "valid_accounting": {
+        "setup": true,
+        "measurement": false,
+        "seed": true
+      },
+      "field_bytes_increase_percent": 7.27,
+      "setup_seconds": 560.816,
+      "drain_failure": "{AtMS:149360 Schema:0 Fields:0 Typed:0 Counts:1 Membership:1 Error:}",
+      "pinned_exact": 9513,
+      "seed_seconds": 57.479,
+      "visible_ms": [
+        3744,
+        5082,
+        5336,
+        4694
+      ],
+      "current_and_raw_ms": [
+        9114,
+        12744,
+        11235,
+        11881
+      ],
+      "field_replace_ms": [
+        20086,
+        29344,
+        23121
+      ],
+      "count_batches": [
+        "mode=full elapsed_ms=173071"
+      ],
+      "expansion_passes": 0,
+      "minimum_free_kib": 8215408,
+      "cgroups": {
+        "capacity-reader1": {
+          "oom_kill": 0,
+          "peak_bytes_including_cache": 93536256,
+          "swap_current": 0
+        },
+        "capacity-writer": null,
+        "driver": {
+          "oom_kill": 0,
+          "peak_bytes_including_cache": 719831040,
+          "swap_current": 0
+        },
+        "seed": {
+          "oom_kill": 0,
+          "peak_bytes_including_cache": 3449724928,
+          "swap_current": 0
+        },
+        "spark-master": {
+          "oom_kill": 0,
+          "peak_bytes_including_cache": 194859008,
+          "swap_current": 0
+        },
+        "worker1": {
+          "oom_kill": 0,
+          "peak_bytes_including_cache": 2149384192,
+          "swap_current": 0
+        },
+        "worker2": {
+          "oom_kill": 0,
+          "peak_bytes_including_cache": 2148163584,
+          "swap_current": 0
+        }
+      }
+    },
+    "batched": {
+      "note": "Fresh trial with batching, cache release and pruning. The audit rejected the stale source pair before scanning. Spark took 45.481 s to stage the count delta.",
+      "api_log": "batched/api.log",
+      "coverage": "batched/coverage.txt",
+      "initial_groups": {
+        "source_records": 3145728,
+        "occurrence_rows": 19922944,
+        "posting_rows": 17301504,
+        "output_bytes": 1895740634,
+        "elapsed_ms": 255648
+      },
+      "cpu_seconds": {
+        "setup": 1770.703,
+        "measurement": 460.149,
+        "seed": 146.283
+      },
+      "valid_accounting": {
+        "setup": true,
+        "measurement": true,
+        "seed": true
+      },
+      "field_bytes_increase_percent": 3.75,
+      "setup_seconds": 572.987,
+      "drain_failure": "{AtMS:149173 Schema:0 Fields:0 Typed:0 Counts:1 Membership:1 Error:}",
+      "pinned_exact": 10651,
+      "seed_seconds": 66.255,
+      "visible_ms": [
+        6548,
+        1975,
+        4020,
+        4171
+      ],
+      "current_and_raw_ms": [
+        12178,
+        6163,
+        9383,
+        6221
+      ],
+      "field_replace_ms": [
+        29989
+      ],
+      "count_batches": [
+        "mode=full elapsed_ms=175171"
+      ],
+      "expansion_passes": 0,
+      "minimum_free_kib": 3599724,
+      "cgroups": {
+        "capacity-reader1": {
+          "oom_kill": 0,
+          "peak_bytes_including_cache": 61210624,
+          "swap_current": 0
+        },
+        "capacity-writer": {
+          "oom_kill": 0,
+          "peak_bytes_including_cache": 2147487744,
+          "swap_current": 0
+        },
+        "driver": {
+          "oom_kill": 0,
+          "peak_bytes_including_cache": 670658560,
+          "swap_current": 0
+        },
+        "seed": {
+          "oom_kill": 0,
+          "peak_bytes_including_cache": 3430576128,
+          "swap_current": 0
+        },
+        "spark-master": {
+          "oom_kill": 0,
+          "peak_bytes_including_cache": 188674048,
+          "swap_current": 0
+        },
+        "worker1": {
+          "oom_kill": 0,
+          "peak_bytes_including_cache": 2148581376,
+          "swap_current": 0
+        },
+        "worker2": {
+          "oom_kill": 0,
+          "peak_bytes_including_cache": 2148237312,
+          "swap_current": 0
+        }
+      }
+    },
+    "ordered": {
+      "note": "Fresh trial adding parent-ordered runs to occurrence and posting files.",
+      "api_log": "ordered/api.log",
+      "coverage": "ordered/coverage.txt",
+      "initial_groups": {
+        "source_records": 3145728,
+        "occurrence_rows": 19922944,
+        "posting_rows": 17301504,
+        "output_bytes": 1943699924,
+        "elapsed_ms": 244415
+      },
+      "cpu_seconds": {
+        "setup": 2137.465,
+        "measurement": 578.057,
+        "seed": 280.435
+      },
+      "valid_accounting": {
+        "setup": true,
+        "measurement": true,
+        "seed": true
+      },
+      "field_bytes_increase_percent": 6.37,
+      "setup_seconds": 637.955,
+      "drain_failure": "{AtMS:149194 Schema:0 Fields:0 Typed:0 Counts:1 Membership:1 Error:}",
+      "pinned_exact": 9230,
+      "seed_seconds": 118.975,
+      "visible_ms": [
+        6334,
+        5236,
+        4414,
+        3175
+      ],
+      "current_and_raw_ms": [
+        11805,
+        11677,
+        9722,
+        9283
+      ],
+      "field_replace_ms": [
+        12918
+      ],
+      "count_batches": [
+        "mode=full elapsed_ms=253962",
+        "mode=delta elapsed_ms=61468"
+      ],
+      "expansion_passes": 0,
+      "minimum_free_kib": 993516,
+      "cgroups": {
+        "capacity-reader1": {
+          "oom_kill": 0,
+          "peak_bytes_including_cache": 62652416,
+          "swap_current": 0
+        },
+        "capacity-writer": {
+          "oom_kill": 0,
+          "peak_bytes_including_cache": 2152189952,
+          "swap_current": 0
+        },
+        "driver": {
+          "oom_kill": 0,
+          "peak_bytes_including_cache": 718557184,
+          "swap_current": 0
+        },
+        "seed": {
+          "oom_kill": 0,
+          "peak_bytes_including_cache": 3469185024,
+          "swap_current": 0
+        },
+        "spark-master": {
+          "oom_kill": 0,
+          "peak_bytes_including_cache": 196333568,
+          "swap_current": 0
+        },
+        "worker1": {
+          "oom_kill": 0,
+          "peak_bytes_including_cache": 2148548608,
+          "swap_current": 0
+        },
+        "worker2": {
+          "oom_kill": 0,
+          "peak_bytes_including_cache": 2149502976,
+          "swap_current": 0
+        }
+      }
+    }
+  },
+  "qualification": {
+    "unrelated_data_growth": "NOT RUN on this build. Earlier 296 to 4736 record test passed separately.",
+    "relevant_data_growth": "NOT RUN as paired growth on this build. One fixed 3145728-row source, one exact unfiltered sum and count.",
+    "added_capacity": "NOT RUN on this build. Two fixed Spark workers throughout.",
+    "sustained_reads_and_writes": "FAIL. Setup 637.955 s below 900 s. Visibility at most 6.334 s below 15 s. All four current checks within 11.805 s below 30 s. All 12 raw/deletion checks passed. All 9230 pinned replies exact. The final 90 s drain failed on counts and membership. Accounting valid and no OOM or swap in this run.",
+    "intelligence_and_accuracy": "NOT RUN. Scripted logical query, no live model requests."
+  },
+  "timing": {
+    "field_replacement_ms": [
+      29989,
+      12918
+    ],
+    "spark_delta_staging_ms": [
+      45481,
+      22472
+    ],
+    "ordered_spark_delta_consolidated_ms": 41054,
+    "ordered_spark_delta_returned_ms": 61468,
+    "ordered_publication": "Field generation 8 of 8. Counts and membership 1 of 2 at shutdown. See ordered/coverage.txt and ordered/spark-batches.log.",
+    "comparison_order": [
+      "batched",
+      "ordered"
+    ]
+  },
+  "consequence": "Stop this attempt. Incremental reduction still consolidates and exports full value files. Membership separately reduces postings across the changed collection. See ROADMAP for the fragment publication decision.",
+  "recovery": {
+    "qualification_credit": false,
+    "method": "After the timed stop, restarted only the ordinary local services on the same retained tenant and build. No additional record mutations or manual queue edits. The first restart completed membership but reached the disk safety floor during count preparation. The second restarted count worker honored the lease and used full reduction after losing the driver cache.",
+    "first": "recovery-disk/disk.log",
+    "second": "recovery/backlog.log",
+    "membership_build_ms": 70753,
+    "full_spark_ms": 146003,
+    "count_publish_ms": 4845,
+    "coverage": "recovery/coverage.txt",
+    "audit": "audit.log",
+    "oracle": "../../lakecontract/large_mutation_index_test.go",
+    "result": "Final generation 8/8, counts and membership 2/2. All three source snapshots match. The integer family matched the raw distribution across 3145728 live documents and 14 distinct values. The occurrence and posting checks also compared per-value record ID and revision fingerprints. This audit covers the selected integer field."
+  }
+}

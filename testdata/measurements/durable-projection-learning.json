@@ -1,0 +1,74 @@
+{
+  "date": "2026-09-09",
+  "scope": "Opt-in durable promotion of bounded tenant/record-set/numeric-path projections",
+  "image": "sha256:c10995eb567c00ef085aaf70c1da4affc02cfb0dc0e243191ba4df08c9909cc7",
+  "engine": "DuckDB v1.4.5",
+  "extensions": {
+    "ducklake": "41255d47",
+    "httpfs": "8f21bb4",
+    "postgres_scanner": "b9fce43"
+  },
+  "verification": {
+    "go_test_race_all_exit": 0,
+    "go_vet_changed_packages_exit": 0,
+    "compose_full_architecture_suite_exit": 0,
+    "existing_signal_kill_boundaries": 7,
+    "integration_question_cases": 15,
+    "new_projection_tests": [
+      "automatic_build_and_reopen",
+      "cross_session_reuse",
+      "replacement_fallback_and_rebuild",
+      "older_snapshot_feedback_rejection",
+      "delete_and_tenant_guards",
+      "post_lake_commit_cancellation_and_takeover",
+      "recovery_without_value_file_rewrite",
+      "damaged_coverage_fail_closed",
+      "automatic_retirement_with_pinned_reader",
+      "tracker_and_active_envelope_admission",
+      "publication_continues_under_cache_pressure"
+    ]
+  },
+  "fixture_measurements": {
+    "records": 8,
+    "admitted_parsing_work_bytes_cold": 17952,
+    "admitted_parsing_work_bytes_durable_hit": 8976,
+    "physical_io_measured": false,
+    "latency_improvement_qualified": false
+  },
+  "capabilities": {
+    "durable_demand": true,
+    "automatic_supervised_promotion": true,
+    "typed_parquet_artifacts": true,
+    "exact_revision_hash_coverage": true,
+    "automatic_idle_logical_retirement": true,
+    "relationship_inference_authorizes_joins": false,
+    "collection_wide_projection_promotion": false,
+    "raw_profiling_eliminated": false,
+    "physical_history_reclaimed": false,
+    "new_backend_public_api": false,
+    "model_calls": false,
+    "production_scale_qualified": false
+  },
+  "defaults": {
+    "min_successful_sessions": 3,
+    "min_stable_age_seconds": 60,
+    "cooldown_seconds": 60,
+    "idle_ttl_seconds": 3600,
+    "max_descriptors_per_domain": 64,
+    "max_descriptors_per_tenant": 16,
+    "max_descriptor_bytes": 65536,
+    "max_build_records": 1000,
+    "max_build_raw_bytes": 8388608,
+    "max_build_occurrences": 100000,
+    "max_artifact_envelope_bytes": 8388608,
+    "max_active_envelope_bytes": 33554432
+  },
+  "notes": [
+    "The feature has additive explicit PostgreSQL and lake migrations; the authority schema remains v2 and the optional projection format is v1.",
+    "No new service, dependency, model, connector or public endpoint.",
+    "The new unknown-acknowledgment test uses cancellation/takeover, not a signal kill.",
+    "Docker integration tests are not race-instrumented; host race tests skip external Compose cases.",
+    "Byte budgets count admitted logical representations, not actual Parquet, RSS, WAL, metadata, physical reads or retained history.",
+    "Raw field profiling, broad-scope selection, physical GC/reader leases, load qualification, and planner integration remain unfinished."
+  ]
+}

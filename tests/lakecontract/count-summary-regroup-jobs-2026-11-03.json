@@ -1,0 +1,96 @@
+{
+  "date": "2026-11-03",
+  "gate": "P4.V structural correction step 3: durable value/parent/field inventories and bucket-backed jobs",
+  "status": "local_integrated_race_pass_generation_publication_next",
+  "scope": "Real captured Iceberg metadata, MinIO payloads, PostgreSQL control and bounded Linux processes. No model calls, AWS resources, serving activation or whole-volume retry.",
+  "implementation": {
+    "job_version": "count-statistics-jobs-v1",
+    "layout_version": "count-statistics-regroup-v1",
+    "code": [
+      "internal/lakerecords/count_summary_regroup_control.go",
+      "internal/lakerecords/count_summary_regroup_frontier.go",
+      "internal/lakerecords/count_summary_regroup_jobs.go",
+      "internal/lakerecords/count_summary_regroup_executor.go"
+    ],
+    "tests": "internal/lakerecords/count_summary_regroup_jobs_test.go",
+    "input_authority": "Keyset-paged accepted complete membership frontier leaves; complete accepted value and parent leaves feed a separately frozen field inventory. Immutable producer references and stable ordinals, not caller file paths.",
+    "scheduling": "Durable stage graphs reuse the existing reduction queue, leases, attempt fences, source uses, heartbeat, typed budget rejection and child-process protocol. One bounded seed page or graph transition per transaction; no bucket IO inside transactions.",
+    "fairness": "Local round-robin build cursor; completed/waiting/blocked work excluded. Cursor is not work authority.",
+    "visibility": "Only complete stage roots expose paged results; no query generation is published by this implementation.",
+    "legacy_compatibility": "Optional regroup job/receipt payloads leave membership-only JSON and job identity unchanged; regression tested."
+  },
+  "integrated_fixture": {
+    "source": "Automatically discovered captured Iceberg-v2 snapshot, three data files and four delete files, updates and position deletes, newer catalog head ignored",
+    "map_tasks": 9,
+    "exact_memberships": 125,
+    "complete_membership_ranges": 5,
+    "value_stage_inputs": 5,
+    "parent_stage_inputs": 5,
+    "field_stage_inputs": 8,
+    "final_value_ranges": 4,
+    "final_parent_ranges": 4,
+    "final_field_ranges": 1,
+    "values": 59,
+    "parents": 60,
+    "fields": 1,
+    "field_statistics": {
+      "memberships": 125,
+      "occurrences": 264,
+      "distinct_values": 59,
+      "duplicate_values": 59,
+      "max_multiplicity": 3,
+      "keyed_records": 60,
+      "max_values_per_record": 3
+    },
+    "regroup_coordinator_turns": 364,
+    "regroup_worker_attempts": 74,
+    "regroup_budget_rejections_subdivided": 8,
+    "regroup_retried_jobs": 1,
+    "worker_row_cap": 32,
+    "worker_byte_cap": 1048576,
+    "batch_rows": 16,
+    "duckdb_memory_mib": 128,
+    "duckdb_spill_mib": 256,
+    "duckdb_threads": 1,
+    "process_memory_cap_bytes": 402653184,
+    "healthy_regroup_process_peak_bytes": 148049920,
+    "healthy_membership_process_peak_bytes": 143196160,
+    "process_pids_cap": 128,
+    "process_timeout_seconds": 20,
+    "independent_oracle": "Go source-minus-delete/update maps derive every value and parent count and all seven field measures. Full scope/type/digest-key fields verified. Results also preserve the prior captured iceberg_scan membership oracle.",
+    "recovery": "Coordinator/Admission recreated each turn with varying page sizes. Separate map, membership and regroup children OOM after verified upload; failed receipts remain unaccepted, source uses survive until child exit, stale completion rejects and fresh attempts recover. Bucket child has no PostgreSQL credentials.",
+    "coverage": "One-result pages match a 128-result page; complete disjoint binary-prefix leaves independently fold to the root for each stage. No duplicate result keys."
+  },
+  "control_and_negative_tests": [
+    "Two concurrent coordinators with empty, singleton and 17-map-input control fixtures; fake empty outputs deliberately isolate control behavior",
+    "Field stage waits for both value and parent completion",
+    "Changed stage policy rejects after restart/completion",
+    "Incomplete interval, wrong source/stage/version/inventory and local artifact metadata reject",
+    "Wrong attempt, altered metadata, malformed empty payload and mixed legacy/regroup receipt reject",
+    "Indivisible projection budget failure stops durably, hides partial results and prevents claiming or rediscovery",
+    "Normal build-source release rejects before generation publication",
+    "Existing kernel hot-key, nested-array, type/scope isolation, overflow, mixed noise, corruption and expanded-key checks remain passing"
+  ],
+  "validation": {
+    "linux_race_suite": "PASS, 171.947s package; integrated Iceberg test 151.21s, concurrent control 1.31s, indivisible control 0.10s",
+    "linux_kernel_regression": "PASS, 294 memberships / 149 values / 151 parents / six fields / ten splits; separate process peak 185511936 bytes with zero OOMs",
+    "macos_race_control": "PASS, empty/singleton/17-input concurrent control and membership indivisible checks, 5.247s package; regroup contract/indivisible 2.207s. Existing native linker warning, no race finding.",
+    "repository": "PASS: go test ./... on final code; lakerecords 58.453s",
+    "vet": "PASS: go vet ./..."
+  },
+  "failed_evidence": [
+    "Initial integrated run completed all stage graphs but failed the new test oracle at parent comparison (172.56s): expected parent occurrence totals were accidentally zero. Fixed expected sums from raw fixture inputs and field group-key assertion; did not change production aggregation or resource limits. The final passing run adds full scoped-key, complete-prefix and retry-count checks."
+  ],
+  "reproduction": {
+    "compose": "tests/lakecontract/compose.count-summary-tasks.yaml --profile inventory",
+    "command": "GOPROXY=off COUNT_TASK_CGROUP_TEST=/sys/fs/cgroup/tasks go test -race ./internal/lakerecords -run '^TestCountSummary(Regroup|ReductionFrontierControl|ReductionProcessProtocol)' -count=1 -timeout=8m -v",
+    "fixture": "Disposable Linux cached Go image with private cgroup namespace, no host mounts, 4-GiB/two-CPU container; count-task-cgroup-entrypoint.sh supplies test-only delegation. PostgreSQL/MinIO/Lakekeeper use isolated fixture credentials. Bootstrap fresh catalog once. No application container replaced.",
+    "limits": "Finite five-minute fixture context; instrumented per-job process isolation/fault harness, not a production latency benchmark."
+  },
+  "remaining": [
+    "Bounded existing-schema export and direct manifest registration into a query-visible generation",
+    "Publication interruption/retry/coverage fencing, old pinned reads and source release only after proven publication",
+    "Safe attempt-orphan and obsolete-intermediate reclamation",
+    "Fixed-per-worker resource 1/2/4-worker and doubled-workload capacity qualification, then the roadmap's exact-pair and question/oracle/replay volume gates"
+  ]
+}

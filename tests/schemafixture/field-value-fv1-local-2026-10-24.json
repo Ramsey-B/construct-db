@@ -1,0 +1,75 @@
+{
+  "version": "field-value-fv1-local-evidence-v1",
+  "date": "2026-10-24",
+  "result": "pass_local_physical_comparison",
+  "gate": "FV1 local physical arm",
+  "protocol": "tests/schemafixture/field-value-fv1-protocol-2026-10-24.json",
+  "test": "TestFieldValueFV1Layouts",
+  "command": "FIELDVALUE_FV1=1 go test ./internal/lakerecords -run '^TestFieldValueFV1Layouts$' -count=1 -v -timeout 15m",
+  "resources": {
+    "duckdb_memory": "256MB",
+    "duckdb_threads": 2,
+    "wall_time_seconds": 98.87
+  },
+  "population": {
+    "occurrence_rows": 10553800,
+    "input_build_seconds": 20.791048125,
+    "target_distinct_ids": 10000000,
+    "sparse_reference_ids": 1000,
+    "wide_records": 5000,
+    "wide_fields": 96,
+    "nested_array_occurrences": 60000,
+    "nested_array_parent_value_memberships": 20000,
+    "common_value_fields": 128
+  },
+  "layout_A": {
+    "bytes": 412711945,
+    "files": 5,
+    "build_seconds": 27.969602709,
+    "exact_sparse_measure_seconds": 2.233823208,
+    "exact_target_cardinality_seconds": 1.041147708,
+    "array_measure_seconds": 0.010243209,
+    "correct": true
+  },
+  "layout_B": {
+    "bytes": 414254474,
+    "files": 16,
+    "build_seconds": 27.066918875,
+    "exact_sparse_measure_seconds": 2.2268425,
+    "exact_target_cardinality_seconds": 0.959008917,
+    "array_measure_seconds": 0.011774083,
+    "correct": true
+  },
+  "value_postings": {
+    "rows": 10482128,
+    "bytes": 185029263,
+    "files": 32,
+    "build_seconds": 13.999562125,
+    "sparse_matches_recovered": 1000,
+    "common_value_fields_observed": 128,
+    "common_group_requires_bounded_truncation": true
+  },
+  "retained_failures": [
+    {
+      "stage": "initial SQL schema",
+      "result": "DuckDB rejected the reserved unquoted column name type before measurement; the physical column is now value_type."
+    },
+    {
+      "stage": "global value-posting build",
+      "result": "A tenant-wide GROUP BY plus global value-digest sort exhausted the unchanged 256MB limit at 244.0/244.1 MiB. No result was published.",
+      "correction": "Build 32 independently bounded value-digest hash partitions. The corrected build completed in 14.17 seconds without more memory."
+    },
+    {
+      "stage": "array oracle",
+      "result": "The first assertion incorrectly expected three parent/value memberships for three duplicate occurrences in one parent. The contract correctly produced one membership; only the test expectation changed."
+    }
+  ],
+  "interpretation": [
+    "Both occurrence layouts preserve all rows, full two-level array lineage and every exact oracle under the fixed resource limit.",
+    "Layout A is 0.37% smaller and uses 5 rather than 16 files. This local arm alone does not select a layout; the separate mutation/object-store arms select B because A cannot compact inside the bounded maintenance envelope.",
+    "The compact posting sidecar costs 185.0 MB, about 44.8% of layout A occurrence bytes on this deliberately high-cardinality population. It recovers all sparse differently named matches without an all-field pair scan.",
+    "Digest-hash partitioning is required for bounded posting construction at this scale; a global sort is rejected.",
+    "The separate Iceberg mutation and real-S3 evidence complete the FV1 decision; this artifact remains the large-population physical comparison."
+  ],
+  "next": "Use the selected shared field-hash occurrence layout in FV2 autonomous lifecycle work."
+}

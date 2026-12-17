@@ -1,0 +1,26 @@
+Command (race-enabled, no hosted-model flags):
+DORIS_AUTHORITY=1 DORIS_QUERY=1 DORIS_FIELD_PROJECTION=1 DORIS_PIPELINE=1 go test -race . -run '^(TestNativeAuthority|TestNativeQuery|TestNativeFieldProjection|TestNativeMaintainedEvaluation|TestNativePagedEvaluation|TestNativePagedChallenge)$' -count=1
+
+--- FAIL: TestNativeQuery (4.75s)
+    --- FAIL: TestNativeQuery/compiled_statement_under_mutation (3.48s)
+        query_test.go:458: unqualified publication: status="Fail" txn=33514 rows=0/0 filtered=0 unselected=0 label_match=true
+    query_test.go:352: NATIVE_QUERY_EVIDENCE database=nativejson_query_dlqaw5he7suw exact_cases=27 coverage_refusals=5 budget_refusals=2 cancellation_refusals=1 model_calls=0 production_qualified=false
+FAIL
+FAIL jsonstorage/tests/nativejson 19.031s
+FAIL
+
+Selected follow-up BE diagnostic at 18:13:28:
+SubcolumnsTree allocation of 4 KiB failed, tracker peak/current 56.45 MB.
+Process memory 3.00 GB, limit 3.00 GB; sys available 2.27 GB.
+Failed cumulative compaction tablet 1790532627308 with MEM_LIMIT_EXCEEDED.
+Container aggregate memory 3.787GiB / 6GiB.
+This is a retained failed regression, not a blanket pass or a wrong accepted query answer.
+
+Transaction-specific BE evidence and resolved failing-compaction fixture:
+RuntimeLogger I20260927 18:12:50.550640  3726 stream_load_executor.cpp:74] begin to execute stream load. label=q_bf6ee45e7f8f30b17232ac8a64e3da0057d9d789ba55b029aba0aef66b8284f9, txn_id=33514, query_id=3044982ab8fe34ed-b4951f2397dbea84
+RuntimeLogger I20260927 18:12:50.550985  3726 stream_load.cpp:240] finished to handle HTTP header, id=3044982ab8fe34ed-b4951f2397dbea84, job_id=-1, txn_id=33514, label=q_bf6ee45e7f8f30b17232ac8a64e3da0057d9d789ba55b029aba0aef66b8284f9, elapse(s)=0
+RuntimeLogger W20260927 18:12:50.559443  2242 vtablet_writer.cpp:887] cancel node channel VNodeChannel[1790532627295-1790283309187], load_id=3044982ab8fe34ed-b4951f2397dbea84, txn_id=33514, node=127.0.0.1:8060, error message: [MEM_LIMIT_EXCEEDED]Cancel Top Memory task: TaskId=3044982ab8fe34ed-b4951f2397dbea84, Memory(Used=30.48 KB, Limit=3.00 GB, Peak=30.48 KB). because process memory used exceed limit. in backend 127.0.0.1, os physical memory 6.00 GB. process memory used 3.00 GB, limit 3.00 GB. sys available memory 2.26 GB, low water mark 307.20 MB. execute again after enough memory, details see be.INFO.
+RuntimeLogger I20260927 18:12:50.559646  2242 vtablet_writer.cpp:1773] close olap table sink. load_id=3044982ab8fe34ed-b4951f2397dbea84, txn_id=33514, canceled all node channels due to error: [MEM_LIMIT_EXCEEDED]Cancel Top Memory task: TaskId=3044982ab8fe34ed-b4951f2397dbea84, Memory(Used=30.48 KB, Limit=3.00 GB, Peak=30.48 KB). because process memory used exceed limit. in backend 127.0.0.1, os physical memory 6.00 GB. process memory used 3.00 GB, limit 3.00 GB. sys available memory 2.26 GB, low water mark 307.20 MB. execute again after enough memory, details see be.INFO.
+RuntimeLogger W20260927 18:12:51.573876  2526 stream_load_executor.cpp:107] fragment execute failed, err_msg=[MEM_LIMIT_EXCEEDED]Cancel Top Memory task: TaskId=3044982ab8fe34ed-b4951f2397dbea84, Memory(Used=30.48 KB, Limit=3.00 GB, Peak=30.48 KB). because process memory used exceed limit. in backend 127.0.0.1, os physical memory 6.00 GB. process memory used 3.00 GB, limit 3.00 GB. sys available memory 2.26 GB, low water mark 307.20 MB. execute again after enough memory, details see be.INFO., id=3044982ab8fe34ed-b4951f2397dbea84, job_id=-1, txn_id=33514, label=q_bf6ee45e7f8f30b17232ac8a64e3da0057d9d789ba55b029aba0aef66b8284f9, elapse(s)=1
+RuntimeLogger I20260927 18:12:51.592650  3726 stream_load.cpp:147] finished to execute stream load. label=q_bf6ee45e7f8f30b17232ac8a64e3da0057d9d789ba55b029aba0aef66b8284f9, txn_id=33514, query_id=3044982ab8fe34ed-b4951f2397dbea84, load_cost_ms=1033, receive_data_cost_ms=8, read_data_cost_ms=0, write_data_cost_ms=1023, commit_and_publish_txn_cost_ms=0, number_total_rows=0, number_loaded_rows=0, receive_bytes=30328, loaded_bytes=0, error_url=
+nativejson_query_dlqaw5he7suw	records	records	records	1790532627292	1790532627294	1790532627293	1790532627295	true	6	0	0	0	SHOW PROC '/dbs/1790532627292/1790532627294/partitions/1790532627293/1790532627295/1790532627308';

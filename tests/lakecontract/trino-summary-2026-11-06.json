@@ -1,0 +1,72 @@
+{
+  "gate": "P4.V Trino transition T0: private exact count-summary staging",
+  "status": "partial; production cutover not attempted",
+  "source_sha256": {
+    "internal/execution/trino/count_summary.go": "14a2225121a11972b1088074bf248310868156dbeff75b05fe4d9dea80dc8e6d",
+    "internal/execution/trino/count_summary_live_test.go": "a203ea70f1db6cf2375aa07ab6499b3a4319c399f46268d5e39a0b872b4e5fa7",
+    "internal/execution/trino/count_summary_interop_test.go": "d41149991925a90441b388637325ee5fb40051748ea71d34eb11fe4bbc0941c8"
+  },
+  "regressions": {
+    "command": "go test -race ./internal/execution/... ./internal/fieldvalue",
+    "result": "pass; opt-in live tests skipped without endpoint environment variables"
+  },
+  "environment": {
+    "storage": "existing local MinIO with Iceberg REST catalog (Lakekeeper 0.14.0)",
+    "trino": "483@sha256:db58cc93e593a2706553745f276bb119c9810e69918be56ecde088ba7ccb0534",
+    "trino_container_cpus": 2,
+    "trino_container_memory_mib": 2048,
+    "trino_jvm_heap_mib": 768,
+    "trino_query_memory_mib": 256,
+    "duckdb": "1.5.5, existing osx_arm64 extensions",
+    "aws_resources_used": false,
+    "model_calls": 0
+  },
+  "runs": [
+    {
+      "test": "TestCountSummaryTrinoIceberg",
+      "outcome": "pass",
+      "elapsed_seconds": 10.70,
+      "old_snapshot": {"exact_value_rows": 12, "exact_field_rows": 9, "statistics_per_field": 7},
+      "new_snapshot": {"exact_value_rows": 13, "exact_field_rows": 9, "statistics_per_field": 7},
+      "checks": ["independent map oracle", "duplicate parent/value across files", "old snapshot remains exact after delete and append", "current snapshot excludes deleted rows", "tenant and namespace isolation", "digest-key separation", "all six field-value types", "integers above 2^53", "mixed-noise evidence rejected before final output creation", "Trino-written manifest metadata readable"],
+      "staging_statements_per_valid_summary": 6
+    },
+    {
+      "test": "TestCountSummaryDuckDBInterop",
+      "outcome": "data exact, metadata subtest failed",
+      "elapsed_seconds": 2.36,
+      "data_round_trip": "DuckDB writes input; later append after snapshot pin; Trino computes from old pin; DuckDB reads both outputs",
+      "expected_and_observed_field_statistics": [2, 7, 3, 2, 1, 2, 2],
+      "exact_value_rows": 2,
+      "failed_query_id": "20261107_061146_00048_dg52u",
+      "failed_operation": "SELECT count(*) FROM DuckDB-written source$manifests",
+      "error_name": "GENERIC_INTERNAL_ERROR",
+      "failure_type": "java.lang.NullPointerException",
+      "failure_message": "Cannot invoke \"java.util.List.size()\" because \"summaries\" is null",
+      "retained_fixture_schema": "interop_1794031904088407000"
+    },
+    {
+      "test": "final-code combined confirmation",
+      "outcome": "same data pass and same metadata failure",
+      "TestCountSummaryTrinoIceberg_seconds": 4.61,
+      "TestCountSummaryDuckDBInterop_seconds": 1.64,
+      "failed_subtest": "ManifestMetadata",
+      "failed_query_id": "20261107_061330_00056_dg52u",
+      "retained_fixture_schema": "interop_1794032007479493000"
+    }
+  ],
+  "setup_failures": [
+    "Original MinIO registry reference could not be pulled; reused the existing local release image.",
+    "Docker disk filled after Trino image pull; removed four verified-unused experiment image tags, preserving containers, source files and all volumes.",
+    "Colima host bind mounts unavailable; configuration is copied by a small Docker build layer instead.",
+    "Trino 483 rejects the newer server-assigned-table-location property; removed the unsupported property.",
+    "Warehouse bootstrap was not idempotent; now verifies and reuses the named disposable warehouse."
+  ],
+  "scope": "Small semantic fixtures, not a throughput or distributed-capacity benchmark. Timings include fixture work and are not user query latency.",
+  "remaining": [
+    "Resolve upstream manifest-metadata compatibility or explicitly bind source inventory to supported REST metadata rather than Trino $manifests. The staging adapter does not use $manifests.",
+    "Durable source protection, output ownership, query journal, unknown-outcome reconciliation, atomic descriptor publication and orphan cleanup.",
+    "Delete superseded count runtime when the integrated replacement passes; no production count implementation is obsolete solely because this staging test passes.",
+    "Validated query adapter, distributed worker/capacity and failure tests, concurrent ingestion plus unchanged live-question/replay suite."
+  ]
+}

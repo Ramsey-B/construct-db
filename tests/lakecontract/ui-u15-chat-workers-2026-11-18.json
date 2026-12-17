@@ -1,0 +1,86 @@
+{
+  "date": "2026-11-18",
+  "scope": "UI U15 query-worker subset and directly requested chat presentation",
+  "full_u15_gate": "open",
+  "features": [
+    "Shared safe prose, copy/reuse actions, and operation timeline with elapsed times",
+    "Scalar count/sum prose; bound tables for multirow answers; explanatory text with requested visualizations",
+    "Multiple live/persisted widgets in one reply",
+    "Two to four independent read-only query jobs using the existing ConstructDB planner",
+    "Shared per-turn source resolution; no transcript or mutation tools in child briefs",
+    "Parent-only atomic dashboard batch and one shared layout pack",
+    "Partial failure reporting and cancellation that retains completed results"
+  ],
+  "limits": {
+    "children_per_turn": 4,
+    "catalog_requests_per_unique_hint": 2,
+    "question_requests_per_child": 1,
+    "task_deadline_seconds": 60,
+    "fast_delegation": false,
+    "single_result_delegation": false,
+    "recursive_delegation": false
+  },
+  "checks": {
+    "go_uihost_race": "pass",
+    "frontend_vitest": {
+      "tests": 45,
+      "status": "pass"
+    },
+    "frontend_lint": "pass",
+    "production_build": "pass; existing bundle-size advisory remains",
+    "postgres_scripted_parent_and_atomic_batch": "pass: 3 saved widgets, 5 saved operation steps, 3 non-overlapping panels; cancelled transaction creates no dashboard",
+    "real_parent_with_deterministic_query_oracle": "pass: configured gpt-4.1-mini chose 3 independent jobs, all 3 bound and persisted; 10.49 seconds; this is not a real-lake query accuracy benchmark",
+    "mock_browser_desktop_mobile": "response/history/compaction checks passed; no live-provider invocation",
+    "live_demo_data": {
+      "status": "pass",
+      "duration_seconds": 7.5,
+      "dataset": "demo_defender_alerts",
+      "synthetic": true,
+      "manifest": "local integration-demo-v1 Aster Labs fictional company",
+      "records": 96,
+      "checks": [
+        "2 query jobs completed",
+        "2 distinct result widgets",
+        "stat equals independent synthetic fixture count 96",
+        "activity and both widgets survived reload"
+      ],
+      "cleanup": "only the temporary verification chat was deleted"
+    },
+    "visual_review": [
+      "desktop and mobile mocked transcript screenshots",
+      "deployed chat screenshot with synthetic alert table and exact count"
+    ]
+  },
+  "retained_failures": [
+    {
+      "case": "real parent guessed day/raw encoding before querying",
+      "outcome": "bad chart refused; successful siblings retained",
+      "fix": "query jobs request kind/title only; host binds columns against returned data"
+    },
+    {
+      "case": "provider echoed repeated widget schema beyond transport structural limit",
+      "fix": "shared schema definitions; existing structural limit preserved and regression-tested"
+    },
+    {
+      "case": "live sibling jobs duplicated the same catalog lookup and one was refused",
+      "fix": "resolve each unique hint once per turn before launching query jobs; regression checks exactly one lookup and concurrent query requests"
+    },
+    {
+      "case": "test HTTP fixture blocked while waiting for cancellation",
+      "fix": "consume request body and bound the fixture wait; race-enabled cancellation test passes"
+    }
+  ],
+  "remaining_u15": [
+    "catalog_survey and draft_meaning jobs",
+    "core API support for per-call planner token/effort ceilings and provider-reported token rollup"
+  ],
+  "usage_scope": "UI agent proposal tokens only; downstream planner usage is not reported by v2. Browser label and tooltip make the scope explicit.",
+  "core_scope": "No changes to core data/query services or core roadmap; local UI container only.",
+  "deployment": {
+    "url": "http://127.0.0.1:8092",
+    "image": "sha256:25a4c0e5d35ff61f4bdd2ffc5c7253f01600fb2511dab73ca5af1a43772a0c67",
+    "javascript": "index-MFoT68L7.js",
+    "css": "index-DtA-OrPu.css",
+    "changed_service": "ui only"
+  }
+}

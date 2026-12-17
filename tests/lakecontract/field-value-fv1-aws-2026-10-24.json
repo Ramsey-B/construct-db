@@ -1,0 +1,79 @@
+{
+  "version": "field-value-fv1-aws-evidence-v1",
+  "date": "2026-10-24",
+  "result": "pass_real_s3_layout_b_selected",
+  "gate": "FV1 metered real-S3 replacement-delete and maintenance",
+  "test": "TestLakeFieldValueFV1Mutation",
+  "raw_log": "tests/lakecontract/field-value-fv1-aws-2026-10-24.log",
+  "profile": {
+    "region": "us-west-2",
+    "host": "m7g.xlarge",
+    "runner_cpus": 2,
+    "runner_memory": "4GiB",
+    "object_store": "Amazon S3",
+    "credentials": "EC2 instance role credential chain",
+    "records": 10000,
+    "fields_per_record": 96,
+    "seed_occurrences": 960000,
+    "changed_records": 128,
+    "replacement_records": 96,
+    "current_occurrences": 956928,
+    "test_seconds": 106.64
+  },
+  "layout_A": {
+    "seed_seconds": 1.902240411,
+    "seed_requests": {"total": 5, "put": 4, "head": 1},
+    "baseline_read_requests": {"total": 6, "get": 3, "head": 3},
+    "mutation_seconds": 0.584390125,
+    "mutation_requests": {"total": 11, "get": 3, "put": 6, "head": 2},
+    "base_bytes": 18333324,
+    "added_live_bytes": 225354,
+    "current_read_seconds": 0.905894321,
+    "current_read_requests": {"total": 29, "get": 24, "head": 5},
+    "data_files": 3,
+    "position_delete_files": 1,
+    "exact": true,
+    "selected": false,
+    "rejection": "The collection-wide compaction group exceeded both 2GiB and 4GiB bounded production-image attempts."
+  },
+  "layout_B": {
+    "seed_seconds": 3.302814195,
+    "seed_requests": {"total": 19, "put": 18, "head": 1},
+    "baseline_read_requests": {"total": 20, "get": 3, "head": 17},
+    "mutation_seconds": 2.961132103,
+    "mutation_requests": {"total": 70, "get": 32, "put": 36, "head": 2},
+    "base_bytes": 21511235,
+    "added_live_bytes": 349071,
+    "current_read_seconds": 5.059699124,
+    "current_read_requests": {"total": 174, "get": 125, "head": 49},
+    "data_files": 32,
+    "position_delete_files": 16,
+    "exact": true,
+    "selected": true,
+    "compaction": {
+      "seconds": 89.978446318,
+      "rewritten_files": 32,
+      "added_files": 16,
+      "removed_delete_files": 16,
+      "rewritten_bytes": 21860306,
+      "object_opens": 660,
+      "object_read_bytes": 24629693,
+      "object_write_bytes": 24797424,
+      "correctness_depends_on_compaction": false
+    }
+  },
+  "request_measurement": "DuckDB in-memory HTTP logs filtered to the disposable S3 bucket URL; catalog traffic is excluded. Compactor object opens are its own object-store instrumentation. Verification requests after each of 16 compaction buckets are test-oracle overhead and are not production compactor requests.",
+  "retained_failures": [
+    "The first AWS attempt failed before S3 access because the new test used a Compose-only catalog hostname. The test now reuses the production environment-aware record connection builder.",
+    "Intel Terraform/AWS-provider binaries under Rosetta spun before the first create call. The run used a checksum-verified temporary native ARM build of the same Terraform version; the infrastructure definition was unchanged."
+  ],
+  "cleanup": "Terraform destroyed all 10 temporary resources and left empty state.",
+  "decision": {
+    "selected_layout": "B shared occurrence table bucketed by stable field-ID hash",
+    "selected_mutation": "Iceberg v2 merge-on-read positional deletes plus replacement data files",
+    "equality_delete_writer_selected": false,
+    "immutable_delta_selected": false,
+    "aurora_compatible_physical_columns": true,
+    "known_cost": "Compared with A, B used 3.8x seed, 6.4x mutation and 6.0x current-read S3 requests on this fixture. FV2 must batch/coalesce changes and retain field-bucket pruning; bucket count remains configurable rather than semantic."
+  }
+}

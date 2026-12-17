@@ -1,0 +1,642 @@
+{
+  "date": "2026-11-02",
+  "gate": "P4.V step 2: bounded captured-Iceberg multiworker map qualification",
+  "result": "pass_local_worker_parallelism_and_exactness; reject_universal_selective_caching",
+  "hypothesis": "Independent bounded physical windows can execute concurrently without changing exact membership results; selective map costs must include cold sorting, immutable upload verification and warm reads.",
+  "fixture": {
+    "collections": 17,
+    "physical_files": 4,
+    "occurrence_rows": 17408,
+    "rows_per_physical_window": 4352,
+    "collection_tasks": 68,
+    "exact_memberships": 2159,
+    "arrival_cohorts": [
+      8,
+      9
+    ],
+    "late_builds_after_first_cohort_release": true,
+    "source": "Automatic real Iceberg catalog/manifest/deletion discovery into PostgreSQL; no seeded scheduling hints",
+    "values": "Repeated nested-array membership rows; same parent/value IDs across collections, differing per-collection multiplicity; same memberships across four files",
+    "deletes": "Iceberg position deletes remove parent-000 before capture; newer head removes parent-001 after capture",
+    "oracle": "Independent Go expected counts and captured iceberg_scan match every result across all collections",
+    "equivalence": "Each arm has an isolated cold namespace/catalog snapshot and equivalent deterministic content. Physical UUIDs/URIs differ; the oracle digest is identical.",
+    "compression_regime": "Highly compressible IDs repeated across collections/files; this is a deliberate retained cost counterexample, not all source entropy regimes"
+  },
+  "resources": {
+    "location": "Local Colima Linux container, no AWS/model calls",
+    "supervisor_container_cpus": 2,
+    "supervisor_container_memory_bytes": 4294967296,
+    "child_memory_bytes": 402653184,
+    "child_pids": 128,
+    "child_timeout_seconds": 20,
+    "child_duckdb_memory_mib": 128,
+    "child_spill_limit_mib": 256,
+    "child_duckdb_threads": 1,
+    "worker_counts": [
+      1,
+      2
+    ],
+    "note": "Same two-CPU host envelope in all arms: adding a bounded worker fills available concurrency. This is not separate-host or doubled-hardware throughput qualification."
+  },
+  "measurement": {
+    "timing": "Worker phase includes claims, protected child launch, original/deletion/input reads, sorting, verified immutable uploads, map publication and fenced task completion. Inventory enrollment is timed separately. Setup and oracle reads are excluded.",
+    "cpu": "Sum of child process user+system CPU time, including Go/Arrow/DuckDB; excludes host/catalog/PG/MinIO CPU.",
+    "io": "Child S3 HTTP requests plus consumed GET/response and uploaded PUT-body bytes, including full upload readback and result manifests; excludes HTTP headers, control DB traffic, inventory/setup and oracle IO.",
+    "rows": "Original decoded rows + cold-sort input rows + selected-map candidate rows. These are logical pass counts, not instructions or CPU-time estimates.",
+    "controls": "Warm children fail on any original-data GET. One cold map per window; ready maps consumed by later independently created builds. No caps or proof checks changed.",
+    "performance_runs": "Non-race; first four arms then reverse-order repeat plus two-worker batch arm. Race run is separate and excluded."
+  },
+  "summary": {
+    "selective_speedup_repeats": [
+      1.5287966641511423,
+      1.523988122104007
+    ],
+    "batch_speedup": 1.6044710783659888,
+    "zero_retries_all_nonrace_arms": true,
+    "all_oracle_digests_equal": true,
+    "latest_batch": {
+      "worker_seconds": 2.778694313,
+      "two_worker_seconds": 1.731844438,
+      "read_bytes": 925309,
+      "write_bytes": 545596,
+      "http_requests": 1564
+    },
+    "latest_selective": {
+      "worker_seconds": 3.045934664,
+      "two_worker_seconds": 1.99866037,
+      "read_bytes": 1981358,
+      "write_bytes": 1189900,
+      "http_requests": 1492
+    },
+    "original_read_bytes": {
+      "batch": 173316,
+      "selective": 57772
+    },
+    "selective_derived_read_bytes": 1171576,
+    "selective_derived_write_bytes": 644304,
+    "logical_pass_rows": {
+      "singleton": 295936,
+      "batch": 52224,
+      "selective": 52224
+    },
+    "max_nonrace_child_bytes": 88948736
+  },
+  "runs": [
+    {
+      "arm": "singleton",
+      "child_cpu_seconds": 3.517026,
+      "child_processes": 68,
+      "collections": 17,
+      "conflicts": 0,
+      "exact_memberships": 2159,
+      "inventory_seconds": 2.533564254,
+      "metrics": {
+        "HTTP": {
+          "delete/GET": {
+            "Requests": 340,
+            "ReadBytes": 74783,
+            "WriteBytes": 0
+          },
+          "file/GET": {
+            "Requests": 1156,
+            "ReadBytes": 982124,
+            "WriteBytes": 0
+          },
+          "other/GET": {
+            "Requests": 612,
+            "ReadBytes": 677244,
+            "WriteBytes": 0
+          },
+          "other/HEAD": {
+            "Requests": 272,
+            "ReadBytes": 0,
+            "WriteBytes": 0
+          },
+          "other/PUT": {
+            "Requests": 136,
+            "ReadBytes": 0,
+            "WriteBytes": 545596
+          }
+        },
+        "OriginalRows": 295936,
+        "SortRows": 0,
+        "CandidateRows": 0,
+        "ColdMaps": 0,
+        "WarmMaps": 0
+      },
+      "oracle_digest": "0af792c9ca0bd8da9a2d6587067290421cee9a3d21ea404e5cd34080f7d49dba",
+      "peak_child_bytes": 24485888,
+      "task_retries": 0,
+      "tasks": 68,
+      "tasks_per_second": 12.357084170286823,
+      "windows": 4,
+      "worker_seconds": 5.502916308,
+      "worker_turns": 68,
+      "workers": 1
+    },
+    {
+      "arm": "batch",
+      "child_cpu_seconds": 1.780723,
+      "child_processes": 12,
+      "collections": 17,
+      "conflicts": 0,
+      "exact_memberships": 2159,
+      "inventory_seconds": 2.6442345769999998,
+      "metrics": {
+        "HTTP": {
+          "delete/GET": {
+            "Requests": 340,
+            "ReadBytes": 74783,
+            "WriteBytes": 0
+          },
+          "file/GET": {
+            "Requests": 204,
+            "ReadBytes": 173316,
+            "WriteBytes": 0
+          },
+          "other/GET": {
+            "Requests": 612,
+            "ReadBytes": 677244,
+            "WriteBytes": 0
+          },
+          "other/HEAD": {
+            "Requests": 272,
+            "ReadBytes": 0,
+            "WriteBytes": 0
+          },
+          "other/PUT": {
+            "Requests": 136,
+            "ReadBytes": 0,
+            "WriteBytes": 545596
+          }
+        },
+        "OriginalRows": 52224,
+        "SortRows": 0,
+        "CandidateRows": 0,
+        "ColdMaps": 0,
+        "WarmMaps": 0
+      },
+      "oracle_digest": "0af792c9ca0bd8da9a2d6587067290421cee9a3d21ea404e5cd34080f7d49dba",
+      "peak_child_bytes": 41689088,
+      "task_retries": 0,
+      "tasks": 68,
+      "tasks_per_second": 23.471625637594844,
+      "windows": 4,
+      "worker_seconds": 2.897115055,
+      "worker_turns": 12,
+      "workers": 1
+    },
+    {
+      "arm": "map-one",
+      "child_cpu_seconds": 2.072617,
+      "child_processes": 12,
+      "collections": 17,
+      "conflicts": 0,
+      "exact_memberships": 2159,
+      "inventory_seconds": 2.683771774,
+      "metrics": {
+        "HTTP": {
+          "delete/GET": {
+            "Requests": 340,
+            "ReadBytes": 74783,
+            "WriteBytes": 0
+          },
+          "file/GET": {
+            "Requests": 68,
+            "ReadBytes": 57772,
+            "WriteBytes": 0
+          },
+          "map/GET": {
+            "Requests": 56,
+            "ReadBytes": 1171576,
+            "WriteBytes": 0
+          },
+          "map/HEAD": {
+            "Requests": 4,
+            "ReadBytes": 0,
+            "WriteBytes": 0
+          },
+          "map/PUT": {
+            "Requests": 4,
+            "ReadBytes": 0,
+            "WriteBytes": 644304
+          },
+          "other/GET": {
+            "Requests": 612,
+            "ReadBytes": 677244,
+            "WriteBytes": 0
+          },
+          "other/HEAD": {
+            "Requests": 272,
+            "ReadBytes": 0,
+            "WriteBytes": 0
+          },
+          "other/PUT": {
+            "Requests": 136,
+            "ReadBytes": 0,
+            "WriteBytes": 545596
+          }
+        },
+        "OriginalRows": 17408,
+        "SortRows": 17408,
+        "CandidateRows": 17408,
+        "ColdMaps": 4,
+        "WarmMaps": 8
+      },
+      "oracle_digest": "0af792c9ca0bd8da9a2d6587067290421cee9a3d21ea404e5cd34080f7d49dba",
+      "peak_child_bytes": 69537792,
+      "task_retries": 0,
+      "tasks": 68,
+      "tasks_per_second": 21.992161758103915,
+      "windows": 4,
+      "worker_seconds": 3.092010724,
+      "worker_turns": 12,
+      "workers": 1
+    },
+    {
+      "arm": "map-two",
+      "child_cpu_seconds": 2.046338,
+      "child_processes": 12,
+      "collections": 17,
+      "conflicts": 0,
+      "exact_memberships": 2159,
+      "inventory_seconds": 2.581811183,
+      "metrics": {
+        "HTTP": {
+          "delete/GET": {
+            "Requests": 340,
+            "ReadBytes": 74783,
+            "WriteBytes": 0
+          },
+          "file/GET": {
+            "Requests": 68,
+            "ReadBytes": 57772,
+            "WriteBytes": 0
+          },
+          "map/GET": {
+            "Requests": 56,
+            "ReadBytes": 1171576,
+            "WriteBytes": 0
+          },
+          "map/HEAD": {
+            "Requests": 4,
+            "ReadBytes": 0,
+            "WriteBytes": 0
+          },
+          "map/PUT": {
+            "Requests": 4,
+            "ReadBytes": 0,
+            "WriteBytes": 644304
+          },
+          "other/GET": {
+            "Requests": 612,
+            "ReadBytes": 677244,
+            "WriteBytes": 0
+          },
+          "other/HEAD": {
+            "Requests": 272,
+            "ReadBytes": 0,
+            "WriteBytes": 0
+          },
+          "other/PUT": {
+            "Requests": 136,
+            "ReadBytes": 0,
+            "WriteBytes": 545596
+          }
+        },
+        "OriginalRows": 17408,
+        "SortRows": 17408,
+        "CandidateRows": 17408,
+        "ColdMaps": 4,
+        "WarmMaps": 8
+      },
+      "oracle_digest": "0af792c9ca0bd8da9a2d6587067290421cee9a3d21ea404e5cd34080f7d49dba",
+      "peak_child_bytes": 79147008,
+      "task_retries": 0,
+      "tasks": 68,
+      "tasks_per_second": 33.62154353326159,
+      "windows": 4,
+      "worker_seconds": 2.022512736,
+      "worker_turns": 12,
+      "workers": 2
+    },
+    {
+      "arm": "map-two",
+      "child_cpu_seconds": 2.064082,
+      "child_processes": 12,
+      "collections": 17,
+      "conflicts": 0,
+      "exact_memberships": 2159,
+      "inventory_seconds": 2.601879705,
+      "metrics": {
+        "HTTP": {
+          "delete/GET": {
+            "Requests": 340,
+            "ReadBytes": 74783,
+            "WriteBytes": 0
+          },
+          "file/GET": {
+            "Requests": 68,
+            "ReadBytes": 57772,
+            "WriteBytes": 0
+          },
+          "map/GET": {
+            "Requests": 56,
+            "ReadBytes": 1171576,
+            "WriteBytes": 0
+          },
+          "map/HEAD": {
+            "Requests": 4,
+            "ReadBytes": 0,
+            "WriteBytes": 0
+          },
+          "map/PUT": {
+            "Requests": 4,
+            "ReadBytes": 0,
+            "WriteBytes": 644304
+          },
+          "other/GET": {
+            "Requests": 612,
+            "ReadBytes": 677244,
+            "WriteBytes": 0
+          },
+          "other/HEAD": {
+            "Requests": 272,
+            "ReadBytes": 0,
+            "WriteBytes": 0
+          },
+          "other/PUT": {
+            "Requests": 136,
+            "ReadBytes": 0,
+            "WriteBytes": 545596
+          }
+        },
+        "OriginalRows": 17408,
+        "SortRows": 17408,
+        "CandidateRows": 17408,
+        "ColdMaps": 4,
+        "WarmMaps": 8
+      },
+      "oracle_digest": "0af792c9ca0bd8da9a2d6587067290421cee9a3d21ea404e5cd34080f7d49dba",
+      "peak_active_process_calls": 2,
+      "peak_child_bytes": 88948736,
+      "task_retries": 0,
+      "tasks": 68,
+      "tasks_per_second": 34.02278897439688,
+      "windows": 4,
+      "worker_seconds": 1.99866037,
+      "worker_turns": 12,
+      "workers": 2
+    },
+    {
+      "arm": "map-one",
+      "child_cpu_seconds": 1.982231,
+      "child_processes": 12,
+      "collections": 17,
+      "conflicts": 0,
+      "exact_memberships": 2159,
+      "inventory_seconds": 2.705104756,
+      "metrics": {
+        "HTTP": {
+          "delete/GET": {
+            "Requests": 340,
+            "ReadBytes": 74766,
+            "WriteBytes": 0
+          },
+          "file/GET": {
+            "Requests": 68,
+            "ReadBytes": 57772,
+            "WriteBytes": 0
+          },
+          "map/GET": {
+            "Requests": 56,
+            "ReadBytes": 1171576,
+            "WriteBytes": 0
+          },
+          "map/HEAD": {
+            "Requests": 4,
+            "ReadBytes": 0,
+            "WriteBytes": 0
+          },
+          "map/PUT": {
+            "Requests": 4,
+            "ReadBytes": 0,
+            "WriteBytes": 644304
+          },
+          "other/GET": {
+            "Requests": 612,
+            "ReadBytes": 677244,
+            "WriteBytes": 0
+          },
+          "other/HEAD": {
+            "Requests": 272,
+            "ReadBytes": 0,
+            "WriteBytes": 0
+          },
+          "other/PUT": {
+            "Requests": 136,
+            "ReadBytes": 0,
+            "WriteBytes": 545596
+          }
+        },
+        "OriginalRows": 17408,
+        "SortRows": 17408,
+        "CandidateRows": 17408,
+        "ColdMaps": 4,
+        "WarmMaps": 8
+      },
+      "oracle_digest": "0af792c9ca0bd8da9a2d6587067290421cee9a3d21ea404e5cd34080f7d49dba",
+      "peak_active_process_calls": 1,
+      "peak_child_bytes": 73076736,
+      "task_retries": 0,
+      "tasks": 68,
+      "tasks_per_second": 22.32483867881153,
+      "windows": 4,
+      "worker_seconds": 3.045934664,
+      "worker_turns": 12,
+      "workers": 1
+    },
+    {
+      "arm": "batch-two",
+      "child_cpu_seconds": 1.735273,
+      "child_processes": 12,
+      "collections": 17,
+      "conflicts": 0,
+      "exact_memberships": 2159,
+      "inventory_seconds": 2.710262888,
+      "metrics": {
+        "HTTP": {
+          "delete/GET": {
+            "Requests": 340,
+            "ReadBytes": 74783,
+            "WriteBytes": 0
+          },
+          "file/GET": {
+            "Requests": 204,
+            "ReadBytes": 173316,
+            "WriteBytes": 0
+          },
+          "other/GET": {
+            "Requests": 612,
+            "ReadBytes": 677244,
+            "WriteBytes": 0
+          },
+          "other/HEAD": {
+            "Requests": 272,
+            "ReadBytes": 0,
+            "WriteBytes": 0
+          },
+          "other/PUT": {
+            "Requests": 136,
+            "ReadBytes": 0,
+            "WriteBytes": 545596
+          }
+        },
+        "OriginalRows": 52224,
+        "SortRows": 0,
+        "CandidateRows": 0,
+        "ColdMaps": 0,
+        "WarmMaps": 0
+      },
+      "oracle_digest": "0af792c9ca0bd8da9a2d6587067290421cee9a3d21ea404e5cd34080f7d49dba",
+      "peak_active_process_calls": 2,
+      "peak_child_bytes": 48164864,
+      "task_retries": 0,
+      "tasks": 68,
+      "tasks_per_second": 39.264496572526454,
+      "windows": 4,
+      "worker_seconds": 1.731844438,
+      "worker_turns": 12,
+      "workers": 2
+    },
+    {
+      "arm": "batch",
+      "child_cpu_seconds": 1.701014,
+      "child_processes": 12,
+      "collections": 17,
+      "conflicts": 0,
+      "exact_memberships": 2159,
+      "inventory_seconds": 2.57459395,
+      "metrics": {
+        "HTTP": {
+          "delete/GET": {
+            "Requests": 340,
+            "ReadBytes": 74749,
+            "WriteBytes": 0
+          },
+          "file/GET": {
+            "Requests": 204,
+            "ReadBytes": 173316,
+            "WriteBytes": 0
+          },
+          "other/GET": {
+            "Requests": 612,
+            "ReadBytes": 677244,
+            "WriteBytes": 0
+          },
+          "other/HEAD": {
+            "Requests": 272,
+            "ReadBytes": 0,
+            "WriteBytes": 0
+          },
+          "other/PUT": {
+            "Requests": 136,
+            "ReadBytes": 0,
+            "WriteBytes": 545596
+          }
+        },
+        "OriginalRows": 52224,
+        "SortRows": 0,
+        "CandidateRows": 0,
+        "ColdMaps": 0,
+        "WarmMaps": 0
+      },
+      "oracle_digest": "0af792c9ca0bd8da9a2d6587067290421cee9a3d21ea404e5cd34080f7d49dba",
+      "peak_active_process_calls": 1,
+      "peak_child_bytes": 47476736,
+      "task_retries": 0,
+      "tasks": 68,
+      "tasks_per_second": 24.471925422622046,
+      "windows": 4,
+      "worker_seconds": 2.778694313,
+      "worker_turns": 12,
+      "workers": 1
+    },
+    {
+      "arm": "singleton",
+      "child_cpu_seconds": 3.56715,
+      "child_processes": 68,
+      "collections": 17,
+      "conflicts": 0,
+      "exact_memberships": 2159,
+      "inventory_seconds": 2.652205863,
+      "metrics": {
+        "HTTP": {
+          "delete/GET": {
+            "Requests": 340,
+            "ReadBytes": 74800,
+            "WriteBytes": 0
+          },
+          "file/GET": {
+            "Requests": 1156,
+            "ReadBytes": 982124,
+            "WriteBytes": 0
+          },
+          "other/GET": {
+            "Requests": 612,
+            "ReadBytes": 677244,
+            "WriteBytes": 0
+          },
+          "other/HEAD": {
+            "Requests": 272,
+            "ReadBytes": 0,
+            "WriteBytes": 0
+          },
+          "other/PUT": {
+            "Requests": 136,
+            "ReadBytes": 0,
+            "WriteBytes": 545596
+          }
+        },
+        "OriginalRows": 295936,
+        "SortRows": 0,
+        "CandidateRows": 0,
+        "ColdMaps": 0,
+        "WarmMaps": 0
+      },
+      "oracle_digest": "0af792c9ca0bd8da9a2d6587067290421cee9a3d21ea404e5cd34080f7d49dba",
+      "peak_active_process_calls": 1,
+      "peak_child_bytes": 24457216,
+      "task_retries": 0,
+      "tasks": 68,
+      "tasks_per_second": 12.438437522008375,
+      "windows": 4,
+      "worker_seconds": 5.466924594,
+      "worker_turns": 68,
+      "workers": 1
+    }
+  ],
+  "verification": {
+    "full_go_test": "pass; internal/lakerecords 56.756s",
+    "go_vet": "pass",
+    "accounting_and_process_protocol_race": "pass; 2.014s; existing macOS LC_DYSYMTAB linker warning",
+    "integrated_two_worker_race": "pass; test 65.42s, package 66.510s; 68 tasks / 2159 exact memberships / zero retries; peak child 210534400 bytes within 402653184-byte limit; excluded from performance ratios",
+    "doc_links": "pass; 183 Markdown files / 3221 local destinations / zero broken paths"
+  },
+  "premeasurement_harness_corrections": [
+    "Use required /count-summary-tasks/v1 output prefix.",
+    "Read verified task receipts before releasing their source build. Runtime guards were preserved."
+  ],
+  "decision": [
+    "Local multiworker exactness/resource gate passes; proceed to explicit key ownership and bounded distributed reductions/publication.",
+    "Keep ordinary batching as the lower-cost path on this compressed fixture; selective physical-map reuse remains opt-in.",
+    "Do not enable universal caching: original reads alone falsely suggest a win. Total reads and writes more than double here, despite fewer requests.",
+    "Do not tune partitions, raise caps, change workload entropy or discard the counterexample to make selective caching win."
+  ],
+  "remaining": [
+    "Step 3 exact distributed parent/value regrouping, bounded manifests and publication remain open.",
+    "Step 4 representative 1/2/4-worker added-hardware and double-data scale tests remain open.",
+    "Large/uneven collections, refresh/concurrent ingestion and supported-question exits are not measured by this occurrence-worker fixture.",
+    "Automatic map selection/reclamation remain unqualified; default service activation unchanged."
+  ]
+}

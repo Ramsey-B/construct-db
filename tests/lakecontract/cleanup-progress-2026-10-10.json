@@ -1,0 +1,384 @@
+{
+  "date": "2026-10-10",
+  "gate": "P1/P2 per-object deletion checkpoints and repeated cleanup generations",
+  "result": "pass",
+  "implementation": {
+    "unit_of_work": "One frozen object version per ReclaimCleanup call, at most one DELETE and one verification HEAD in the executor.",
+    "durable_state": "cleanup_jobs.deleted_objects records the verified prefix separately from the immutable frozen job.",
+    "commit": "Advance only with matching namespace, scope, generation, deleting state and expected counter. Concurrent completion cannot skip an index; stale generation cannot advance a new slot.",
+    "recovery": "Lost successful checkpoint replies reconstruct progress. Unknown delete/verify outcomes retry that index, never the completed prefix.",
+    "protocol": "-objects delete-one requires an explicit index and echoes it with the selection digest. Old delete action removed; older binaries reject delete-one.",
+    "migration": "One-time counter addition under existing initialization lock, with already-settled counts derived from frozen binding. Null/empty arrays supported. Existing/new generations reset only on qualified slot replacement. Quiesce older cleanup controllers/executors.",
+    "unchanged": "Version-specific storage fence, metadata expiration prerequisites, protected readers, 256-candidate cap and existing time/frame/history budgets. No new service, dependency, bucket-default or API wiring."
+  },
+  "qualifications": {
+    "faults": {
+      "modes": [
+        "response-loss",
+        "killed-dispatch",
+        "automatic",
+        "checkpoint",
+        "stale-checkpoint"
+      ],
+      "baseline_seconds": 19.74,
+      "confirmation_seconds": 19.91,
+      "final_migration_edge_seconds": 19.07,
+      "assertions": [
+        "Lost partial-checkpoint SQL COMMIT reply reconstructs completed index 1",
+        "Three refused tail attempts do not dispatch DELETE for the completed first version",
+        "Automatic retry also leaves completed-prefix DELETE count at exactly one",
+        "A successful object verification delayed until after next-generation preparation cannot change that new job",
+        "Progress resets to zero on next generation",
+        "Prior delayed already-dispatched DELETE and lost binding/dispatch/deletion/settlement responses remain covered"
+      ],
+      "preliminary": [
+        {
+          "chunk_id": "cc20d9",
+          "wall_time_seconds": 1.001850042,
+          "session_id": 10592,
+          "original_token_count": 51,
+          "output": "=== RUN   TestLakeCleanupObjects\n=== RUN   TestLakeCleanupObjects/response-loss\n    cleanup_objects_test.go:122: retained warehouse=preflight_1791679134739168844 id=01a12865-fc13-76d1-bbf9-cab4a9f749bb\n"
+        },
+        {
+          "chunk_id": "b7888d",
+          "wall_time_seconds": 0.000001417,
+          "exit_code": 0,
+          "original_token_count": 581,
+          "output": "    cleanup_objects_test.go:504: CLEANUP_OBJECT_RESULT warehouse=preflight_1791679134739168844 bucket=cleanup-version-1791679134727364959 mode=response-loss versions_reclaimed=2 exact_held=true concurrent_write=true automatic_recovery=true slot_reused=true\n=== RUN   TestLakeCleanupObjects/killed-dispatch\n    cleanup_objects_test.go:122: retained warehouse=preflight_1791679138860938754 id=01a12866-0c2d-7b43-be4b-304fdb612f0d\n    cleanup_objects_test.go:504: CLEANUP_OBJECT_RESULT warehouse=preflight_1791679138860938754 bucket=cleanup-version-1791679138852509001 mode=killed-dispatch versions_reclaimed=2 exact_held=true concurrent_write=true automatic_recovery=true slot_reused=true\n=== RUN   TestLakeCleanupObjects/automatic\n    cleanup_objects_test.go:122: retained warehouse=preflight_1791679142944426560 id=01a12866-1c20-7590-a599-bd2b28397b28\n    cleanup_objects_test.go:295: CLEANUP_OBJECT_RESULT warehouse=preflight_1791679142944426560 bucket=cleanup-version-1791679142934754682 mode=automatic versions_reclaimed=2 exact_held=true subsequent_write=true automatic_binding_expiration_deletion=true lost_binding_reply=true\n=== RUN   TestLakeCleanupObjects/checkpoint\n    cleanup_objects_test.go:122: retained warehouse=preflight_1791679146437542163 id=01a12866-29c5-7510-b247-f5183e233844\n    cleanup_objects_test.go:504: CLEANUP_OBJECT_RESULT warehouse=preflight_1791679146437542163 bucket=cleanup-version-1791679146429365095 mode=checkpoint versions_reclaimed=2 exact_held=true concurrent_write=true automatic_recovery=true slot_reused=true\n=== RUN   TestLakeCleanupObjects/stale-checkpoint\n    cleanup_objects_test.go:122: retained warehouse=preflight_1791679150318627640 id=01a12866-38ee-7a30-b26e-9bc3b124a80d\n    cleanup_objects_test.go:504: CLEANUP_OBJECT_RESULT warehouse=preflight_1791679150318627640 bucket=cleanup-version-1791679150311813897 mode=stale-checkpoint versions_reclaimed=2 exact_held=true concurrent_write=true automatic_recovery=true slot_reused=true\n--- PASS: TestLakeCleanupObjects (19.82s)\n    --- PASS: TestLakeCleanupObjects/response-loss (4.23s)\n    --- PASS: TestLakeCleanupObjects/killed-dispatch (4.08s)\n    --- PASS: TestLakeCleanupObjects/automatic (3.49s)\n    --- PASS: TestLakeCleanupObjects/checkpoint (3.99s)\n    --- PASS: TestLakeCleanupObjects/stale-checkpoint (4.03s)\nPASS\n"
+        }
+      ]
+    },
+    "generations": {
+      "baseline_seconds": 15.46,
+      "confirmation_seconds": 15.48,
+      "baseline": [
+        {
+          "warehouse": "preflight_1791679467804927886",
+          "generation": 1,
+          "snapshots_removed": 8,
+          "versions_reclaimed": 0,
+          "selected_bytes": 0,
+          "retained_paths": 18,
+          "retained_bytes": 178161,
+          "bucket_versions": 63,
+          "payload_versions": 20,
+          "metadata_versions": 14,
+          "manifest_versions": 29,
+          "delete_markers": 1,
+          "bucket_bytes": 366340,
+          "capture_pause_ms": 486,
+          "control_slots": 1,
+          "held_exact": true,
+          "current_exact": true,
+          "write": true
+        },
+        {
+          "warehouse": "preflight_1791679467804927886",
+          "generation": 2,
+          "snapshots_removed": 6,
+          "versions_reclaimed": 1,
+          "selected_bytes": 31011,
+          "retained_paths": 28,
+          "retained_bytes": 249269,
+          "bucket_versions": 98,
+          "payload_versions": 30,
+          "metadata_versions": 21,
+          "manifest_versions": 47,
+          "delete_markers": 1,
+          "bucket_bytes": 571155,
+          "capture_pause_ms": 530,
+          "control_slots": 1,
+          "held_exact": true,
+          "current_exact": true,
+          "write": true
+        },
+        {
+          "warehouse": "preflight_1791679467804927886",
+          "generation": 3,
+          "snapshots_removed": 6,
+          "versions_reclaimed": 1,
+          "selected_bytes": 38038,
+          "retained_paths": 38,
+          "retained_bytes": 319672,
+          "bucket_versions": 133,
+          "payload_versions": 40,
+          "metadata_versions": 28,
+          "manifest_versions": 65,
+          "delete_markers": 1,
+          "bucket_bytes": 786282,
+          "capture_pause_ms": 586,
+          "control_slots": 1,
+          "held_exact": true,
+          "current_exact": true,
+          "write": true
+        }
+      ],
+      "confirmation": [
+        {
+          "warehouse": "preflight_1791679532336337580",
+          "generation": 1,
+          "snapshots_removed": 8,
+          "versions_reclaimed": 0,
+          "selected_bytes": 0,
+          "retained_paths": 18,
+          "retained_bytes": 178135,
+          "bucket_versions": 63,
+          "payload_versions": 20,
+          "metadata_versions": 14,
+          "manifest_versions": 29,
+          "delete_markers": 1,
+          "bucket_bytes": 366248,
+          "capture_pause_ms": 450,
+          "control_slots": 1,
+          "held_exact": true,
+          "current_exact": true,
+          "write": true
+        },
+        {
+          "warehouse": "preflight_1791679532336337580",
+          "generation": 2,
+          "snapshots_removed": 6,
+          "versions_reclaimed": 1,
+          "selected_bytes": 31024,
+          "retained_paths": 28,
+          "retained_bytes": 249261,
+          "bucket_versions": 98,
+          "payload_versions": 30,
+          "metadata_versions": 21,
+          "manifest_versions": 47,
+          "delete_markers": 1,
+          "bucket_bytes": 571221,
+          "capture_pause_ms": 553,
+          "control_slots": 1,
+          "held_exact": true,
+          "current_exact": true,
+          "write": true
+        },
+        {
+          "warehouse": "preflight_1791679532336337580",
+          "generation": 3,
+          "snapshots_removed": 6,
+          "versions_reclaimed": 1,
+          "selected_bytes": 38078,
+          "retained_paths": 38,
+          "retained_bytes": 319639,
+          "bucket_versions": 133,
+          "payload_versions": 40,
+          "metadata_versions": 28,
+          "manifest_versions": 65,
+          "delete_markers": 1,
+          "bucket_bytes": 786323,
+          "capture_pause_ms": 562,
+          "control_slots": 1,
+          "held_exact": true,
+          "current_exact": true,
+          "write": true
+        }
+      ],
+      "assertions": [
+        "Original protected snapshot remains exact through all three generations",
+        "Exact pre-expiration current records and intervening published raw bytes",
+        "One cleanup control slot per collection",
+        "All selected obsolete object versions absent after settlement",
+        "Empty-candidate generation settles without deletion",
+        "20 selected snapshot entries expired across three generations"
+      ],
+      "limitations": "Fixture requests each generation explicitly and performs bounded two-file data rewrites; it is not automatic age-policy selection, steady-state compaction balance, or a >64-snapshot proof."
+    },
+    "combined_command": "docker --context colima-json-qualification exec -w /src/tests/lakecontract -e LAKE_CLEANUP_OBJECTS=1 -e LAKE_CLEANUP_GENERATIONS=1 -e LAKE_SCOPED_COMMIT=1 -e LAKE_MAINTENANCE_REUSE=1 -e LAKE_MAINTENANCE_BINARY=/tmp/lake-compact-progress -e GOMAXPROCS=2 lake-maintenance-handoff /tmp/lake-cleanup-progress-test -test.run '^TestLakeCleanup(Objects|Generations)$' -test.v -test.timeout 180s",
+    "combined_logs": [
+      {
+        "chunk_id": "5c9306",
+        "wall_time_seconds": 1.001395709,
+        "session_id": 48034,
+        "original_token_count": 41,
+        "output": "=== RUN   TestLakeCleanupGenerations\n    cleanup_generations_test.go:38: retained warehouse=preflight_1791679467804927886 id=01a1286b-111d-72e1-b615-89821be3a7ac\n"
+      },
+      {
+        "chunk_id": "2b0ea6",
+        "wall_time_seconds": 0.00000125,
+        "exit_code": 0,
+        "original_token_count": 1106,
+        "output": "    cleanup_generations_test.go:112: metadata recovery failed to connect to `user=lake database=lake_control`: 172.23.0.3:5432 (postgres): failed SASL auth: context canceled\n    cleanup_generations_test.go:208: CLEANUP_GENERATION_RESULT warehouse=preflight_1791679467804927886 generation=1 snapshots_removed=8 versions_reclaimed=0 selected_bytes=0 retained_paths=18 retained_bytes=178161 bucket_versions=63 payload_versions=20 metadata_versions=14 manifest_versions=29 delete_markers=1 bucket_bytes=366340 capture_pause_ms=486 control_slots=1 held_exact=true current_exact=true write=true\n    cleanup_generations_test.go:112: metadata recovery failed to connect to `user=lake database=lake_control`: 172.23.0.3:5432 (postgres): failed SASL auth: context canceled\n    cleanup_generations_test.go:208: CLEANUP_GENERATION_RESULT warehouse=preflight_1791679467804927886 generation=2 snapshots_removed=6 versions_reclaimed=1 selected_bytes=31011 retained_paths=28 retained_bytes=249269 bucket_versions=98 payload_versions=30 metadata_versions=21 manifest_versions=47 delete_markers=1 bucket_bytes=571155 capture_pause_ms=530 control_slots=1 held_exact=true current_exact=true write=true\n    cleanup_generations_test.go:208: CLEANUP_GENERATION_RESULT warehouse=preflight_1791679467804927886 generation=3 snapshots_removed=6 versions_reclaimed=1 selected_bytes=38038 retained_paths=38 retained_bytes=319672 bucket_versions=133 payload_versions=40 metadata_versions=28 manifest_versions=65 delete_markers=1 bucket_bytes=786282 capture_pause_ms=586 control_slots=1 held_exact=true current_exact=true write=true\n    cleanup_generations_test.go:216: CLEANUP_GENERATIONS_RESULT warehouse=preflight_1791679467804927886 bucket=cleanup-generations-1791679467783940064 generations=3 versions_reclaimed=2 bytes_reclaimed=69049 original_cut_exact=true control_slots=1\n--- PASS: TestLakeCleanupGenerations (15.46s)\n=== RUN   TestLakeCleanupObjects\n=== RUN   TestLakeCleanupObjects/response-loss\n    cleanup_objects_test.go:122: retained warehouse=preflight_1791679483141558672 id=01a1286b-4d05-70d1-880e-7c8b99952ebf\n    cleanup_objects_test.go:510: CLEANUP_OBJECT_RESULT warehouse=preflight_1791679483141558672 bucket=cleanup-version-1791679483135274966 mode=response-loss versions_reclaimed=2 exact_held=true concurrent_write=true automatic_recovery=true slot_reused=true\n=== RUN   TestLakeCleanupObjects/killed-dispatch\n    cleanup_objects_test.go:122: retained warehouse=preflight_1791679487087544175 id=01a1286b-5c6f-78d1-b341-41f19a551a44\n    cleanup_objects_test.go:510: CLEANUP_OBJECT_RESULT warehouse=preflight_1791679487087544175 bucket=cleanup-version-1791679487080363142 mode=killed-dispatch versions_reclaimed=2 exact_held=true concurrent_write=true automatic_recovery=true slot_reused=true\n=== RUN   TestLakeCleanupObjects/automatic\n    cleanup_objects_test.go:122: retained warehouse=preflight_1791679491078956973 id=01a1286b-6c07-7453-b044-932bb2230cc5\n    cleanup_objects_test.go:295: CLEANUP_OBJECT_RESULT warehouse=preflight_1791679491078956973 bucket=cleanup-version-1791679491071831089 mode=automatic versions_reclaimed=2 exact_held=true subsequent_write=true automatic_binding_expiration_deletion=true lost_binding_reply=true\n=== RUN   TestLakeCleanupObjects/checkpoint\n    cleanup_objects_test.go:122: retained warehouse=preflight_1791679494655743761 id=01a1286b-7a00-7fa0-affc-bcee91ce648c\n    cleanup_objects_test.go:510: CLEANUP_OBJECT_RESULT warehouse=preflight_1791679494655743761 bucket=cleanup-version-1791679494646359373 mode=checkpoint versions_reclaimed=2 exact_held=true concurrent_write=true automatic_recovery=true slot_reused=true\n=== RUN   TestLakeCleanupObjects/stale-checkpoint\n    cleanup_objects_test.go:122: retained warehouse=preflight_1791679498673416087 id=01a1286b-89b1-79f3-bcb7-dcd3c8162e55\n    cleanup_objects_test.go:510: CLEANUP_OBJECT_RESULT warehouse=preflight_1791679498673416087 bucket=cleanup-version-1791679498665121549 mode=stale-checkpoint versions_reclaimed=2 exact_held=true concurrent_write=true automatic_recovery=true slot_reused=true\n--- PASS: TestLakeCleanupObjects (19.74s)\n    --- PASS: TestLakeCleanupObjects/response-loss (3.94s)\n    --- PASS: TestLakeCleanupObjects/killed-dispatch (4.09s)\n    --- PASS: TestLakeCleanupObjects/automatic (3.57s)\n    --- PASS: TestLakeCleanupObjects/checkpoint (4.12s)\n    --- PASS: TestLakeCleanupObjects/stale-checkpoint (4.00s)\nPASS\n"
+      }
+    ],
+    "broad_command": "docker --context colima-json-qualification exec -w /src/tests/lakecontract -e LAKE_CLEANUP_GENERATIONS=1 -e LAKE_CLEANUP_OBJECTS=1 -e LAKE_CLEANUP_JOB=1 -e LAKE_CLEANUP_SELECTION=1 -e LAKE_RETIRED_ORACLES=1 -e LAKE_SCOPED_COMMIT=1 -e LAKE_MAINTENANCE_REUSE=1 -e LAKE_MAINTENANCE_BINARY=/tmp/lake-compact-progress -e LAKE_MUTATION_RUNTIME=1 -e LAKE_MUTATION_PROTECTION=1 -e LAKE_QUERY_PROTECTION=1 -e LAKE_QUERY_SUPERVISOR_RECOVERY=1 -e LAKE_QUERY_REUSE=1 -e LAKE_MAINTENANCE_HANDOFF=1 -e GOMAXPROCS=2 lake-maintenance-handoff /tmp/lake-cleanup-progress-test -test.run '^TestLake(CleanupGenerations|CleanupObjects|CleanupJob|CleanupSelection|RetiredPipelineOracles|MutationProtection(Capacity)?|MutationRuntimeRecovery|MutationSupervisorRecovery|QueryProtection|QuerySupervisorRecovery|Query|QueryShapes|QueryConcurrent)$' -test.v -test.timeout 180s",
+    "broad_logs": [
+      {
+        "chunk_id": "fdf8c3",
+        "wall_time_seconds": 1.002002958,
+        "session_id": 50987,
+        "original_token_count": 41,
+        "output": "=== RUN   TestLakeCleanupGenerations\n    cleanup_generations_test.go:38: retained warehouse=preflight_1791679532336337580 id=01a1286c-0d30-7ef3-aee0-349379ec625b\n"
+      },
+      {
+        "chunk_id": "1934ab",
+        "wall_time_seconds": 5.002716166,
+        "session_id": 50987,
+        "original_token_count": 2996,
+        "output": "    cleanup_generations_test.go:112: metadata recovery context canceled\n    cleanup_generations_test.go:109: object recovery failed to connect to `user=lake database=lake_control`: 172.23.0.3:5432 (postgres): failed SASL auth: context canceled\n    cleanup_generations_test.go:208: CLEANUP_GENERATION_RESULT warehouse=preflight_1791679532336337580 generation=1 snapshots_removed=8 versions_reclaimed=0 selected_bytes=0 retained_paths=18 retained_bytes=178135 bucket_versions=63 payload_versions=20 metadata_versions=14 manifest_versions=29 delete_markers=1 bucket_bytes=366248 capture_pause_ms=450 control_slots=1 held_exact=true current_exact=true write=true\n    cleanup_generations_test.go:112: metadata recovery context canceled\n    cleanup_generations_test.go:208: CLEANUP_GENERATION_RESULT warehouse=preflight_1791679532336337580 generation=2 snapshots_removed=6 versions_reclaimed=1 selected_bytes=31024 retained_paths=28 retained_bytes=249261 bucket_versions=98 payload_versions=30 metadata_versions=21 manifest_versions=47 delete_markers=1 bucket_bytes=571221 capture_pause_ms=553 control_slots=1 held_exact=true current_exact=true write=true\n    cleanup_generations_test.go:112: metadata recovery context canceled\n    cleanup_generations_test.go:208: CLEANUP_GENERATION_RESULT warehouse=preflight_1791679532336337580 generation=3 snapshots_removed=6 versions_reclaimed=1 selected_bytes=38078 retained_paths=38 retained_bytes=319639 bucket_versions=133 payload_versions=40 metadata_versions=28 manifest_versions=65 delete_markers=1 bucket_bytes=786323 capture_pause_ms=562 control_slots=1 held_exact=true current_exact=true write=true\n    cleanup_generations_test.go:216: CLEANUP_GENERATIONS_RESULT warehouse=preflight_1791679532336337580 bucket=cleanup-generations-1791679532327726322 generations=3 versions_reclaimed=2 bytes_reclaimed=69102 original_cut_exact=true control_slots=1\n--- PASS: TestLakeCleanupGenerations (15.48s)\n=== RUN   TestLakeCleanupJob\n=== RUN   TestLakeCleanupJob/response-loss\n    cleanup_job_test.go:30: retained warehouse=preflight_1791679547709836240 id=01a1286c-493e-7e90-bb90-fd9f00372f86\n    cleanup_job_test.go:308: CLEANUP_JOB_RESULT warehouse=preflight_1791679547709836240 mode=response-loss candidates=2 retained=8 durable_restart=true exact_held_and_current=true subsequent_write=true uses=0 gates=0 physical_deletions=0\n=== RUN   TestLakeCleanupJob/delayed-worker\n    cleanup_job_test.go:30: retained warehouse=preflight_1791679551184724876 id=01a1286c-56d1-7571-b854-23b279dd6ae2\n    cleanup_job_test.go:308: CLEANUP_JOB_RESULT warehouse=preflight_1791679551184724876 mode=delayed-worker candidates=2 retained=8 durable_restart=true exact_held_and_current=true subsequent_write=true uses=0 gates=0 physical_deletions=0\n=== RUN   TestLakeCleanupJob/cancel\n    cleanup_job_test.go:30: retained warehouse=preflight_1791679554687140194 id=01a1286c-647f-76a2-af41-569425b076ef\n    cleanup_job_test.go:146: CLEANUP_JOB_RESULT warehouse=preflight_1791679554687140194 mode=cancel lost_prepare_reply=true cancelled_generation_fenced=true physical_deletions=0\n=== RUN   TestLakeCleanupJob/stale-base\n    cleanup_job_test.go:30: retained warehouse=preflight_1791679557046728516 id=01a1286c-6db7-78a2-abc0-fd8c37de03e5\n    scoped_compaction_test.go:90: SCOPED_SEED_RECOVERY attempt=1 error=commit outcome unknown; reconcile before retry: commit=<nil> verification=record evidence inconsistent: committed head match exists=false revision=false operation=false deletion=true raw=false\n    cleanup_job_test.go:159: CLEANUP_JOB_RESULT warehouse=preflight_1791679557046728516 mode=stale-base reservation_retained=true physical_deletions=0\n--- PASS: TestLakeCleanupJob (13.19s)\n    --- PASS: TestLakeCleanupJob/response-loss (3.58s)\n    --- PASS: TestLakeCleanupJob/delayed-worker (3.50s)\n    --- PASS: TestLakeCleanupJob/cancel (2.36s)\n    --- PASS: TestLakeCleanupJob/stale-base (3.75s)\n=== RUN   TestLakeCleanupObjects\n=== RUN   TestLakeCleanupObjects/response-loss\n    cleanup_objects_test.go:122: retained warehouse=preflight_1791679560695731385 id=01a1286c-7bf7-7e62-849b-59095d8efaf1\n    cleanup_objects_test.go:510: CLEANUP_OBJECT_RESULT warehouse=preflight_1791679560695731385 bucket=cleanup-version-1791679560688202291 mode=response-loss versions_reclaimed=2 exact_held=true concurrent_write=true automatic_recovery=true slot_reused=true\n=== RUN   TestLakeCleanupObjects/killed-dispatch\n    cleanup_objects_test.go:122: retained warehouse=preflight_1791679564812916965 id=01a1286c-8c0d-7dd2-8e72-a5b5db72e216\n    cleanup_objects_test.go:510: CLEANUP_OBJECT_RESULT warehouse=preflight_1791679564812916965 bucket=cleanup-version-1791679564802793665 mode=killed-dispatch versions_reclaimed=2 exact_held=true concurrent_write=true automatic_recovery=true slot_reused=true\n=== RUN   TestLakeCleanupObjects/automatic\n    cleanup_objects_test.go:122: retained warehouse=preflight_1791679568755267897 id=01a1286c-9b73-73f0-8a9e-a536339b68cd\n    cleanup_objects_test.go:295: CLEANUP_OBJECT_RESULT warehouse=preflight_1791679568755267897 bucket=cleanup-version-1791679568747776253 mode=automatic versions_reclaimed=2 exact_held=true subsequent_write=true automatic_binding_expiration_deletion=true lost_binding_reply=true\n=== RUN   TestLakeCleanupObjects/checkpoint\n    cleanup_objects_test.go:122: retained warehouse=preflight_1791679572282875614 id=01a1286c-a93b-7562-9f94-f9cda01f334e\n    cleanup_objects_test.go:510: CLEANUP_OBJECT_RESULT warehouse=preflight_1791679572282875614 bucket=cleanup-version-1791679572274855592 mode=checkpoint versions_reclaimed=2 exact_held=true concurrent_write=true automatic_recovery=true slot_reused=true\n=== RUN   TestLakeCleanupObjects/stale-checkpoint\n    cleanup_objects_test.go:122: retained warehouse=preflight_1791679576428298449 id=01a1286c-b96c-7d52-a750-2291c9399960\n    cleanup_objects_test.go:510: CLEANUP_OBJECT_RESULT warehouse=preflight_1791679576428298449 bucket=cleanup-version-1791679576418841643 mode=stale-checkpoint versions_reclaimed=2 exact_held=true concurrent_write=true automatic_recovery=true slot_reused=true\n--- PASS: TestLakeCleanupObjects (19.91s)\n    --- PASS: TestLakeCleanupObjects/response-loss (4.11s)\n    --- PASS: TestLakeCleanupObjects/killed-dispatch (4.05s)\n    --- PASS: TestLakeCleanupObjects/automatic (3.53s)\n    --- PASS: TestLakeCleanupObjects/checkpoint (4.14s)\n    --- PASS: TestLakeCleanupObjects/stale-checkpoint (4.07s)\n=== RUN   TestLakeCleanupSelection\n    cleanup_selection_test.go:57: retained warehouse=preflight_1791679580392048705 id=01a1286c-c8e8-7e22-bb31-7bb4f3e33050\n    cleanup_selection_test.go:171: CLEANUP_SELECTION_RESULT warehouse=preflight_1791679580392048705 candidates=2 retained=8 snapshots=5 digest=b44a6dc5c8693561994e716f6dc74144b9cec5e24ad17d6cbc845d36e41cc4fb held_files_excluded=true release_interlock=true catalog_change_refused=true physical_deletions=0\n--- PASS: TestLakeCleanupSelection (3.58s)\n=== RUN   TestLakeMutationProtection\n    mutation_protection_test.go:28: retained warehouse=preflight_1791679583969915411 id=01a1286c-d6e2-7213-a688-db283b91b3c1\n=== RUN   TestLakeMutationProtection/atomic-pause-retries-and-lost-replies\n=== RUN   TestLakeMutationProtection/late-attempt-outlives-completed-batch\n=== RUN   TestLakeMutationProtection/unknown-publication-preserves-recovery\n=== RUN   TestLakeMutationProtection/claim-and-cleanup-unknown-responses\n=== RUN   TestLakeMutationProtection/late-maintenance-outlives-completed-job\n=== NAME  TestLakeMutationProtection\n    mutation_protection_test.go:412: MUTATION_PROTECTION_RESULT warehouse=preflight_1791679583969915411 generations=6 held_raw=true queued_writes_and_retries=true independent_tenant=true late_publication=true late_maintenance=true unknown_commit_recovered=true lost_gate_replies=true uncertain_cleanup_retained=1 physical_deletions=0\n--- PASS: TestLakeMutationProtection (4.91s)\n    --- PASS: TestLakeMutationProtection/atomic-pause-retries-and-lost-replies (1.41s)\n    --- PASS: TestLakeMutationProtection/late-attempt-outlives-completed-batch (0.77s)\n    --- PASS: TestLakeMutationProtection/unknown-publication-preserves-recovery (0.74s)\n    --- PASS: TestLakeMutationProtection/claim-and-cleanup-unknown-responses (0.49s)\n    --- PASS: TestLakeMutationProtection/late-maintenance-outlives-completed-job (0.19s)\n=== RUN   TestLakeMutationProtectionCapacity\n    mutation_protection_test.go:420: retained warehouse=preflight_1791679588775170648 id=01a1286c-e9a7-72a2-8b31-50f4c2907862\nMUTATION_CAPACITY_RESULT warehouse=preflight_1791679588775170648 retained_synthetic_attempts=64 pending_records=1 physical_deletions=0\n--- PASS: TestLakeMutationProtectionCapacity (0.79s)\n=== RUN   TestLakeMutationRuntimeRecovery\n    mutation_runtime_test.go:34: retained warehouse=preflight_1791679589561949477 id=01a1286c-ecba-7173-9ede-b9f54b2a7c7f\n    mutation_runtime_test.go:253: MUTATION_RUNTIME_RESULT warehouse=preflight_1791679589561949477 directory=/tmp/lake-mutation-runtime-2986920247 writer_crash_recovered=true no_republication=true live_compactor_protected=true logical_completion_insufficient=true automatic_recovery=true owners=0 uses=0 physical_deletions=0\n--- PASS: TestLakeMutationRuntimeRecovery (1.40s)\n=== RUN   TestLakeMutationSupervisorRecovery\n    mutation_runtime_test.go:320: retained warehouse=preflight_1791679590960043886 id=01a1286c-f230-7310-be97-6b30c657fd25\n    mutation_runtime_test.go:466: MUTATION_SUPERVISOR_RESULT warehouse=preflight_1791679590960043886 directory=/tmp/lake-mutation-supervisor-342022454 supervisor_killed=true live_orphan_protected=true writer_killed=true automatic_recovery=true lost_retirement_reply_recovered=true exact_raw=true no_republication=true physical_deletions=0\n--- PASS: TestLakeMutationSupervisorRecovery (1.12s)\n=== RUN   TestLakeQuerySupervisorRecovery\n    query_guard_test.go:46: retained warehouse=preflight_1791679592078503810 id=01a1286c-f68e-7782-a187-09183730658e\n    query_guard_test.go:310: QUERY_SUPERVISOR_RECOVERY_RESULT warehouse=preflight_1791679592078503810 directory=/tmp/lake-query-runtime-695672673 supervisor_kills=2 live_orphan_protected=true independent_owner_preserved=true automatic_fresh_process_recovery=true lost_cleanup_recovered=true exact_replacement=true owners=0 uses=0 physical_deletions=0\n--- PASS: TestLakeQuerySupervisorRecovery (4.32s)\n=== RUN   TestLakeQueryProtection\n    query_protection_test.go:25: retained warehouse=preflight_1791679596400392867 id=01a1286d-0771-7422-8359-5192d852a4ea\n=== RUN   TestLakeQueryProtection/atomic-vector\n=== RUN   TestLakeQueryProtection/capture-intent\n=== RUN   TestLakeQueryProtection/active-release\n=== RUN   TestLakeQueryProtection/active-cancellation\n=== RUN   TestLakeQueryProtection/capacity-and-abandoned-execution\n=== NAME  TestLakeQueryProtection\n    query_protection_test.go:338: QUERY_PROTECTION_RESULT {\"abandoned_execution_retained\":true,\"held_raw_before_after_write\":true,\"max_pins_per_collection\":256,\"physical_deletions\":0,\"protected_capture\":true,\"retention_generation\":6,\"warehouse\":\"preflight_1791679596400392867\"}\n--- PASS: TestLakeQueryProtection (2.93s)\n    --- PASS: TestLakeQueryProtection/atomic-vector (0.40s)\n    --- PASS: TestLakeQueryProtection/capture-intent (0.01s)\n    --- PASS: TestLakeQueryProtection/active-release (0.16s)\n    --- PASS: TestLakeQueryProtection/active-cancellation (0.12s)\n    --- PASS: TestLakeQueryProtection/capacity-and-abandoned-execution (1.46s)\n=== RUN   TestLakeQueryShapes\n    query_shapes_test.go:37: retained warehouse=preflight_1791679599220624095 id=01a1286d-1274-7a03-bc7d-c3bcb0cf7be9\n    query_shapes_test.go:178: 14 grouped/nested oracle plans: typed/raw, held and fresh cuts; budgets, mismatches, parent/child correlation and nested ambiguity guards; warehouse=preflight_1791679599220624095\n--- PASS: TestLakeQueryShapes (7.54s)\n=== RUN   TestLakeQuery\n    query_test.go:326: retained warehouse=preflight_1791679606764519842 id=01a1286d-2fec-7200-9ada-759c613c2492\n"
+      },
+      {
+        "chunk_id": "a5d141",
+        "wall_time_seconds": 0.000004166,
+        "exit_code": 0,
+        "original_token_count": 454,
+        "output": "    query_test.go:495: 16 independent-oracle cases before/after live replacements and deletes; pinned snapshots, no-op visibility, compound joins, same-element arrays and exact raw; warehouse=preflight_1791679606764519842\n--- PASS: TestLakeQuery (4.83s)\n=== RUN   TestLakeQueryConcurrent\n    query_test.go:562: retained warehouse=preflight_1791679611596440421 id=01a1286d-42cc-7b01-88cb-45425e372469\n    query_test.go:681: non-IT compound query reads while publication is paused, remains stable during commit; new cut sees receipt, old empty cut stays empty; warehouse=preflight_1791679611596440421\n--- PASS: TestLakeQueryConcurrent (2.43s)\n=== RUN   TestLakeRetiredPipelineOracles\n    retired_oracles_test.go:73: retained warehouse=preflight_1791679614032131100 id=01a1286d-4c50-7760-abff-c8b44a922cbf\n=== RUN   TestLakeRetiredPipelineOracles/it-count-including-orphan\n=== RUN   TestLakeRetiredPipelineOracles/it-related-users\n=== RUN   TestLakeRetiredPipelineOracles/it-raw-device\n=== RUN   TestLakeRetiredPipelineOracles/commerce-count\n=== RUN   TestLakeRetiredPipelineOracles/commerce-sum\n=== RUN   TestLakeRetiredPipelineOracles/commerce-related-customers\n=== NAME  TestLakeRetiredPipelineOracles\n    retired_oracles_test.go:149: RETIRED_ORACLES_RESULT warehouse=preflight_1791679614032131100 exact_cases=6 original_records=10\n--- PASS: TestLakeRetiredPipelineOracles (2.73s)\n    --- PASS: TestLakeRetiredPipelineOracles/it-count-including-orphan (0.11s)\n    --- PASS: TestLakeRetiredPipelineOracles/it-related-users (0.02s)\n    --- PASS: TestLakeRetiredPipelineOracles/it-raw-device (0.01s)\n    --- PASS: TestLakeRetiredPipelineOracles/commerce-count (0.01s)\n    --- PASS: TestLakeRetiredPipelineOracles/commerce-sum (0.01s)\n    --- PASS: TestLakeRetiredPipelineOracles/commerce-related-customers (0.02s)\nPASS\n"
+      }
+    ],
+    "migration_edge_command": "docker --context colima-json-qualification exec -w /src/tests/lakecontract -e LAKE_CLEANUP_OBJECTS=1 -e LAKE_SCOPED_COMMIT=1 -e LAKE_MAINTENANCE_REUSE=1 -e LAKE_MAINTENANCE_BINARY=/tmp/lake-compact-progress -e GOMAXPROCS=2 lake-maintenance-handoff /tmp/lake-cleanup-progress-final-test -test.run '^TestLakeCleanup(ProgressMigration|Objects)$' -test.v -test.timeout 150s",
+    "migration_edge_logs": [
+      {
+        "chunk_id": "745de5",
+        "wall_time_seconds": 1.000682625,
+        "session_id": 77873,
+        "original_token_count": 74,
+        "output": "=== RUN   TestLakeCleanupProgressMigration\n--- PASS: TestLakeCleanupProgressMigration (0.03s)\n=== RUN   TestLakeCleanupObjects\n=== RUN   TestLakeCleanupObjects/response-loss\n    cleanup_objects_test.go:138: retained warehouse=preflight_1791679876132567527 id=01a12871-4c24-7501-9c77-18da1ff40a4e\n"
+      },
+      {
+        "chunk_id": "35c5ff",
+        "wall_time_seconds": 0.000004042,
+        "exit_code": 0,
+        "original_token_count": 581,
+        "output": "    cleanup_objects_test.go:526: CLEANUP_OBJECT_RESULT warehouse=preflight_1791679876132567527 bucket=cleanup-version-1791679876124323143 mode=response-loss versions_reclaimed=2 exact_held=true concurrent_write=true automatic_recovery=true slot_reused=true\n=== RUN   TestLakeCleanupObjects/killed-dispatch\n    cleanup_objects_test.go:138: retained warehouse=preflight_1791679879910190961 id=01a12871-5ae6-7df2-817b-3f904f1bcfb4\n    cleanup_objects_test.go:526: CLEANUP_OBJECT_RESULT warehouse=preflight_1791679879910190961 bucket=cleanup-version-1791679879902937191 mode=killed-dispatch versions_reclaimed=2 exact_held=true concurrent_write=true automatic_recovery=true slot_reused=true\n=== RUN   TestLakeCleanupObjects/automatic\n    cleanup_objects_test.go:138: retained warehouse=preflight_1791679883799363056 id=01a12871-6a17-7411-bfcf-43680703dddb\n    cleanup_objects_test.go:311: CLEANUP_OBJECT_RESULT warehouse=preflight_1791679883799363056 bucket=cleanup-version-1791679883792900404 mode=automatic versions_reclaimed=2 exact_held=true subsequent_write=true automatic_binding_expiration_deletion=true lost_binding_reply=true\n=== RUN   TestLakeCleanupObjects/checkpoint\n    cleanup_objects_test.go:138: retained warehouse=preflight_1791679887261762371 id=01a12871-779e-71c2-ad32-0b1a5ca92942\n    cleanup_objects_test.go:526: CLEANUP_OBJECT_RESULT warehouse=preflight_1791679887261762371 bucket=cleanup-version-1791679887253736526 mode=checkpoint versions_reclaimed=2 exact_held=true concurrent_write=true automatic_recovery=true slot_reused=true\n=== RUN   TestLakeCleanupObjects/stale-checkpoint\n    cleanup_objects_test.go:138: retained warehouse=preflight_1791679891104218232 id=01a12871-86a0-7222-93e1-d07cef44c4b3\n    cleanup_objects_test.go:526: CLEANUP_OBJECT_RESULT warehouse=preflight_1791679891104218232 bucket=cleanup-version-1791679891098020218 mode=stale-checkpoint versions_reclaimed=2 exact_held=true concurrent_write=true automatic_recovery=true slot_reused=true\n--- PASS: TestLakeCleanupObjects (19.07s)\n    --- PASS: TestLakeCleanupObjects/response-loss (3.88s)\n    --- PASS: TestLakeCleanupObjects/killed-dispatch (3.89s)\n    --- PASS: TestLakeCleanupObjects/automatic (3.46s)\n    --- PASS: TestLakeCleanupObjects/checkpoint (3.95s)\n    --- PASS: TestLakeCleanupObjects/stale-checkpoint (3.89s)\nPASS\n"
+      }
+    ],
+    "preliminary_generations": [
+      {
+        "chunk_id": "be5cc4",
+        "wall_time_seconds": 1.000685875,
+        "session_id": 17261,
+        "original_token_count": 41,
+        "output": "=== RUN   TestLakeCleanupGenerations\n    cleanup_generations_test.go:36: retained warehouse=preflight_1791679310321950142 id=01a12868-a9f2-7511-9cc8-d43de9bc407a\n"
+      },
+      {
+        "chunk_id": "e01bcd",
+        "wall_time_seconds": 0.000001833,
+        "exit_code": 0,
+        "original_token_count": 417,
+        "output": "    cleanup_generations_test.go:107: object recovery failed to connect to `user=lake database=lake_control`: 172.23.0.3:5432 (postgres): failed to receive message: context canceled\n    cleanup_generations_test.go:169: CLEANUP_GENERATION_RESULT warehouse=preflight_1791679310321950142 generation=1 snapshots_removed=8 versions_reclaimed=0 selected_bytes=0 retained_paths=18 capture_pause_ms=468 control_slots=1 held_exact=true current_exact=true write=true\n    cleanup_generations_test.go:110: metadata recovery failed to connect to `user=lake database=lake_control`: 172.23.0.3:5432 (postgres): failed SASL auth: context canceled\n    cleanup_generations_test.go:169: CLEANUP_GENERATION_RESULT warehouse=preflight_1791679310321950142 generation=2 snapshots_removed=6 versions_reclaimed=1 selected_bytes=30978 retained_paths=28 capture_pause_ms=510 control_slots=1 held_exact=true current_exact=true write=true\n    cleanup_generations_test.go:107: object recovery failed to connect to `user=lake database=lake_control`: 172.23.0.3:5432 (postgres): failed to receive message: context canceled\n    cleanup_generations_test.go:169: CLEANUP_GENERATION_RESULT warehouse=preflight_1791679310321950142 generation=3 snapshots_removed=6 versions_reclaimed=1 selected_bytes=38032 retained_paths=38 capture_pause_ms=551 control_slots=1 held_exact=true current_exact=true write=true\n    cleanup_generations_test.go:177: CLEANUP_GENERATIONS_RESULT warehouse=preflight_1791679310321950142 bucket=cleanup-generations-1791679310312331648 generations=3 versions_reclaimed=2 bytes_reclaimed=69010 original_cut_exact=true control_slots=1\n--- PASS: TestLakeCleanupGenerations (14.96s)\nPASS\n"
+      }
+    ],
+    "other_checks": [
+      "Root go test -race ./... passed; final affected root race rerun passed after null-binding migration guard.",
+      "Maintenance module default and hash-locked scopedcommit race suites passed.",
+      "Tagged authority_reference/livemodel compile checks passed without hosted-model calls.",
+      "Affected root vet and maintenance-module vet passed.",
+      "Broad bucket-backed suite passed 16 independent query cases, 14 grouped/nested plans, 6 retained domain oracles, concurrent publication, cleanup selection/expiration and reader/mutator protection and recovery."
+    ]
+  },
+  "measured_remaining_growth": {
+    "retained_payload_paths": [
+      18,
+      28,
+      38
+    ],
+    "bucket_versions": [
+      63,
+      98,
+      133
+    ],
+    "baseline_bucket_bytes": [
+      366340,
+      571155,
+      786282
+    ],
+    "confirmation_bucket_bytes": [
+      366248,
+      571221,
+      786323
+    ],
+    "baseline_reclaimed_payload_bytes": 69049,
+    "confirmation_reclaimed_payload_bytes": 69102,
+    "capture_pause_ms_range": [
+      450,
+      586
+    ],
+    "interpretation": "Deletion recovery now makes per-file progress, but this fixture's retained payload set and metadata/manifests grow. Not evidence of steady-state storage balance. Pauses include preparation and test polling. Inventory is bounded test-only ListObjectVersions; production executor does not enumerate the bucket."
+  },
+  "limits_and_next": [
+    "Resumable retained-reachability proof beyond existing 64-snapshot scan / 16-expiration limits without raising them or accepting incomplete coverage",
+    "Incremental pre-expiration identity binding; its existing whole-list attempt can still replay a slow prefix",
+    "Automatic age-policy discovery/enqueue",
+    "Balanced data/delete-file compaction and qualified metadata/manifest/orphan/unbound-version reclamation",
+    "Broader sustained traffic, stable storage cost, public API/LLM integration and restore qualification remain separate gates"
+  ],
+  "failures_and_warnings": [
+    {
+      "failure": "Initial progress decoder unit fixture used a.json instead of required .metadata.json suffix.",
+      "resolution": "Corrected test fixture; runtime validation unchanged."
+    },
+    {
+      "failure": "First combined command had unmatched shell quote from JavaScript replacement-string expansion.",
+      "resolution": "Used callback replacement and reran; failed command did not launch tests."
+    },
+    {
+      "warning": "Broad metadata-stale-base fixture seed reported an existing unknown-publication verification result once.",
+      "resolution": "Existing scopedFixture retry reconciled it; broad logs retain the warning. No underlying engine fix claimed."
+    },
+    {
+      "warning": "Generation test logs context-cancelled PostgreSQL connection/auth messages when completed workers are stopped.",
+      "resolution": "Expected shutdown cancellations retained in logs; completed slots and mutation gates audited."
+    },
+    {
+      "warning": "Existing macOS LC_DYSYMTAB linker and Perl locale warnings.",
+      "resolution": "Tests/hashes completed successfully."
+    }
+  ],
+  "source_hashes": {
+    "chunk_id": "2df9c6",
+    "wall_time_seconds": 0.000002,
+    "exit_code": 0,
+    "original_token_count": 340,
+    "output": "perl: warning: Setting locale failed.\nperl: warning: Please check that your locale settings:\n\tLC_ALL = \"C.UTF-8\",\n\tLC_CTYPE = \"C.UTF-8\",\n\tLANG = \"en_US.UTF-8\"\n    are supported and installed on your system.\nperl: warning: Falling back to a fallback locale (\"en_US.UTF-8\").\ncc0f3077d50450f04940d10fb1480a97919344fd80bb8ed53c7f4951e2ab0e60  internal/lakerecords/cleanup_job.go\n10c158a9d66a6487813a3092da25928972ce98a000c728a8970d1d5d40acc766  internal/lakerecords/cleanup_objects.go\n995c9d78cbef67b6202ed63c59d573f8ce5a1d3d7c1cf48cdfc103ff9c24f82a  internal/lakerecords/cleanup_command.go\nac2bf1b57be13f44068e98760939df05356dc7ee9ec5c922d88c970fdcac8a83  internal/lakerecords/cleanup_objects_test.go\n9c13d1eba0a1fc4232baafb1cc55b82b59142b678967193c3543098aca812d90  internal/lakemaintenance/object_fence.go\n46e38012b2e7ec583c4ffe58168896f1b1cbf1d93d31c58524b5d72d615c8694  internal/lakemaintenance/object_fence_test.go\n280125e5c27aca92ea97bdfb9266af6ed6d0a2a813a76d26c3bfd21b8f0d33ee  internal/lakemaintenance/cmd/lake-compact/main.go\nb103b1c707e09be9161d3cb4a6dd9681591586cbe55c7a0bb1dcf081f3ea8df4  tests/lakecontract/cleanup_objects_test.go\na2563a53be2825c5e48141841e3bb8f94f392479e012d94c13a80c2ad93a40f2  tests/lakecontract/cleanup_generations_test.go\ncea3c1fa3b149041df367113714c26c5c4f6555aeda7bd7476ca6d8d2461cc5f  tests/lakecontract/query_owner_test.go\n"
+  },
+  "final_migration_source_hash_delta": {
+    "chunk_id": "24da5b",
+    "wall_time_seconds": 0.000001792,
+    "exit_code": 0,
+    "original_token_count": 121,
+    "output": "perl: warning: Setting locale failed.\nperl: warning: Please check that your locale settings:\n\tLC_ALL = \"C.UTF-8\",\n\tLC_CTYPE = \"C.UTF-8\",\n\tLANG = \"en_US.UTF-8\"\n    are supported and installed on your system.\nperl: warning: Falling back to a fallback locale (\"en_US.UTF-8\").\nc94edf83a750254bc244ba827aecb87a9972308d222ba81beb8765d7dd4eb56f  internal/lakerecords/cleanup_job.go\n9db25743899dd5ed50b9ced81d4ee4c6f2c34e8299bb1a3521dc3b7655071871  tests/lakecontract/cleanup_objects_test.go\n"
+  },
+  "binary_hashes": {
+    "chunk_id": "81641d",
+    "wall_time_seconds": 0.114048125,
+    "exit_code": 0,
+    "original_token_count": 72,
+    "output": "9a38c132e4572183442bd44878aa560967b6e754ecf7ed6fc67cbbd7f083173d  /tmp/lake-compact-progress\nf2a0071c2bcb046a898d77b1ab41054b9a94fbf598875584e5a6537670b4b53b  /tmp/lake-cleanup-progress-test\ncc44f69eddda1f4f1b0612dcdcfd2aaada2a926d9793db5372f690b71de86856  /usr/local/bin/lake-compact\n"
+  },
+  "final_test_binary": {
+    "chunk_id": "590c02",
+    "wall_time_seconds": 0.000001834,
+    "exit_code": 0,
+    "original_token_count": 26,
+    "output": "4b4c93d8ed12a33616cc4cbb68ade60aa0c61dd6485c462d0741a43383e98a24  /tmp/lake-cleanup-progress-final-test\n"
+  },
+  "build": "From internal/lakemaintenance: env GOCACHE=/private/tmp/json-storage-protected-go-cache GOPROXY=off GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build -modfile /private/tmp/json-storage-retirement-scoped.Mt6yeQ/go.mod -tags scopedcommit -o /private/tmp/json-storage-progress-compact-linux ./cmd/lake-compact",
+  "control_audit": {
+    "chunk_id": "426d29",
+    "wall_time_seconds": 0.000002333,
+    "exit_code": 0,
+    "original_token_count": 145,
+    "output": "preflight_1791679467804927886|3|settled|1|1||0\npreflight_1791679483141558672|2|cancelled|0|0||0\npreflight_1791679487087544175|2|cancelled|0|0||0\npreflight_1791679491078956973|1|settled|2|2||0\npreflight_1791679494655743761|2|cancelled|0|0||0\npreflight_1791679498673416087|2|cancelled|0|0||0\npreflight_1791679532336337580|3|settled|1|1||0\npreflight_1791679560695731385|2|cancelled|0|0||0\npreflight_1791679564812916965|2|cancelled|0|0||0\npreflight_1791679568755267897|1|settled|2|2||0\npreflight_1791679572282875614|2|cancelled|0|0||0\npreflight_1791679576428298449|2|cancelled|0|0||0\n"
+  },
+  "health": {
+    "chunk_id": "a0e042",
+    "wall_time_seconds": 0.000002708,
+    "exit_code": 0,
+    "original_token_count": 105,
+    "output": "/lake-maintenance-handoff status=running oom=false restarts=0 memory=2147483648 cpus=2000000000\n/json-storage-lake-preflight-postgres-1 status=running oom=false restarts=0 memory=536870912 cpus=500000000\n/json-storage-lake-preflight-minio-1 status=running oom=false restarts=0 memory=536870912 cpus=500000000\n/json-storage-lake-preflight-catalog-1 status=running oom=false restarts=0 memory=805306368 cpus=1000000000\n"
+  },
+  "disk": {
+    "chunk_id": "5862e1",
+    "wall_time_seconds": 0.000001708,
+    "exit_code": 0,
+    "original_token_count": 23,
+    "output": "Filesystem      Size  Used Avail Use% Mounted on\noverlay         197G  187G  1.7G 100% /\n"
+  },
+  "final_environment": {
+    "qualification_containers": "All four exited; no OOM kills or restarts. Volumes preserved.",
+    "documentation_check": "178 Markdown files; 2252 local destinations; 0 broken paths. Anchors and remote URLs not checked.",
+    "final_affected_vet": "Passed ./internal/lakerecords ./tests/lakecontract."
+  },
+  "deletion_scope": "Only selected obsolete versions in newly created synthetic version-enabled buckets permanently removed. Existing buckets/default settings, prior failed evidence, current records, protected cuts and original binaries preserved."
+}

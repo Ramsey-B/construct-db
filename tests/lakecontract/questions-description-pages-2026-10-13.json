@@ -1,0 +1,111 @@
+{
+  "date": "2026-10-13",
+  "gate": "P3.S3",
+  "feature": "Bounded scoped description retrieval beyond the complete-scope limit",
+  "classification": "Development regression with caller-authored descriptions; not broad held-out semantic recall or capacity qualification",
+  "implementation": {
+    "services_added": 0,
+    "corpus_embeddings": false,
+    "raw_scan_for_retrieval": false,
+    "storage": "Existing PostgreSQL meaning table, scoped ID paging, added trigram and scoped field indexes",
+    "revision_port": "Optional schemacatalog.DescriptionVersionReader; transactionally updated tenant/namespace epoch",
+    "mutation_checks": "Insert/edit/delete including unseen notes are fenced during discovery, planning and execution; failed CAS does not advance epoch",
+    "conflict_closure": "Every retrieved field brings all its applicable notes, including prose not matching the search; broad rules load completely",
+    "handoff": "select_descriptions combines grounded scope and initial note searches",
+    "empty_searches": "Two empty targeted description searches disable new note searches but preserve field-path recovery and issued continuations; productive batches reset",
+    "bounds": {
+      "description_page_size": 8,
+      "description_pages": 8,
+      "loaded_notes": 64,
+      "broad_notes_per_collection": 32,
+      "field_note_closure_read": 32,
+      "explicit_calls": 6,
+      "discovery_total_calls": 7,
+      "request_deadline_seconds": 30
+    }
+  },
+  "fixture": {
+    "collections": 3,
+    "raw_records": 8,
+    "irrelevant_fields_per_collection": 180,
+    "descriptions": 102,
+    "distractor_notes": 96,
+    "target_notes": 6,
+    "placement": "48 distractors sort before relevant notes in each described collection; target field paths are opaque",
+    "relationships": "Two caller-declared approved edges, first compound; duplicate fanout and correlated-array trap retained",
+    "oracles": [
+      "Exact original p1/p3 raw bytes, excluding same-element trap p2",
+      "Two-hop compound join sum 9007199254740993, distinct-parent count 1",
+      "Exact zero for insured value 999",
+      "Missing condition refuses insufficient_context",
+      "Equal-specificity charge ambiguity refuses ambiguous_request",
+      "All answered logical queries replay exactly"
+    ],
+    "paging_scope": "Live trials exercise targeted retrieval beyond the old 32-note cutoff; actual nonempty ID continuations are covered by deterministic API and PostgreSQL tests, not claimed as live-model continuation qualification"
+  },
+  "provider": {
+    "name": "openai",
+    "model": "gpt-5.4-2026-03-05",
+    "reasoning": "medium",
+    "max_output_tokens": 4096,
+    "provider_timeout_seconds": 28,
+    "defaults_or_credentials_changed": false
+  },
+  "experiments": [
+    {
+      "log": "questions-description-pages-live-2026-10-13.log",
+      "trials": 12,
+      "passed": 8,
+      "exit_code": 1,
+      "incorrect_accepted_answers": 0,
+      "failures": ["One zero provider timeout", "One multi-join request timeout", "Both discovery cases failed: field-path-only handoff and another request timeout"],
+      "response": "Add description-search discovery handoff; preserve model, questions, oracles and deadline"
+    },
+    {
+      "log": "questions-description-pages-handoff-live-2026-10-13.log",
+      "trials": 12,
+      "passed": 10,
+      "exit_code": 1,
+      "incorrect_accepted_answers": 0,
+      "failures": ["One missing-condition trial repeated empty description searches until deadline", "One named-collection discovery searched guessed opaque paths instead of the entity name"],
+      "response": "Bound empty description searches with field-path recovery; clarify entity-name-first discovery guidance"
+    },
+    {
+      "log": "questions-description-pages-bounded-live-2026-10-13.log",
+      "trials": 12,
+      "passed": 12,
+      "exit_code": 0,
+      "exact_answers_and_replays": 8,
+      "correct_refusals": 4,
+      "incorrect_accepted_answers": 0,
+      "timeouts": 0,
+      "case_latency_ms": {
+        "array": [10390, 9680],
+        "multi_join_sum": [14399, 15060],
+        "zero": [7783, 8536],
+        "unknown": [24861, 13092],
+        "discovered_array": [16652, 15216],
+        "ambiguous": [7125, 10291]
+      },
+      "input_tokens": 88523,
+      "output_tokens": 8756,
+      "interpretation": "Final development regression passes twice with unchanged provider/model, data questions, exact/refusal oracles and deadline. Earlier availability failures remain retained; this does not establish fresh broad recall or eliminate latency variation."
+    }
+  ],
+  "deterministic_checks": {
+    "api": "Description page 2; refusal with undrained cursor; contradictory nonmatching field notes via description and path lookup; unseen insertion/deletion; mutation during read and after execution; wrong cursor/filter/scope/repeat; budgets; small-schema overflow; zero epoch; empty-note search recovers through real field metadata; discovery handoff and post-execution fences",
+    "postgres": "TestLakeDescriptionPages passes twice: literal percent/underscore/backslash, case folding, keyset page 2, tenant/collection/namespace isolation, insert/edit/delete epochs and failed CAS rollback",
+    "bucket": "TestLakeQuestionPagedDescriptions, TestLakeQuestionDescribedFields, TestLakeQuestionDescriptionRemovedField, TestLakeQuestionDiscoveryHandoff and TestLakeQuestionReplay pass twice on final source",
+    "race": "collectionapi, schemapg, schemacatalog, lakerecords, modelwire, collectionhost and queryspec pass twice on final source",
+    "vet": "Same seven packages pass",
+    "docs": "Local Markdown destinations and collection-v2 OpenAPI YAML parse pass",
+    "full_root_suite": "Not rerun; prior legacy internal/records timeout remains unresolved"
+  },
+  "remaining": [
+    "Fresh populated catalogs, unrelated domains, semantic retrieval recall and concurrent-write live-model availability",
+    "Actual live-model description continuation and conflicting unseen-field interpretations",
+    "Tenant-wide description epoch conservatively invalidates questions on unrelated note edits; note-update concurrency needs qualification",
+    "No global description search for identifying unknown collections, no semantic ranking or context eviction",
+    "Result pagination, follow-up context and current-path added-resource capacity gates"
+  ]
+}

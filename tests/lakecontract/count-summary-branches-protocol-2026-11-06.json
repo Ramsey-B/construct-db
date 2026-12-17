@@ -1,0 +1,11 @@
+{
+  "gate": "P4.V throughput: independent regroup branches",
+  "hypothesis": "Value-first early return needlessly delays parent-stage graph expansion; bounded progress of both branches reduces ready-generation latency and improves throughput without extra resources.",
+  "change": "Advance at most one existing bounded page per value and parent stage per selected build. Only advance field when both report ready, retaining its transactional barrier. No new jobs, source ownership, worker limits, data format or publication semantics.",
+  "preconditions": "Restore disk headroom by removing explicitly listed unused intermediate images, not database/bucket volumes. No build or unrelated test overlaps capacity execution.",
+  "sequence": "Fresh-database baseline two/four/double-data-four runs from phase-test:20261106-2, then same three arms from rebuilt code. If useful, one matched original-population four-worker before/after repeat, not best-of selection. Stop if exactness/recovery fails.",
+  "fixture": "Unchanged nine collections, four/eight full-row-group source files, skew/duplicate memberships/deleted parent, byte-stream-v1, 11 exact result checks, four concurrent Iceberg commits with pinned reads. Fixed oracle digests inherited from the stream-scale fixture.",
+  "limits": "Application two CPU/1280MiB or four CPU/2048MiB; PostgreSQL one CPU/512MiB. Children 384MiB/no swap, 128 PIDs, 20s; DuckDB 128MiB memory/256MiB spill/one thread. 180s fixture deadline.",
+  "acceptance": "Deterministic independent parent progress while value is productive, bounded coordinator calls, field barrier, restart, concurrent control and exact seven-field statistics. Retain only a useful measured throughput improvement without accuracy/resource regression. Overall resource-doubling gate remains >=1.5x; a local speedup does not close the API-ingestion/live-question exit.",
+  "cost": "Local only; no AWS or model spend."
+}

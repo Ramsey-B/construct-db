@@ -1,0 +1,3926 @@
+{
+  "gate": "P4.V step 4: bounded coordinator scheduling",
+  "status": "Treatment rejected: two coordinator lanes do not improve reduction time beyond bracketing controls; 33/33 exact checks pass. Product default unchanged.",
+  "hypothesis": "One coordinator lane serializes ready metadata work across independent builds and leaves four bounded execution lanes underutilized. Test two coordinator lanes without changing CPU, memory, data, batch limits or execution semantics.",
+  "order": [
+    1,
+    2,
+    1
+  ],
+  "environment": {
+    "guest": "Dedicated Colima json-capacity: 6 vCPU, 8 GiB, 30 GiB data disk; no application containers or host mounts",
+    "host": "Apple M1 Max, 10 cores, 64 GiB. Original four-vCPU application guest remains active. Guest isolation does not reserve physical cores.",
+    "services": "PostgreSQL 1 CPU/512 MiB, MinIO 1 CPU/512 MiB, Lakekeeper 1 CPU/768 MiB; recreate services before every arm",
+    "worker": "Quota matches 1/2/4/4 workers; parent memory 4 GiB; per-child 384 MiB, DuckDB 128 MiB, spill 256 MiB",
+    "namespace": "count_pipeline_scale_v1",
+    "pool": "12 open / 12 idle, fixture only",
+    "data": "9 collections, 4 windows (8 doubled), 13,303 exact memberships (26,615 doubled), original uneven/duplicate/delete/fanout oracle",
+    "bounds": "4096-row/8-MiB reductions, 512-row validation batch, map batch 8; 10-minute fixture/11-minute test deadline"
+  },
+  "scope": "Fixture-only parallel scheduling over existing reduction/regroup/export coordinator ports; no product-host activation. Inventory remains serial and other stage barriers remain unchanged. The comparison uses concurrent calls through shared in-process coordinator instances/fairness cursors, not independent cross-machine coordinators.",
+  "bounds": "Four worker CPUs and execution lanes in every arm; coordinator lanes share 100,000-turn budget, ten-minute fixture deadline, 12 open/idle connections; same 4096-row/8-MiB jobs, 384-MiB child/128-MiB engine/256-MiB spill. Fresh disposable services each arm.",
+  "acceptance": {
+    "correctness": "11 exact checks and 13,303 memberships each; same oracle digest, 129 jobs, 5 subdivisions, no retries; retain every failure",
+    "performance": "Reduction/export and stage-sum improvement beyond the spread of both bracketing controls, without higher worker or service bounds. No scaling claim from this single treatment. If it fails, stop this treatment and separate dependency-chain time from serial inventory.",
+    "stop": "Wrong answers, durability failure or deadline stops measured sequence; preserve output and fix causality without raising limits"
+  },
+  "metrics": "Same resource trace as preceding comparison: ready-to-executor age, reduction engine-reported spill, phase/SQL timings, per-service cgroup CPU/throttling, child memory; external application-guest load snapshots. Native catalog request coverage remains incomplete.",
+  "results": [
+    {
+      "index": 0,
+      "lanes": 1,
+      "result": {
+        "arm": "pipeline-four",
+        "child_cpu_seconds": 1.064009,
+        "child_processes": 8,
+        "collections": 9,
+        "conflicts": 0,
+        "exact_memberships": 13303,
+        "inventory_seconds": 1.554960415,
+        "metrics": {
+          "SpillPeakBytes": 0,
+          "SpillProfiles": 0,
+          "ChildSeconds": 0,
+          "ReductionPhases": null,
+          "HTTP": {
+            "delete/GET": {
+              "Requests": 45,
+              "ReadBytes": 9405,
+              "WriteBytes": 0
+            },
+            "file/GET": {
+              "Requests": 136,
+              "ReadBytes": 1676784,
+              "WriteBytes": 0
+            },
+            "other/GET": {
+              "Requests": 193,
+              "ReadBytes": 631604,
+              "WriteBytes": 0
+            },
+            "other/HEAD": {
+              "Requests": 117,
+              "ReadBytes": 0,
+              "WriteBytes": 0
+            },
+            "other/PUT": {
+              "Requests": 72,
+              "ReadBytes": 0,
+              "WriteBytes": 594380
+            }
+          },
+          "OriginalRows": 53248,
+          "SortRows": 0,
+          "CandidateRows": 0,
+          "ColdMaps": 0,
+          "WarmMaps": 0
+        },
+        "oracle_digest": "37ba57330263fa4b4e9574c9d2424fbe49f63708e9a4fb4265507ca638dce8a4",
+        "peak_active_process_calls": 4,
+        "peak_child_bytes": 59396096,
+        "pipeline": {
+          "attempts": 129,
+          "budget_subdivisions": 5,
+          "child_cpu_seconds": 6.68275,
+          "control_pool_idle_closes": 0,
+          "control_pool_idle_setting": "12",
+          "control_pool_max_open": 12,
+          "control_pool_wait_count": 0,
+          "control_pool_wait_seconds": 0,
+          "coordinator_lanes": 1,
+          "coordinator_turns": 356,
+          "dispatch_trace": {
+            "ready_to_executor": {
+              "attempts": 129,
+              "max_seconds": 0.349564,
+              "mean_seconds": 0.08694904651162791,
+              "p95_seconds": 0.285988
+            },
+            "sql_totals": {
+              "export": {
+                "calls": 759,
+                "worked": 0,
+                "seconds": 0.171631118
+              },
+              "reduce": {
+                "calls": 2954,
+                "worked": 0,
+                "seconds": 0.6475232930000004
+              },
+              "regroup": {
+                "calls": 4785,
+                "worked": 0,
+                "seconds": 0.931388644
+              },
+              "worker": {
+                "calls": 4364,
+                "worked": 0,
+                "seconds": 1.1049049050000002
+              }
+            },
+            "stages": {
+              "executor/export": {
+                "calls": 19,
+                "worked": 19,
+                "seconds": 1.079999496
+              },
+              "executor/finalize": {
+                "calls": 21,
+                "worked": 21,
+                "seconds": 1.095331888
+              },
+              "executor/merge": {
+                "calls": 55,
+                "worked": 55,
+                "seconds": 3.6853964260000005
+              },
+              "executor/project": {
+                "calls": 22,
+                "worked": 22,
+                "seconds": 1.4470985880000002
+              },
+              "executor/split": {
+                "calls": 12,
+                "worked": 12,
+                "seconds": 1.2522420580000002
+              },
+              "export": {
+                "calls": 356,
+                "worked": 18,
+                "seconds": 0.17982251499999988
+              },
+              "reduce": {
+                "calls": 356,
+                "worked": 48,
+                "seconds": 0.686030372
+              },
+              "regroup": {
+                "calls": 356,
+                "worked": 130,
+                "seconds": 0.986814185
+              },
+              "worker": {
+                "calls": 508,
+                "worked": 129,
+                "seconds": 9.765365429999997
+              }
+            },
+            "top_sql": [
+              {
+                "stage": "worker",
+                "sql": "SELECT b.id FROM lake_admission.count_summary_task_builds b WHERE b.namespace=$1 AND b.id>$2 AND b.state='ready' AND NOT EXISTS(SELECT 1 FROM lake_admission.count_reduction_frontiers f WHERE f.namespace=b.namespace AND f.build=b.id AND f.state='blocked') AND NOT EXISTS(SELECT 1 FROM lake_admission.count_regroup_stages s WHERE s.namespace=b.namespace AND s.build=b.id AND s.state='blocked') AND NOT EXISTS(SELECT 1 FROM lake_admission.count_summary_exports e WHERE e.namespace=b.namespace AND e.build=b.id AND e.state='blocked') AND EXISTS(SELECT 1 FROM lake_admission.count_reduction_jobs j WHERE j.namespace=b.namespace AND j.build=b.id AND j.state!='complete' AND j.ready_at<=clock_timestamp() AND j.lease_until<=clock_timestamp()) ORDER BY b.id LIMIT 1",
+                "calls": 917,
+                "seconds": 0.2417557709999999
+              },
+              {
+                "stage": "reduce",
+                "sql": "SELECT b.id FROM lake_admission.count_summary_task_builds b LEFT JOIN lake_admission.count_reduction_frontiers f ON f.namespace=b.namespace AND f.build=b.id WHERE b.namespace=$1 AND b.id>$2 AND b.state='ready' AND (f.build IS NULL OR f.state='running' AND EXISTS(SELECT 1 FROM lake_admission.count_reduction_nodes n WHERE n.namespace=b.namespace AND n.build=b.id AND n.runnable)) ORDER BY b.id LIMIT 1",
+                "calls": 683,
+                "seconds": 0.24077666100000017
+              },
+              {
+                "stage": "regroup",
+                "sql": "SELECT b.id FROM lake_admission.count_summary_task_builds b\nJOIN lake_admission.count_reduction_frontiers m ON m.namespace=b.namespace AND m.build=b.id\nWHERE b.namespace=$1 AND b.id>$2 AND b.state='ready' AND m.state='ready'\nAND NOT EXISTS(SELECT 1 FROM lake_admission.count_regroup_stages s WHERE s.namespace=b.namespace AND s.build=b.id AND (s.state='blocked' OR s.stage='field' AND s.state='ready'))\nAND (EXISTS(SELECT 1 FROM lake_admission.count_regroup_nodes n WHERE n.namespace=b.namespace AND n.build=b.id AND n.runnable)\n OR EXISTS(SELECT 1 FROM lake_admission.count_regroup_stages s WHERE s.namespace=b.namespace AND s.build=b.id AND s.state='seeding')\n OR (SELECT count(*) FROM lake_admission.count_regroup_stages s WHERE s.namespace=b.namespace AND s.build=b.id)<2\n OR ((SELECT count(*) FROM lake_admission.count_regroup_stages s WHERE s.namespace=b.namespace AND s.build=b.id AND s.state='ready')=2\n     AND NOT EXISTS(SELECT 1 FROM lake_admission.count_regroup_stages s WHERE s.namespace=b.namespace AND s.build=b.id AND s.stage='field')))\nORDER BY b.id LIMIT 1",
+                "calls": 635,
+                "seconds": 0.22441354200000013
+              },
+              {
+                "stage": "worker",
+                "sql": "SELECT definition,checksum,state,revision,files,last_file,file_root\nFROM lake_admission.count_summary_task_builds WHERE namespace=$1 AND id=$2 FOR SHARE",
+                "calls": 401,
+                "seconds": 0.17484582200000012
+              },
+              {
+                "stage": "export",
+                "sql": "SELECT b.id FROM lake_admission.count_summary_task_builds b JOIN lake_admission.count_regroup_stages s ON s.namespace=b.namespace AND s.build=b.id AND s.stage='field' LEFT JOIN lake_admission.count_summary_exports e ON e.namespace=b.namespace AND e.build=b.id WHERE b.namespace=$1 AND b.id>$2 AND b.state='ready' AND s.state='ready' AND (e.build IS NULL OR e.state='seeding' OR e.state='running' AND e.pending=0) ORDER BY b.id LIMIT 1",
+                "calls": 558,
+                "seconds": 0.12157325300000002
+              },
+              {
+                "stage": "worker",
+                "sql": "INSERT INTO lake_admission.count_reduction_objects(namespace,uri,build,job,attempt,source_token,exported) VALUES($1,$2,$3,$4,$5,$6,$7) ON CONFLICT DO NOTHING",
+                "calls": 270,
+                "seconds": 0.10039350800000005
+              },
+              {
+                "stage": "regroup",
+                "sql": "SELECT prefix,first_input,inputs,state,mode,job,output,ref FROM lake_admission.count_regroup_nodes WHERE namespace=$1 AND build=$2 AND stage=$3 AND id=$4",
+                "calls": 655,
+                "seconds": 0.094651572
+              },
+              {
+                "stage": "worker",
+                "sql": "begin",
+                "calls": 401,
+                "seconds": 0.09452025499999993
+              },
+              {
+                "stage": "reduce",
+                "sql": "SELECT prefix,first_task,tasks,state,mode,job,output,ref FROM lake_admission.count_reduction_nodes WHERE namespace=$1 AND build=$2 AND id=$3",
+                "calls": 471,
+                "seconds": 0.06977482400000004
+              },
+              {
+                "stage": "regroup",
+                "sql": "UPDATE lake_admission.count_regroup_nodes SET state=$5,mode=$6,job=$7,output=$8,ref=$9,runnable=$10 WHERE namespace=$1 AND build=$2 AND stage=$3 AND id=$4",
+                "calls": 256,
+                "seconds": 0.064124641
+              },
+              {
+                "stage": "regroup",
+                "sql": "SELECT definition,checksum,state,revision,files,last_file,file_root\nFROM lake_admission.count_summary_task_builds WHERE namespace=$1 AND id=$2 FOR UPDATE",
+                "calls": 273,
+                "seconds": 0.062692374
+              },
+              {
+                "stage": "regroup",
+                "sql": "SELECT n.id FROM lake_admission.count_regroup_nodes n WHERE n.namespace=$1 AND n.build=$2 AND n.stage=$3 AND n.runnable AND EXISTS(SELECT 1 FROM lake_admission.count_regroup_stages s WHERE s.namespace=n.namespace AND s.build=n.build AND s.stage=n.stage AND s.state='running') ORDER BY n.id LIMIT 1",
+                "calls": 387,
+                "seconds": 0.06267179900000001
+              }
+            ]
+          },
+          "empty": false,
+          "exact_checks": 11,
+          "metrics": {
+            "SpillPeakBytes": 0,
+            "SpillProfiles": 432,
+            "ChildSeconds": 7.0683868489999995,
+            "ReductionPhases": {
+              "cleanup": {
+                "calls": 253,
+                "seconds": 0.158947188
+              },
+              "engine": {
+                "calls": 124,
+                "seconds": 1.576308518
+              },
+              "input": {
+                "calls": 129,
+                "seconds": 0.9792817340000001
+              },
+              "kernel": {
+                "calls": 124,
+                "seconds": 3.270914992
+              },
+              "kernel/membership/merge/artifact_inspection": {
+                "calls": 87,
+                "seconds": 0.268235421
+              },
+              "kernel/membership/merge/file_budget": {
+                "calls": 87,
+                "seconds": 0.040392116000000006
+              },
+              "kernel/membership/merge/row_validation": {
+                "calls": 58,
+                "seconds": 0.14624735799999997
+              },
+              "kernel/membership/merge/sql_check": {
+                "calls": 29,
+                "seconds": 0.10200714599999999
+              },
+              "kernel/membership/merge/sql_output": {
+                "calls": 29,
+                "seconds": 0.20918128500000002
+              },
+              "kernel/membership/split/artifact_inspection": {
+                "calls": 12,
+                "seconds": 0.066531191
+              },
+              "kernel/membership/split/file_budget": {
+                "calls": 12,
+                "seconds": 0.0058572929999999995
+              },
+              "kernel/membership/split/row_validation": {
+                "calls": 4,
+                "seconds": 0.115944768
+              },
+              "kernel/regroup/field/export/artifact_inspection": {
+                "calls": 18,
+                "seconds": 0.036823206000000004
+              },
+              "kernel/regroup/field/export/file_budget": {
+                "calls": 18,
+                "seconds": 0.008681904
+              },
+              "kernel/regroup/field/export/row_validation": {
+                "calls": 9,
+                "seconds": 0.013571996
+              },
+              "kernel/regroup/field/export/sql_check": {
+                "calls": 9,
+                "seconds": 0.008772140000000001
+              },
+              "kernel/regroup/field/export/sql_output": {
+                "calls": 9,
+                "seconds": 0.02213634
+              },
+              "kernel/regroup/field/finalize/artifact_inspection": {
+                "calls": 42,
+                "seconds": 0.086814357
+              },
+              "kernel/regroup/field/finalize/file_budget": {
+                "calls": 42,
+                "seconds": 0.020457183
+              },
+              "kernel/regroup/field/finalize/row_validation": {
+                "calls": 42,
+                "seconds": 0.12501553999999998
+              },
+              "kernel/regroup/field/finalize/sql_check": {
+                "calls": 10,
+                "seconds": 0.012156127
+              },
+              "kernel/regroup/field/finalize/sql_output": {
+                "calls": 21,
+                "seconds": 0.070772246
+              },
+              "kernel/regroup/field/merge/artifact_inspection": {
+                "calls": 36,
+                "seconds": 0.036274508000000004
+              },
+              "kernel/regroup/field/merge/file_budget": {
+                "calls": 36,
+                "seconds": 0.007962043000000002
+              },
+              "kernel/regroup/field/merge/row_validation": {
+                "calls": 36,
+                "seconds": 0.055491929
+              },
+              "kernel/regroup/field/merge/sql_output": {
+                "calls": 12,
+                "seconds": 0.047854898
+              },
+              "kernel/regroup/parent/merge/artifact_inspection": {
+                "calls": 15,
+                "seconds": 0.047105207999999996
+              },
+              "kernel/regroup/parent/merge/file_budget": {
+                "calls": 15,
+                "seconds": 0.0072207750000000005
+              },
+              "kernel/regroup/parent/merge/row_validation": {
+                "calls": 15,
+                "seconds": 0.070693537
+              },
+              "kernel/regroup/parent/merge/sql_output": {
+                "calls": 5,
+                "seconds": 0.037261454
+              },
+              "kernel/regroup/parent/project/artifact_inspection": {
+                "calls": 22,
+                "seconds": 0.103449973
+              },
+              "kernel/regroup/parent/project/file_budget": {
+                "calls": 22,
+                "seconds": 0.014586354
+              },
+              "kernel/regroup/parent/project/row_validation": {
+                "calls": 22,
+                "seconds": 0.100304585
+              },
+              "kernel/regroup/parent/project/sql_output": {
+                "calls": 11,
+                "seconds": 0.062041038
+              },
+              "kernel/regroup/parent/split/artifact_inspection": {
+                "calls": 25,
+                "seconds": 0.052204547
+              },
+              "kernel/regroup/parent/split/file_budget": {
+                "calls": 15,
+                "seconds": 0.003786805
+              },
+              "kernel/regroup/parent/split/row_validation": {
+                "calls": 20,
+                "seconds": 0.186041225
+              },
+              "kernel/regroup/value/export/artifact_inspection": {
+                "calls": 20,
+                "seconds": 0.078672767
+              },
+              "kernel/regroup/value/export/file_budget": {
+                "calls": 20,
+                "seconds": 0.013257076999999997
+              },
+              "kernel/regroup/value/export/row_validation": {
+                "calls": 10,
+                "seconds": 0.05498598
+              },
+              "kernel/regroup/value/export/sql_check": {
+                "calls": 10,
+                "seconds": 0.021357441000000005
+              },
+              "kernel/regroup/value/export/sql_output": {
+                "calls": 10,
+                "seconds": 0.047238285
+              },
+              "kernel/regroup/value/merge/artifact_inspection": {
+                "calls": 12,
+                "seconds": 0.05074098
+              },
+              "kernel/regroup/value/merge/file_budget": {
+                "calls": 12,
+                "seconds": 0.0052016020000000005
+              },
+              "kernel/regroup/value/merge/row_validation": {
+                "calls": 12,
+                "seconds": 0.087403138
+              },
+              "kernel/regroup/value/merge/sql_output": {
+                "calls": 4,
+                "seconds": 0.051294467999999996
+              },
+              "kernel/regroup/value/project/artifact_inspection": {
+                "calls": 22,
+                "seconds": 0.115128803
+              },
+              "kernel/regroup/value/project/file_budget": {
+                "calls": 22,
+                "seconds": 0.005067434
+              },
+              "kernel/regroup/value/project/row_validation": {
+                "calls": 22,
+                "seconds": 0.09304844100000001
+              },
+              "kernel/regroup/value/project/sql_output": {
+                "calls": 11,
+                "seconds": 0.07296723000000001
+              },
+              "kernel/regroup/value/split/artifact_inspection": {
+                "calls": 15,
+                "seconds": 0.042433329
+              },
+              "kernel/regroup/value/split/file_budget": {
+                "calls": 9,
+                "seconds": 0.005879812999999999
+              },
+              "kernel/regroup/value/split/row_validation": {
+                "calls": 12,
+                "seconds": 0.133841386
+              },
+              "output": {
+                "calls": 124,
+                "seconds": 1.006373284
+              },
+              "validate": {
+                "calls": 129,
+                "seconds": 0.013817598000000004
+              }
+            },
+            "HTTP": {
+              "other/GET": {
+                "Requests": 691,
+                "ReadBytes": 9321665,
+                "WriteBytes": 0
+              },
+              "other/HEAD": {
+                "Requests": 444,
+                "ReadBytes": 0,
+                "WriteBytes": 0
+              },
+              "other/PUT": {
+                "Requests": 260,
+                "ReadBytes": 0,
+                "WriteBytes": 3919305
+              }
+            },
+            "OriginalRows": 0,
+            "SortRows": 0,
+            "CandidateRows": 0,
+            "ColdMaps": 0,
+            "WarmMaps": 0
+          },
+          "peak_child_bytes": 86630400,
+          "processes": 129,
+          "publication_seconds": 0.957556803,
+          "publication_stages": {
+            "ensure": {
+              "calls": 2,
+              "seconds": 0.216085664
+            },
+            "load": {
+              "calls": 4,
+              "seconds": 0.014558404999999998
+            },
+            "prune": {
+              "calls": 2,
+              "seconds": 0.18646661199999998
+            },
+            "register": {
+              "calls": 2,
+              "seconds": 0.48622163900000004
+            }
+          },
+          "query_seconds": 0.0922795,
+          "reduction_export_seconds": 2.939655819,
+          "retries": 0,
+          "source_bindings": 9
+        },
+        "task_retries": 0,
+        "tasks": 36,
+        "tasks_per_second": 71.90004613766044,
+        "windows": 4,
+        "worker_seconds": 0.500695089,
+        "worker_turns": 8,
+        "workers": 4
+      },
+      "resources": [
+        {
+          "service": "json-storage-count-task-test-control-1",
+          "before": {
+            "usage_usec": 2136040,
+            "user_usec": 1214337,
+            "system_usec": 921702,
+            "core_sched.force_idle_usec": 0,
+            "nr_periods": 241,
+            "nr_throttled": 0,
+            "throttled_usec": 0,
+            "nr_bursts": 0,
+            "burst_usec": 0,
+            "memory_peak_bytes": 144080896
+          },
+          "after": {
+            "usage_usec": 5030300,
+            "user_usec": 2948239,
+            "system_usec": 2082061,
+            "core_sched.force_idle_usec": 0,
+            "nr_periods": 347,
+            "nr_throttled": 0,
+            "throttled_usec": 0,
+            "nr_bursts": 0,
+            "burst_usec": 0,
+            "memory_peak_bytes": 231415808
+          },
+          "delta": {
+            "usage_usec": 2894260,
+            "user_usec": 1733902,
+            "system_usec": 1160359,
+            "core_sched.force_idle_usec": 0,
+            "nr_periods": 106,
+            "nr_throttled": 0,
+            "throttled_usec": 0,
+            "nr_bursts": 0,
+            "burst_usec": 0
+          }
+        },
+        {
+          "service": "json-storage-count-task-test-objects-1",
+          "before": {
+            "usage_usec": 1198432,
+            "user_usec": 853444,
+            "system_usec": 344988,
+            "core_sched.force_idle_usec": 0,
+            "nr_periods": 182,
+            "nr_throttled": 2,
+            "throttled_usec": 41439,
+            "nr_bursts": 0,
+            "burst_usec": 0,
+            "memory_peak_bytes": 356458496
+          },
+          "after": {
+            "usage_usec": 3443916,
+            "user_usec": 2549325,
+            "system_usec": 894590,
+            "core_sched.force_idle_usec": 0,
+            "nr_periods": 276,
+            "nr_throttled": 4,
+            "throttled_usec": 96810,
+            "nr_bursts": 0,
+            "burst_usec": 0,
+            "memory_peak_bytes": 501100544
+          },
+          "delta": {
+            "usage_usec": 2245484,
+            "user_usec": 1695881,
+            "system_usec": 549602,
+            "core_sched.force_idle_usec": 0,
+            "nr_periods": 94,
+            "nr_throttled": 2,
+            "throttled_usec": 55371,
+            "nr_bursts": 0,
+            "burst_usec": 0
+          }
+        },
+        {
+          "service": "json-storage-count-task-test-catalog-1",
+          "before": {
+            "usage_usec": 1521666,
+            "user_usec": 1041677,
+            "system_usec": 479988,
+            "core_sched.force_idle_usec": 0,
+            "nr_periods": 203,
+            "nr_throttled": 0,
+            "throttled_usec": 0,
+            "nr_bursts": 0,
+            "burst_usec": 0,
+            "memory_peak_bytes": 41046016
+          },
+          "after": {
+            "usage_usec": 1920512,
+            "user_usec": 1317619,
+            "system_usec": 602892,
+            "core_sched.force_idle_usec": 0,
+            "nr_periods": 267,
+            "nr_throttled": 0,
+            "throttled_usec": 0,
+            "nr_bursts": 0,
+            "burst_usec": 0,
+            "memory_peak_bytes": 58720256
+          },
+          "delta": {
+            "usage_usec": 398846,
+            "user_usec": 275942,
+            "system_usec": 122904,
+            "core_sched.force_idle_usec": 0,
+            "nr_periods": 64,
+            "nr_throttled": 0,
+            "throttled_usec": 0,
+            "nr_bursts": 0,
+            "burst_usec": 0
+          }
+        },
+        {
+          "service": "count-capacity-worker-20261104",
+          "before": {
+            "usage_usec": 21373878,
+            "user_usec": 18988918,
+            "system_usec": 2384959,
+            "core_sched.force_idle_usec": 0,
+            "nr_periods": 120,
+            "nr_throttled": 26,
+            "throttled_usec": 3402209,
+            "nr_bursts": 0,
+            "burst_usec": 0,
+            "memory_peak_bytes": 1839996928
+          },
+          "after": {
+            "usage_usec": 36915163,
+            "user_usec": 30739215,
+            "system_usec": 6175948,
+            "core_sched.force_idle_usec": 0,
+            "nr_periods": 207,
+            "nr_throttled": 26,
+            "throttled_usec": 3402209,
+            "nr_bursts": 0,
+            "burst_usec": 0,
+            "memory_peak_bytes": 1839996928
+          },
+          "delta": {
+            "usage_usec": 15541285,
+            "user_usec": 11750297,
+            "system_usec": 3790989,
+            "core_sched.force_idle_usec": 0,
+            "nr_periods": 87,
+            "nr_throttled": 0,
+            "throttled_usec": 0,
+            "nr_bursts": 0,
+            "burst_usec": 0
+          }
+        }
+      ],
+      "competing_load": "json-storage-lake-preflight-ui-1 0.00% 4.883MiB / 15.58GiB\njson-storage-lake-preflight-llama-1 0.79% 3.719MiB / 15.58GiB\njson-storage-lake-preflight-collections-1 3.65% 592.8MiB / 2GiB\njson-storage-volume-membership-worker 0.80% 33.61MiB / 5GiB\njson-storage-volume-v1-operator 0.00% 53.25MiB / 15.58GiB\njson-storage-lake-preflight-catalog-1 1.92% 25.67MiB / 768MiB\njson-storage-lake-preflight-minio-1 294.18% 1.948GiB / 2GiB\n"
+    },
+    {
+      "index": 1,
+      "lanes": 2,
+      "result": {
+        "arm": "pipeline-four",
+        "child_cpu_seconds": 1.039139,
+        "child_processes": 8,
+        "collections": 9,
+        "conflicts": 0,
+        "exact_memberships": 13303,
+        "inventory_seconds": 1.562599506,
+        "metrics": {
+          "SpillPeakBytes": 0,
+          "SpillProfiles": 0,
+          "ChildSeconds": 0,
+          "ReductionPhases": null,
+          "HTTP": {
+            "delete/GET": {
+              "Requests": 45,
+              "ReadBytes": 9405,
+              "WriteBytes": 0
+            },
+            "file/GET": {
+              "Requests": 136,
+              "ReadBytes": 1676784,
+              "WriteBytes": 0
+            },
+            "other/GET": {
+              "Requests": 193,
+              "ReadBytes": 631640,
+              "WriteBytes": 0
+            },
+            "other/HEAD": {
+              "Requests": 117,
+              "ReadBytes": 0,
+              "WriteBytes": 0
+            },
+            "other/PUT": {
+              "Requests": 72,
+              "ReadBytes": 0,
+              "WriteBytes": 594380
+            }
+          },
+          "OriginalRows": 53248,
+          "SortRows": 0,
+          "CandidateRows": 0,
+          "ColdMaps": 0,
+          "WarmMaps": 0
+        },
+        "oracle_digest": "37ba57330263fa4b4e9574c9d2424fbe49f63708e9a4fb4265507ca638dce8a4",
+        "peak_active_process_calls": 4,
+        "peak_child_bytes": 60272640,
+        "pipeline": {
+          "attempts": 129,
+          "budget_subdivisions": 5,
+          "child_cpu_seconds": 6.433577,
+          "control_pool_idle_closes": 0,
+          "control_pool_idle_setting": "12",
+          "control_pool_max_open": 12,
+          "control_pool_wait_count": 0,
+          "control_pool_wait_seconds": 0,
+          "coordinator_lanes": 2,
+          "coordinator_turns": 579,
+          "dispatch_trace": {
+            "ready_to_executor": {
+              "attempts": 129,
+              "max_seconds": 0.27509,
+              "mean_seconds": 0.11694995348837206,
+              "p95_seconds": 0.237146
+            },
+            "sql_totals": {
+              "export": {
+                "calls": 1146,
+                "worked": 0,
+                "seconds": 0.28067505599999987
+              },
+              "reduce": {
+                "calls": 3772,
+                "worked": 0,
+                "seconds": 1.0868067720000008
+              },
+              "regroup": {
+                "calls": 6060,
+                "worked": 0,
+                "seconds": 1.833726519
+              },
+              "worker": {
+                "calls": 4261,
+                "worked": 0,
+                "seconds": 1.2605589140000004
+              }
+            },
+            "stages": {
+              "executor/export": {
+                "calls": 19,
+                "worked": 19,
+                "seconds": 1.058122203
+              },
+              "executor/finalize": {
+                "calls": 21,
+                "worked": 21,
+                "seconds": 1.087587729
+              },
+              "executor/merge": {
+                "calls": 55,
+                "worked": 55,
+                "seconds": 3.3835108220000003
+              },
+              "executor/project": {
+                "calls": 22,
+                "worked": 22,
+                "seconds": 1.392780198
+              },
+              "executor/split": {
+                "calls": 12,
+                "worked": 12,
+                "seconds": 1.2642117609999999
+              },
+              "export": {
+                "calls": 579,
+                "worked": 18,
+                "seconds": 0.2922779419999996
+              },
+              "reduce": {
+                "calls": 579,
+                "worked": 54,
+                "seconds": 1.13186606
+              },
+              "regroup": {
+                "calls": 579,
+                "worked": 129,
+                "seconds": 1.9098048250000021
+              },
+              "worker": {
+                "calls": 459,
+                "worked": 129,
+                "seconds": 9.54621987900001
+              }
+            },
+            "top_sql": [
+              {
+                "stage": "regroup",
+                "sql": "SELECT definition,checksum,state,revision,files,last_file,file_root\nFROM lake_admission.count_summary_task_builds WHERE namespace=$1 AND id=$2 FOR UPDATE",
+                "calls": 401,
+                "seconds": 0.5718004089999996
+              },
+              {
+                "stage": "reduce",
+                "sql": "SELECT b.id FROM lake_admission.count_summary_task_builds b LEFT JOIN lake_admission.count_reduction_frontiers f ON f.namespace=b.namespace AND f.build=b.id WHERE b.namespace=$1 AND b.id>$2 AND b.state='ready' AND (f.build IS NULL OR f.state='running' AND EXISTS(SELECT 1 FROM lake_admission.count_reduction_nodes n WHERE n.namespace=b.namespace AND n.build=b.id AND n.runnable)) ORDER BY b.id LIMIT 1",
+                "calls": 1123,
+                "seconds": 0.4044120040000007
+              },
+              {
+                "stage": "regroup",
+                "sql": "SELECT b.id FROM lake_admission.count_summary_task_builds b\nJOIN lake_admission.count_reduction_frontiers m ON m.namespace=b.namespace AND m.build=b.id\nWHERE b.namespace=$1 AND b.id>$2 AND b.state='ready' AND m.state='ready'\nAND NOT EXISTS(SELECT 1 FROM lake_admission.count_regroup_stages s WHERE s.namespace=b.namespace AND s.build=b.id AND (s.state='blocked' OR s.stage='field' AND s.state='ready'))\nAND (EXISTS(SELECT 1 FROM lake_admission.count_regroup_nodes n WHERE n.namespace=b.namespace AND n.build=b.id AND n.runnable)\n OR EXISTS(SELECT 1 FROM lake_admission.count_regroup_stages s WHERE s.namespace=b.namespace AND s.build=b.id AND s.state='seeding')\n OR (SELECT count(*) FROM lake_admission.count_regroup_stages s WHERE s.namespace=b.namespace AND s.build=b.id)<2\n OR ((SELECT count(*) FROM lake_admission.count_regroup_stages s WHERE s.namespace=b.namespace AND s.build=b.id AND s.state='ready')=2\n     AND NOT EXISTS(SELECT 1 FROM lake_admission.count_regroup_stages s WHERE s.namespace=b.namespace AND s.build=b.id AND s.stage='field')))\nORDER BY b.id LIMIT 1",
+                "calls": 1032,
+                "seconds": 0.36432450199999994
+              },
+              {
+                "stage": "worker",
+                "sql": "SELECT definition,checksum,state,revision,files,last_file,file_root\nFROM lake_admission.count_summary_task_builds WHERE namespace=$1 AND id=$2 FOR SHARE",
+                "calls": 401,
+                "seconds": 0.30112413400000015
+              },
+              {
+                "stage": "worker",
+                "sql": "SELECT b.id FROM lake_admission.count_summary_task_builds b WHERE b.namespace=$1 AND b.id>$2 AND b.state='ready' AND NOT EXISTS(SELECT 1 FROM lake_admission.count_reduction_frontiers f WHERE f.namespace=b.namespace AND f.build=b.id AND f.state='blocked') AND NOT EXISTS(SELECT 1 FROM lake_admission.count_regroup_stages s WHERE s.namespace=b.namespace AND s.build=b.id AND s.state='blocked') AND NOT EXISTS(SELECT 1 FROM lake_admission.count_summary_exports e WHERE e.namespace=b.namespace AND e.build=b.id AND e.state='blocked') AND EXISTS(SELECT 1 FROM lake_admission.count_reduction_jobs j WHERE j.namespace=b.namespace AND j.build=b.id AND j.state!='complete' AND j.ready_at<=clock_timestamp() AND j.lease_until<=clock_timestamp()) ORDER BY b.id LIMIT 1",
+                "calls": 814,
+                "seconds": 0.23647419200000025
+              },
+              {
+                "stage": "export",
+                "sql": "SELECT b.id FROM lake_admission.count_summary_task_builds b JOIN lake_admission.count_regroup_stages s ON s.namespace=b.namespace AND s.build=b.id AND s.stage='field' LEFT JOIN lake_admission.count_summary_exports e ON e.namespace=b.namespace AND e.build=b.id WHERE b.namespace=$1 AND b.id>$2 AND b.state='ready' AND s.state='ready' AND (e.build IS NULL OR e.state='seeding' OR e.state='running' AND e.pending=0) ORDER BY b.id LIMIT 1",
+                "calls": 911,
+                "seconds": 0.20557074199999995
+              },
+              {
+                "stage": "reduce",
+                "sql": "SELECT definition,checksum,state,revision,files,last_file,file_root\nFROM lake_admission.count_summary_task_builds WHERE namespace=$1 AND id=$2 FOR SHARE",
+                "calls": 76,
+                "seconds": 0.11757068199999998
+              },
+              {
+                "stage": "regroup",
+                "sql": "SELECT prefix,first_input,inputs,state,mode,job,output,ref FROM lake_admission.count_regroup_nodes WHERE namespace=$1 AND build=$2 AND stage=$3 AND id=$4",
+                "calls": 711,
+                "seconds": 0.10169900600000001
+              },
+              {
+                "stage": "worker",
+                "sql": "INSERT INTO lake_admission.count_reduction_objects(namespace,uri,build,job,attempt,source_token,exported) VALUES($1,$2,$3,$4,$5,$6,$7) ON CONFLICT DO NOTHING",
+                "calls": 270,
+                "seconds": 0.09312415199999992
+              },
+              {
+                "stage": "reduce",
+                "sql": "SELECT prefix,first_task,tasks,state,mode,job,output,ref FROM lake_admission.count_reduction_nodes WHERE namespace=$1 AND build=$2 AND id=$3",
+                "calls": 494,
+                "seconds": 0.08681752599999998
+              },
+              {
+                "stage": "regroup",
+                "sql": "UPDATE lake_admission.count_regroup_nodes SET state=$5,mode=$6,job=$7,output=$8,ref=$9,runnable=$10 WHERE namespace=$1 AND build=$2 AND stage=$3 AND id=$4",
+                "calls": 257,
+                "seconds": 0.08110581100000001
+              },
+              {
+                "stage": "regroup",
+                "sql": "SELECT n.id FROM lake_admission.count_regroup_nodes n WHERE n.namespace=$1 AND n.build=$2 AND n.stage=$3 AND n.runnable AND EXISTS(SELECT 1 FROM lake_admission.count_regroup_stages s WHERE s.namespace=n.namespace AND s.build=n.build AND s.stage=n.stage AND s.state='running') ORDER BY n.id LIMIT 1",
+                "calls": 439,
+                "seconds": 0.07655298000000009
+              }
+            ]
+          },
+          "empty": false,
+          "exact_checks": 11,
+          "metrics": {
+            "SpillPeakBytes": 0,
+            "SpillProfiles": 432,
+            "ChildSeconds": 6.7086005839999965,
+            "ReductionPhases": {
+              "cleanup": {
+                "calls": 253,
+                "seconds": 0.14808064700000004
+              },
+              "engine": {
+                "calls": 124,
+                "seconds": 1.5082877419999998
+              },
+              "input": {
+                "calls": 129,
+                "seconds": 0.8525825120000001
+              },
+              "kernel": {
+                "calls": 124,
+                "seconds": 3.1800833819999994
+              },
+              "kernel/membership/merge/artifact_inspection": {
+                "calls": 87,
+                "seconds": 0.24811213299999996
+              },
+              "kernel/membership/merge/file_budget": {
+                "calls": 87,
+                "seconds": 0.032097793000000006
+              },
+              "kernel/membership/merge/row_validation": {
+                "calls": 58,
+                "seconds": 0.14999543599999998
+              },
+              "kernel/membership/merge/sql_check": {
+                "calls": 29,
+                "seconds": 0.10006092
+              },
+              "kernel/membership/merge/sql_output": {
+                "calls": 29,
+                "seconds": 0.16834680199999996
+              },
+              "kernel/membership/split/artifact_inspection": {
+                "calls": 12,
+                "seconds": 0.072504301
+              },
+              "kernel/membership/split/file_budget": {
+                "calls": 12,
+                "seconds": 0.009886609
+              },
+              "kernel/membership/split/row_validation": {
+                "calls": 4,
+                "seconds": 0.150570654
+              },
+              "kernel/regroup/field/export/artifact_inspection": {
+                "calls": 18,
+                "seconds": 0.030609495999999996
+              },
+              "kernel/regroup/field/export/file_budget": {
+                "calls": 18,
+                "seconds": 0.011575161
+              },
+              "kernel/regroup/field/export/row_validation": {
+                "calls": 9,
+                "seconds": 0.014289762000000001
+              },
+              "kernel/regroup/field/export/sql_check": {
+                "calls": 9,
+                "seconds": 0.022118182
+              },
+              "kernel/regroup/field/export/sql_output": {
+                "calls": 9,
+                "seconds": 0.023656213
+              },
+              "kernel/regroup/field/finalize/artifact_inspection": {
+                "calls": 42,
+                "seconds": 0.109618403
+              },
+              "kernel/regroup/field/finalize/file_budget": {
+                "calls": 42,
+                "seconds": 0.014080323000000002
+              },
+              "kernel/regroup/field/finalize/row_validation": {
+                "calls": 42,
+                "seconds": 0.126613516
+              },
+              "kernel/regroup/field/finalize/sql_check": {
+                "calls": 10,
+                "seconds": 0.012918506
+              },
+              "kernel/regroup/field/finalize/sql_output": {
+                "calls": 21,
+                "seconds": 0.072525895
+              },
+              "kernel/regroup/field/merge/artifact_inspection": {
+                "calls": 36,
+                "seconds": 0.030767691
+              },
+              "kernel/regroup/field/merge/file_budget": {
+                "calls": 36,
+                "seconds": 0.007214539000000001
+              },
+              "kernel/regroup/field/merge/row_validation": {
+                "calls": 36,
+                "seconds": 0.048026412
+              },
+              "kernel/regroup/field/merge/sql_output": {
+                "calls": 12,
+                "seconds": 0.047708503
+              },
+              "kernel/regroup/parent/merge/artifact_inspection": {
+                "calls": 15,
+                "seconds": 0.050040039999999994
+              },
+              "kernel/regroup/parent/merge/file_budget": {
+                "calls": 15,
+                "seconds": 0.007430655999999999
+              },
+              "kernel/regroup/parent/merge/row_validation": {
+                "calls": 15,
+                "seconds": 0.069107328
+              },
+              "kernel/regroup/parent/merge/sql_output": {
+                "calls": 5,
+                "seconds": 0.039456372
+              },
+              "kernel/regroup/parent/project/artifact_inspection": {
+                "calls": 22,
+                "seconds": 0.093357935
+              },
+              "kernel/regroup/parent/project/file_budget": {
+                "calls": 22,
+                "seconds": 0.009904897
+              },
+              "kernel/regroup/parent/project/row_validation": {
+                "calls": 22,
+                "seconds": 0.096557254
+              },
+              "kernel/regroup/parent/project/sql_output": {
+                "calls": 11,
+                "seconds": 0.051930069999999995
+              },
+              "kernel/regroup/parent/split/artifact_inspection": {
+                "calls": 25,
+                "seconds": 0.05525289900000001
+              },
+              "kernel/regroup/parent/split/file_budget": {
+                "calls": 15,
+                "seconds": 0.013405812
+              },
+              "kernel/regroup/parent/split/row_validation": {
+                "calls": 20,
+                "seconds": 0.187267521
+              },
+              "kernel/regroup/value/export/artifact_inspection": {
+                "calls": 20,
+                "seconds": 0.06853495899999999
+              },
+              "kernel/regroup/value/export/file_budget": {
+                "calls": 20,
+                "seconds": 0.009273601
+              },
+              "kernel/regroup/value/export/row_validation": {
+                "calls": 10,
+                "seconds": 0.049377425
+              },
+              "kernel/regroup/value/export/sql_check": {
+                "calls": 10,
+                "seconds": 0.009781029
+              },
+              "kernel/regroup/value/export/sql_output": {
+                "calls": 10,
+                "seconds": 0.042374899
+              },
+              "kernel/regroup/value/merge/artifact_inspection": {
+                "calls": 12,
+                "seconds": 0.049343240999999996
+              },
+              "kernel/regroup/value/merge/file_budget": {
+                "calls": 12,
+                "seconds": 0.0028588729999999996
+              },
+              "kernel/regroup/value/merge/row_validation": {
+                "calls": 12,
+                "seconds": 0.07741239899999999
+              },
+              "kernel/regroup/value/merge/sql_output": {
+                "calls": 4,
+                "seconds": 0.047647294
+              },
+              "kernel/regroup/value/project/artifact_inspection": {
+                "calls": 22,
+                "seconds": 0.098715198
+              },
+              "kernel/regroup/value/project/file_budget": {
+                "calls": 22,
+                "seconds": 0.011367896000000002
+              },
+              "kernel/regroup/value/project/row_validation": {
+                "calls": 22,
+                "seconds": 0.09979509099999999
+              },
+              "kernel/regroup/value/project/sql_output": {
+                "calls": 11,
+                "seconds": 0.068550761
+              },
+              "kernel/regroup/value/split/artifact_inspection": {
+                "calls": 15,
+                "seconds": 0.035952108999999996
+              },
+              "kernel/regroup/value/split/file_budget": {
+                "calls": 9,
+                "seconds": 0.005393821
+              },
+              "kernel/regroup/value/split/row_validation": {
+                "calls": 12,
+                "seconds": 0.12920448699999998
+              },
+              "output": {
+                "calls": 124,
+                "seconds": 0.9543183829999999
+              },
+              "validate": {
+                "calls": 129,
+                "seconds": 0.014912218999999999
+              }
+            },
+            "HTTP": {
+              "other/GET": {
+                "Requests": 691,
+                "ReadBytes": 9320104,
+                "WriteBytes": 0
+              },
+              "other/HEAD": {
+                "Requests": 444,
+                "ReadBytes": 0,
+                "WriteBytes": 0
+              },
+              "other/PUT": {
+                "Requests": 260,
+                "ReadBytes": 0,
+                "WriteBytes": 3919009
+              }
+            },
+            "OriginalRows": 0,
+            "SortRows": 0,
+            "CandidateRows": 0,
+            "ColdMaps": 0,
+            "WarmMaps": 0
+          },
+          "peak_child_bytes": 59564032,
+          "processes": 129,
+          "publication_seconds": 0.741702317,
+          "publication_stages": {
+            "ensure": {
+              "calls": 2,
+              "seconds": 0.214917558
+            },
+            "load": {
+              "calls": 4,
+              "seconds": 0.015911667
+            },
+            "prune": {
+              "calls": 2,
+              "seconds": 0.175648427
+            },
+            "register": {
+              "calls": 2,
+              "seconds": 0.285517513
+            }
+          },
+          "query_seconds": 0.100394428,
+          "reduction_export_seconds": 2.820158268,
+          "retries": 0,
+          "source_bindings": 9
+        },
+        "task_retries": 0,
+        "tasks": 36,
+        "tasks_per_second": 73.13525100245677,
+        "windows": 4,
+        "worker_seconds": 0.492238688,
+        "worker_turns": 8,
+        "workers": 4
+      },
+      "resources": [
+        {
+          "service": "json-storage-count-task-test-control-1",
+          "before": {
+            "usage_usec": 1250492,
+            "user_usec": 714709,
+            "system_usec": 535783,
+            "core_sched.force_idle_usec": 0,
+            "nr_periods": 52,
+            "nr_throttled": 3,
+            "throttled_usec": 6707,
+            "nr_bursts": 0,
+            "burst_usec": 0,
+            "memory_peak_bytes": 98422784
+          },
+          "after": {
+            "usage_usec": 4330172,
+            "user_usec": 2535885,
+            "system_usec": 1794286,
+            "core_sched.force_idle_usec": 0,
+            "nr_periods": 148,
+            "nr_throttled": 4,
+            "throttled_usec": 26553,
+            "nr_bursts": 0,
+            "burst_usec": 0,
+            "memory_peak_bytes": 187772928
+          },
+          "delta": {
+            "usage_usec": 3079680,
+            "user_usec": 1821176,
+            "system_usec": 1258503,
+            "core_sched.force_idle_usec": 0,
+            "nr_periods": 96,
+            "nr_throttled": 1,
+            "throttled_usec": 19846,
+            "nr_bursts": 0,
+            "burst_usec": 0
+          }
+        },
+        {
+          "service": "json-storage-count-task-test-objects-1",
+          "before": {
+            "usage_usec": 572910,
+            "user_usec": 461794,
+            "system_usec": 111116,
+            "core_sched.force_idle_usec": 0,
+            "nr_periods": 36,
+            "nr_throttled": 2,
+            "throttled_usec": 116532,
+            "nr_bursts": 0,
+            "burst_usec": 0,
+            "memory_peak_bytes": 236183552
+          },
+          "after": {
+            "usage_usec": 2706750,
+            "user_usec": 2048750,
+            "system_usec": 658000,
+            "core_sched.force_idle_usec": 0,
+            "nr_periods": 130,
+            "nr_throttled": 2,
+            "throttled_usec": 116532,
+            "nr_bursts": 0,
+            "burst_usec": 0,
+            "memory_peak_bytes": 424296448
+          },
+          "delta": {
+            "usage_usec": 2133840,
+            "user_usec": 1586956,
+            "system_usec": 546884,
+            "core_sched.force_idle_usec": 0,
+            "nr_periods": 94,
+            "nr_throttled": 0,
+            "throttled_usec": 0,
+            "nr_bursts": 0,
+            "burst_usec": 0
+          }
+        },
+        {
+          "service": "json-storage-count-task-test-catalog-1",
+          "before": {
+            "usage_usec": 253206,
+            "user_usec": 174660,
+            "system_usec": 78545,
+            "core_sched.force_idle_usec": 0,
+            "nr_periods": 28,
+            "nr_throttled": 0,
+            "throttled_usec": 0,
+            "nr_bursts": 0,
+            "burst_usec": 0,
+            "memory_peak_bytes": 31858688
+          },
+          "after": {
+            "usage_usec": 639012,
+            "user_usec": 453897,
+            "system_usec": 185114,
+            "core_sched.force_idle_usec": 0,
+            "nr_periods": 88,
+            "nr_throttled": 0,
+            "throttled_usec": 0,
+            "nr_bursts": 0,
+            "burst_usec": 0,
+            "memory_peak_bytes": 31858688
+          },
+          "delta": {
+            "usage_usec": 385806,
+            "user_usec": 279237,
+            "system_usec": 106569,
+            "core_sched.force_idle_usec": 0,
+            "nr_periods": 60,
+            "nr_throttled": 0,
+            "throttled_usec": 0,
+            "nr_bursts": 0,
+            "burst_usec": 0
+          }
+        },
+        {
+          "service": "count-capacity-worker-20261104",
+          "before": {
+            "usage_usec": 36915163,
+            "user_usec": 30739215,
+            "system_usec": 6175948,
+            "core_sched.force_idle_usec": 0,
+            "nr_periods": 207,
+            "nr_throttled": 26,
+            "throttled_usec": 3402209,
+            "nr_bursts": 0,
+            "burst_usec": 0,
+            "memory_peak_bytes": 1839996928
+          },
+          "after": {
+            "usage_usec": 52000456,
+            "user_usec": 42171232,
+            "system_usec": 9829224,
+            "core_sched.force_idle_usec": 0,
+            "nr_periods": 290,
+            "nr_throttled": 30,
+            "throttled_usec": 3443830,
+            "nr_bursts": 0,
+            "burst_usec": 0,
+            "memory_peak_bytes": 1839996928
+          },
+          "delta": {
+            "usage_usec": 15085293,
+            "user_usec": 11432017,
+            "system_usec": 3653276,
+            "core_sched.force_idle_usec": 0,
+            "nr_periods": 83,
+            "nr_throttled": 4,
+            "throttled_usec": 41621,
+            "nr_bursts": 0,
+            "burst_usec": 0
+          }
+        }
+      ],
+      "competing_load": "json-storage-lake-preflight-ui-1 0.00% 5.031MiB / 15.58GiB\njson-storage-lake-preflight-llama-1 0.00% 3.719MiB / 15.58GiB\njson-storage-lake-preflight-collections-1 1.73% 593.1MiB / 2GiB\njson-storage-volume-membership-worker 0.95% 33.66MiB / 5GiB\njson-storage-volume-v1-operator 0.00% 53.25MiB / 15.58GiB\njson-storage-lake-preflight-catalog-1 2.00% 25.67MiB / 768MiB\njson-storage-lake-preflight-minio-1 289.84% 1.96GiB / 2GiB\n"
+    },
+    {
+      "index": 2,
+      "lanes": 1,
+      "result": {
+        "arm": "pipeline-four",
+        "child_cpu_seconds": 0.985106,
+        "child_processes": 8,
+        "collections": 9,
+        "conflicts": 0,
+        "exact_memberships": 13303,
+        "inventory_seconds": 1.540786483,
+        "metrics": {
+          "SpillPeakBytes": 0,
+          "SpillProfiles": 0,
+          "ChildSeconds": 0,
+          "ReductionPhases": null,
+          "HTTP": {
+            "delete/GET": {
+              "Requests": 45,
+              "ReadBytes": 9414,
+              "WriteBytes": 0
+            },
+            "file/GET": {
+              "Requests": 136,
+              "ReadBytes": 1676784,
+              "WriteBytes": 0
+            },
+            "other/GET": {
+              "Requests": 193,
+              "ReadBytes": 631640,
+              "WriteBytes": 0
+            },
+            "other/HEAD": {
+              "Requests": 117,
+              "ReadBytes": 0,
+              "WriteBytes": 0
+            },
+            "other/PUT": {
+              "Requests": 72,
+              "ReadBytes": 0,
+              "WriteBytes": 594380
+            }
+          },
+          "OriginalRows": 53248,
+          "SortRows": 0,
+          "CandidateRows": 0,
+          "ColdMaps": 0,
+          "WarmMaps": 0
+        },
+        "oracle_digest": "37ba57330263fa4b4e9574c9d2424fbe49f63708e9a4fb4265507ca638dce8a4",
+        "peak_active_process_calls": 4,
+        "peak_child_bytes": 52600832,
+        "pipeline": {
+          "attempts": 129,
+          "budget_subdivisions": 5,
+          "child_cpu_seconds": 6.372608,
+          "control_pool_idle_closes": 0,
+          "control_pool_idle_setting": "12",
+          "control_pool_max_open": 12,
+          "control_pool_wait_count": 0,
+          "control_pool_wait_seconds": 0,
+          "coordinator_lanes": 1,
+          "coordinator_turns": 355,
+          "dispatch_trace": {
+            "ready_to_executor": {
+              "attempts": 129,
+              "max_seconds": 0.260858,
+              "mean_seconds": 0.08587691472868217,
+              "p95_seconds": 0.220615
+            },
+            "sql_totals": {
+              "export": {
+                "calls": 756,
+                "worked": 0,
+                "seconds": 0.15945055799999994
+              },
+              "reduce": {
+                "calls": 2906,
+                "worked": 0,
+                "seconds": 0.604482486
+              },
+              "regroup": {
+                "calls": 4663,
+                "worked": 0,
+                "seconds": 0.847527225
+              },
+              "worker": {
+                "calls": 4392,
+                "worked": 0,
+                "seconds": 1.1638168280000003
+              }
+            },
+            "stages": {
+              "executor/export": {
+                "calls": 19,
+                "worked": 19,
+                "seconds": 0.904202579
+              },
+              "executor/finalize": {
+                "calls": 21,
+                "worked": 21,
+                "seconds": 1.113712087
+              },
+              "executor/merge": {
+                "calls": 55,
+                "worked": 55,
+                "seconds": 3.364167058000001
+              },
+              "executor/project": {
+                "calls": 22,
+                "worked": 22,
+                "seconds": 1.302996517
+              },
+              "executor/split": {
+                "calls": 12,
+                "worked": 12,
+                "seconds": 1.2447001320000002
+              },
+              "export": {
+                "calls": 355,
+                "worked": 18,
+                "seconds": 0.16820350700000017
+              },
+              "reduce": {
+                "calls": 355,
+                "worked": 45,
+                "seconds": 0.634792916
+              },
+              "regroup": {
+                "calls": 355,
+                "worked": 125,
+                "seconds": 0.9003661070000003
+              },
+              "worker": {
+                "calls": 525,
+                "worked": 129,
+                "seconds": 9.198706420000002
+              }
+            },
+            "top_sql": [
+              {
+                "stage": "worker",
+                "sql": "SELECT b.id FROM lake_admission.count_summary_task_builds b WHERE b.namespace=$1 AND b.id>$2 AND b.state='ready' AND NOT EXISTS(SELECT 1 FROM lake_admission.count_reduction_frontiers f WHERE f.namespace=b.namespace AND f.build=b.id AND f.state='blocked') AND NOT EXISTS(SELECT 1 FROM lake_admission.count_regroup_stages s WHERE s.namespace=b.namespace AND s.build=b.id AND s.state='blocked') AND NOT EXISTS(SELECT 1 FROM lake_admission.count_summary_exports e WHERE e.namespace=b.namespace AND e.build=b.id AND e.state='blocked') AND EXISTS(SELECT 1 FROM lake_admission.count_reduction_jobs j WHERE j.namespace=b.namespace AND j.build=b.id AND j.state!='complete' AND j.ready_at<=clock_timestamp() AND j.lease_until<=clock_timestamp()) ORDER BY b.id LIMIT 1",
+                "calls": 950,
+                "seconds": 0.26843287100000013
+              },
+              {
+                "stage": "worker",
+                "sql": "SELECT definition,checksum,state,revision,files,last_file,file_root\nFROM lake_admission.count_summary_task_builds WHERE namespace=$1 AND id=$2 FOR SHARE",
+                "calls": 400,
+                "seconds": 0.22505186900000015
+              },
+              {
+                "stage": "reduce",
+                "sql": "SELECT b.id FROM lake_admission.count_summary_task_builds b LEFT JOIN lake_admission.count_reduction_frontiers f ON f.namespace=b.namespace AND f.build=b.id WHERE b.namespace=$1 AND b.id>$2 AND b.state='ready' AND (f.build IS NULL OR f.state='running' AND EXISTS(SELECT 1 FROM lake_admission.count_reduction_nodes n WHERE n.namespace=b.namespace AND n.build=b.id AND n.runnable)) ORDER BY b.id LIMIT 1",
+                "calls": 681,
+                "seconds": 0.21237841999999993
+              },
+              {
+                "stage": "regroup",
+                "sql": "SELECT b.id FROM lake_admission.count_summary_task_builds b\nJOIN lake_admission.count_reduction_frontiers m ON m.namespace=b.namespace AND m.build=b.id\nWHERE b.namespace=$1 AND b.id>$2 AND b.state='ready' AND m.state='ready'\nAND NOT EXISTS(SELECT 1 FROM lake_admission.count_regroup_stages s WHERE s.namespace=b.namespace AND s.build=b.id AND (s.state='blocked' OR s.stage='field' AND s.state='ready'))\nAND (EXISTS(SELECT 1 FROM lake_admission.count_regroup_nodes n WHERE n.namespace=b.namespace AND n.build=b.id AND n.runnable)\n OR EXISTS(SELECT 1 FROM lake_admission.count_regroup_stages s WHERE s.namespace=b.namespace AND s.build=b.id AND s.state='seeding')\n OR (SELECT count(*) FROM lake_admission.count_regroup_stages s WHERE s.namespace=b.namespace AND s.build=b.id)<2\n OR ((SELECT count(*) FROM lake_admission.count_regroup_stages s WHERE s.namespace=b.namespace AND s.build=b.id AND s.state='ready')=2\n     AND NOT EXISTS(SELECT 1 FROM lake_admission.count_regroup_stages s WHERE s.namespace=b.namespace AND s.build=b.id AND s.stage='field')))\nORDER BY b.id LIMIT 1",
+                "calls": 624,
+                "seconds": 0.20310372399999996
+              },
+              {
+                "stage": "export",
+                "sql": "SELECT b.id FROM lake_admission.count_summary_task_builds b JOIN lake_admission.count_regroup_stages s ON s.namespace=b.namespace AND s.build=b.id AND s.stage='field' LEFT JOIN lake_admission.count_summary_exports e ON e.namespace=b.namespace AND e.build=b.id WHERE b.namespace=$1 AND b.id>$2 AND b.state='ready' AND s.state='ready' AND (e.build IS NULL OR e.state='seeding' OR e.state='running' AND e.pending=0) ORDER BY b.id LIMIT 1",
+                "calls": 555,
+                "seconds": 0.11127517199999995
+              },
+              {
+                "stage": "worker",
+                "sql": "INSERT INTO lake_admission.count_reduction_objects(namespace,uri,build,job,attempt,source_token,exported) VALUES($1,$2,$3,$4,$5,$6,$7) ON CONFLICT DO NOTHING",
+                "calls": 270,
+                "seconds": 0.09594712399999997
+              },
+              {
+                "stage": "regroup",
+                "sql": "SELECT prefix,first_input,inputs,state,mode,job,output,ref FROM lake_admission.count_regroup_nodes WHERE namespace=$1 AND build=$2 AND stage=$3 AND id=$4",
+                "calls": 640,
+                "seconds": 0.08132886500000006
+              },
+              {
+                "stage": "regroup",
+                "sql": "UPDATE lake_admission.count_regroup_nodes SET state=$5,mode=$6,job=$7,output=$8,ref=$9,runnable=$10 WHERE namespace=$1 AND build=$2 AND stage=$3 AND id=$4",
+                "calls": 255,
+                "seconds": 0.068425622
+              },
+              {
+                "stage": "worker",
+                "sql": "SELECT build=$3 AND job=$4 AND attempt=$5 AND source_token=$6 AND exported=$7 AND state='pending' FROM lake_admission.count_reduction_objects WHERE namespace=$1 AND uri=$2",
+                "calls": 270,
+                "seconds": 0.06593514099999996
+              },
+              {
+                "stage": "reduce",
+                "sql": "SELECT prefix,first_task,tasks,state,mode,job,output,ref FROM lake_admission.count_reduction_nodes WHERE namespace=$1 AND build=$2 AND id=$3",
+                "calls": 465,
+                "seconds": 0.05839461099999992
+              },
+              {
+                "stage": "worker",
+                "sql": "commit",
+                "calls": 382,
+                "seconds": 0.056699571000000004
+              },
+              {
+                "stage": "worker",
+                "sql": "begin",
+                "calls": 400,
+                "seconds": 0.056623678000000004
+              }
+            ]
+          },
+          "empty": false,
+          "exact_checks": 11,
+          "metrics": {
+            "SpillPeakBytes": 0,
+            "SpillProfiles": 432,
+            "ChildSeconds": 6.555402728,
+            "ReductionPhases": {
+              "cleanup": {
+                "calls": 253,
+                "seconds": 0.14071925300000004
+              },
+              "engine": {
+                "calls": 124,
+                "seconds": 1.5317907710000005
+              },
+              "input": {
+                "calls": 129,
+                "seconds": 0.8053831480000002
+              },
+              "kernel": {
+                "calls": 124,
+                "seconds": 3.1378949330000006
+              },
+              "kernel/membership/merge/artifact_inspection": {
+                "calls": 87,
+                "seconds": 0.260096151
+              },
+              "kernel/membership/merge/file_budget": {
+                "calls": 87,
+                "seconds": 0.03598559400000001
+              },
+              "kernel/membership/merge/row_validation": {
+                "calls": 58,
+                "seconds": 0.13969710700000001
+              },
+              "kernel/membership/merge/sql_check": {
+                "calls": 29,
+                "seconds": 0.09804611400000003
+              },
+              "kernel/membership/merge/sql_output": {
+                "calls": 29,
+                "seconds": 0.17247070799999997
+              },
+              "kernel/membership/split/artifact_inspection": {
+                "calls": 12,
+                "seconds": 0.056701027
+              },
+              "kernel/membership/split/file_budget": {
+                "calls": 12,
+                "seconds": 0.0041396620000000005
+              },
+              "kernel/membership/split/row_validation": {
+                "calls": 4,
+                "seconds": 0.154723772
+              },
+              "kernel/regroup/field/export/artifact_inspection": {
+                "calls": 18,
+                "seconds": 0.023314756
+              },
+              "kernel/regroup/field/export/file_budget": {
+                "calls": 18,
+                "seconds": 0.005943535000000001
+              },
+              "kernel/regroup/field/export/row_validation": {
+                "calls": 9,
+                "seconds": 0.019023466000000003
+              },
+              "kernel/regroup/field/export/sql_check": {
+                "calls": 9,
+                "seconds": 0.007812579
+              },
+              "kernel/regroup/field/export/sql_output": {
+                "calls": 9,
+                "seconds": 0.016539752999999997
+              },
+              "kernel/regroup/field/finalize/artifact_inspection": {
+                "calls": 42,
+                "seconds": 0.12031670399999998
+              },
+              "kernel/regroup/field/finalize/file_budget": {
+                "calls": 42,
+                "seconds": 0.02008277
+              },
+              "kernel/regroup/field/finalize/row_validation": {
+                "calls": 42,
+                "seconds": 0.115138973
+              },
+              "kernel/regroup/field/finalize/sql_check": {
+                "calls": 10,
+                "seconds": 0.011002636
+              },
+              "kernel/regroup/field/finalize/sql_output": {
+                "calls": 21,
+                "seconds": 0.06893829499999998
+              },
+              "kernel/regroup/field/merge/artifact_inspection": {
+                "calls": 36,
+                "seconds": 0.041943988
+              },
+              "kernel/regroup/field/merge/file_budget": {
+                "calls": 36,
+                "seconds": 0.008072199999999998
+              },
+              "kernel/regroup/field/merge/row_validation": {
+                "calls": 36,
+                "seconds": 0.048105893000000004
+              },
+              "kernel/regroup/field/merge/sql_output": {
+                "calls": 12,
+                "seconds": 0.050941273999999995
+              },
+              "kernel/regroup/parent/merge/artifact_inspection": {
+                "calls": 15,
+                "seconds": 0.064319527
+              },
+              "kernel/regroup/parent/merge/file_budget": {
+                "calls": 15,
+                "seconds": 0.017209808
+              },
+              "kernel/regroup/parent/merge/row_validation": {
+                "calls": 15,
+                "seconds": 0.08247672
+              },
+              "kernel/regroup/parent/merge/sql_output": {
+                "calls": 5,
+                "seconds": 0.041676387
+              },
+              "kernel/regroup/parent/project/artifact_inspection": {
+                "calls": 22,
+                "seconds": 0.075534365
+              },
+              "kernel/regroup/parent/project/file_budget": {
+                "calls": 22,
+                "seconds": 0.010628132999999998
+              },
+              "kernel/regroup/parent/project/row_validation": {
+                "calls": 22,
+                "seconds": 0.07119869799999999
+              },
+              "kernel/regroup/parent/project/sql_output": {
+                "calls": 11,
+                "seconds": 0.050548632
+              },
+              "kernel/regroup/parent/split/artifact_inspection": {
+                "calls": 25,
+                "seconds": 0.041947978
+              },
+              "kernel/regroup/parent/split/file_budget": {
+                "calls": 15,
+                "seconds": 0.009669601
+              },
+              "kernel/regroup/parent/split/row_validation": {
+                "calls": 20,
+                "seconds": 0.176905173
+              },
+              "kernel/regroup/value/export/artifact_inspection": {
+                "calls": 20,
+                "seconds": 0.056411147
+              },
+              "kernel/regroup/value/export/file_budget": {
+                "calls": 20,
+                "seconds": 0.011747271
+              },
+              "kernel/regroup/value/export/row_validation": {
+                "calls": 10,
+                "seconds": 0.043195422000000004
+              },
+              "kernel/regroup/value/export/sql_check": {
+                "calls": 10,
+                "seconds": 0.010554980000000002
+              },
+              "kernel/regroup/value/export/sql_output": {
+                "calls": 10,
+                "seconds": 0.045462217
+              },
+              "kernel/regroup/value/merge/artifact_inspection": {
+                "calls": 12,
+                "seconds": 0.050404566
+              },
+              "kernel/regroup/value/merge/file_budget": {
+                "calls": 12,
+                "seconds": 0.00507449
+              },
+              "kernel/regroup/value/merge/row_validation": {
+                "calls": 12,
+                "seconds": 0.085764757
+              },
+              "kernel/regroup/value/merge/sql_output": {
+                "calls": 4,
+                "seconds": 0.04478223
+              },
+              "kernel/regroup/value/project/artifact_inspection": {
+                "calls": 22,
+                "seconds": 0.07517926500000001
+              },
+              "kernel/regroup/value/project/file_budget": {
+                "calls": 22,
+                "seconds": 0.013705957000000001
+              },
+              "kernel/regroup/value/project/row_validation": {
+                "calls": 22,
+                "seconds": 0.093400219
+              },
+              "kernel/regroup/value/project/sql_output": {
+                "calls": 11,
+                "seconds": 0.074267713
+              },
+              "kernel/regroup/value/split/artifact_inspection": {
+                "calls": 15,
+                "seconds": 0.038296325
+              },
+              "kernel/regroup/value/split/file_budget": {
+                "calls": 9,
+                "seconds": 0.001905985
+              },
+              "kernel/regroup/value/split/row_validation": {
+                "calls": 12,
+                "seconds": 0.133892901
+              },
+              "output": {
+                "calls": 124,
+                "seconds": 0.8712222070000001
+              },
+              "validate": {
+                "calls": 129,
+                "seconds": 0.015941733
+              }
+            },
+            "HTTP": {
+              "other/GET": {
+                "Requests": 691,
+                "ReadBytes": 9325950,
+                "WriteBytes": 0
+              },
+              "other/HEAD": {
+                "Requests": 444,
+                "ReadBytes": 0,
+                "WriteBytes": 0
+              },
+              "other/PUT": {
+                "Requests": 260,
+                "ReadBytes": 0,
+                "WriteBytes": 3920981
+              }
+            },
+            "OriginalRows": 0,
+            "SortRows": 0,
+            "CandidateRows": 0,
+            "ColdMaps": 0,
+            "WarmMaps": 0
+          },
+          "peak_child_bytes": 55676928,
+          "processes": 129,
+          "publication_seconds": 0.753439494,
+          "publication_stages": {
+            "ensure": {
+              "calls": 2,
+              "seconds": 0.22248042299999998
+            },
+            "load": {
+              "calls": 4,
+              "seconds": 0.015053019999999999
+            },
+            "prune": {
+              "calls": 2,
+              "seconds": 0.17751795999999997
+            },
+            "register": {
+              "calls": 2,
+              "seconds": 0.287459819
+            }
+          },
+          "query_seconds": 0.091193612,
+          "reduction_export_seconds": 2.820014348,
+          "retries": 0,
+          "source_bindings": 9
+        },
+        "task_retries": 0,
+        "tasks": 36,
+        "tasks_per_second": 75.10037869678875,
+        "windows": 4,
+        "worker_seconds": 0.479358435,
+        "worker_turns": 8,
+        "workers": 4
+      },
+      "resources": [
+        {
+          "service": "json-storage-count-task-test-control-1",
+          "before": {
+            "usage_usec": 1221314,
+            "user_usec": 654310,
+            "system_usec": 567003,
+            "core_sched.force_idle_usec": 0,
+            "nr_periods": 49,
+            "nr_throttled": 1,
+            "throttled_usec": 4925,
+            "nr_bursts": 0,
+            "burst_usec": 0,
+            "memory_peak_bytes": 98201600
+          },
+          "after": {
+            "usage_usec": 3951428,
+            "user_usec": 2297852,
+            "system_usec": 1653575,
+            "core_sched.force_idle_usec": 0,
+            "nr_periods": 146,
+            "nr_throttled": 2,
+            "throttled_usec": 22947,
+            "nr_bursts": 0,
+            "burst_usec": 0,
+            "memory_peak_bytes": 180023296
+          },
+          "delta": {
+            "usage_usec": 2730114,
+            "user_usec": 1643542,
+            "system_usec": 1086572,
+            "core_sched.force_idle_usec": 0,
+            "nr_periods": 97,
+            "nr_throttled": 1,
+            "throttled_usec": 18022,
+            "nr_bursts": 0,
+            "burst_usec": 0
+          }
+        },
+        {
+          "service": "json-storage-count-task-test-objects-1",
+          "before": {
+            "usage_usec": 578250,
+            "user_usec": 469333,
+            "system_usec": 108916,
+            "core_sched.force_idle_usec": 0,
+            "nr_periods": 37,
+            "nr_throttled": 2,
+            "throttled_usec": 97614,
+            "nr_bursts": 0,
+            "burst_usec": 0,
+            "memory_peak_bytes": 230952960
+          },
+          "after": {
+            "usage_usec": 2679304,
+            "user_usec": 2013731,
+            "system_usec": 665573,
+            "core_sched.force_idle_usec": 0,
+            "nr_periods": 122,
+            "nr_throttled": 3,
+            "throttled_usec": 159223,
+            "nr_bursts": 0,
+            "burst_usec": 0,
+            "memory_peak_bytes": 384376832
+          },
+          "delta": {
+            "usage_usec": 2101054,
+            "user_usec": 1544398,
+            "system_usec": 556657,
+            "core_sched.force_idle_usec": 0,
+            "nr_periods": 85,
+            "nr_throttled": 1,
+            "throttled_usec": 61609,
+            "nr_bursts": 0,
+            "burst_usec": 0
+          }
+        },
+        {
+          "service": "json-storage-count-task-test-catalog-1",
+          "before": {
+            "usage_usec": 246921,
+            "user_usec": 156054,
+            "system_usec": 90867,
+            "core_sched.force_idle_usec": 0,
+            "nr_periods": 25,
+            "nr_throttled": 0,
+            "throttled_usec": 0,
+            "nr_bursts": 0,
+            "burst_usec": 0,
+            "memory_peak_bytes": 32210944
+          },
+          "after": {
+            "usage_usec": 612743,
+            "user_usec": 418410,
+            "system_usec": 194332,
+            "core_sched.force_idle_usec": 0,
+            "nr_periods": 83,
+            "nr_throttled": 0,
+            "throttled_usec": 0,
+            "nr_bursts": 0,
+            "burst_usec": 0,
+            "memory_peak_bytes": 32210944
+          },
+          "delta": {
+            "usage_usec": 365822,
+            "user_usec": 262356,
+            "system_usec": 103465,
+            "core_sched.force_idle_usec": 0,
+            "nr_periods": 58,
+            "nr_throttled": 0,
+            "throttled_usec": 0,
+            "nr_bursts": 0,
+            "burst_usec": 0
+          }
+        },
+        {
+          "service": "count-capacity-worker-20261104",
+          "before": {
+            "usage_usec": 52000456,
+            "user_usec": 42171232,
+            "system_usec": 9829224,
+            "core_sched.force_idle_usec": 0,
+            "nr_periods": 290,
+            "nr_throttled": 30,
+            "throttled_usec": 3443830,
+            "nr_bursts": 0,
+            "burst_usec": 0,
+            "memory_peak_bytes": 1839996928
+          },
+          "after": {
+            "usage_usec": 66803036,
+            "user_usec": 53497287,
+            "system_usec": 13305748,
+            "core_sched.force_idle_usec": 0,
+            "nr_periods": 373,
+            "nr_throttled": 33,
+            "throttled_usec": 3465529,
+            "nr_bursts": 0,
+            "burst_usec": 0,
+            "memory_peak_bytes": 1839996928
+          },
+          "delta": {
+            "usage_usec": 14802580,
+            "user_usec": 11326055,
+            "system_usec": 3476524,
+            "core_sched.force_idle_usec": 0,
+            "nr_periods": 83,
+            "nr_throttled": 3,
+            "throttled_usec": 21699,
+            "nr_bursts": 0,
+            "burst_usec": 0
+          }
+        }
+      ],
+      "competing_load": "json-storage-lake-preflight-ui-1 0.00% 5.059MiB / 15.58GiB\njson-storage-lake-preflight-llama-1 0.00% 3.734MiB / 15.58GiB\njson-storage-lake-preflight-collections-1 1.86% 592.9MiB / 2GiB\njson-storage-volume-membership-worker 0.81% 33.45MiB / 5GiB\njson-storage-volume-v1-operator 0.00% 53.25MiB / 15.58GiB\njson-storage-lake-preflight-catalog-1 2.06% 25.41MiB / 768MiB\njson-storage-lake-preflight-minio-1 286.91% 1.935GiB / 2GiB\n"
+    }
+  ],
+  "analysis": {
+    "reduction_seconds": [
+      2.939655819,
+      2.820158268,
+      2.820014348
+    ],
+    "stage_sum_seconds": [
+      5.952868126,
+      5.616698779,
+      5.593598760000001
+    ],
+    "coordinator_sql_calls": [
+      8498,
+      10978,
+      8325
+    ],
+    "extra_calls_vs_controls": [
+      0.2918333725582489,
+      0.3186786786786786
+    ],
+    "control_cpu_seconds": [
+      2.89426,
+      3.07968,
+      2.730114
+    ],
+    "queue_mean_seconds": [
+      0.08694904651162791,
+      0.11694995348837206,
+      0.08587691472868217
+    ],
+    "exact_checks": 33,
+    "jobs_per_arm": 129,
+    "budget_subdivisions_per_arm": 5,
+    "retries": 0,
+    "peak_child_bytes": 86630400,
+    "observed_reduction_spill_bytes": 0,
+    "decision": "Do not add coordinator lanes as a production performance fix. Treatment matches the second control's reduction time while issuing 29-32% more coordinator SQL. The first control also has slower publication; do not credit that difference to scheduling."
+  },
+  "graph_analysis": {
+    "nodes": 129,
+    "completed": 124,
+    "budget_rejections": 5,
+    "builds": [
+      {
+        "build": "1a8420db30f7f8671a1326a593624a75ab707bf87ffb1310f6d460eeb0b35d9c",
+        "completed": 10,
+        "export_jobs": 2,
+        "export_input_chain_length": 6,
+        "chain": [
+          {
+            "id": "a6dc41593c5e150289c9c4bf7510c33bec2f245cb2850d341cbe491d829b02c7",
+            "operation": "merge",
+            "stage": null
+          },
+          {
+            "id": "28059ae7c9c1bd27f13c17a214ef8b93c3edae86a1b3923a079696f0fb409cdb",
+            "operation": "merge",
+            "stage": null
+          },
+          {
+            "id": "a8eabcbafe508df7f42a507cb6b0af8e472502b34b36b454b2547f0ab010075b",
+            "operation": "project",
+            "stage": "parent"
+          },
+          {
+            "id": "ab61def7f5b4f0dafacac4d4b68e4bfe73dd2bb26982b0106a9d2cee4bd60773",
+            "operation": "finalize",
+            "stage": "field"
+          },
+          {
+            "id": "bb89de0badfa0d876a94a2b90b08c7104a522b04ccfebac5d56c4069ad0eae34",
+            "operation": "merge",
+            "stage": "field"
+          },
+          {
+            "id": "7b412a4aa234a8cd85015df873573f743ae2ad338505052947fe1675cd07a815",
+            "operation": "export",
+            "stage": "field"
+          }
+        ],
+        "depth_histogram": {
+          "1": 2,
+          "2": 1,
+          "3": 2,
+          "4": 3,
+          "5": 1,
+          "6": 1
+        }
+      },
+      {
+        "build": "565ee295ca89327335ec362bd5785e3f4998d7c8210b9eea2a7e41d40ce61565",
+        "completed": 10,
+        "export_jobs": 2,
+        "export_input_chain_length": 6,
+        "chain": [
+          {
+            "id": "17a12d5423663ecd5b42bbe7f863d6f25eef0a8d385da7f4849eb9e7a7e7e2ae",
+            "operation": "merge",
+            "stage": null
+          },
+          {
+            "id": "70e2fd99a2bd16f36fc6b2cd27454bc82de29bcf121b8a05202f3dcf1165b192",
+            "operation": "merge",
+            "stage": null
+          },
+          {
+            "id": "0eec30c9d7be91f163d7845e625c41310b79a7f4ff9f154e4b34d958987efa46",
+            "operation": "project",
+            "stage": "parent"
+          },
+          {
+            "id": "b70e1e6a9ad7ec2495bf28aa73282e871e4685ca8ef96693546f31fdf61bf432",
+            "operation": "finalize",
+            "stage": "field"
+          },
+          {
+            "id": "a516cb9d9d73b19cff41f59868d574584dd5739b70d8b384305e40e028ad893e",
+            "operation": "merge",
+            "stage": "field"
+          },
+          {
+            "id": "19752a1d3c4204f59f30728e5e9f00f047bc984a7a68f656bd85bc551891f56d",
+            "operation": "export",
+            "stage": "field"
+          }
+        ],
+        "depth_histogram": {
+          "1": 2,
+          "2": 1,
+          "3": 2,
+          "4": 3,
+          "5": 1,
+          "6": 1
+        }
+      },
+      {
+        "build": "41a600a07840b4b2871b827fd66015946204a9bf0468be007497407e02a1f0aa",
+        "completed": 10,
+        "export_jobs": 2,
+        "export_input_chain_length": 6,
+        "chain": [
+          {
+            "id": "de3f864a154dd144d1a4bac22bc2ba8b2ace95278e8e703ac974b28af146e430",
+            "operation": "merge",
+            "stage": null
+          },
+          {
+            "id": "6ee9cfef246e1fd3b0459cfb6cbd52bc3cf61c2039d13460c7c1f8ab8732b77d",
+            "operation": "merge",
+            "stage": null
+          },
+          {
+            "id": "62bacba221568a70fbc53dd0b68052c5b0bad119f3596c6bd0380c808bd41540",
+            "operation": "project",
+            "stage": "parent"
+          },
+          {
+            "id": "a7a2e013a680280140e8675c0b545abbf47d8af05a66ee6e68d5947baaaae3c6",
+            "operation": "finalize",
+            "stage": "field"
+          },
+          {
+            "id": "58252e060fbfa2b083005023ffbc7f7409c46cff26c5280e33bc68eadfb75857",
+            "operation": "merge",
+            "stage": "field"
+          },
+          {
+            "id": "57bd94d725494b65c39109630fec3a7f73bea98a809e17014967cdbd862c3b2e",
+            "operation": "export",
+            "stage": "field"
+          }
+        ],
+        "depth_histogram": {
+          "1": 2,
+          "2": 1,
+          "3": 2,
+          "4": 3,
+          "5": 1,
+          "6": 1
+        }
+      },
+      {
+        "build": "90953acc4283ce3b719002e87d792ab4cf725e6609e0dad443e27213b35aa631",
+        "completed": 10,
+        "export_jobs": 2,
+        "export_input_chain_length": 6,
+        "chain": [
+          {
+            "id": "8433d90a5e10a1c8db75d4296bf7c5380ec2e13180081edcb46954bc1a5555b4",
+            "operation": "merge",
+            "stage": null
+          },
+          {
+            "id": "c70ec285c0485927b9eb93da45695b6f55792b4fb1ab7055a9da75b0da617e3c",
+            "operation": "merge",
+            "stage": null
+          },
+          {
+            "id": "e4036272edcec1179cd097998aba5a9e947bac4f0e7f1166083e59a8f1b8a2d2",
+            "operation": "project",
+            "stage": "parent"
+          },
+          {
+            "id": "6a4824b77874fb7d67d5ba86a21a5be34fb332c993860a4ec3ef0cb1a69b7f0c",
+            "operation": "finalize",
+            "stage": "field"
+          },
+          {
+            "id": "9c8cf19ed14a9fcb8610b3147bcd23c3519d6f662096e682dc95cf8459365421",
+            "operation": "merge",
+            "stage": "field"
+          },
+          {
+            "id": "d2e0aefe2f64c81d45fcb6ac3671ee72085943324db6f8cc6ca8467ef1925f91",
+            "operation": "export",
+            "stage": "field"
+          }
+        ],
+        "depth_histogram": {
+          "1": 2,
+          "2": 1,
+          "3": 2,
+          "4": 3,
+          "5": 1,
+          "6": 1
+        }
+      },
+      {
+        "build": "6e017187f5cc00622dcf5c77a83370666ab23aafe589ee661e3e29723bf8ccf8",
+        "completed": 44,
+        "export_jobs": 3,
+        "export_input_chain_length": 13,
+        "chain": [
+          {
+            "id": "134dd97647c4667a1f6c25d5d26be56741aaaf3b3d39d53c0bc41b1a0b03c360",
+            "operation": "merge",
+            "stage": null
+          },
+          {
+            "id": "52ac5cf3359b6ecb92f436f592a823b60d52bdd804cbe4a5efb3dedba436a1a6",
+            "operation": "split",
+            "stage": null
+          },
+          {
+            "id": "737992b8beb1a0d7c062745621cfab5416bb61bc9f8962258c0fe663997cfca3",
+            "operation": "split",
+            "stage": null
+          },
+          {
+            "id": "6cbdf1a303cda17b64f6b46b5f9fd577c81829c265e74ceafd44b747fd33fec9",
+            "operation": "merge",
+            "stage": null
+          },
+          {
+            "id": "080d08503bbdca00e307c0a33cc18ebacdb4ebdafdefc627c658160768b8d9ed",
+            "operation": "project",
+            "stage": "parent"
+          },
+          {
+            "id": "1d78992a631b344f6ec9d92652ab2d86c2f1bbf3cd74efd23bdfed16091300ab",
+            "operation": "split",
+            "stage": "parent"
+          },
+          {
+            "id": "83919277874f06920a9616c2cd9ac652cb9deddd485f750d8b43d318d22704f1",
+            "operation": "merge",
+            "stage": "parent"
+          },
+          {
+            "id": "833dad6bc97ba9fcc43dcbf9745c166ff3ccbe5dc5d0dbfcc6536a9fbf399649",
+            "operation": "split",
+            "stage": "parent"
+          },
+          {
+            "id": "852be76f12556f2b4ce8b77270376dc51d7cfc7948105afb683d191e375a1a5a",
+            "operation": "merge",
+            "stage": "parent"
+          },
+          {
+            "id": "1232832f937ab901a4656c765c68e1bb44fbd1876024b1d9264eaba341d88ca8",
+            "operation": "finalize",
+            "stage": "field"
+          },
+          {
+            "id": "a366af31150703df578afcfeceeafda62fa5a1c8c6c2a3a7a6475fc5932ec135",
+            "operation": "merge",
+            "stage": "field"
+          },
+          {
+            "id": "3125d0576690234780ebf2f10df9d3309e1b71081af0b0a3bfcb5d3ee141d7ac",
+            "operation": "merge",
+            "stage": "field"
+          },
+          {
+            "id": "70022257db7d240e998d9aa20b3f50e507c5bd338dd55a44abb67ae2160c3951",
+            "operation": "export",
+            "stage": "field"
+          }
+        ],
+        "depth_histogram": {
+          "1": 2,
+          "2": 2,
+          "3": 3,
+          "4": 4,
+          "5": 6,
+          "6": 4,
+          "7": 5,
+          "8": 4,
+          "9": 7,
+          "10": 3,
+          "11": 2,
+          "12": 1,
+          "13": 1
+        }
+      },
+      {
+        "build": "c6df906609b6a9f1d092273731f13cb3255658135b0e51990f99d7599fb0d04d",
+        "completed": 10,
+        "export_jobs": 2,
+        "export_input_chain_length": 6,
+        "chain": [
+          {
+            "id": "39c2b8992aaab1357cb10b6e978003323e9f3844f270db46031b91a656806a43",
+            "operation": "merge",
+            "stage": null
+          },
+          {
+            "id": "cb23415ec72b6b841219886d2e4493bc2858ab4e393bb6d51eba358cd39a6f5f",
+            "operation": "merge",
+            "stage": null
+          },
+          {
+            "id": "c8bcc2ea942585361125e56efbb733978369ec2dbdf9f14a4a91f780e82dd1ea",
+            "operation": "project",
+            "stage": "parent"
+          },
+          {
+            "id": "9a36dc4075da60780b63049fc3467cc2c36716cb1a379ab6cf780f170cb23fa1",
+            "operation": "finalize",
+            "stage": "field"
+          },
+          {
+            "id": "dd16ed3b98fb559ef5c0b0477f4ebf42b52cdec8d7e3c8f8912b9d68462c52f3",
+            "operation": "merge",
+            "stage": "field"
+          },
+          {
+            "id": "ca0e077605694974506b4fa11a546a62ded3c8999b7895be56de771ad8ca6977",
+            "operation": "export",
+            "stage": "field"
+          }
+        ],
+        "depth_histogram": {
+          "1": 2,
+          "2": 1,
+          "3": 2,
+          "4": 3,
+          "5": 1,
+          "6": 1
+        }
+      },
+      {
+        "build": "27f1ff0b824fcb5a2723d45939785eee105c866e030cf3c40b1e5233bf35f559",
+        "completed": 10,
+        "export_jobs": 2,
+        "export_input_chain_length": 6,
+        "chain": [
+          {
+            "id": "c2bc05e53128326416b4ec56c42d02e7c1bacfb0a96aaf1c62ca9c0a271fb512",
+            "operation": "merge",
+            "stage": null
+          },
+          {
+            "id": "99ace2095c805e6b880d7996346b15901536dccbc27846710fb425e6049cfd32",
+            "operation": "merge",
+            "stage": null
+          },
+          {
+            "id": "486a7a7c128005a889976d479587b0094000f58b3a9542eb52aae39ddf56c3a8",
+            "operation": "project",
+            "stage": "parent"
+          },
+          {
+            "id": "a81eb7481eb8d419b46b5f1235c7c59d70adce2cf632de7fd086d9fa89c2a4bd",
+            "operation": "finalize",
+            "stage": "field"
+          },
+          {
+            "id": "97506eae151e0269772c77bc2b5a6707a84e81ca62baa6ecbee2a24f2508242a",
+            "operation": "merge",
+            "stage": "field"
+          },
+          {
+            "id": "b6fbcff61102d3223cf40153e10e2a2ae0da0033ffa0e67451f996dd27352b2c",
+            "operation": "export",
+            "stage": "field"
+          }
+        ],
+        "depth_histogram": {
+          "1": 2,
+          "2": 1,
+          "3": 2,
+          "4": 3,
+          "5": 1,
+          "6": 1
+        }
+      },
+      {
+        "build": "d354e883a31c53cb02731ff20d24c062fdd92ec26df1abc780736e2198228c9f",
+        "completed": 10,
+        "export_jobs": 2,
+        "export_input_chain_length": 6,
+        "chain": [
+          {
+            "id": "67781e52dc704614978a92efd457b97b1a5d861044e18c578f9e48632ea4fc09",
+            "operation": "merge",
+            "stage": null
+          },
+          {
+            "id": "cee3acb85e38f89c5231ea24bffc9650950852a836bbd3443204a92aa497c941",
+            "operation": "merge",
+            "stage": null
+          },
+          {
+            "id": "3764ada8f8a2000885ab93751ae150c75585e103e6c994ef1b72540cae7b5c1f",
+            "operation": "project",
+            "stage": "parent"
+          },
+          {
+            "id": "55d9afae581c58fe61a226b2a50d1a2b530b4f3dcd1e615de0c6a7d633c91000",
+            "operation": "finalize",
+            "stage": "field"
+          },
+          {
+            "id": "81f90a7e7005c8acd295dac1c4f95be5f2a7f2b1e1ffe3d558c9eb5fd83a81ec",
+            "operation": "merge",
+            "stage": "field"
+          },
+          {
+            "id": "0924dd02785a06861a0987eef0f82bf45204742b0c6dcb6237c25e754ade447c",
+            "operation": "export",
+            "stage": "field"
+          }
+        ],
+        "depth_histogram": {
+          "1": 2,
+          "2": 1,
+          "3": 2,
+          "4": 3,
+          "5": 1,
+          "6": 1
+        }
+      },
+      {
+        "build": "e02f20589f03c8255c1e9078df0784d44e07ddb6ffd9eb17c141e35d78d18eca",
+        "completed": 10,
+        "export_jobs": 2,
+        "export_input_chain_length": 6,
+        "chain": [
+          {
+            "id": "e43a15efe6b1a7e646a8c8d3ad09f786aa8556b2ea0b17d78b72429c3837d5ff",
+            "operation": "merge",
+            "stage": null
+          },
+          {
+            "id": "c177c11eaad5c26bf6ad5b85108f8a9f3180a91c572b7bd335c7f3f131e872b5",
+            "operation": "merge",
+            "stage": null
+          },
+          {
+            "id": "fc0e0d3039b95b1bf72a0b142b8a66654d6dd7e369746172a613d7b8592bb88e",
+            "operation": "project",
+            "stage": "parent"
+          },
+          {
+            "id": "6d8d71808b8d15401ec9e8b682fa5198772049bf84bfc635191c3a80dcbe1d26",
+            "operation": "finalize",
+            "stage": "field"
+          },
+          {
+            "id": "5b4e92ca2ef828e90fe6142a3c018542815643a6a56caea8cd60f318096666ae",
+            "operation": "merge",
+            "stage": "field"
+          },
+          {
+            "id": "a5cfb99162cd4599d775dd0ba44affaa50e6f322c9597af60bf02ffaa3e47348",
+            "operation": "export",
+            "stage": "field"
+          }
+        ],
+        "depth_histogram": {
+          "1": 2,
+          "2": 1,
+          "3": 2,
+          "4": 3,
+          "5": 1,
+          "6": 1
+        }
+      }
+    ],
+    "interpretation": "Immutable accepted-input edges reveal serial payload-job depth, not wall-clock critical path. Metadata seeding, rejected-budget causality, map jobs, queueing and publication barriers are omitted; topology cannot identify the dominant elapsed-time limiter by itself."
+  },
+  "graph_nodes": [
+    {
+      "build": "1a8420db30f7f8671a1326a593624a75ab707bf87ffb1310f6d460eeb0b35d9c",
+      "id": "a6dc41593c5e150289c9c4bf7510c33bec2f245cb2850d341cbe491d829b02c7",
+      "operation": "merge",
+      "stage": null,
+      "state": "complete",
+      "needs_split": false,
+      "parents": []
+    },
+    {
+      "build": "565ee295ca89327335ec362bd5785e3f4998d7c8210b9eea2a7e41d40ce61565",
+      "id": "17a12d5423663ecd5b42bbe7f863d6f25eef0a8d385da7f4849eb9e7a7e7e2ae",
+      "operation": "merge",
+      "stage": null,
+      "state": "complete",
+      "needs_split": false,
+      "parents": []
+    },
+    {
+      "build": "41a600a07840b4b2871b827fd66015946204a9bf0468be007497407e02a1f0aa",
+      "id": "de3f864a154dd144d1a4bac22bc2ba8b2ace95278e8e703ac974b28af146e430",
+      "operation": "merge",
+      "stage": null,
+      "state": "complete",
+      "needs_split": false,
+      "parents": []
+    },
+    {
+      "build": "90953acc4283ce3b719002e87d792ab4cf725e6609e0dad443e27213b35aa631",
+      "id": "8433d90a5e10a1c8db75d4296bf7c5380ec2e13180081edcb46954bc1a5555b4",
+      "operation": "merge",
+      "stage": null,
+      "state": "complete",
+      "needs_split": false,
+      "parents": []
+    },
+    {
+      "build": "1a8420db30f7f8671a1326a593624a75ab707bf87ffb1310f6d460eeb0b35d9c",
+      "id": "0b62f9157183327415d6fee66e8a941d4074644a9c72d7f7f2353be5dccdfda9",
+      "operation": "merge",
+      "stage": null,
+      "state": "complete",
+      "needs_split": false,
+      "parents": []
+    },
+    {
+      "build": "6e017187f5cc00622dcf5c77a83370666ab23aafe589ee661e3e29723bf8ccf8",
+      "id": "cc3d2ded8ad75a77f71266519b08647028431d0c127ac85e2d0fd25f5960bf1d",
+      "operation": "merge",
+      "stage": null,
+      "state": "pending",
+      "needs_split": true,
+      "parents": [
+        "134dd97647c4667a1f6c25d5d26be56741aaaf3b3d39d53c0bc41b1a0b03c360",
+        "3913b2c61e010108b6ff02b66d8d9c7581d8ad517e34c5c0a39e66185c50acb4"
+      ]
+    },
+    {
+      "build": "c6df906609b6a9f1d092273731f13cb3255658135b0e51990f99d7599fb0d04d",
+      "id": "cb23415ec72b6b841219886d2e4493bc2858ab4e393bb6d51eba358cd39a6f5f",
+      "operation": "merge",
+      "stage": null,
+      "state": "complete",
+      "needs_split": false,
+      "parents": [
+        "39c2b8992aaab1357cb10b6e978003323e9f3844f270db46031b91a656806a43",
+        "f993b7cc73287d66459fb923d51f4799ac16dd991bd46aaad2a767c220aad2c1"
+      ]
+    },
+    {
+      "build": "27f1ff0b824fcb5a2723d45939785eee105c866e030cf3c40b1e5233bf35f559",
+      "id": "c2bc05e53128326416b4ec56c42d02e7c1bacfb0a96aaf1c62ca9c0a271fb512",
+      "operation": "merge",
+      "stage": null,
+      "state": "complete",
+      "needs_split": false,
+      "parents": []
+    },
+    {
+      "build": "c6df906609b6a9f1d092273731f13cb3255658135b0e51990f99d7599fb0d04d",
+      "id": "39c2b8992aaab1357cb10b6e978003323e9f3844f270db46031b91a656806a43",
+      "operation": "merge",
+      "stage": null,
+      "state": "complete",
+      "needs_split": false,
+      "parents": []
+    },
+    {
+      "build": "6e017187f5cc00622dcf5c77a83370666ab23aafe589ee661e3e29723bf8ccf8",
+      "id": "134dd97647c4667a1f6c25d5d26be56741aaaf3b3d39d53c0bc41b1a0b03c360",
+      "operation": "merge",
+      "stage": null,
+      "state": "complete",
+      "needs_split": false,
+      "parents": []
+    },
+    {
+      "build": "1a8420db30f7f8671a1326a593624a75ab707bf87ffb1310f6d460eeb0b35d9c",
+      "id": "28059ae7c9c1bd27f13c17a214ef8b93c3edae86a1b3923a079696f0fb409cdb",
+      "operation": "merge",
+      "stage": null,
+      "state": "complete",
+      "needs_split": false,
+      "parents": [
+        "a6dc41593c5e150289c9c4bf7510c33bec2f245cb2850d341cbe491d829b02c7",
+        "0b62f9157183327415d6fee66e8a941d4074644a9c72d7f7f2353be5dccdfda9"
+      ]
+    },
+    {
+      "build": "27f1ff0b824fcb5a2723d45939785eee105c866e030cf3c40b1e5233bf35f559",
+      "id": "99ace2095c805e6b880d7996346b15901536dccbc27846710fb425e6049cfd32",
+      "operation": "merge",
+      "stage": null,
+      "state": "complete",
+      "needs_split": false,
+      "parents": [
+        "c2bc05e53128326416b4ec56c42d02e7c1bacfb0a96aaf1c62ca9c0a271fb512",
+        "b0a3b2552a5e7af1ae343c9d926da0d377a1b0da1540622d3c3a780b2d828b21"
+      ]
+    },
+    {
+      "build": "d354e883a31c53cb02731ff20d24c062fdd92ec26df1abc780736e2198228c9f",
+      "id": "67781e52dc704614978a92efd457b97b1a5d861044e18c578f9e48632ea4fc09",
+      "operation": "merge",
+      "stage": null,
+      "state": "complete",
+      "needs_split": false,
+      "parents": []
+    },
+    {
+      "build": "e02f20589f03c8255c1e9078df0784d44e07ddb6ffd9eb17c141e35d78d18eca",
+      "id": "e43a15efe6b1a7e646a8c8d3ad09f786aa8556b2ea0b17d78b72429c3837d5ff",
+      "operation": "merge",
+      "stage": null,
+      "state": "complete",
+      "needs_split": false,
+      "parents": []
+    },
+    {
+      "build": "27f1ff0b824fcb5a2723d45939785eee105c866e030cf3c40b1e5233bf35f559",
+      "id": "b0a3b2552a5e7af1ae343c9d926da0d377a1b0da1540622d3c3a780b2d828b21",
+      "operation": "merge",
+      "stage": null,
+      "state": "complete",
+      "needs_split": false,
+      "parents": []
+    },
+    {
+      "build": "41a600a07840b4b2871b827fd66015946204a9bf0468be007497407e02a1f0aa",
+      "id": "0d6d889c17aae4814acaecd30cb196ad274ff5a01f071ac914298410fb471d3f",
+      "operation": "merge",
+      "stage": null,
+      "state": "complete",
+      "needs_split": false,
+      "parents": []
+    },
+    {
+      "build": "90953acc4283ce3b719002e87d792ab4cf725e6609e0dad443e27213b35aa631",
+      "id": "fbc1fcb2671646ac2f2b4f6ed39ba8953fee554a162e3876bac3904cc078baf0",
+      "operation": "merge",
+      "stage": null,
+      "state": "complete",
+      "needs_split": false,
+      "parents": []
+    },
+    {
+      "build": "d354e883a31c53cb02731ff20d24c062fdd92ec26df1abc780736e2198228c9f",
+      "id": "a6c50a648e05dbd6d288c477f9888ddf1ff37aca0e3fb118f9f5007f5f49abce",
+      "operation": "merge",
+      "stage": null,
+      "state": "complete",
+      "needs_split": false,
+      "parents": []
+    },
+    {
+      "build": "565ee295ca89327335ec362bd5785e3f4998d7c8210b9eea2a7e41d40ce61565",
+      "id": "fd15c82150ed9e3fd42384030dece7e8bd3add74aaad115ac9b7aad4569aa951",
+      "operation": "merge",
+      "stage": null,
+      "state": "complete",
+      "needs_split": false,
+      "parents": []
+    },
+    {
+      "build": "c6df906609b6a9f1d092273731f13cb3255658135b0e51990f99d7599fb0d04d",
+      "id": "f993b7cc73287d66459fb923d51f4799ac16dd991bd46aaad2a767c220aad2c1",
+      "operation": "merge",
+      "stage": null,
+      "state": "complete",
+      "needs_split": false,
+      "parents": []
+    },
+    {
+      "build": "6e017187f5cc00622dcf5c77a83370666ab23aafe589ee661e3e29723bf8ccf8",
+      "id": "3913b2c61e010108b6ff02b66d8d9c7581d8ad517e34c5c0a39e66185c50acb4",
+      "operation": "merge",
+      "stage": null,
+      "state": "complete",
+      "needs_split": false,
+      "parents": []
+    },
+    {
+      "build": "565ee295ca89327335ec362bd5785e3f4998d7c8210b9eea2a7e41d40ce61565",
+      "id": "70e2fd99a2bd16f36fc6b2cd27454bc82de29bcf121b8a05202f3dcf1165b192",
+      "operation": "merge",
+      "stage": null,
+      "state": "complete",
+      "needs_split": false,
+      "parents": [
+        "17a12d5423663ecd5b42bbe7f863d6f25eef0a8d385da7f4849eb9e7a7e7e2ae",
+        "fd15c82150ed9e3fd42384030dece7e8bd3add74aaad115ac9b7aad4569aa951"
+      ]
+    },
+    {
+      "build": "d354e883a31c53cb02731ff20d24c062fdd92ec26df1abc780736e2198228c9f",
+      "id": "cee3acb85e38f89c5231ea24bffc9650950852a836bbd3443204a92aa497c941",
+      "operation": "merge",
+      "stage": null,
+      "state": "complete",
+      "needs_split": false,
+      "parents": [
+        "67781e52dc704614978a92efd457b97b1a5d861044e18c578f9e48632ea4fc09",
+        "a6c50a648e05dbd6d288c477f9888ddf1ff37aca0e3fb118f9f5007f5f49abce"
+      ]
+    },
+    {
+      "build": "e02f20589f03c8255c1e9078df0784d44e07ddb6ffd9eb17c141e35d78d18eca",
+      "id": "70edb47cf3c231946ac39dd927610de96d0878826e3c609c0717d817e3ed7fe9",
+      "operation": "merge",
+      "stage": null,
+      "state": "complete",
+      "needs_split": false,
+      "parents": []
+    },
+    {
+      "build": "41a600a07840b4b2871b827fd66015946204a9bf0468be007497407e02a1f0aa",
+      "id": "6ee9cfef246e1fd3b0459cfb6cbd52bc3cf61c2039d13460c7c1f8ab8732b77d",
+      "operation": "merge",
+      "stage": null,
+      "state": "complete",
+      "needs_split": false,
+      "parents": [
+        "de3f864a154dd144d1a4bac22bc2ba8b2ace95278e8e703ac974b28af146e430",
+        "0d6d889c17aae4814acaecd30cb196ad274ff5a01f071ac914298410fb471d3f"
+      ]
+    },
+    {
+      "build": "565ee295ca89327335ec362bd5785e3f4998d7c8210b9eea2a7e41d40ce61565",
+      "id": "5e34b525de0936b39e5c8e186309cde050c78cb554b57249d9f6f9f83e27ab7e",
+      "operation": "project",
+      "stage": "value",
+      "state": "complete",
+      "needs_split": false,
+      "parents": [
+        "70e2fd99a2bd16f36fc6b2cd27454bc82de29bcf121b8a05202f3dcf1165b192"
+      ]
+    },
+    {
+      "build": "41a600a07840b4b2871b827fd66015946204a9bf0468be007497407e02a1f0aa",
+      "id": "a7a2e013a680280140e8675c0b545abbf47d8af05a66ee6e68d5947baaaae3c6",
+      "operation": "finalize",
+      "stage": "field",
+      "state": "complete",
+      "needs_split": false,
+      "parents": [
+        "62bacba221568a70fbc53dd0b68052c5b0bad119f3596c6bd0380c808bd41540"
+      ]
+    },
+    {
+      "build": "90953acc4283ce3b719002e87d792ab4cf725e6609e0dad443e27213b35aa631",
+      "id": "c70ec285c0485927b9eb93da45695b6f55792b4fb1ab7055a9da75b0da617e3c",
+      "operation": "merge",
+      "stage": null,
+      "state": "complete",
+      "needs_split": false,
+      "parents": [
+        "8433d90a5e10a1c8db75d4296bf7c5380ec2e13180081edcb46954bc1a5555b4",
+        "fbc1fcb2671646ac2f2b4f6ed39ba8953fee554a162e3876bac3904cc078baf0"
+      ]
+    },
+    {
+      "build": "e02f20589f03c8255c1e9078df0784d44e07ddb6ffd9eb17c141e35d78d18eca",
+      "id": "c177c11eaad5c26bf6ad5b85108f8a9f3180a91c572b7bd335c7f3f131e872b5",
+      "operation": "merge",
+      "stage": null,
+      "state": "complete",
+      "needs_split": false,
+      "parents": [
+        "e43a15efe6b1a7e646a8c8d3ad09f786aa8556b2ea0b17d78b72429c3837d5ff",
+        "70edb47cf3c231946ac39dd927610de96d0878826e3c609c0717d817e3ed7fe9"
+      ]
+    },
+    {
+      "build": "1a8420db30f7f8671a1326a593624a75ab707bf87ffb1310f6d460eeb0b35d9c",
+      "id": "c2a3e5269e56bc3bd5698008a64390c07ada7e6fe7371e6dcc184a3ee07f7521",
+      "operation": "project",
+      "stage": "value",
+      "state": "complete",
+      "needs_split": false,
+      "parents": [
+        "28059ae7c9c1bd27f13c17a214ef8b93c3edae86a1b3923a079696f0fb409cdb"
+      ]
+    },
+    {
+      "build": "1a8420db30f7f8671a1326a593624a75ab707bf87ffb1310f6d460eeb0b35d9c",
+      "id": "a8eabcbafe508df7f42a507cb6b0af8e472502b34b36b454b2547f0ab010075b",
+      "operation": "project",
+      "stage": "parent",
+      "state": "complete",
+      "needs_split": false,
+      "parents": [
+        "28059ae7c9c1bd27f13c17a214ef8b93c3edae86a1b3923a079696f0fb409cdb"
+      ]
+    },
+    {
+      "build": "41a600a07840b4b2871b827fd66015946204a9bf0468be007497407e02a1f0aa",
+      "id": "ff569519d18b60c0d2ea89bd9e5cf645ac28a519c3ae33c7f44978b71bba09be",
+      "operation": "project",
+      "stage": "value",
+      "state": "complete",
+      "needs_split": false,
+      "parents": [
+        "6ee9cfef246e1fd3b0459cfb6cbd52bc3cf61c2039d13460c7c1f8ab8732b77d"
+      ]
+    },
+    {
+      "build": "6e017187f5cc00622dcf5c77a83370666ab23aafe589ee661e3e29723bf8ccf8",
+      "id": "52ac5cf3359b6ecb92f436f592a823b60d52bdd804cbe4a5efb3dedba436a1a6",
+      "operation": "split",
+      "stage": null,
+      "state": "complete",
+      "needs_split": false,
+      "parents": [
+        "134dd97647c4667a1f6c25d5d26be56741aaaf3b3d39d53c0bc41b1a0b03c360"
+      ]
+    },
+    {
+      "build": "41a600a07840b4b2871b827fd66015946204a9bf0468be007497407e02a1f0aa",
+      "id": "62bacba221568a70fbc53dd0b68052c5b0bad119f3596c6bd0380c808bd41540",
+      "operation": "project",
+      "stage": "parent",
+      "state": "complete",
+      "needs_split": false,
+      "parents": [
+        "6ee9cfef246e1fd3b0459cfb6cbd52bc3cf61c2039d13460c7c1f8ab8732b77d"
+      ]
+    },
+    {
+      "build": "90953acc4283ce3b719002e87d792ab4cf725e6609e0dad443e27213b35aa631",
+      "id": "e27026456ad77261e7befc7ae338d823e4025dbcc92563af75262eb46a11a35c",
+      "operation": "project",
+      "stage": "value",
+      "state": "complete",
+      "needs_split": false,
+      "parents": [
+        "c70ec285c0485927b9eb93da45695b6f55792b4fb1ab7055a9da75b0da617e3c"
+      ]
+    },
+    {
+      "build": "c6df906609b6a9f1d092273731f13cb3255658135b0e51990f99d7599fb0d04d",
+      "id": "c57b4ac87d00ef373688290cdc372d2b44a84c70c361015279ed57d7461a66fa",
+      "operation": "project",
+      "stage": "value",
+      "state": "complete",
+      "needs_split": false,
+      "parents": [
+        "cb23415ec72b6b841219886d2e4493bc2858ab4e393bb6d51eba358cd39a6f5f"
+      ]
+    },
+    {
+      "build": "565ee295ca89327335ec362bd5785e3f4998d7c8210b9eea2a7e41d40ce61565",
+      "id": "0eec30c9d7be91f163d7845e625c41310b79a7f4ff9f154e4b34d958987efa46",
+      "operation": "project",
+      "stage": "parent",
+      "state": "complete",
+      "needs_split": false,
+      "parents": [
+        "70e2fd99a2bd16f36fc6b2cd27454bc82de29bcf121b8a05202f3dcf1165b192"
+      ]
+    },
+    {
+      "build": "c6df906609b6a9f1d092273731f13cb3255658135b0e51990f99d7599fb0d04d",
+      "id": "c8bcc2ea942585361125e56efbb733978369ec2dbdf9f14a4a91f780e82dd1ea",
+      "operation": "project",
+      "stage": "parent",
+      "state": "complete",
+      "needs_split": false,
+      "parents": [
+        "cb23415ec72b6b841219886d2e4493bc2858ab4e393bb6d51eba358cd39a6f5f"
+      ]
+    },
+    {
+      "build": "27f1ff0b824fcb5a2723d45939785eee105c866e030cf3c40b1e5233bf35f559",
+      "id": "eef8ba718703ba9d566db3939fc118be84bc539c8cbe84549fb7afbf17683f27",
+      "operation": "project",
+      "stage": "value",
+      "state": "complete",
+      "needs_split": false,
+      "parents": [
+        "99ace2095c805e6b880d7996346b15901536dccbc27846710fb425e6049cfd32"
+      ]
+    },
+    {
+      "build": "27f1ff0b824fcb5a2723d45939785eee105c866e030cf3c40b1e5233bf35f559",
+      "id": "486a7a7c128005a889976d479587b0094000f58b3a9542eb52aae39ddf56c3a8",
+      "operation": "project",
+      "stage": "parent",
+      "state": "complete",
+      "needs_split": false,
+      "parents": [
+        "99ace2095c805e6b880d7996346b15901536dccbc27846710fb425e6049cfd32"
+      ]
+    },
+    {
+      "build": "d354e883a31c53cb02731ff20d24c062fdd92ec26df1abc780736e2198228c9f",
+      "id": "8c80fbdd7beb2cd69849edd1dce7de4279eb178e477c130b3e5c9c533cdd85d2",
+      "operation": "project",
+      "stage": "value",
+      "state": "complete",
+      "needs_split": false,
+      "parents": [
+        "cee3acb85e38f89c5231ea24bffc9650950852a836bbd3443204a92aa497c941"
+      ]
+    },
+    {
+      "build": "565ee295ca89327335ec362bd5785e3f4998d7c8210b9eea2a7e41d40ce61565",
+      "id": "2e04e7a0e638b4d4b7366c5e2a8a3e514c22d2bfd9930b4d66146e5514733793",
+      "operation": "finalize",
+      "stage": "field",
+      "state": "complete",
+      "needs_split": false,
+      "parents": [
+        "5e34b525de0936b39e5c8e186309cde050c78cb554b57249d9f6f9f83e27ab7e"
+      ]
+    },
+    {
+      "build": "1a8420db30f7f8671a1326a593624a75ab707bf87ffb1310f6d460eeb0b35d9c",
+      "id": "a003e32edfa4428f2b718aa9dc2864e8b010d6788fa2ab145bd4c0d30bd0d129",
+      "operation": "finalize",
+      "stage": "field",
+      "state": "complete",
+      "needs_split": false,
+      "parents": [
+        "c2a3e5269e56bc3bd5698008a64390c07ada7e6fe7371e6dcc184a3ee07f7521"
+      ]
+    },
+    {
+      "build": "6e017187f5cc00622dcf5c77a83370666ab23aafe589ee661e3e29723bf8ccf8",
+      "id": "0c6565583a1d562346a0ed662f9f7af2516c83624c54f778890b1bb6ece46133",
+      "operation": "split",
+      "stage": null,
+      "state": "complete",
+      "needs_split": false,
+      "parents": [
+        "3913b2c61e010108b6ff02b66d8d9c7581d8ad517e34c5c0a39e66185c50acb4"
+      ]
+    },
+    {
+      "build": "27f1ff0b824fcb5a2723d45939785eee105c866e030cf3c40b1e5233bf35f559",
+      "id": "a81eb7481eb8d419b46b5f1235c7c59d70adce2cf632de7fd086d9fa89c2a4bd",
+      "operation": "finalize",
+      "stage": "field",
+      "state": "complete",
+      "needs_split": false,
+      "parents": [
+        "486a7a7c128005a889976d479587b0094000f58b3a9542eb52aae39ddf56c3a8"
+      ]
+    },
+    {
+      "build": "27f1ff0b824fcb5a2723d45939785eee105c866e030cf3c40b1e5233bf35f559",
+      "id": "7ae343751bc4058e2fc208ce12a509ad00f04d89a8012b7b3f5e68ad3fc7552b",
+      "operation": "finalize",
+      "stage": "field",
+      "state": "complete",
+      "needs_split": false,
+      "parents": [
+        "eef8ba718703ba9d566db3939fc118be84bc539c8cbe84549fb7afbf17683f27"
+      ]
+    },
+    {
+      "build": "565ee295ca89327335ec362bd5785e3f4998d7c8210b9eea2a7e41d40ce61565",
+      "id": "b70e1e6a9ad7ec2495bf28aa73282e871e4685ca8ef96693546f31fdf61bf432",
+      "operation": "finalize",
+      "stage": "field",
+      "state": "complete",
+      "needs_split": false,
+      "parents": [
+        "0eec30c9d7be91f163d7845e625c41310b79a7f4ff9f154e4b34d958987efa46"
+      ]
+    },
+    {
+      "build": "e02f20589f03c8255c1e9078df0784d44e07ddb6ffd9eb17c141e35d78d18eca",
+      "id": "466cb0d582da2a90b3e50669abf21d8a18894d972a4c27771895102061162326",
+      "operation": "project",
+      "stage": "value",
+      "state": "complete",
+      "needs_split": false,
+      "parents": [
+        "c177c11eaad5c26bf6ad5b85108f8a9f3180a91c572b7bd335c7f3f131e872b5"
+      ]
+    },
+    {
+      "build": "90953acc4283ce3b719002e87d792ab4cf725e6609e0dad443e27213b35aa631",
+      "id": "e4036272edcec1179cd097998aba5a9e947bac4f0e7f1166083e59a8f1b8a2d2",
+      "operation": "project",
+      "stage": "parent",
+      "state": "complete",
+      "needs_split": false,
+      "parents": [
+        "c70ec285c0485927b9eb93da45695b6f55792b4fb1ab7055a9da75b0da617e3c"
+      ]
+    },
+    {
+      "build": "d354e883a31c53cb02731ff20d24c062fdd92ec26df1abc780736e2198228c9f",
+      "id": "3764ada8f8a2000885ab93751ae150c75585e103e6c994ef1b72540cae7b5c1f",
+      "operation": "project",
+      "stage": "parent",
+      "state": "complete",
+      "needs_split": false,
+      "parents": [
+        "cee3acb85e38f89c5231ea24bffc9650950852a836bbd3443204a92aa497c941"
+      ]
+    },
+    {
+      "build": "41a600a07840b4b2871b827fd66015946204a9bf0468be007497407e02a1f0aa",
+      "id": "7dcc6e70b2990b644e29989b6fbbf005f0e672957793797bdd7e0d03dc088b2b",
+      "operation": "finalize",
+      "stage": "field",
+      "state": "complete",
+      "needs_split": false,
+      "parents": [
+        "ff569519d18b60c0d2ea89bd9e5cf645ac28a519c3ae33c7f44978b71bba09be"
+      ]
+    },
+    {
+      "build": "1a8420db30f7f8671a1326a593624a75ab707bf87ffb1310f6d460eeb0b35d9c",
+      "id": "ab61def7f5b4f0dafacac4d4b68e4bfe73dd2bb26982b0106a9d2cee4bd60773",
+      "operation": "finalize",
+      "stage": "field",
+      "state": "complete",
+      "needs_split": false,
+      "parents": [
+        "a8eabcbafe508df7f42a507cb6b0af8e472502b34b36b454b2547f0ab010075b"
+      ]
+    },
+    {
+      "build": "e02f20589f03c8255c1e9078df0784d44e07ddb6ffd9eb17c141e35d78d18eca",
+      "id": "fc0e0d3039b95b1bf72a0b142b8a66654d6dd7e369746172a613d7b8592bb88e",
+      "operation": "project",
+      "stage": "parent",
+      "state": "complete",
+      "needs_split": false,
+      "parents": [
+        "c177c11eaad5c26bf6ad5b85108f8a9f3180a91c572b7bd335c7f3f131e872b5"
+      ]
+    },
+    {
+      "build": "c6df906609b6a9f1d092273731f13cb3255658135b0e51990f99d7599fb0d04d",
+      "id": "9a36dc4075da60780b63049fc3467cc2c36716cb1a379ab6cf780f170cb23fa1",
+      "operation": "finalize",
+      "stage": "field",
+      "state": "complete",
+      "needs_split": false,
+      "parents": [
+        "c8bcc2ea942585361125e56efbb733978369ec2dbdf9f14a4a91f780e82dd1ea"
+      ]
+    },
+    {
+      "build": "c6df906609b6a9f1d092273731f13cb3255658135b0e51990f99d7599fb0d04d",
+      "id": "6ec400acbc955e20d99159ff8a6799c7aa0d0369cb9483705d97e601c97975d1",
+      "operation": "finalize",
+      "stage": "field",
+      "state": "complete",
+      "needs_split": false,
+      "parents": [
+        "c57b4ac87d00ef373688290cdc372d2b44a84c70c361015279ed57d7461a66fa"
+      ]
+    },
+    {
+      "build": "6e017187f5cc00622dcf5c77a83370666ab23aafe589ee661e3e29723bf8ccf8",
+      "id": "212e033177d6cac027acc323cb8433cdfa9c27fe78b385c0660d932a7b232381",
+      "operation": "merge",
+      "stage": null,
+      "state": "pending",
+      "needs_split": true,
+      "parents": [
+        "52ac5cf3359b6ecb92f436f592a823b60d52bdd804cbe4a5efb3dedba436a1a6",
+        "0c6565583a1d562346a0ed662f9f7af2516c83624c54f778890b1bb6ece46133"
+      ]
+    },
+    {
+      "build": "27f1ff0b824fcb5a2723d45939785eee105c866e030cf3c40b1e5233bf35f559",
+      "id": "97506eae151e0269772c77bc2b5a6707a84e81ca62baa6ecbee2a24f2508242a",
+      "operation": "merge",
+      "stage": "field",
+      "state": "complete",
+      "needs_split": false,
+      "parents": [
+        "a81eb7481eb8d419b46b5f1235c7c59d70adce2cf632de7fd086d9fa89c2a4bd",
+        "7ae343751bc4058e2fc208ce12a509ad00f04d89a8012b7b3f5e68ad3fc7552b"
+      ]
+    },
+    {
+      "build": "d354e883a31c53cb02731ff20d24c062fdd92ec26df1abc780736e2198228c9f",
+      "id": "c054b682e32a8618ab0de5f86aac6f54ccbc1f5333ee995841a559f523ffe703",
+      "operation": "finalize",
+      "stage": "field",
+      "state": "complete",
+      "needs_split": false,
+      "parents": [
+        "8c80fbdd7beb2cd69849edd1dce7de4279eb178e477c130b3e5c9c533cdd85d2"
+      ]
+    },
+    {
+      "build": "e02f20589f03c8255c1e9078df0784d44e07ddb6ffd9eb17c141e35d78d18eca",
+      "id": "d4c985ae296c656bd0fbc40c6a61db047c50eb77ff83df30676ce93dfdfe0578",
+      "operation": "finalize",
+      "stage": "field",
+      "state": "complete",
+      "needs_split": false,
+      "parents": [
+        "466cb0d582da2a90b3e50669abf21d8a18894d972a4c27771895102061162326"
+      ]
+    },
+    {
+      "build": "6e017187f5cc00622dcf5c77a83370666ab23aafe589ee661e3e29723bf8ccf8",
+      "id": "6aba25e128ceb07510d79a7b762dea5735fcaed1c6d5954ccda552b64abe7039",
+      "operation": "merge",
+      "stage": null,
+      "state": "complete",
+      "needs_split": false,
+      "parents": [
+        "52ac5cf3359b6ecb92f436f592a823b60d52bdd804cbe4a5efb3dedba436a1a6",
+        "0c6565583a1d562346a0ed662f9f7af2516c83624c54f778890b1bb6ece46133"
+      ]
+    },
+    {
+      "build": "90953acc4283ce3b719002e87d792ab4cf725e6609e0dad443e27213b35aa631",
+      "id": "9c8cf19ed14a9fcb8610b3147bcd23c3519d6f662096e682dc95cf8459365421",
+      "operation": "merge",
+      "stage": "field",
+      "state": "complete",
+      "needs_split": false,
+      "parents": [
+        "6a4824b77874fb7d67d5ba86a21a5be34fb332c993860a4ec3ef0cb1a69b7f0c",
+        "a7cdc05d3f64a126f1a09000b7a6d476318b962c6c51301944f69e87238b03cb"
+      ]
+    },
+    {
+      "build": "e02f20589f03c8255c1e9078df0784d44e07ddb6ffd9eb17c141e35d78d18eca",
+      "id": "6d8d71808b8d15401ec9e8b682fa5198772049bf84bfc635191c3a80dcbe1d26",
+      "operation": "finalize",
+      "stage": "field",
+      "state": "complete",
+      "needs_split": false,
+      "parents": [
+        "fc0e0d3039b95b1bf72a0b142b8a66654d6dd7e369746172a613d7b8592bb88e"
+      ]
+    },
+    {
+      "build": "90953acc4283ce3b719002e87d792ab4cf725e6609e0dad443e27213b35aa631",
+      "id": "6a4824b77874fb7d67d5ba86a21a5be34fb332c993860a4ec3ef0cb1a69b7f0c",
+      "operation": "finalize",
+      "stage": "field",
+      "state": "complete",
+      "needs_split": false,
+      "parents": [
+        "e4036272edcec1179cd097998aba5a9e947bac4f0e7f1166083e59a8f1b8a2d2"
+      ]
+    },
+    {
+      "build": "c6df906609b6a9f1d092273731f13cb3255658135b0e51990f99d7599fb0d04d",
+      "id": "dd16ed3b98fb559ef5c0b0477f4ebf42b52cdec8d7e3c8f8912b9d68462c52f3",
+      "operation": "merge",
+      "stage": "field",
+      "state": "complete",
+      "needs_split": false,
+      "parents": [
+        "9a36dc4075da60780b63049fc3467cc2c36716cb1a379ab6cf780f170cb23fa1",
+        "6ec400acbc955e20d99159ff8a6799c7aa0d0369cb9483705d97e601c97975d1"
+      ]
+    },
+    {
+      "build": "1a8420db30f7f8671a1326a593624a75ab707bf87ffb1310f6d460eeb0b35d9c",
+      "id": "bb89de0badfa0d876a94a2b90b08c7104a522b04ccfebac5d56c4069ad0eae34",
+      "operation": "merge",
+      "stage": "field",
+      "state": "complete",
+      "needs_split": false,
+      "parents": [
+        "ab61def7f5b4f0dafacac4d4b68e4bfe73dd2bb26982b0106a9d2cee4bd60773",
+        "a003e32edfa4428f2b718aa9dc2864e8b010d6788fa2ab145bd4c0d30bd0d129"
+      ]
+    },
+    {
+      "build": "565ee295ca89327335ec362bd5785e3f4998d7c8210b9eea2a7e41d40ce61565",
+      "id": "a516cb9d9d73b19cff41f59868d574584dd5739b70d8b384305e40e028ad893e",
+      "operation": "merge",
+      "stage": "field",
+      "state": "complete",
+      "needs_split": false,
+      "parents": [
+        "b70e1e6a9ad7ec2495bf28aa73282e871e4685ca8ef96693546f31fdf61bf432",
+        "2e04e7a0e638b4d4b7366c5e2a8a3e514c22d2bfd9930b4d66146e5514733793"
+      ]
+    },
+    {
+      "build": "6e017187f5cc00622dcf5c77a83370666ab23aafe589ee661e3e29723bf8ccf8",
+      "id": "764509065ee9c2439492c91ac0ef903e281171ab41fb46067afc0d81a8d4430a",
+      "operation": "merge",
+      "stage": "parent",
+      "state": "pending",
+      "needs_split": true,
+      "parents": [
+        "4ac6c469ccc626682ad87546d97d289846c20ebcf5bec27ef6d23d78b9d75fb6",
+        "83919277874f06920a9616c2cd9ac652cb9deddd485f750d8b43d318d22704f1"
+      ]
+    },
+    {
+      "build": "6e017187f5cc00622dcf5c77a83370666ab23aafe589ee661e3e29723bf8ccf8",
+      "id": "27fbce51bfb1efa50a5fd20d9c751b3b45b2a72c1bf54349ae764d3b24bf1b48",
+      "operation": "finalize",
+      "stage": "field",
+      "state": "complete",
+      "needs_split": false,
+      "parents": [
+        "2c18e9cce56c7d22dae1cd370dca7a63afdb0cecb1b45239037c15feb6576937"
+      ]
+    },
+    {
+      "build": "90953acc4283ce3b719002e87d792ab4cf725e6609e0dad443e27213b35aa631",
+      "id": "a7cdc05d3f64a126f1a09000b7a6d476318b962c6c51301944f69e87238b03cb",
+      "operation": "finalize",
+      "stage": "field",
+      "state": "complete",
+      "needs_split": false,
+      "parents": [
+        "e27026456ad77261e7befc7ae338d823e4025dbcc92563af75262eb46a11a35c"
+      ]
+    },
+    {
+      "build": "d354e883a31c53cb02731ff20d24c062fdd92ec26df1abc780736e2198228c9f",
+      "id": "55d9afae581c58fe61a226b2a50d1a2b530b4f3dcd1e615de0c6a7d633c91000",
+      "operation": "finalize",
+      "stage": "field",
+      "state": "complete",
+      "needs_split": false,
+      "parents": [
+        "3764ada8f8a2000885ab93751ae150c75585e103e6c994ef1b72540cae7b5c1f"
+      ]
+    },
+    {
+      "build": "41a600a07840b4b2871b827fd66015946204a9bf0468be007497407e02a1f0aa",
+      "id": "58252e060fbfa2b083005023ffbc7f7409c46cff26c5280e33bc68eadfb75857",
+      "operation": "merge",
+      "stage": "field",
+      "state": "complete",
+      "needs_split": false,
+      "parents": [
+        "a7a2e013a680280140e8675c0b545abbf47d8af05a66ee6e68d5947baaaae3c6",
+        "7dcc6e70b2990b644e29989b6fbbf005f0e672957793797bdd7e0d03dc088b2b"
+      ]
+    },
+    {
+      "build": "90953acc4283ce3b719002e87d792ab4cf725e6609e0dad443e27213b35aa631",
+      "id": "d2e0aefe2f64c81d45fcb6ac3671ee72085943324db6f8cc6ca8467ef1925f91",
+      "operation": "export",
+      "stage": "field",
+      "state": "complete",
+      "needs_split": false,
+      "parents": [
+        "9c8cf19ed14a9fcb8610b3147bcd23c3519d6f662096e682dc95cf8459365421"
+      ]
+    },
+    {
+      "build": "6e017187f5cc00622dcf5c77a83370666ab23aafe589ee661e3e29723bf8ccf8",
+      "id": "6cbdf1a303cda17b64f6b46b5f9fd577c81829c265e74ceafd44b747fd33fec9",
+      "operation": "merge",
+      "stage": null,
+      "state": "complete",
+      "needs_split": false,
+      "parents": [
+        "737992b8beb1a0d7c062745621cfab5416bb61bc9f8962258c0fe663997cfca3",
+        "a060b92108ec64c4ba74070560c5c28e0b6aba855f08360fdcac160fe3737ca0"
+      ]
+    },
+    {
+      "build": "d354e883a31c53cb02731ff20d24c062fdd92ec26df1abc780736e2198228c9f",
+      "id": "81f90a7e7005c8acd295dac1c4f95be5f2a7f2b1e1ffe3d558c9eb5fd83a81ec",
+      "operation": "merge",
+      "stage": "field",
+      "state": "complete",
+      "needs_split": false,
+      "parents": [
+        "55d9afae581c58fe61a226b2a50d1a2b530b4f3dcd1e615de0c6a7d633c91000",
+        "c054b682e32a8618ab0de5f86aac6f54ccbc1f5333ee995841a559f523ffe703"
+      ]
+    },
+    {
+      "build": "6e017187f5cc00622dcf5c77a83370666ab23aafe589ee661e3e29723bf8ccf8",
+      "id": "737992b8beb1a0d7c062745621cfab5416bb61bc9f8962258c0fe663997cfca3",
+      "operation": "split",
+      "stage": null,
+      "state": "complete",
+      "needs_split": false,
+      "parents": [
+        "52ac5cf3359b6ecb92f436f592a823b60d52bdd804cbe4a5efb3dedba436a1a6"
+      ]
+    },
+    {
+      "build": "6e017187f5cc00622dcf5c77a83370666ab23aafe589ee661e3e29723bf8ccf8",
+      "id": "a060b92108ec64c4ba74070560c5c28e0b6aba855f08360fdcac160fe3737ca0",
+      "operation": "split",
+      "stage": null,
+      "state": "complete",
+      "needs_split": false,
+      "parents": [
+        "0c6565583a1d562346a0ed662f9f7af2516c83624c54f778890b1bb6ece46133"
+      ]
+    },
+    {
+      "build": "41a600a07840b4b2871b827fd66015946204a9bf0468be007497407e02a1f0aa",
+      "id": "57bd94d725494b65c39109630fec3a7f73bea98a809e17014967cdbd862c3b2e",
+      "operation": "export",
+      "stage": "field",
+      "state": "complete",
+      "needs_split": false,
+      "parents": [
+        "58252e060fbfa2b083005023ffbc7f7409c46cff26c5280e33bc68eadfb75857"
+      ]
+    },
+    {
+      "build": "e02f20589f03c8255c1e9078df0784d44e07ddb6ffd9eb17c141e35d78d18eca",
+      "id": "5b4e92ca2ef828e90fe6142a3c018542815643a6a56caea8cd60f318096666ae",
+      "operation": "merge",
+      "stage": "field",
+      "state": "complete",
+      "needs_split": false,
+      "parents": [
+        "6d8d71808b8d15401ec9e8b682fa5198772049bf84bfc635191c3a80dcbe1d26",
+        "d4c985ae296c656bd0fbc40c6a61db047c50eb77ff83df30676ce93dfdfe0578"
+      ]
+    },
+    {
+      "build": "1a8420db30f7f8671a1326a593624a75ab707bf87ffb1310f6d460eeb0b35d9c",
+      "id": "7b412a4aa234a8cd85015df873573f743ae2ad338505052947fe1675cd07a815",
+      "operation": "export",
+      "stage": "field",
+      "state": "complete",
+      "needs_split": false,
+      "parents": [
+        "bb89de0badfa0d876a94a2b90b08c7104a522b04ccfebac5d56c4069ad0eae34"
+      ]
+    },
+    {
+      "build": "27f1ff0b824fcb5a2723d45939785eee105c866e030cf3c40b1e5233bf35f559",
+      "id": "b6fbcff61102d3223cf40153e10e2a2ae0da0033ffa0e67451f996dd27352b2c",
+      "operation": "export",
+      "stage": "field",
+      "state": "complete",
+      "needs_split": false,
+      "parents": [
+        "97506eae151e0269772c77bc2b5a6707a84e81ca62baa6ecbee2a24f2508242a"
+      ]
+    },
+    {
+      "build": "1a8420db30f7f8671a1326a593624a75ab707bf87ffb1310f6d460eeb0b35d9c",
+      "id": "47f88f4a64f6dd91c943e257787b2a6d958807a3d2c220b9bed0135c4db6b3ca",
+      "operation": "export",
+      "stage": "value",
+      "state": "complete",
+      "needs_split": false,
+      "parents": [
+        "c2a3e5269e56bc3bd5698008a64390c07ada7e6fe7371e6dcc184a3ee07f7521"
+      ]
+    },
+    {
+      "build": "c6df906609b6a9f1d092273731f13cb3255658135b0e51990f99d7599fb0d04d",
+      "id": "c2fd888112aeab9ab57de850a47d741f7ee803fb12b7fb28212b48fe95e943bc",
+      "operation": "export",
+      "stage": "value",
+      "state": "complete",
+      "needs_split": false,
+      "parents": [
+        "c57b4ac87d00ef373688290cdc372d2b44a84c70c361015279ed57d7461a66fa"
+      ]
+    },
+    {
+      "build": "6e017187f5cc00622dcf5c77a83370666ab23aafe589ee661e3e29723bf8ccf8",
+      "id": "6669c69845e0de6084503c5c6ad5f63037cabcb5bb936aa3dcb07f28d9eb4b2e",
+      "operation": "project",
+      "stage": "value",
+      "state": "complete",
+      "needs_split": false,
+      "parents": [
+        "6cbdf1a303cda17b64f6b46b5f9fd577c81829c265e74ceafd44b747fd33fec9"
+      ]
+    },
+    {
+      "build": "6e017187f5cc00622dcf5c77a83370666ab23aafe589ee661e3e29723bf8ccf8",
+      "id": "2ec6bf5277a194c959a420624e5942956da5a8fd90fdedb4cbd4253a519023e5",
+      "operation": "merge",
+      "stage": "parent",
+      "state": "pending",
+      "needs_split": true,
+      "parents": [
+        "080d08503bbdca00e307c0a33cc18ebacdb4ebdafdefc627c658160768b8d9ed",
+        "2b2797876ca36def7ff045d08245803d600b0a17b7cc025c7e6ac021d0c2d737"
+      ]
+    },
+    {
+      "build": "27f1ff0b824fcb5a2723d45939785eee105c866e030cf3c40b1e5233bf35f559",
+      "id": "6475927dcfc1ee6f633498509995777af8bfca120f1c9ca829646c1e4780b967",
+      "operation": "export",
+      "stage": "value",
+      "state": "complete",
+      "needs_split": false,
+      "parents": [
+        "eef8ba718703ba9d566db3939fc118be84bc539c8cbe84549fb7afbf17683f27"
+      ]
+    },
+    {
+      "build": "565ee295ca89327335ec362bd5785e3f4998d7c8210b9eea2a7e41d40ce61565",
+      "id": "19752a1d3c4204f59f30728e5e9f00f047bc984a7a68f656bd85bc551891f56d",
+      "operation": "export",
+      "stage": "field",
+      "state": "complete",
+      "needs_split": false,
+      "parents": [
+        "a516cb9d9d73b19cff41f59868d574584dd5739b70d8b384305e40e028ad893e"
+      ]
+    },
+    {
+      "build": "565ee295ca89327335ec362bd5785e3f4998d7c8210b9eea2a7e41d40ce61565",
+      "id": "7347a90a06dde900a41c968ecc036e5f242aa0c9cc57378a4e99680ed8aa77a4",
+      "operation": "export",
+      "stage": "value",
+      "state": "complete",
+      "needs_split": false,
+      "parents": [
+        "5e34b525de0936b39e5c8e186309cde050c78cb554b57249d9f6f9f83e27ab7e"
+      ]
+    },
+    {
+      "build": "c6df906609b6a9f1d092273731f13cb3255658135b0e51990f99d7599fb0d04d",
+      "id": "ca0e077605694974506b4fa11a546a62ded3c8999b7895be56de771ad8ca6977",
+      "operation": "export",
+      "stage": "field",
+      "state": "complete",
+      "needs_split": false,
+      "parents": [
+        "dd16ed3b98fb559ef5c0b0477f4ebf42b52cdec8d7e3c8f8912b9d68462c52f3"
+      ]
+    },
+    {
+      "build": "e02f20589f03c8255c1e9078df0784d44e07ddb6ffd9eb17c141e35d78d18eca",
+      "id": "dd32fe216396125ef09d18ae5af41f3b2abc0e2f96c3103fa11dae26f8d74bb6",
+      "operation": "export",
+      "stage": "value",
+      "state": "complete",
+      "needs_split": false,
+      "parents": [
+        "466cb0d582da2a90b3e50669abf21d8a18894d972a4c27771895102061162326"
+      ]
+    },
+    {
+      "build": "6e017187f5cc00622dcf5c77a83370666ab23aafe589ee661e3e29723bf8ccf8",
+      "id": "1548af9fcd8cca9819b66a7346b105bcff84cc567f0557f00044d988a01c60fa",
+      "operation": "split",
+      "stage": "parent",
+      "state": "complete",
+      "needs_split": false,
+      "parents": [
+        "2b2797876ca36def7ff045d08245803d600b0a17b7cc025c7e6ac021d0c2d737"
+      ]
+    },
+    {
+      "build": "6e017187f5cc00622dcf5c77a83370666ab23aafe589ee661e3e29723bf8ccf8",
+      "id": "83919277874f06920a9616c2cd9ac652cb9deddd485f750d8b43d318d22704f1",
+      "operation": "merge",
+      "stage": "parent",
+      "state": "complete",
+      "needs_split": false,
+      "parents": [
+        "1d78992a631b344f6ec9d92652ab2d86c2f1bbf3cd74efd23bdfed16091300ab",
+        "1548af9fcd8cca9819b66a7346b105bcff84cc567f0557f00044d988a01c60fa"
+      ]
+    },
+    {
+      "build": "6e017187f5cc00622dcf5c77a83370666ab23aafe589ee661e3e29723bf8ccf8",
+      "id": "17c6230812355703208f5bca7080992f7f43c43431e044a69f9b4f10cb50bc25",
+      "operation": "merge",
+      "stage": "parent",
+      "state": "complete",
+      "needs_split": false,
+      "parents": [
+        "1d78992a631b344f6ec9d92652ab2d86c2f1bbf3cd74efd23bdfed16091300ab",
+        "1548af9fcd8cca9819b66a7346b105bcff84cc567f0557f00044d988a01c60fa"
+      ]
+    },
+    {
+      "build": "d354e883a31c53cb02731ff20d24c062fdd92ec26df1abc780736e2198228c9f",
+      "id": "0924dd02785a06861a0987eef0f82bf45204742b0c6dcb6237c25e754ade447c",
+      "operation": "export",
+      "stage": "field",
+      "state": "complete",
+      "needs_split": false,
+      "parents": [
+        "81f90a7e7005c8acd295dac1c4f95be5f2a7f2b1e1ffe3d558c9eb5fd83a81ec"
+      ]
+    },
+    {
+      "build": "90953acc4283ce3b719002e87d792ab4cf725e6609e0dad443e27213b35aa631",
+      "id": "c83edd4d9af43bf5761979f935d46294be38da9d4cf5bbd149f9b6d71340e823",
+      "operation": "export",
+      "stage": "value",
+      "state": "complete",
+      "needs_split": false,
+      "parents": [
+        "e27026456ad77261e7befc7ae338d823e4025dbcc92563af75262eb46a11a35c"
+      ]
+    },
+    {
+      "build": "e02f20589f03c8255c1e9078df0784d44e07ddb6ffd9eb17c141e35d78d18eca",
+      "id": "a5cfb99162cd4599d775dd0ba44affaa50e6f322c9597af60bf02ffaa3e47348",
+      "operation": "export",
+      "stage": "field",
+      "state": "complete",
+      "needs_split": false,
+      "parents": [
+        "5b4e92ca2ef828e90fe6142a3c018542815643a6a56caea8cd60f318096666ae"
+      ]
+    },
+    {
+      "build": "d354e883a31c53cb02731ff20d24c062fdd92ec26df1abc780736e2198228c9f",
+      "id": "61271ff634df8b574db8156dfc34ae56a44c1692c265167db1ce204c57d0b20b",
+      "operation": "export",
+      "stage": "value",
+      "state": "complete",
+      "needs_split": false,
+      "parents": [
+        "8c80fbdd7beb2cd69849edd1dce7de4279eb178e477c130b3e5c9c533cdd85d2"
+      ]
+    },
+    {
+      "build": "41a600a07840b4b2871b827fd66015946204a9bf0468be007497407e02a1f0aa",
+      "id": "8c287acedd77f779adbb3e46f9bfc874c3a2ba57d85727e99df9c468747fa56c",
+      "operation": "export",
+      "stage": "value",
+      "state": "complete",
+      "needs_split": false,
+      "parents": [
+        "ff569519d18b60c0d2ea89bd9e5cf645ac28a519c3ae33c7f44978b71bba09be"
+      ]
+    },
+    {
+      "build": "6e017187f5cc00622dcf5c77a83370666ab23aafe589ee661e3e29723bf8ccf8",
+      "id": "8ecd5a26df863d36675e7742523c390080ec36d8bbb1df907333f16bd39abdd5",
+      "operation": "merge",
+      "stage": null,
+      "state": "complete",
+      "needs_split": false,
+      "parents": [
+        "737992b8beb1a0d7c062745621cfab5416bb61bc9f8962258c0fe663997cfca3",
+        "a060b92108ec64c4ba74070560c5c28e0b6aba855f08360fdcac160fe3737ca0"
+      ]
+    },
+    {
+      "build": "6e017187f5cc00622dcf5c77a83370666ab23aafe589ee661e3e29723bf8ccf8",
+      "id": "7beb0f1ca3979817fb48fee4acbbb409a41ef677f6cab47757c9ce13f4a28d5e",
+      "operation": "split",
+      "stage": "value",
+      "state": "complete",
+      "needs_split": false,
+      "parents": [
+        "c5b07f42ad326950cba78128e8348dd02b38e0f83fff98f22df8657c5ad48119"
+      ]
+    },
+    {
+      "build": "6e017187f5cc00622dcf5c77a83370666ab23aafe589ee661e3e29723bf8ccf8",
+      "id": "1d78992a631b344f6ec9d92652ab2d86c2f1bbf3cd74efd23bdfed16091300ab",
+      "operation": "split",
+      "stage": "parent",
+      "state": "complete",
+      "needs_split": false,
+      "parents": [
+        "080d08503bbdca00e307c0a33cc18ebacdb4ebdafdefc627c658160768b8d9ed"
+      ]
+    },
+    {
+      "build": "6e017187f5cc00622dcf5c77a83370666ab23aafe589ee661e3e29723bf8ccf8",
+      "id": "81ebc56fa9c0dfafacd1281612cac0474f9e13fb4a1b4d7fe49a14d39362bbd1",
+      "operation": "project",
+      "stage": "value",
+      "state": "complete",
+      "needs_split": false,
+      "parents": [
+        "8ecd5a26df863d36675e7742523c390080ec36d8bbb1df907333f16bd39abdd5"
+      ]
+    },
+    {
+      "build": "6e017187f5cc00622dcf5c77a83370666ab23aafe589ee661e3e29723bf8ccf8",
+      "id": "c5b07f42ad326950cba78128e8348dd02b38e0f83fff98f22df8657c5ad48119",
+      "operation": "project",
+      "stage": "value",
+      "state": "complete",
+      "needs_split": false,
+      "parents": [
+        "6aba25e128ceb07510d79a7b762dea5735fcaed1c6d5954ccda552b64abe7039"
+      ]
+    },
+    {
+      "build": "6e017187f5cc00622dcf5c77a83370666ab23aafe589ee661e3e29723bf8ccf8",
+      "id": "fd63ed0507130013b1b5d2970d4ddc4e1ce582ccaee59136423620c5706a02b0",
+      "operation": "project",
+      "stage": "parent",
+      "state": "complete",
+      "needs_split": false,
+      "parents": [
+        "8ecd5a26df863d36675e7742523c390080ec36d8bbb1df907333f16bd39abdd5"
+      ]
+    },
+    {
+      "build": "6e017187f5cc00622dcf5c77a83370666ab23aafe589ee661e3e29723bf8ccf8",
+      "id": "080d08503bbdca00e307c0a33cc18ebacdb4ebdafdefc627c658160768b8d9ed",
+      "operation": "project",
+      "stage": "parent",
+      "state": "complete",
+      "needs_split": false,
+      "parents": [
+        "6cbdf1a303cda17b64f6b46b5f9fd577c81829c265e74ceafd44b747fd33fec9"
+      ]
+    },
+    {
+      "build": "6e017187f5cc00622dcf5c77a83370666ab23aafe589ee661e3e29723bf8ccf8",
+      "id": "c604a895f8f42e514046d51af1659babcd8b56996e222142b9588bf2a624ddd7",
+      "operation": "split",
+      "stage": "parent",
+      "state": "complete",
+      "needs_split": false,
+      "parents": [
+        "4ac6c469ccc626682ad87546d97d289846c20ebcf5bec27ef6d23d78b9d75fb6"
+      ]
+    },
+    {
+      "build": "6e017187f5cc00622dcf5c77a83370666ab23aafe589ee661e3e29723bf8ccf8",
+      "id": "6a903213ea1ff860e73c66072777ec72cd3d74dadd3d10016cfce3c4cd18c554",
+      "operation": "merge",
+      "stage": "value",
+      "state": "pending",
+      "needs_split": true,
+      "parents": [
+        "6669c69845e0de6084503c5c6ad5f63037cabcb5bb936aa3dcb07f28d9eb4b2e",
+        "c5b07f42ad326950cba78128e8348dd02b38e0f83fff98f22df8657c5ad48119"
+      ]
+    },
+    {
+      "build": "6e017187f5cc00622dcf5c77a83370666ab23aafe589ee661e3e29723bf8ccf8",
+      "id": "2b2797876ca36def7ff045d08245803d600b0a17b7cc025c7e6ac021d0c2d737",
+      "operation": "project",
+      "stage": "parent",
+      "state": "complete",
+      "needs_split": false,
+      "parents": [
+        "6aba25e128ceb07510d79a7b762dea5735fcaed1c6d5954ccda552b64abe7039"
+      ]
+    },
+    {
+      "build": "6e017187f5cc00622dcf5c77a83370666ab23aafe589ee661e3e29723bf8ccf8",
+      "id": "d89c351043a65c0350675f53ece3b11609df6ed8e960f7812a74890bfb61f0c3",
+      "operation": "split",
+      "stage": "value",
+      "state": "complete",
+      "needs_split": false,
+      "parents": [
+        "81ebc56fa9c0dfafacd1281612cac0474f9e13fb4a1b4d7fe49a14d39362bbd1"
+      ]
+    },
+    {
+      "build": "6e017187f5cc00622dcf5c77a83370666ab23aafe589ee661e3e29723bf8ccf8",
+      "id": "b69a05c00bbfb9f6089d536c2cac88456111344097d2d40dcbd085ea5603d33c",
+      "operation": "merge",
+      "stage": "value",
+      "state": "complete",
+      "needs_split": false,
+      "parents": [
+        "1cf6c60071735eec770142fd0fd23ed3018a8a76406b9dc963e07878bcc68f8e",
+        "7beb0f1ca3979817fb48fee4acbbb409a41ef677f6cab47757c9ce13f4a28d5e"
+      ]
+    },
+    {
+      "build": "6e017187f5cc00622dcf5c77a83370666ab23aafe589ee661e3e29723bf8ccf8",
+      "id": "d02930571e1dc6cbb1a77c830c7f4aa7790ca61881d48ec0bae7955cb7e19344",
+      "operation": "merge",
+      "stage": "value",
+      "state": "complete",
+      "needs_split": false,
+      "parents": [
+        "d89c351043a65c0350675f53ece3b11609df6ed8e960f7812a74890bfb61f0c3",
+        "b69a05c00bbfb9f6089d536c2cac88456111344097d2d40dcbd085ea5603d33c"
+      ]
+    },
+    {
+      "build": "6e017187f5cc00622dcf5c77a83370666ab23aafe589ee661e3e29723bf8ccf8",
+      "id": "1cf6c60071735eec770142fd0fd23ed3018a8a76406b9dc963e07878bcc68f8e",
+      "operation": "split",
+      "stage": "value",
+      "state": "complete",
+      "needs_split": false,
+      "parents": [
+        "6669c69845e0de6084503c5c6ad5f63037cabcb5bb936aa3dcb07f28d9eb4b2e"
+      ]
+    },
+    {
+      "build": "6e017187f5cc00622dcf5c77a83370666ab23aafe589ee661e3e29723bf8ccf8",
+      "id": "833dad6bc97ba9fcc43dcbf9745c166ff3ccbe5dc5d0dbfcc6536a9fbf399649",
+      "operation": "split",
+      "stage": "parent",
+      "state": "complete",
+      "needs_split": false,
+      "parents": [
+        "83919277874f06920a9616c2cd9ac652cb9deddd485f750d8b43d318d22704f1"
+      ]
+    },
+    {
+      "build": "6e017187f5cc00622dcf5c77a83370666ab23aafe589ee661e3e29723bf8ccf8",
+      "id": "683206041293135c470d3f42f74f24906b9185f12cd7d592f1d3a091719c39bd",
+      "operation": "finalize",
+      "stage": "field",
+      "state": "complete",
+      "needs_split": false,
+      "parents": [
+        "cde5ec079f544e1a7df3868c038df29dd85e7c3501633422f33c00655e399cf9"
+      ]
+    },
+    {
+      "build": "6e017187f5cc00622dcf5c77a83370666ab23aafe589ee661e3e29723bf8ccf8",
+      "id": "b3aa15a06534eaeef4049a93f5fb04f75ad6f32e1704f19859b463e1b6ffff5a",
+      "operation": "merge",
+      "stage": "value",
+      "state": "complete",
+      "needs_split": false,
+      "parents": [
+        "1cf6c60071735eec770142fd0fd23ed3018a8a76406b9dc963e07878bcc68f8e",
+        "7beb0f1ca3979817fb48fee4acbbb409a41ef677f6cab47757c9ce13f4a28d5e"
+      ]
+    },
+    {
+      "build": "6e017187f5cc00622dcf5c77a83370666ab23aafe589ee661e3e29723bf8ccf8",
+      "id": "4ac6c469ccc626682ad87546d97d289846c20ebcf5bec27ef6d23d78b9d75fb6",
+      "operation": "split",
+      "stage": "parent",
+      "state": "complete",
+      "needs_split": false,
+      "parents": [
+        "fd63ed0507130013b1b5d2970d4ddc4e1ce582ccaee59136423620c5706a02b0"
+      ]
+    },
+    {
+      "build": "6e017187f5cc00622dcf5c77a83370666ab23aafe589ee661e3e29723bf8ccf8",
+      "id": "2a67fe24710fd03bffaa8e235a76a77b18d55ed3c8069ed998ef53a2625d19c7",
+      "operation": "merge",
+      "stage": "value",
+      "state": "complete",
+      "needs_split": false,
+      "parents": [
+        "d89c351043a65c0350675f53ece3b11609df6ed8e960f7812a74890bfb61f0c3",
+        "b3aa15a06534eaeef4049a93f5fb04f75ad6f32e1704f19859b463e1b6ffff5a"
+      ]
+    },
+    {
+      "build": "6e017187f5cc00622dcf5c77a83370666ab23aafe589ee661e3e29723bf8ccf8",
+      "id": "cde5ec079f544e1a7df3868c038df29dd85e7c3501633422f33c00655e399cf9",
+      "operation": "merge",
+      "stage": "parent",
+      "state": "complete",
+      "needs_split": false,
+      "parents": [
+        "4ac6c469ccc626682ad87546d97d289846c20ebcf5bec27ef6d23d78b9d75fb6",
+        "17c6230812355703208f5bca7080992f7f43c43431e044a69f9b4f10cb50bc25"
+      ]
+    },
+    {
+      "build": "6e017187f5cc00622dcf5c77a83370666ab23aafe589ee661e3e29723bf8ccf8",
+      "id": "d86a9bff61f6e7f6fc6fbfb33cb954d7cc3b267fe9a7ffd4114ee6b8139c0b40",
+      "operation": "merge",
+      "stage": "field",
+      "state": "complete",
+      "needs_split": false,
+      "parents": [
+        "b94dcd1f0d3b7ffc61ef4733f016155565a0c4bddabce3563240247b36bbb3b5",
+        "c3a5beb91f6d7b7d65a8feb6e728b65cd4a0adb35edca77b1ccf0820105fc2e3"
+      ]
+    },
+    {
+      "build": "6e017187f5cc00622dcf5c77a83370666ab23aafe589ee661e3e29723bf8ccf8",
+      "id": "680d368f2e98cee5b023faa5ce4ea7256c3a6037c697fee6e1cfa8605cd422b4",
+      "operation": "merge",
+      "stage": "field",
+      "state": "complete",
+      "needs_split": false,
+      "parents": [
+        "27fbce51bfb1efa50a5fd20d9c751b3b45b2a72c1bf54349ae764d3b24bf1b48",
+        "d86a9bff61f6e7f6fc6fbfb33cb954d7cc3b267fe9a7ffd4114ee6b8139c0b40"
+      ]
+    },
+    {
+      "build": "6e017187f5cc00622dcf5c77a83370666ab23aafe589ee661e3e29723bf8ccf8",
+      "id": "852be76f12556f2b4ce8b77270376dc51d7cfc7948105afb683d191e375a1a5a",
+      "operation": "merge",
+      "stage": "parent",
+      "state": "complete",
+      "needs_split": false,
+      "parents": [
+        "c604a895f8f42e514046d51af1659babcd8b56996e222142b9588bf2a624ddd7",
+        "833dad6bc97ba9fcc43dcbf9745c166ff3ccbe5dc5d0dbfcc6536a9fbf399649"
+      ]
+    },
+    {
+      "build": "6e017187f5cc00622dcf5c77a83370666ab23aafe589ee661e3e29723bf8ccf8",
+      "id": "2c18e9cce56c7d22dae1cd370dca7a63afdb0cecb1b45239037c15feb6576937",
+      "operation": "merge",
+      "stage": "parent",
+      "state": "complete",
+      "needs_split": false,
+      "parents": [
+        "c604a895f8f42e514046d51af1659babcd8b56996e222142b9588bf2a624ddd7",
+        "833dad6bc97ba9fcc43dcbf9745c166ff3ccbe5dc5d0dbfcc6536a9fbf399649"
+      ]
+    },
+    {
+      "build": "6e017187f5cc00622dcf5c77a83370666ab23aafe589ee661e3e29723bf8ccf8",
+      "id": "c3a5beb91f6d7b7d65a8feb6e728b65cd4a0adb35edca77b1ccf0820105fc2e3",
+      "operation": "finalize",
+      "stage": "field",
+      "state": "complete",
+      "needs_split": false,
+      "parents": [
+        "d02930571e1dc6cbb1a77c830c7f4aa7790ca61881d48ec0bae7955cb7e19344"
+      ]
+    },
+    {
+      "build": "6e017187f5cc00622dcf5c77a83370666ab23aafe589ee661e3e29723bf8ccf8",
+      "id": "1232832f937ab901a4656c765c68e1bb44fbd1876024b1d9264eaba341d88ca8",
+      "operation": "finalize",
+      "stage": "field",
+      "state": "complete",
+      "needs_split": false,
+      "parents": [
+        "852be76f12556f2b4ce8b77270376dc51d7cfc7948105afb683d191e375a1a5a"
+      ]
+    },
+    {
+      "build": "6e017187f5cc00622dcf5c77a83370666ab23aafe589ee661e3e29723bf8ccf8",
+      "id": "b94dcd1f0d3b7ffc61ef4733f016155565a0c4bddabce3563240247b36bbb3b5",
+      "operation": "finalize",
+      "stage": "field",
+      "state": "complete",
+      "needs_split": false,
+      "parents": [
+        "2a67fe24710fd03bffaa8e235a76a77b18d55ed3c8069ed998ef53a2625d19c7"
+      ]
+    },
+    {
+      "build": "6e017187f5cc00622dcf5c77a83370666ab23aafe589ee661e3e29723bf8ccf8",
+      "id": "2d5327a43332e9808beab639063a9a5398bc9f2e27a149446166d6f8d8d9e879",
+      "operation": "export",
+      "stage": "value",
+      "state": "complete",
+      "needs_split": false,
+      "parents": [
+        "2a67fe24710fd03bffaa8e235a76a77b18d55ed3c8069ed998ef53a2625d19c7"
+      ]
+    },
+    {
+      "build": "6e017187f5cc00622dcf5c77a83370666ab23aafe589ee661e3e29723bf8ccf8",
+      "id": "a366af31150703df578afcfeceeafda62fa5a1c8c6c2a3a7a6475fc5932ec135",
+      "operation": "merge",
+      "stage": "field",
+      "state": "complete",
+      "needs_split": false,
+      "parents": [
+        "683206041293135c470d3f42f74f24906b9185f12cd7d592f1d3a091719c39bd",
+        "1232832f937ab901a4656c765c68e1bb44fbd1876024b1d9264eaba341d88ca8"
+      ]
+    },
+    {
+      "build": "6e017187f5cc00622dcf5c77a83370666ab23aafe589ee661e3e29723bf8ccf8",
+      "id": "3125d0576690234780ebf2f10df9d3309e1b71081af0b0a3bfcb5d3ee141d7ac",
+      "operation": "merge",
+      "stage": "field",
+      "state": "complete",
+      "needs_split": false,
+      "parents": [
+        "a366af31150703df578afcfeceeafda62fa5a1c8c6c2a3a7a6475fc5932ec135",
+        "680d368f2e98cee5b023faa5ce4ea7256c3a6037c697fee6e1cfa8605cd422b4"
+      ]
+    },
+    {
+      "build": "6e017187f5cc00622dcf5c77a83370666ab23aafe589ee661e3e29723bf8ccf8",
+      "id": "70022257db7d240e998d9aa20b3f50e507c5bd338dd55a44abb67ae2160c3951",
+      "operation": "export",
+      "stage": "field",
+      "state": "complete",
+      "needs_split": false,
+      "parents": [
+        "3125d0576690234780ebf2f10df9d3309e1b71081af0b0a3bfcb5d3ee141d7ac"
+      ]
+    },
+    {
+      "build": "6e017187f5cc00622dcf5c77a83370666ab23aafe589ee661e3e29723bf8ccf8",
+      "id": "d1796b6522403ac3ecb26d5cd2e2a6bbd68c39a5babf2491ec50c33cb993f3f9",
+      "operation": "export",
+      "stage": "value",
+      "state": "complete",
+      "needs_split": false,
+      "parents": [
+        "d02930571e1dc6cbb1a77c830c7f4aa7790ca61881d48ec0bae7955cb7e19344"
+      ]
+    }
+  ],
+  "next": "Bounded timing attribution of the dominant build's 13-job accepted-input chain versus inventory serialization (1.54-1.56 s across these arms). Topology alone is not wall-clock critical-path proof. Preserve dependencies, exact publication and source holds; no extra lanes, raised limits, kernel sweep or full volume rerun without a measured scheduling intervention.",
+  "validation": {
+    "race": "go test -race ./internal/lakerecords -run '^TestCountPipelineCoordinators$' -count=10 PASS (1.966 s); existing Darwin linker warning",
+    "linux": "compiled TestCountPipelineCoordinators -test.count=10 PASS",
+    "package": "go test ./internal/lakerecords PASS (59.430 s)"
+  },
+  "cleanup": "Removed the four disposable fixture containers and their regenerable tmpfs datasets; retained their measured job graph and results in this file. Stopped count-capacity-worker-20261104 and Colima json-capacity, retaining compiled cache. Original seven application containers unchanged. No AWS or LLM spend."
+}

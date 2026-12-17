@@ -1,0 +1,18 @@
+2026-09-27 local Compose repeat, image manifest
+sha256:824e6ca2ff046377c2b478af98ad925f66e4358045c8c015b12a5513155d96ae
+Selected test output and follow-up diagnostics, not a complete BE log.
+
+=== RUN TestNativeCoverageIndex
+COVERAGE_PROGRESS rows=2048
+coverage oracle 0 Error 1105 (HY000): errCode = 2, detailMessage = (127.0.0.1)[MEM_LIMIT_EXCEEDED]Cancel Top Memory task: TaskId=1fb276a4fe434f13-838968a531b72633, Memory(Used=365.69 KB, Limit=3.00 GB, Peak=10.36 MB). because process memory used exceed limit. in backend 127.0.0.1, os physical memory 6.00 GB. process memory used 3.02 GB, limit 3.00 GB. sys available memory 1.94 GB, low water mark 307.20 MB. execute again after enough memory, details see be.INFO.
+--- FAIL: TestNativeCoverageIndex (10.90s)
+=== RUN TestNativeCoverageStorage
+unqualified publication: status="Fail" txn=32478 rows=0/0 filtered=0 unselected=0 label_match=true
+--- FAIL: TestNativeCoverageStorage (1.42s)
+
+Follow-up:
+container memory 4.157GiB / 6GiB; native storage filesystem 79G total, 72G used, 3.4G available.
+BE 18:09:50: SubcolumnsTree allocation (4 KiB) failed; tracker peak/current 53.08 MB; process memory 3.02 GB, limit 3.00 GB.
+Stack included VariantColumnReader::init, VariantCompactionUtil::aggregate_variant_extended_info, get_extended_compaction_schema, CompactionMixin, CumulativeCompaction.
+failed to do cumulative compaction, tablet=1790532009876, MEM_LIMIT_EXCEEDED.
+No rows or volumes deleted; subsequent retry requires a labeled restart, not silent replacement of this evidence.

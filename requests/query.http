@@ -1,0 +1,192 @@
+# REST Client. Select the "local" environment.
+# Run `make seed` first. Send "Schema" before "Fields"; the field search uses that generation.
+# Natural-language questions need PLANNER_PROVIDER in .env before `make up`.
+# With planning left disabled, the question returns 422 unsupported_query.
+
+### List published collections
+POST {{host}}/v2/collections/search
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "limit": 20
+}
+
+### Tag collections independently of their JSON/schema
+# expected_revision=0 creates; GET /tags for the revision before replacing again.
+# Use tags:[] with the current revision to clear. Tags are grouping hints, not joins.
+PUT {{host}}/v2/collections/intune_devices/tags
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"expected_revision":0,"tags":["devices","intune"]}
+
+### Give the other source the same grouping tag
+PUT {{host}}/v2/collections/crowdstrike_devices/tags
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"expected_revision":0,"tags":["devices","crowdstrike"]}
+
+### Find all published collections tagged devices
+POST {{host}}/v2/collections/search
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"limit":20,"tags":["devices"]}
+
+### Schema readiness for devices
+# @name deviceSchema
+POST {{host}}/v2/collections/devices/schema
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{}
+
+### Inferred device fields
+# @name deviceFields
+POST {{host}}/v2/collections/devices/fields/search
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "generation": {{deviceSchema.response.body.generation}},
+  "limit": 50
+}
+
+### How many devices are there?
+# @name deviceQuestion
+POST {{host}}/v2/questions
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "question": "How many devices are there?"
+}
+
+### Follow up using the full prior selection, reevaluated on current data
+# Answered join_tree_v1 questions return follow_up; grouped answers need group_keys.
+# This is not the old snapshot or only the records on the displayed page.
+POST {{host}}/v2/questions
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "question": "Return those devices.",
+  "follow_up": {{deviceQuestion.response.body.follow_up}}
+}
+
+### Opt in to historical follow-ups (fixed five-minute retention)
+# @name retainedDevices
+# Returns result for a fitting answer, page otherwise; follow_up works for both.
+POST {{host}}/v2/questions
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"question":"Return all devices.", "retain_snapshot":true}
+
+### Query the same historical selection, even after writes/deletes
+# @name retainedDeviceRecords
+POST {{host}}/v2/questions
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"question":"Return those devices.", "follow_up":{{retainedDevices.response.body.follow_up}}}
+
+### Replay the returned query against the retained data, with no inference
+POST {{host}}/v2/collections/{{retainedDevices.response.body.follow_up.snapshot.collection}}/queries/snapshots/execute
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"token":"{{retainedDevices.response.body.follow_up.snapshot.token}}", "query":{{retainedDeviceRecords.response.body.follow_up.query}}}
+
+### Page a retained raw query without inference (after the records follow-up above)
+# @name historicalPage
+# Also used automatically when a historical raw-record question exceeds its output budget.
+POST {{host}}/v2/collections/{{retainedDevices.response.body.follow_up.snapshot.collection}}/queries/snapshots/page
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"token":"{{retainedDevices.response.body.follow_up.snapshot.token}}", "query":{{retainedDeviceRecords.response.body.follow_up.query}}}
+
+### Continue only when historicalPage.has_more is true
+# Uses the original route even when the query returns a related collection.
+POST {{host}}/v2/collections/{{historicalPage.response.body.cursor_collection}}/queries/pages/continue
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"cursor":"{{historicalPage.response.body.next_cursor}}"}
+
+### Release query retention and its child pages (otherwise expires automatically)
+# Closing a child via queries/pages/close does NOT close the parent or other children.
+POST {{host}}/v2/collections/{{retainedDevices.response.body.follow_up.snapshot.collection}}/queries/snapshots/close
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"token":"{{retainedDevices.response.body.follow_up.snapshot.token}}"}
+
+### Grouped answer with retained data for drill-down
+# @name deviceGroups
+POST {{host}}/v2/questions
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"question":"How many devices are there by operating system?", "retain_snapshot":true}
+
+### Drill into one selected group
+# Replace selectedGroupKeys with the exact keys array from one returned result.groups item.
+# Preserve order, type, null/missing state and int64 values with lossless JSON tooling.
+# Do not send a row index, displayed label, group count or rounded numeric keys.
+POST {{host}}/v2/questions
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "question": "Return the records in that group.",
+  "follow_up": {
+    "data_policy": "previous_snapshot",
+    "snapshot": {{deviceGroups.response.body.follow_up.snapshot}},
+    "query": {{deviceGroups.response.body.follow_up.query}},
+    "group_keys": {{selectedGroupKeys}}
+  }
+}
+
+### Optional scope constraint and response budgets
+# Omit these to discover collections and use deployment defaults.
+# Row/byte budgets limit returned output, not records counted by an aggregate.
+POST {{host}}/v2/questions
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "question": "How many devices are there?",
+  "scope": [{"collection": "devices"}],
+  "limits": {"rows": 100, "bytes": 1048576}
+}
+
+### Start a raw-record page (no model required)
+# @name devicePage
+POST {{host}}/v2/collections/devices/queries/pages/start
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "generation": {{deviceSchema.response.body.generation}},
+  "plan": {"collection":"devices", "output":"left", "mode":"records"},
+  "limits": {"rows":1, "bytes":1048576}
+}
+
+### Continue only when devicePage.has_more is true
+# @name deviceNextPage
+POST {{host}}/v2/collections/{{devicePage.response.body.cursor_collection}}/queries/pages/continue
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"cursor":"{{devicePage.response.body.next_cursor}}"}
+
+### Release retained snapshots early (otherwise expires after five minutes)
+POST {{host}}/v2/collections/{{devicePage.response.body.cursor_collection}}/queries/pages/close
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"cursor":"{{devicePage.response.body.next_cursor}}"}

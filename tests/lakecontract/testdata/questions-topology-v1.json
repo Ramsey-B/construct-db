@@ -1,0 +1,533 @@
+{
+  "version": "topology-holdout-v1-2026-10-16",
+  "records": {
+    "exhibitions": {
+      "e1": " {\"country\":\"US\",\"venue\":\"hall\",\"sponsor\":\"patron\",\"artifact\":\"painting\",\"cost\":9007199254740993,\"heartbeat\":0} ",
+      "e2": "{\"country\":\"US\",\"venue\":\"hall\",\"sponsor\":\"patron\",\"artifact\":\"painting\",\"cost\":7,\"heartbeat\":0}",
+      "trap-country": "{\"country\":\"CA\",\"venue\":\"hall\",\"sponsor\":\"patron\",\"artifact\":\"painting\",\"cost\":100,\"heartbeat\":0}",
+      "trap-sponsor": "{\"country\":\"US\",\"venue\":\"hall\",\"sponsor\":\"inactive\",\"artifact\":\"painting\",\"cost\":200,\"heartbeat\":0}",
+      "trap-artifact": "{\"country\":\"US\",\"venue\":\"hall\",\"sponsor\":\"patron\",\"artifact\":\"sculpture\",\"cost\":300,\"heartbeat\":0}",
+      "noise": "{\"country\":\"ZZ\",\"venue\":\"none\",\"sponsor\":\"none\",\"artifact\":\"none\",\"cost\":999,\"heartbeat\":0}"
+    },
+    "venues": {
+      "v1": "{\"country\":\"US\",\"code\":\"hall\",\"accessible\":true}",
+      "duplicate": "{\"country\":\"US\",\"code\":\"hall\",\"accessible\":true}",
+      "collision": "{\"country\":\"CA\",\"code\":\"hall\",\"accessible\":false}"
+    },
+    "sponsors": {
+      "s1": "{\"code\":\"patron\",\"active\":true}",
+      "s2": "{\"code\":\"inactive\",\"active\":false}"
+    },
+    "artifacts": {
+      "a1": "{\"code\":\"painting\",\"medium\":\"oil\"}",
+      "a2": "{\"code\":\"sculpture\",\"medium\":\"stone\"}"
+    },
+    "expeditions": {
+      "x1": "{\"vessel\":\"boat1\",\"cost\":9007199254740993,\"heartbeat\":0}",
+      "x2": "{\"vessel\":\"boat1\",\"cost\":11,\"heartbeat\":0}",
+      "trap-license": "{\"vessel\":\"boat2\",\"cost\":100,\"heartbeat\":0}",
+      "trap-operator": "{\"vessel\":\"boat3\",\"cost\":200,\"heartbeat\":0}",
+      "noise": "{\"vessel\":\"none\",\"cost\":999,\"heartbeat\":0}"
+    },
+    "vessels": {
+      "v1": "{\"code\":\"boat1\",\"operator\":\"op1\"}",
+      "duplicate": "{\"code\":\"boat1\",\"operator\":\"op1\"}",
+      "v2": "{\"code\":\"boat2\",\"operator\":\"op2\"}",
+      "v3": "{\"code\":\"boat3\",\"operator\":\"op3\"}"
+    },
+    "operators": {
+      "o1": "{\"code\":\"op1\",\"license\":\"lic1\",\"region\":\"polar\"}",
+      "o2": "{\"code\":\"op2\",\"license\":\"lic2\",\"region\":\"polar\"}",
+      "o3": "{\"code\":\"op3\",\"license\":\"lic1\",\"region\":\"tropical\"}"
+    },
+    "licenses": {
+      "l1": "{\"code\":\"lic1\",\"valid\":true}",
+      "l2": "{\"code\":\"lic2\",\"valid\":false}"
+    },
+    "manuscripts": {
+      "m1": " {\"cost\":9007199254740993,\"credits\":[{\"id\":\"c1\",\"accepted\":true},{\"id\":\"c1\",\"accepted\":true}],\"heartbeat\":0} ",
+      "m2": "{\"cost\":13,\"credits\":[{\"id\":\"c1\",\"accepted\":true}],\"heartbeat\":0}",
+      "trap-array": "{\"cost\":100,\"credits\":[{\"id\":\"c1\",\"accepted\":false},{\"id\":\"c2\",\"accepted\":true}],\"heartbeat\":0}",
+      "trap-reviewer": "{\"cost\":200,\"credits\":[{\"id\":\"c2\",\"accepted\":true}],\"heartbeat\":0}",
+      "noise": "{\"cost\":999,\"credits\":[{\"id\":\"absent\",\"accepted\":false}],\"heartbeat\":0}"
+    },
+    "credits": {
+      "c1": "{\"code\":\"c1\",\"reviewer\":\"r1\"}",
+      "duplicate": "{\"code\":\"c1\",\"reviewer\":\"r1\"}",
+      "c2": "{\"code\":\"c2\",\"reviewer\":\"r2\"}"
+    },
+    "reviewers": {
+      "r1": "{\"code\":\"r1\",\"accredited\":true}",
+      "r2": "{\"code\":\"r2\",\"accredited\":false}"
+    }
+  },
+  "relationships": [
+    {
+      "id": "exhibition-venue",
+      "left": "exhibitions",
+      "right": "venues",
+      "pairs": [
+        [
+          "$[\"country\"]",
+          "$[\"country\"]"
+        ],
+        [
+          "$[\"venue\"]",
+          "$[\"code\"]"
+        ]
+      ]
+    },
+    {
+      "id": "exhibition-sponsor",
+      "left": "exhibitions",
+      "right": "sponsors",
+      "pairs": [
+        [
+          "$[\"sponsor\"]",
+          "$[\"code\"]"
+        ]
+      ]
+    },
+    {
+      "id": "exhibition-artifact",
+      "left": "exhibitions",
+      "right": "artifacts",
+      "pairs": [
+        [
+          "$[\"artifact\"]",
+          "$[\"code\"]"
+        ]
+      ]
+    },
+    {
+      "id": "expedition-vessel",
+      "left": "expeditions",
+      "right": "vessels",
+      "pairs": [
+        [
+          "$[\"vessel\"]",
+          "$[\"code\"]"
+        ]
+      ]
+    },
+    {
+      "id": "vessel-operator",
+      "left": "vessels",
+      "right": "operators",
+      "pairs": [
+        [
+          "$[\"operator\"]",
+          "$[\"code\"]"
+        ]
+      ]
+    },
+    {
+      "id": "operator-license",
+      "left": "operators",
+      "right": "licenses",
+      "pairs": [
+        [
+          "$[\"license\"]",
+          "$[\"code\"]"
+        ]
+      ]
+    },
+    {
+      "id": "manuscript-credit",
+      "left": "manuscripts",
+      "right": "credits",
+      "pairs": [
+        [
+          "$[\"credits\"][][\"id\"]",
+          "$[\"code\"]"
+        ]
+      ]
+    },
+    {
+      "id": "credit-reviewer",
+      "left": "credits",
+      "right": "reviewers",
+      "pairs": [
+        [
+          "$[\"reviewer\"]",
+          "$[\"code\"]"
+        ]
+      ]
+    }
+  ],
+  "descriptions": [],
+  "cases": [
+    {
+      "name": "exhibitions-count",
+      "question": "How many distinct exhibitions at accessible venues with active sponsors and oil artifacts. Match each venue using both its country and code?",
+      "collection": "exhibitions",
+      "mode": "count",
+      "ids": [
+        "e1",
+        "e2"
+      ],
+      "scope": [
+        "exhibitions",
+        "venues",
+        "sponsors",
+        "artifacts"
+      ],
+      "discover": true,
+      "plan": {
+        "relations": [
+          "exhibition-venue",
+          "exhibition-sponsor",
+          "exhibition-artifact"
+        ],
+        "predicates": [
+          {
+            "side": "venues",
+            "field": "$[\"accessible\"]",
+            "op": "eq",
+            "value": true
+          },
+          {
+            "side": "sponsors",
+            "field": "$[\"active\"]",
+            "op": "eq",
+            "value": true
+          },
+          {
+            "side": "artifacts",
+            "field": "$[\"medium\"]",
+            "op": "eq",
+            "value": "oil"
+          }
+        ]
+      }
+    },
+    {
+      "name": "exhibitions-sum",
+      "question": "What is the exact sum of cost across exhibitions at accessible venues with active sponsors and oil artifacts. Match each venue using both its country and code? Count each exhibitions record once.",
+      "collection": "exhibitions",
+      "mode": "sum",
+      "ids": [
+        "e1",
+        "e2"
+      ],
+      "scope": [
+        "exhibitions",
+        "venues",
+        "sponsors",
+        "artifacts"
+      ],
+      "discover": true,
+      "sum_field": "cost",
+      "plan": {
+        "relations": [
+          "exhibition-venue",
+          "exhibition-sponsor",
+          "exhibition-artifact"
+        ],
+        "predicates": [
+          {
+            "side": "venues",
+            "field": "$[\"accessible\"]",
+            "op": "eq",
+            "value": true
+          },
+          {
+            "side": "sponsors",
+            "field": "$[\"active\"]",
+            "op": "eq",
+            "value": true
+          },
+          {
+            "side": "artifacts",
+            "field": "$[\"medium\"]",
+            "op": "eq",
+            "value": "oil"
+          }
+        ]
+      }
+    },
+    {
+      "name": "exhibitions-records",
+      "question": "Return the original exhibitions at accessible venues with active sponsors and oil artifacts. Match each venue using both its country and code. Return each matching record once.",
+      "collection": "exhibitions",
+      "mode": "records",
+      "ids": [
+        "e1",
+        "e2"
+      ],
+      "scope": [
+        "exhibitions",
+        "venues",
+        "sponsors",
+        "artifacts"
+      ],
+      "discover": true,
+      "plan": {
+        "relations": [
+          "exhibition-venue",
+          "exhibition-sponsor",
+          "exhibition-artifact"
+        ],
+        "predicates": [
+          {
+            "side": "venues",
+            "field": "$[\"accessible\"]",
+            "op": "eq",
+            "value": true
+          },
+          {
+            "side": "sponsors",
+            "field": "$[\"active\"]",
+            "op": "eq",
+            "value": true
+          },
+          {
+            "side": "artifacts",
+            "field": "$[\"medium\"]",
+            "op": "eq",
+            "value": "oil"
+          }
+        ]
+      }
+    },
+    {
+      "name": "expeditions-count",
+      "question": "How many distinct expeditions whose vessels belong to polar operators holding valid licenses?",
+      "collection": "expeditions",
+      "mode": "count",
+      "ids": [
+        "x1",
+        "x2"
+      ],
+      "scope": [
+        "expeditions",
+        "vessels",
+        "operators",
+        "licenses"
+      ],
+      "discover": true,
+      "plan": {
+        "relations": [
+          "expedition-vessel",
+          "vessel-operator",
+          "operator-license"
+        ],
+        "predicates": [
+          {
+            "side": "operators",
+            "field": "$[\"region\"]",
+            "op": "eq",
+            "value": "polar"
+          },
+          {
+            "side": "licenses",
+            "field": "$[\"valid\"]",
+            "op": "eq",
+            "value": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "expeditions-sum",
+      "question": "What is the exact sum of cost across expeditions whose vessels belong to polar operators holding valid licenses? Count each expeditions record once.",
+      "collection": "expeditions",
+      "mode": "sum",
+      "ids": [
+        "x1",
+        "x2"
+      ],
+      "scope": [
+        "expeditions",
+        "vessels",
+        "operators",
+        "licenses"
+      ],
+      "discover": true,
+      "sum_field": "cost",
+      "plan": {
+        "relations": [
+          "expedition-vessel",
+          "vessel-operator",
+          "operator-license"
+        ],
+        "predicates": [
+          {
+            "side": "operators",
+            "field": "$[\"region\"]",
+            "op": "eq",
+            "value": "polar"
+          },
+          {
+            "side": "licenses",
+            "field": "$[\"valid\"]",
+            "op": "eq",
+            "value": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "expeditions-records",
+      "question": "Return the original expeditions whose vessels belong to polar operators holding valid licenses. Return each matching record once.",
+      "collection": "expeditions",
+      "mode": "records",
+      "ids": [
+        "x1",
+        "x2"
+      ],
+      "scope": [
+        "expeditions",
+        "vessels",
+        "operators",
+        "licenses"
+      ],
+      "discover": true,
+      "plan": {
+        "relations": [
+          "expedition-vessel",
+          "vessel-operator",
+          "operator-license"
+        ],
+        "predicates": [
+          {
+            "side": "operators",
+            "field": "$[\"region\"]",
+            "op": "eq",
+            "value": "polar"
+          },
+          {
+            "side": "licenses",
+            "field": "$[\"valid\"]",
+            "op": "eq",
+            "value": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "manuscripts-count",
+      "question": "How many distinct manuscripts with an accepted credit linked to an accredited reviewer. Acceptance and the joined credit id must belong to the same credit array element?",
+      "collection": "manuscripts",
+      "mode": "count",
+      "ids": [
+        "m1",
+        "m2"
+      ],
+      "scope": [
+        "manuscripts",
+        "credits",
+        "reviewers"
+      ],
+      "discover": true,
+      "plan": {
+        "relations": [
+          "manuscript-credit",
+          "credit-reviewer"
+        ],
+        "predicates": [
+          {
+            "side": "manuscripts",
+            "field": "$[\"credits\"][][\"accepted\"]",
+            "op": "eq",
+            "value": true
+          },
+          {
+            "side": "reviewers",
+            "field": "$[\"accredited\"]",
+            "op": "eq",
+            "value": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "manuscripts-sum",
+      "question": "What is the exact sum of cost across manuscripts with an accepted credit linked to an accredited reviewer. Acceptance and the joined credit id must belong to the same credit array element? Count each manuscripts record once.",
+      "collection": "manuscripts",
+      "mode": "sum",
+      "ids": [
+        "m1",
+        "m2"
+      ],
+      "scope": [
+        "manuscripts",
+        "credits",
+        "reviewers"
+      ],
+      "discover": true,
+      "sum_field": "cost",
+      "plan": {
+        "relations": [
+          "manuscript-credit",
+          "credit-reviewer"
+        ],
+        "predicates": [
+          {
+            "side": "manuscripts",
+            "field": "$[\"credits\"][][\"accepted\"]",
+            "op": "eq",
+            "value": true
+          },
+          {
+            "side": "reviewers",
+            "field": "$[\"accredited\"]",
+            "op": "eq",
+            "value": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "manuscripts-records",
+      "question": "Return the original manuscripts with an accepted credit linked to an accredited reviewer. Acceptance and the joined credit id must belong to the same credit array element. Return each matching record once.",
+      "collection": "manuscripts",
+      "mode": "records",
+      "ids": [
+        "m1",
+        "m2"
+      ],
+      "scope": [
+        "manuscripts",
+        "credits",
+        "reviewers"
+      ],
+      "discover": true,
+      "plan": {
+        "relations": [
+          "manuscript-credit",
+          "credit-reviewer"
+        ],
+        "predicates": [
+          {
+            "side": "manuscripts",
+            "field": "$[\"credits\"][][\"accepted\"]",
+            "op": "eq",
+            "value": true
+          },
+          {
+            "side": "reviewers",
+            "field": "$[\"accredited\"]",
+            "op": "eq",
+            "value": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "ambiguous-reference",
+      "question": "How many of those exhibitions are there?",
+      "refusal": "ambiguous_request"
+    },
+    {
+      "name": "missing-field",
+      "question": "How many exhibitions have a curator_rating greater than 4?",
+      "refusal": "insufficient_context"
+    },
+    {
+      "name": "unsupported-median",
+      "question": "What is the median cost of exhibitions?",
+      "refusal": "unsupported_request"
+    }
+  ]
+}

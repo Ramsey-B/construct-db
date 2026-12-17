@@ -1,0 +1,104 @@
+{
+  "date": "2026-10-19",
+  "gate": "P3.S2/S3 source exclusion versus entity exclusion in automatic relationship navigation",
+  "fixture": "testdata/questions-inferred-exclusion-v2.json",
+  "fixture_sha256": "a54532d463776ac0a3ee979d71932fad896e436523bb13c3bc78372e78f5a1a6",
+  "base_fixture": "testdata/questions-inferred-opaque-v1.json",
+  "base_sha256": "8776338b77da0a1163a05c9bf2388eab0f29f1fa0321199bb08f55a1fdbf21b9",
+  "classification": "Versioned development regression, not a fresh holdout. Base data and six other cases are unchanged. Original ambiguous question is retained verbatim with an explicit clarification oracle in v2; original v1 fixture and failed result remain unchanged.",
+  "protocol": {
+    "collections": 20,
+    "model": "gpt-5.4-2026-03-05",
+    "reasoning": "medium",
+    "output_tokens": 4096,
+    "provider_timeout_seconds": 28,
+    "api_timeout_seconds": 30,
+    "automatic_retries": false,
+    "input": "Question only; generated fictional records, no caller scope, mappings, descriptions, tags or identity scopes",
+    "readiness": "All three useful and three competing control edges automatically inferred before questions",
+    "grading": "Independent membership and exact aggregate oracles, original bytes, inferred edge identities/policy and executed-query replay. Refusals require no result, plan, executed query or selected edge.",
+    "non_vacuous_contrast": "Every current employee key is also in the former-employee source, and every customer key is also in suppliers. Source-only selection returns records; entity exclusion would remove all eligible entities. It cannot be approximated by source selection.",
+    "resources": "Existing isolated MinIO/Iceberg/PostgreSQL/DuckDB stack, 2 CPU/2 GiB runner"
+  },
+  "compiler_baseline": {
+    "log": "questions-growth-scripted-inferred-exclusion-2026-10-19.log",
+    "warehouse": "preflight_1792440597717787917",
+    "passed": 6,
+    "total": 6,
+    "model_calls": 0,
+    "refusals": "Not tested by compiler lane"
+  },
+  "retained_first_live": {
+    "log": "questions-growth-live-inferred-exclusion-first-2026-10-19.log",
+    "warehouse": "preflight_1792440643736440189",
+    "passed": 9,
+    "total": 10,
+    "exact_answers_and_replays": "6/6",
+    "expected_refusals": "3/4",
+    "timeouts": 1,
+    "wrong_returned_answers": 0,
+    "model_calls": 25,
+    "reported_input_tokens": 115089,
+    "reported_output_tokens": 11358,
+    "failure": "Ambiguous employee exclusion selected c29/c17/c41 instead of clarifying before scope selection; final planner timed out. Retained traces show metadata admission succeeded, not a catalog overflow. Cancelled-call token usage may be unreported."
+  },
+  "model_free_budget": {
+    "log": "questions-growth-scripted-inferred-exclusion-dispatch-budget-2026-10-19.log",
+    "warehouse": "preflight_1792441064656315807",
+    "early_total_input_bytes": 30646,
+    "settled_total_input_bytes": 32475,
+    "cap_bytes": 32768,
+    "metadata_preparation_ms_for_two_requests": 36.96,
+    "intent": "Exact long retrieval-intent output from retained handoff run, including unnecessary model commentary, replayed without inference",
+    "passed": true
+  },
+  "retained_handoff_live": {
+    "log": "questions-growth-live-inferred-exclusion-handoff-2026-10-19.log",
+    "warehouse": "preflight_1792440863581828669",
+    "passed": 9,
+    "total": 10,
+    "exact_answers_and_replays": "5/6",
+    "expected_refusals": "4/4",
+    "wrong_returned_answers": 0,
+    "failure": "Source-only question failed metadata_budget after admission reported 32593 bytes. The path-search output branch was appended after the size check, pushing the actual input over 32768. Ambiguous employee wording correctly clarified in this run."
+  },
+  "final_live": {
+    "log": "questions-growth-live-inferred-exclusion-final-2026-10-19.log",
+    "warehouse": "preflight_1792441089644921819",
+    "passed": 9,
+    "total": 10,
+    "exact_answers_selected_edges_and_replays": "6/6",
+    "new_exclusion_cases": "4/4 including the supported multihop source-only answer",
+    "expected_refusals": "3/4",
+    "timeouts": 1,
+    "metadata_budget_refusals": 0,
+    "wrong_returned_answers": 0,
+    "model_calls": 26,
+    "reported_input_tokens": 121652,
+    "reported_output_tokens": 13022,
+    "latency_ms_including_grading_and_replay": [27887,21041,23269,8142,18930,9124,18479,9906,11697,30001],
+    "reported_metadata_bytes": [24617,31171,35342,25241,24937,13093,24759,13104,13121,0],
+    "remaining_failure": "indistinguishable-assays-clarify: intent -> inspect c77 -> description search for measurement -> cancelled final model call at 30 seconds. Complete identical field schemas were already available; the existing arbitrary-selection guard is not reached before the model selects a scope. No result or query was returned. Cancelled-call token usage may be unreported.",
+    "decision": "Source/entity exclusion regression resolved and admission/dispatch accounting corrected. Full opaque regression remains open because ambiguity navigation is not deadline-reliable; do not combine successes from different trials into a 10/10 claim."
+  },
+  "implementation": [
+    "One provider-independent source/entity exclusion contract shared by all discovery variants and scoped planning",
+    "Resolve ambiguous entity/source exclusions before selecting scope, since discarded sources are not visible to the next planner",
+    "Keep explicit entity exclusion unsupported instead of silently dropping its condition; no anti-join executor added",
+    "Frozen versioned fixture overlay with separate source-only, entity-removal and ambiguous questions, including a second customer/supplier domain",
+    "Finalize discovery output schema before every speculative admission, including path actions, description fences and deployment limits; idempotent dispatch preserves byte accounting",
+    "Compact shared exclusion guidance without raising caps or dropping evidence; boundary unit test and retained-intent bucket replay cover the discovered overflow"
+  ],
+  "checks": [
+    "Full internal/collectionapi suite passes; local listener permission required",
+    "Focused race checks and go vet internal/collectionapi and tests/lakecontract pass",
+    "Frozen base/overlay fixture oracle checks pass",
+    "Early and settled metadata budget checks pass at unchanged cap"
+  ],
+  "limits": [
+    "Shared prompt guidance is not a deterministic proof of natural-language intent",
+    "Anti-join execution remains unsupported; correct refusal is not an implemented query feature",
+    "This is regression correction, not wider unseen-family calibration or a change to the default inferred-use policy",
+    "Indistinguishable-source clarification remains nondeterministic in latency: it passed earlier runs but timed out in the final one"
+  ]
+}

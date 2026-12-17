@@ -1,0 +1,79 @@
+{
+  "date": "2026-11-07",
+  "gate": "Trino T1 paged pre-execution source admission",
+  "result": "pass_for_admission_boundary",
+  "application_default_changed": false,
+  "paged_execution_publication_handoff_implemented": false,
+  "environment": {
+    "services": "Local PostgreSQL, Lakekeeper REST catalog, MinIO and Trino 483",
+    "aws_or_model_resources_used": false
+  },
+  "control_gate": {
+    "test": "TestTrinoSummaryAdmissionBeyondInlineBudget",
+    "control_database": "real PostgreSQL",
+    "catalog_loader": "fake loader; real-catalog check listed separately",
+    "collections": 513,
+    "source_definition_bytes": 4442277,
+    "former_inline_limit_bytes": 4194304,
+    "max_page_rows": 121,
+    "max_page_bytes": 1041677,
+    "row_ceiling": 128,
+    "byte_ceiling": 1048576,
+    "entry_byte_ceiling": 65536,
+    "capture_turns": 5,
+    "catalog_metadata_loads": 5,
+    "page_sizes_compared": [128, 13],
+    "roots_identical_across_page_sizes": true,
+    "admission_recreated_each_first_run_turn": true,
+    "durable_source_holds_after_two_complete_attempts": 1026,
+    "durable_source_holds_after_bounded_abandonment": 0,
+    "cleanup_batch_rows": 31,
+    "test_seconds": 30.48,
+    "measurement_scope": "Control correctness with valid long collection names and >4 MiB metadata; not corpus throughput, engine capacity or user-query latency."
+  },
+  "recovery_and_safety": [
+    "Same-request begin returns the original attempt, including after source churn so cleanup identity is not lost.",
+    "Later-source pin failure rolls back the entire append and all earlier holds in that page.",
+    "Lost-ack replay tolerates expired captures and moving metadata URLs while rejecting changed source/input identity.",
+    "Concurrent identical append creates one durable source hold, not two.",
+    "Source changes reject further append; queue-only changes do not invalidate the captured population.",
+    "Skipped offsets and nonpositive source snapshots are rejected.",
+    "Page SQL bounds returned bytes before they reach Go; scope-ID keyset index supports ordered enumeration without long collection-name index keys.",
+    "Source holds survive short-capture expiry and pruning, then release in resumable bounded abandonment transactions.",
+    "Sealed admissions, including zero-source admissions, create no executable job or serving projection."
+  ],
+  "real_catalog_and_execution_regression": {
+    "test": "TestTrinoSummaryRecoveryAndPublication/MultipleSources",
+    "fixture": "task_control_1794037619796035000",
+    "catalog_capture": "Four real REST/MinIO protected cuts captured in two-source pages through fresh Admission instances; complete source proof equals the independently captured cut set.",
+    "boundary": "Paged admission holds are abandoned before the separate existing v2 execution gate. This is not a paged-reference execution handoff.",
+    "v2_ctas_submissions": 3,
+    "v2_duplicate_submissions": 0,
+    "v2_exact_value_rows": 5,
+    "v2_exact_field_rows": 3,
+    "v2_all_seven_statistics_exact": true,
+    "v2_rollback_source_fencing_and_pinned_readers": "pass"
+  },
+  "commands": {
+    "combined_gate": "go test -race ./internal/lakerecords -run '^TestTrinoSummary' -count=1 -v -timeout=180s",
+    "combined_gate_result": "pass, 41.150 seconds",
+    "final_guard_checks": "ReplayAndFencing, SourceChangeAndConcurrentReplay and ZeroSources pass after the positive-snapshot guard, 2.199 package seconds",
+    "regular_package": "go test ./internal/lakerecords -count=1 -timeout=150s: pass, 84.805 seconds; opt-in external fixtures skipped",
+    "vet": "internal/lakerecords and internal/execution/trino pass",
+    "configuration": "See trino-summary/README.md for disposable local fixture environment variables."
+  },
+  "preserved_failure": "Initial 9,000-character collection-name fixture failed the existing public 4,096-byte identity contract. The fixture was corrected to valid names and more collections; validation was not relaxed.",
+  "remaining": [
+    "Bind the sealed paged source reference to bounded engine scope staging and shared source-set publication/read APIs; never rebuild the tenant-sized source slice downstream.",
+    "Atomically transfer source ownership and fence admission abandonment before any engine submission.",
+    "Retire inline v2 ownership only after the replacement integration gate passes; its current 4-MiB execution bound remains.",
+    "All-empty serving completion, automatic worker routing, unknown/in-flight write reconciliation and output cleanup, then runtime retirement and capacity/product gates."
+  ],
+  "cleanup": "Stopped four local test containers; retained volumes and fixture evidence. No cloud resources used.",
+  "sha256": {
+    "internal/lakerecords/count_summary_trino_admission.go": "0d7fdb300d8de751ec84a62fbb53436c2eaed539fb3b8e805dc635c4cd1538c4",
+    "internal/lakerecords/count_summary_trino_admission_test.go": "3fae90d792665868d4be815d4410b6eebdccd5a8fcced8c5e7895f532db34499",
+    "internal/lakerecords/count_summary_trino.go": "7b82e365f59208aedea42cdb00a6f4789090b856668c99203d6a71cc6af81803",
+    "internal/lakerecords/count_summary_trino_test.go": "00e5149dba879df99c5b0a523e444ae3e8c2227beccb6950f9c419f989f30dd3"
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "gate": "P3.S3 repeated raw-page memory regression discovered during cold preparation",
+  "observation": "Primary reader OOMKilled on old-cursor continuation after manifest-only maintenance; kernel reports 1067761664 anonymous bytes inside a 1GiB cgroup. Final-only trace was lost. Maintenance had already verified unchanged files and old metadata.",
+  "diagnostic": "One current cursor start plus three deterministic replays of its first continuation on the same reused primary reader. Bounded phase-start logs survive an OOM. Existing driver records container memory and terminal states even if docker exec fails. No data writes or maintenance.",
+  "limits": "Same 2 CPU/1GiB primary, 256MB engine, 512MB spill, 20-second query deadline. 100-second harness. Other reader remains idle on original image; diagnostic is not a replica performance comparison.",
+  "decision": "Stop on first error; preserve phase and cgroup evidence. No unchanged rerun. This uses current compacted metadata, not the expired pre-maintenance cursor, and cannot retroactively pass old-cursor preservation or before/after latency acceptance.",
+  "mutation": "Replace only primary application container with diagnostic image using its ORIGINAL named guard volume and normal guarded startup. No guard or fixture deletion. Restore original local services afterward."
+}

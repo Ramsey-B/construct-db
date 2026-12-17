@@ -1,0 +1,66 @@
+{
+  "date": "2026-11-11",
+  "gate": "Exact manifest/file-owner coverage within the existing architecture acceptance candidate",
+  "result": "PASS_FILE_SET_COVERAGE_REUSE_AND_CRUD",
+  "implementation": {
+    "publication": "Replace the totals-only publication check with a work-fenced, 128-entry paged walk. Recompute ordered manifest digest, contiguous coverage and exact row/file counts; bind root owner to descriptor and children to scope/table/layout/format/source-unit identity/version/count/validator. Reject unsealed or deleting children rather than filtering them out.",
+    "assembly": "The manifest writer uses the same owner/reference validation before writing the root object. Final publication independently checks the exact set after assembly.",
+    "compatibility": "Older child snapshot IDs remain valid when source-unit versions match. Valid empty units remain members. Single-file descriptors must have no child references. Existing readable artifacts and foreground guards are retained.",
+    "work": "O(file count) control metadata work, one 128-entry page in Go, no bucket reads from the new publication check. This is not incremental manifest metadata publication.",
+    "not_proven": "Record-ID uniqueness across source units, full trusted-publication/read authority, native pruning, scale-out or real-model accuracy. No query guard was removed."
+  },
+  "tests": {
+    "postgres_command": "LAKE_INTEGRATION=1 LAKE_TEST_CONTROL_DSN=<local synthetic control> go test ./internal/lakerecords -run 'TestProjection(FileCoverage|FilesInterruptedPublication|ManifestReclamationPages|ArtifactReclamation)' -count=1 -v",
+    "postgres_seconds": 1.411,
+    "coverage_subtests": 20,
+    "coverage_fixture_files": 130,
+    "negative_cases": ["wrong scope", "wrong table/layout/format", "wrong source unit/version", "older validator", "unsealed owner/reference", "owner/reference count mismatch", "count redistribution with unchanged total", "deleting/building owner", "missing ordinal", "wrong digest/counts", "single-file masquerade", "same files reordered with unchanged totals", "wrong root snapshot binding"],
+    "positive_cases": ["130 valid files including older-snapshot reuse and empty unit", "failed publication rolls back owner transition", "interrupted build resumes", "current descriptor retained on failure", "pin-aware paged reclamation", "native-retirement capability routing"],
+    "prepared_manifest_component_seconds": 1.017,
+    "packages_seconds": {"lakerecords": 54.562, "collectionhost": 1.667, "collectionapi": 9.192, "architecture": 5.598},
+    "packages_result": "pass",
+    "static_checks": "go vet ./internal/lakerecords ./internal/collectionhost passed; edited Go files formatted",
+    "invalid_invocations": ["Initial combined package command referenced nonexistent internal/architecture; corrected to tests/architecture.", "Host tests initially lacked sandbox loopback permission and failed to bind httptest listeners; rerun with loopback permission passed. No runtime code change for either invocation error."]
+  },
+  "bucket_reuse": {
+    "test": "TestLakeProjectionFilesReuseAndReclamation",
+    "runner": "Existing local MinIO/Iceberg/PostgreSQL stack; disposable image container at 2 CPUs/2 GiB, engine 256 MiB memory and 512 MiB spill limits; no service/resource increases",
+    "command": "lake-test -test.run '^TestLakeProjectionFilesReuseAndReclamation$' -test.v -test.count=1 -test.timeout=150s",
+    "warehouse": "preflight_1794408245880129447",
+    "seconds": 20.69,
+    "arms": [
+      {"unchanged_units": 2, "unchanged_source_or_output_requests": 0, "rewritten_units": 0, "preparation_bucket_requests": 25, "response_bytes": 24556, "preparation_ms": 276},
+      {"unchanged_units": 30, "unchanged_source_or_output_requests": 0, "rewritten_units": 0, "preparation_bucket_requests": 25, "response_bytes": 32452, "preparation_ms": 420}
+    ],
+    "peak_process_rss_kib_including_setup": 174064,
+    "sampled_peak_engine_temp_bytes": 0,
+    "sampling_interval_ms": 20,
+    "maintenance_bucket_requests": 10,
+    "reclaimed_objects": 5,
+    "eligible_reclamation_backlog": 0,
+    "exact_current_and_historical_answers": true,
+    "limit": "Small finite component/lifecycle gate with explicit worker steps, not sustained ingestion, out-of-core capacity or integrated architecture acceptance."
+  },
+  "deployed_http": {
+    "command": "prepared-host.test -test.run '^TestPreparedHostHTTP$' -test.v -test.count=1 -test.timeout=240s",
+    "environment": {"PREPARED_HOST_TEST": "1", "TRINO_SUMMARY_TEST_ENDPOINT": "http://trino:8080", "LAKE_TEST_CONTROL_DSN": "existing local synthetic control", "TRINO_SUMMARY_TEST_CATALOG": "http://catalog:8181", "TRINO_SUMMARY_TEST_OBJECTS": "http://objects:9000", "TRINO_SUMMARY_TEST_WAREHOUSE": "trino_application", "TRINO_SUMMARY_TEST_BUCKET": "trino-application"},
+    "seconds": 43.52,
+    "profiles": [
+      {"executor": "duckdb", "seconds": 9.19, "tenant": "prepared_host_1794408288889176145", "exact_query_results": 12},
+      {"executor": "trino", "seconds": 34.33, "tenant": "prepared_host_1794408298081868094", "exact_query_results": 12}
+    ],
+    "checks": "Six HTTP mutations, six direct raw-GET checks, concurrent reads/replacement, exact sum/record/page answers, pinned original JSON after replacement/deletion, current zero count, empty membership and zero unreferenced artifact objects in both scopes.",
+    "observations": "One schema-inventory preparation retry occurred in the DuckDB lifecycle; both drain assertions passed. Durations cover complete lifecycles, not query latency or an engine performance comparison."
+  },
+  "deployment": {
+    "context": "colima-json-capacity",
+    "container": "json-storage-count-stream-test-collections-trino-1",
+    "image": "sha256:443a907913bb3ffaea6f39749d069d39e87cf4d2c451e1eec7ea7b70fcf407a1",
+    "application_sha256": "5d60d97c9d5ebcdd3dfd3ee10034134f0f2fd648857ccbba493791d6a0c3cbdf",
+    "host_test_sha256": "e503e70b6108c08034e6eceb17a3e2ba768ec7232474a925b05a24063085c604",
+    "lake_test_sha256": "88833920f7d57d9720afaad6bb02b1ea532ad2f227c3a6d2f45df940355a320a",
+    "default_executor": "duckdb",
+    "cloud_or_model_calls": 0,
+    "data_deletion": "none; disposable test runner removed automatically"
+  }
+}

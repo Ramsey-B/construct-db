@@ -1,0 +1,123 @@
+{
+  "version": "p4-external-scale-aws-v1",
+  "status": "passed_split_confirmation",
+  "environment": {
+    "provider": "AWS",
+    "region": "us-west-2",
+    "instance_type": "m7g.xlarge",
+    "bucket_service": "Amazon S3",
+    "catalog": "Lakekeeper 0.14.0 colocated on the EC2 host",
+    "control": "PostgreSQL 16 colocated on the EC2 host",
+    "credentials": "EC2 instance profile; no static S3 key",
+    "network": "No inbound security-group rules; AWS Systems Manager operation"
+  },
+  "publication": {
+    "status": "passed",
+    "records": 65536,
+    "records_per_collection": 16384,
+    "collections": 4,
+    "logical_raw_bytes": 4301930605,
+    "live_parquet_bytes": 3256401736,
+    "live_files": 57,
+    "per_collection_files": [14, 14, 15, 14],
+    "publication_and_compaction_ms": 1169466,
+    "total_discovery_and_query_ms": 1455005,
+    "projection_artifacts_ready": 4,
+    "relationship_ready_ms": 5138,
+    "frozen_queries_exact": 8,
+    "application_memory_peak_bytes": 1817628672,
+    "oom_events": 0
+  },
+  "large_query": {
+    "status": "passed",
+    "application_cpus": 2,
+    "application_memory_bytes": 2147483648,
+    "executions_exact": 12,
+    "p50_ms": 627,
+    "p95_ms": 4349,
+    "memory_peak_bytes": 339210240,
+    "oom_events": 0
+  },
+  "replica_capacity": {
+    "status": "passed",
+    "required_ratio": 1.5,
+    "observed_ratio": 1.563895,
+    "one_reader": {
+      "application_cpus": 2,
+      "application_memory_bytes": 2147483648,
+      "historical_queries_exact": 48,
+      "current_queries_exact": 8,
+      "concurrent_writes": 24,
+      "throughput_qps": 1.369207,
+      "p50_ms": 574,
+      "p95_ms": 991,
+      "memory_peak_bytes": 928092160,
+      "oom_events": 0
+    },
+    "two_readers": {
+      "application_cpus": 4,
+      "application_memory_bytes": 4294967296,
+      "historical_queries_exact": 48,
+      "current_queries_exact": 8,
+      "concurrent_writes": 24,
+      "throughput_qps": 2.141296,
+      "p50_ms": 598,
+      "p95_ms": 3969,
+      "memory_peak_bytes": 1031995392,
+      "oom_events": 0
+    }
+  },
+  "durable_replay": {
+    "status": "passed",
+    "schema_timeout_retries_converged": true,
+    "persisted_projection_layout_restored": true,
+    "persisted_artifact_descriptor_restored": true,
+    "cold_record_cursor_replay_used_bound_artifact": true,
+    "wrong_answers": 0,
+    "note": "The final full run followed earlier fail-closed attempts that exposed missing private projection state in durable JSON. Refresh jobs and record cursors now persist and validate the exact projection layout, artifact descriptor and separately pinned artifact location."
+  },
+  "artifact_reclamation": {
+    "status": "passed_on_fresh_targeted_real_s3_run",
+    "protected_old_query": true,
+    "exact_old_object_deleted": true,
+    "current_object_preserved_and_queryable": true,
+    "elapsed_seconds": 7.09,
+    "credential_mode": "AWS SDK default chain restricted to the canonical regional S3 endpoint",
+    "full_run_failure": "The first full-run deleter rejected missing static credentials before provider-chain support was implemented.",
+    "first_targeted_failure": "The reusable local test injected its MinIO fallback key in AWS mode; AWS rejected that fake key. The harness now omits explicit keys for the AWS flavor.",
+    "final_log": "p4-external-artifact-reclaim-aws-v2-2026-10-24.log"
+  },
+  "cost_and_cleanup": {
+    "ec2_rate_usd_per_hour": "0.1632",
+    "root_volume_gib": 32,
+    "full_run_automatic_shutdown_minutes": 120,
+    "targeted_run_automatic_shutdown_minutes": 45,
+    "s3_expiration_days": 2,
+    "terraform_resources_destroyed_per_attempt": 10,
+    "terraform_state_empty_after_final_run": true,
+    "active_qualification_instances_after_run": 0,
+    "qualification_buckets_after_run": 0
+  },
+  "evidence": {
+    "full_scale_log": "p4-external-scale-aws-durable-artifact-v2.log",
+    "retained_full_scale_terminal_failure": "artifact deletion lacked EC2-role support after all scale phases passed",
+    "retained_targeted_harness_failure": "p4-external-artifact-reclaim-aws-2026-10-24.log",
+    "passing_targeted_lifecycle_log": "p4-external-artifact-reclaim-aws-v2-2026-10-24.log"
+  },
+  "decision": {
+    "p4_large_query_gate": "passed",
+    "p4_added_reader_gate": "passed",
+    "p4_real_s3_artifact_lifecycle_gate": "passed by exact split confirmation",
+    "reader_deadline_raised": false,
+    "reader_memory_raised": false,
+    "relationship_thresholds_changed": false,
+    "next": "Advance to live-estate relationship calibration and rollout policy. Keep Aurora execution and 5/50-TB deployment qualification separate."
+  },
+  "non_claims": [
+    "The lifecycle correction was confirmed in a fresh targeted S3 run, not in the same monolithic run as the capacity phases.",
+    "The two-reader arm proves added process/CPU capacity on one host, not distributed execution of one query or multi-host linear scaling.",
+    "This 4.30-GB logical fixture does not prove 5-TB or 50-TB deployment capacity.",
+    "Synthetic provider-shaped data does not establish live-estate relationship precision or business meaning.",
+    "Aurora lake-query compatibility remains unqualified."
+  ]
+}

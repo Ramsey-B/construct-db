@@ -1,0 +1,66 @@
+{
+  "date": "2026-11-03",
+  "gate": "P4.V structural correction step 3: native registration and exact-read confirmation of unpublished-generation metadata retention",
+  "status": "pass_native_registration_exact_reads_and_retirement",
+  "scope": "Disposable local PostgreSQL/MinIO/Lakekeeper, DuckDB queries, pinned Iceberg-Go registrar and race-enabled Linux coordinator. Real Parquet exports and native registration, not synthetic snapshot payload references. No AWS/model calls or service-default activation.",
+  "implementation": "TestCountSummaryGenerationStagingMetadataIcebergProcess wires the existing optional cleaner into the actual generation publisher on every recreated coordinator. Inject a lost DELETE response, check physical version disappearance and bounded retained references/control rows, and issue exact historical count/membership/occurrence queries immediately before each cleanup DELETE. Continue through exact accepted-file registration, current/historical values, field measures, join overlap and protected-reader retirement.",
+  "run": {
+    "result": "PASS",
+    "test_seconds": 220.28,
+    "command": "COUNT_TASK_CONTROL_TEST=1 COUNT_TASK_CGROUP_TEST=/sys/fs/cgroup/tasks COUNT_TASK_REGISTER_BINARY=/tmp/count-generation-registrar COUNT_TASK_MINIO_ENDPOINT=http://objects:9000 COUNT_TASK_CATALOG_ENDPOINT=http://catalog:8181 LAKE_POSTGRES_DSN=<disposable PG> LAKE_EXTENSION_DIRECTORY=/opt/duckdb/extensions /tmp/count-staging-retention.test -test.run '^TestCountSummaryGenerationStagingMetadataIcebergProcess$' -test.count=1 -test.v -test.timeout=6m",
+    "build": "Offline rebuild of the pinned registrar and go test -race -c of internal/lakerecords from current source; cold compilation excluded from fixture measurements.",
+    "limits": "Private-cgroup worker without host mounts: two CPUs, 4 GiB container memory/swap total. Existing 384-MiB/no-swap/128-pid child limits, 30-second registrar deadline, five-minute fixture context and six-minute test timeout unchanged.",
+    "failure_injection": "Existing post-upload OOM, native precommit orphan, pre/post-registration lost replies and lost catalog-drop reply; additionally a real metadata DELETE succeeds before its reply is deliberately lost."
+  },
+  "retention": {
+    "metadata_versions_deleted_during_build": 4,
+    "retained_metadata_versions": 6,
+    "control_rows": 2,
+    "max_control_row_bytes": 950,
+    "exact_historical_aggregate_reads_during_cleanup": 5,
+    "lost_delete_recovered": true,
+    "checks": "Enumerate the fixture's exact object versions after publication; require metadata count equals the current/previous-reference set on each table, verify retained references exist, and verify each deleted version is absent. Test-only listing is not part of the production cleaner."
+  },
+  "exactness": {
+    "memberships": 125,
+    "values": 59,
+    "parents": 60,
+    "export_field_measures": [125, 264, 59, 59, 3, 60, 3],
+    "published_field_measures": [125, 264, 59],
+    "old_current_join_overlap": 59,
+    "accepted_export_files": 5,
+    "checks": "Exact full value rows, field statistics, accepted Parquet URI set without duplicates/copies, current-versus-historical join, count/membership/occurrence aggregates during cleanup, active expired-pin read, and replacement read after retirement."
+  },
+  "retirement": {
+    "tables_removed": 2,
+    "native_manifest_versions_reclaimed": 9,
+    "precommit_orphan_reclaimed": true,
+    "export_versions_preserved_by_drop_then_reclaimed": 5,
+    "map_output_versions_reclaimed": 20,
+    "active_reader_protected": true,
+    "replacement_exact": true,
+    "registration_calls": 7,
+    "coordinator_recreated_every_turn": true
+  },
+  "resources": {
+    "child_cap_bytes": 402653184,
+    "registrar_retirer_peak_bytes": 24858624,
+    "healthy_reduction_peak_bytes": 139390976,
+    "healthy_regroup_peak_bytes": 170192896,
+    "healthy_export_peak_bytes": 41873408,
+    "note": "Intentional OOM arms reach the unchanged child cap. Lifecycle and exactness qualification, not a controlled throughput/capacity comparison."
+  },
+  "validation": {
+    "native": "Race-enabled native pipeline PASS in 220.28 seconds; no resource/deadline changes.",
+    "targeted_local": "Ownership JSON and staging reference guards PASS; native test compiles and skips without its explicit Linux fixture environment.",
+    "static": "go vet ./internal/lakerecords PASS; changed Go file gofmt-clean.",
+    "root_compile": "go test ./... -run '^$' PASS (compilation only, not a full root test run).",
+    "documentation": "183 Markdown files, 3351 local destinations, zero broken paths. Anchors and remote URLs not checked."
+  },
+  "cleanup": "Stopped/removed count-staging-retention-qualification and the disposable count-task Compose stack. Reproducible tmpfs fixtures and compiled worker copies discarded; application containers/volumes untouched. No AWS or model resources used.",
+  "remaining": [
+    "Live Avro manifest/list retention and growth under the same fixed budgets.",
+    "Remaining retired control histories and late/unresolved upload intents.",
+    "Source-vector/empty-generation policies and fixed-per-worker added-capacity qualification before host activation."
+  ]
+}

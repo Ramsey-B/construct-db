@@ -1,0 +1,84 @@
+=== RUN   TestRetainedSelectiveWitness
+=== RUN   TestRetainedSelectiveWitness/raw
+    query_retained_witness_test.go:109: phase=engine_queue ms=0
+    query_retained_witness_test.go:109: phase=acquire ms=252
+    query_retained_witness_test.go:118: sql=WITH n0_base AS MATERIALIZED (SELECT record_id id,revision,content_hash,NULL::BLOB raw,NULL::JSON j,regexp_extract(doc,'^[ \t\r\n]*([^ \t\r\n])',1) qr,json_extract(doc,[$1,$2]) qn FROM (SELECT * EXCLUDE(query_side) FROM temp.main.lake_query_stage_1 WHERE query_side='n0') WHERE NOT deleted),
+        n1_base AS NOT MATERIALIZED (SELECT record_id id,revision,content_hash,NULL::BLOB raw,NULL::JSON j,regexp_extract(doc,'^[ \t\r\n]*([^ \t\r\n])',1) qr,json_extract(doc,[$3,$4,$5]) qn FROM (SELECT * EXCLUDE(query_side) FROM temp.main.lake_query_stage_1 WHERE query_side='n1') WHERE NOT deleted),
+        n2_base AS NOT MATERIALIZED (SELECT record_id id,revision,content_hash,NULL::BLOB raw,NULL::JSON j,regexp_extract(doc,'^[ \t\r\n]*([^ \t\r\n])',1) qr,json_extract(doc,[$6,$7]) qn FROM (SELECT * EXCLUDE(query_side) FROM temp.main.lake_query_stage_1 WHERE query_side='n2') WHERE NOT deleted),
+        b0_n0_keyed AS NOT MATERIALIZED (SELECT b.id,CASE WHEN json_type(CASE WHEN b.ar0='{' THEN b.an0[1] END)='VARCHAR' THEN json_extract_string(CASE WHEN b.ar0='{' THEN b.an0[1] END,'') END k0_0,CASE WHEN json_type(CASE WHEN b.ar0='{' THEN b.an0[2] END)='VARCHAR' THEN json_extract_string(CASE WHEN b.ar0='{' THEN b.an0[2] END,'') END k0_1 FROM (WITH narrowed AS MATERIALIZED (SELECT b.* EXCLUDE(ae0),regexp_extract(CAST(b.ae0 AS VARCHAR),'^[ \t\r\n]*([^ \t\r\n])',1) AS ar0,json_extract(b.ae0,[$8,$9,$10]) AS an0 FROM (SELECT b.* EXCLUDE(qn),[NULL::JSON,b.qn[2]]::JSON[] AS qn,coalesce(unnest(TRY_CAST(b.qn[1] AS JSON[])),'null'::JSON) AS ae0 FROM n0_base b WHERE b.qr='{') b) SELECT * FROM narrowed) b WHERE TRUE AND (CASE WHEN json_type(CASE WHEN b.ar0='{' THEN b.an0[3] END)='BOOLEAN' THEN CAST(CASE WHEN b.ar0='{' THEN b.an0[3] END AS BOOLEAN) END)=$11 AND (CASE WHEN json_type(CASE WHEN b.qr='{' THEN b.qn[2] END)='VARCHAR' THEN json_extract_string(CASE WHEN b.qr='{' THEN b.qn[2] END,'') END)=$12),
+        b0_n1_keyed AS NOT MATERIALIZED (SELECT b.id,CASE WHEN json_type(CASE WHEN b.qr='{' THEN b.qn[1] END)='VARCHAR' THEN json_extract_string(CASE WHEN b.qr='{' THEN b.qn[1] END,'') END k0_0,CASE WHEN json_type(CASE WHEN b.qr='{' THEN b.qn[2] END)='VARCHAR' THEN json_extract_string(CASE WHEN b.qr='{' THEN b.qn[2] END,'') END k0_1,CASE WHEN json_type(CASE WHEN b.qr='{' THEN b.qn[3] END)='VARCHAR' THEN json_extract_string(CASE WHEN b.qr='{' THEN b.qn[3] END,'') END k1_0 FROM n1_base b WHERE TRUE),
+        b0_n2_keyed AS NOT MATERIALIZED (SELECT b.id,CASE WHEN json_type(CASE WHEN b.qr='{' THEN b.qn[1] END)='VARCHAR' THEN json_extract_string(CASE WHEN b.qr='{' THEN b.qn[1] END,'') END k1_0 FROM n2_base b WHERE TRUE AND (CASE WHEN json_type(CASE WHEN b.qr='{' THEN b.qn[2] END)='BOOLEAN' THEN CAST(CASE WHEN b.qr='{' THEN b.qn[2] END AS BOOLEAN) END)=$13),
+        b0_n2_live AS (SELECT a.* FROM b0_n2_keyed a WHERE TRUE),
+        b0_n1_live AS (SELECT a.* FROM b0_n1_keyed a WHERE TRUE AND EXISTS (SELECT 1 FROM b0_n2_live z WHERE a.k1_0=z.k1_0)),
+        b0_n0_live AS (SELECT a.* FROM b0_n0_keyed a WHERE TRUE AND EXISTS (SELECT 1 FROM b0_n1_live z WHERE a.k0_0=z.k0_0 AND a.k0_1=z.k0_1)),
+        matching_ids AS (SELECT id FROM b0_n0_live),
+        unique_ids AS (SELECT DISTINCT id FROM matching_ids),
+        matched AS MATERIALIZED (SELECT b.* EXCLUDE(raw,qn),[NULL::JSON,b.qn[2]]::JSON[] AS qn,r.raw_bytes raw FROM n0_base b JOIN unique_ids m ON b.id=m.id JOIN iceberg_scan($14,snapshot_from_id:=$15) r ON r.record_id=b.id),
+        coverage AS (SELECT CASE WHEN max(blocked)>0 THEN sum(greatest(blocked,0)) WHEN min(blocked)<0 THEN -1 ELSE 0 END blocked FROM (SELECT $16 blocked UNION ALL SELECT $16 blocked UNION ALL SELECT $16 blocked UNION ALL SELECT count(*) blocked FROM matched WHERE raw IS NULL OR content_hash IS DISTINCT FROM sha256(raw)) c),
+        stats AS (SELECT count(*) n,coalesce(sum(octet_length(raw)),0) bytes,NULL::VARCHAR total,0::BIGINT invalid FROM matched),
+        output_rows AS (SELECT m.id,m.raw FROM matched m CROSS JOIN coverage c CROSS JOIN stats s WHERE c.blocked=0 AND s.invalid=0 AND s.n<=512 AND s.bytes<=1048576 LIMIT 513) SELECT c.blocked,s.n,s.bytes,s.total,s.invalid,o.id,o.raw,0::BIGINT FROM coverage c CROSS JOIN stats s LEFT JOIN output_rows o ON TRUE ORDER BY o.id args=[/links /label /id /realm /team /code /active /principal /realm /enabled true bucket0 true s3://trino-application/trino_application/01a1e109-941b-7390-b8a4-ba8ce6084c34/metadata/00015-01a1e10c-2958-7290-806b-60dd91e2148b.gz.metadata.json 4076011215191559479 0]
+    query_retained_witness_test.go:109: phase=source_stage ms=84
+    query_retained_witness_test.go:109: phase=source_check ms=2
+    query_retained_witness_test.go:109: phase=source_check ms=1
+    query_retained_witness_test.go:109: phase=source_check ms=1
+    query_retained_witness_test.go:109: phase=matching ms=10
+    query_retained_witness_test.go:142: mode=raw count=64 complete=true ids=[i000 i004 i008 i012 i016 i020 i024 i028 i032 i036 i040 i044 i048 i052 i056 i060 i064 i068 i072 i076 i080 i084 i088 i092 i096 i100 i104 i108 i112 i116 i120 i124 i128 i132 i136 i140 i144 i148 i152 i156 i160 i164 i168 i172 i176 i180 i184 i188 i192 i196 i200 i204 i208 i212 i216 i220 i224 i228 i232 i236 i240 i244 i248 i252] missing=[]
+=== RUN   TestRetainedSelectiveWitness/typed
+    query_retained_witness_test.go:109: phase=engine_queue ms=0
+    query_retained_witness_test.go:109: phase=acquire ms=253
+    query_retained_witness_test.go:109: phase=projection_probe ms=0
+    query_retained_witness_test.go:118: sql=WITH n0_scope AS NOT MATERIALIZED (SELECT tenant_id,collection_id,record_id,revision,operation_id,deleted,content_hash,projection_complete,p_0001_t,p_0001_s,p_0001_h FROM read_parquet(getvariable('lake_artifact_manifest_3_files'))),
+        n0_base AS NOT MATERIALIZED (SELECT record_id id,revision,content_hash,NULL::BLOB raw,NULL::JSON j,p_0001_t qa,NULL::VARCHAR qv_0,NULL::VARCHAR qt_0,NULL::VARCHAR qv_1,NULL::VARCHAR qt_1,NULL::BOOLEAN qv_2,NULL::VARCHAR qt_2,p_0001_t.f1_v qv_3,CASE p_0001_t.f1_s WHEN 1 THEN NULL WHEN 2 THEN 'NULL' WHEN 4 THEN 'VARCHAR' END qt_3 FROM n0_scope WHERE NOT deleted AND tenant_id=$1 AND collection_id=$2),
+        n1_base AS NOT MATERIALIZED (SELECT record_id id,revision,content_hash,NULL::BLOB raw,NULL::JSON j,p_0001 qv_0,CASE p_0001_s WHEN 1 THEN NULL WHEN 2 THEN 'NULL' WHEN 4 THEN 'VARCHAR' END qt_0,p_0002 qv_1,CASE p_0002_s WHEN 1 THEN NULL WHEN 2 THEN 'NULL' WHEN 4 THEN 'VARCHAR' END qt_1,p_0003 qv_2,CASE p_0003_s WHEN 1 THEN NULL WHEN 2 THEN 'NULL' WHEN 4 THEN 'VARCHAR' END qt_2 FROM read_parquet(getvariable('lake_artifact_manifest_4_files')) WHERE NOT deleted AND tenant_id=$3 AND collection_id=$4),
+        n2_base AS NOT MATERIALIZED (SELECT record_id id,revision,content_hash,NULL::BLOB raw,NULL::JSON j,p_0002 qv_0,CASE p_0002_s WHEN 1 THEN NULL WHEN 2 THEN 'NULL' WHEN 4 THEN 'VARCHAR' END qt_0,p_0001 qv_1,CASE p_0001_s WHEN 1 THEN NULL WHEN 2 THEN 'NULL' WHEN 4 THEN 'BOOLEAN' END qt_1 FROM read_parquet(getvariable('lake_artifact_manifest_5_files')) WHERE NOT deleted AND tenant_id=$5 AND collection_id=$6),
+        b0_n0_keyed AS NOT MATERIALIZED (SELECT b.id,b.ae0.f3_v k0_0,b.ae0.f4_v k0_1 FROM (SELECT b.*,unnest(b.qa.a0.items) AS ae0 FROM n0_base b) b WHERE TRUE AND (b.ae0.f2_v)=$7 AND (b.qv_3)=$8),
+        b0_n1_keyed AS NOT MATERIALIZED (SELECT b.id,b.qv_0 k0_0,b.qv_1 k0_1,b.qv_2 k1_0 FROM n1_base b WHERE TRUE),
+        b0_n2_keyed AS NOT MATERIALIZED (SELECT b.id,b.qv_0 k1_0 FROM n2_base b WHERE TRUE AND (b.qv_1)=$9),
+        b0_n2_live AS (SELECT a.* FROM b0_n2_keyed a WHERE TRUE),
+        b0_n1_live AS (SELECT a.* FROM b0_n1_keyed a WHERE TRUE AND EXISTS (SELECT 1 FROM b0_n2_live z WHERE a.k1_0=z.k1_0)),
+        b0_n0_live AS (SELECT a.* FROM b0_n0_keyed a WHERE TRUE AND EXISTS (SELECT 1 FROM b0_n1_live z WHERE a.k0_0=z.k0_0 AND a.k0_1=z.k0_1)),
+        matching_ids AS (SELECT id FROM b0_n0_live),
+        unique_ids AS (SELECT DISTINCT id FROM matching_ids),
+        matched AS MATERIALIZED (SELECT b.* EXCLUDE(raw),r.raw_bytes raw FROM n0_base b JOIN unique_ids m ON b.id=m.id JOIN iceberg_scan($10,snapshot_from_id:=$11) r ON r.record_id=b.id),
+        coverage AS (SELECT CASE WHEN max(blocked)>0 THEN sum(greatest(blocked,0)) WHEN min(blocked)<0 THEN -1 ELSE 0 END blocked FROM (SELECT count(*) blocked FROM matched WHERE raw IS NULL OR content_hash IS DISTINCT FROM sha256(raw)) c),
+        stats AS (SELECT count(*) n,coalesce(sum(octet_length(raw)),0) bytes,NULL::VARCHAR total,0::BIGINT invalid FROM matched),
+        output_rows AS (SELECT m.id,m.raw FROM matched m CROSS JOIN coverage c CROSS JOIN stats s WHERE c.blocked=0 AND s.invalid=0 AND s.n<=512 AND s.bytes<=1048576 LIMIT 513) SELECT c.blocked,s.n,s.bytes,s.total,s.invalid,o.id,o.raw,0::BIGINT FROM coverage c CROSS JOIN stats s LEFT JOIN output_rows o ON TRUE ORDER BY o.id args=[selective_concurrent_20261115 items selective_concurrent_20261115 owners selective_concurrent_20261115 groups true bucket0 true s3://trino-application/trino_application/01a1e109-941b-7390-b8a4-ba8ce6084c34/metadata/00015-01a1e10c-2958-7290-806b-60dd91e2148b.gz.metadata.json 4076011215191559479]
+    query_retained_witness_test.go:109: phase=matching ms=84
+    query_retained_witness_test.go:142: mode=typed count=64 complete=true ids=[i000 i004 i008 i012 i016 i020 i024 i028 i032 i036 i040 i044 i048 i052 i056 i060 i064 i068 i072 i076 i080 i084 i088 i092 i096 i100 i104 i108 i112 i116 i120 i124 i128 i132 i136 i140 i144 i148 i152 i156 i160 i164 i168 i172 i176 i180 i184 i188 i192 i196 i200 i204 i208 i212 i216 i220 i224 i228 i232 i236 i240 i244 i248 i252] missing=[]
+=== RUN   TestRetainedSelectiveWitness/indexed
+    query_retained_witness_test.go:109: phase=posting_seed_capture ms=10
+    query_retained_witness_test.go:109: phase=engine_queue ms=0
+    query_retained_witness_test.go:109: phase=posting_seed_scan ms=409
+    query_retained_witness_test.go:109: phase=posting_seed_release ms=0
+    query_retained_witness_test.go:109: phase=posting_lookup ms=635
+    query_retained_witness_test.go:109: phase=posting_selection_admitted ms=0
+    query_retained_witness_test.go:109: phase=engine_queue ms=0
+    query_retained_witness_test.go:109: phase=posting_join_values ms=32
+    query_retained_witness_test.go:109: phase=posting_join_capture ms=15
+    query_retained_witness_test.go:109: phase=posting_join_lookup ms=49
+    query_retained_witness_test.go:109: phase=engine_queue ms=0
+    query_retained_witness_test.go:109: phase=acquire ms=227
+    query_retained_witness_test.go:109: phase=projection_probe ms=0
+    query_retained_witness_test.go:118: sql=WITH n0_scope AS NOT MATERIALIZED (SELECT tenant_id,collection_id,record_id,revision,operation_id,deleted,content_hash,projection_complete,p_0001_t,p_0001_s,p_0001_h FROM read_parquet(getvariable('lake_artifact_manifest_8_files'))),
+        n0_base AS NOT MATERIALIZED (SELECT record_id id,revision,content_hash,NULL::BLOB raw,NULL::JSON j,p_0001_t qa,NULL::VARCHAR qv_0,NULL::VARCHAR qt_0,NULL::VARCHAR qv_1,NULL::VARCHAR qt_1,NULL::BOOLEAN qv_2,NULL::VARCHAR qt_2,p_0001_t.f1_v qv_3,CASE p_0001_t.f1_s WHEN 1 THEN NULL WHEN 2 THEN 'NULL' WHEN 4 THEN 'VARCHAR' END qt_3 FROM n0_scope WHERE NOT deleted AND tenant_id=$1 AND collection_id=$2 AND record_id IN ($3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,$28,$29,$30,$31,$32,$33,$34,$35,$36,$37,$38,$39,$40,$41,$42,$43,$44,$45,$46,$47,$48,$49,$50,$51,$52,$53,$54,$55,$56,$57,$58,$59,$60,$61,$62,$63,$64,$65,$66) AND record_id>=$67 AND record_id<=$68),
+        n1_base AS NOT MATERIALIZED (SELECT record_id id,revision,content_hash,NULL::BLOB raw,NULL::JSON j,p_0001 qv_0,CASE p_0001_s WHEN 1 THEN NULL WHEN 2 THEN 'NULL' WHEN 4 THEN 'VARCHAR' END qt_0,p_0002 qv_1,CASE p_0002_s WHEN 1 THEN NULL WHEN 2 THEN 'NULL' WHEN 4 THEN 'VARCHAR' END qt_1,p_0003 qv_2,CASE p_0003_s WHEN 1 THEN NULL WHEN 2 THEN 'NULL' WHEN 4 THEN 'VARCHAR' END qt_2 FROM read_parquet(getvariable('lake_artifact_manifest_9_files')) WHERE NOT deleted AND tenant_id=$69 AND collection_id=$70),
+        n2_base AS NOT MATERIALIZED (SELECT record_id id,revision,content_hash,NULL::BLOB raw,NULL::JSON j,p_0002 qv_0,CASE p_0002_s WHEN 1 THEN NULL WHEN 2 THEN 'NULL' WHEN 4 THEN 'VARCHAR' END qt_0,p_0001 qv_1,CASE p_0001_s WHEN 1 THEN NULL WHEN 2 THEN 'NULL' WHEN 4 THEN 'BOOLEAN' END qt_1 FROM read_parquet(getvariable('lake_artifact_manifest_10_files')) WHERE NOT deleted AND tenant_id=$71 AND collection_id=$72),
+        b0_n0_keyed AS NOT MATERIALIZED (SELECT b.id,b.ae0.f3_v k0_0,b.ae0.f4_v k0_1 FROM (SELECT b.*,unnest(b.qa.a0.items) AS ae0 FROM n0_base b) b WHERE TRUE AND (b.ae0.f2_v)=$73 AND (b.qv_3)=$74),
+        b0_n1_keyed AS NOT MATERIALIZED (SELECT b.id,b.qv_0 k0_0,b.qv_1 k0_1,b.qv_2 k1_0 FROM n1_base b WHERE TRUE),
+        b0_n2_keyed AS NOT MATERIALIZED (SELECT b.id,b.qv_0 k1_0 FROM n2_base b WHERE TRUE AND (b.qv_1)=$75),
+        b0_n2_live AS (SELECT a.* FROM b0_n2_keyed a WHERE TRUE),
+        b0_n1_live AS (SELECT a.* FROM b0_n1_keyed a WHERE TRUE AND EXISTS (SELECT 1 FROM b0_n2_live z WHERE a.k1_0=z.k1_0)),
+        b0_n0_live AS (SELECT a.* FROM b0_n0_keyed a WHERE TRUE AND EXISTS (SELECT 1 FROM b0_n1_live z WHERE a.k0_0=z.k0_0 AND a.k0_1=z.k0_1)),
+        matching_ids AS (SELECT id FROM b0_n0_live),
+        unique_ids AS (SELECT DISTINCT id FROM matching_ids),
+        matched AS MATERIALIZED (SELECT b.* EXCLUDE(raw),r.raw_bytes raw FROM n0_base b JOIN unique_ids m ON b.id=m.id JOIN iceberg_scan($76,snapshot_from_id:=$77) r ON r.record_id=b.id),
+        coverage AS (SELECT CASE WHEN max(blocked)>0 THEN sum(greatest(blocked,0)) WHEN min(blocked)<0 THEN -1 ELSE 0 END blocked FROM (SELECT count(*) blocked FROM matched WHERE raw IS NULL OR content_hash IS DISTINCT FROM sha256(raw)) c),
+        stats AS (SELECT count(*) n,coalesce(sum(octet_length(raw)),0) bytes,NULL::VARCHAR total,0::BIGINT invalid FROM matched),
+        output_rows AS (SELECT m.id,m.raw FROM matched m CROSS JOIN coverage c CROSS JOIN stats s WHERE c.blocked=0 AND s.invalid=0 AND s.n<=512 AND s.bytes<=1048576 LIMIT 513) SELECT c.blocked,s.n,s.bytes,s.total,s.invalid,o.id,o.raw,0::BIGINT FROM coverage c CROSS JOIN stats s LEFT JOIN output_rows o ON TRUE ORDER BY o.id args=[selective_concurrent_20261115 items i000 i004 i008 i012 i016 i020 i024 i028 i032 i036 i040 i044 i048 i052 i056 i060 i064 i068 i072 i076 i080 i084 i088 i092 i096 i100 i104 i108 i112 i116 i120 i124 i128 i132 i136 i140 i144 i148 i152 i156 i160 i164 i168 i172 i176 i180 i184 i188 i192 i196 i200 i204 i208 i212 i216 i220 i224 i228 i232 i236 i240 i244 i248 i252 i000 i252 selective_concurrent_20261115 owners selective_concurrent_20261115 groups true bucket0 true s3://trino-application/trino_application/01a1e109-941b-7390-b8a4-ba8ce6084c34/metadata/00015-01a1e10c-2958-7290-806b-60dd91e2148b.gz.metadata.json 4076011215191559479]
+    query_retained_witness_test.go:109: phase=matching ms=328
+    query_retained_witness_test.go:142: mode=indexed count=64 complete=true ids=[i000 i004 i008 i012 i016 i020 i024 i028 i032 i036 i040 i044 i048 i052 i056 i060 i064 i068 i072 i076 i080 i084 i088 i092 i096 i100 i104 i108 i112 i116 i120 i124 i128 i132 i136 i140 i144 i148 i152 i156 i160 i164 i168 i172 i176 i180 i184 i188 i192 i196 i200 i204 i208 i212 i216 i220 i224 i228 i232 i236 i240 i244 i248 i252] missing=[]
+--- PASS: TestRetainedSelectiveWitness (2.28s)
+    --- PASS: TestRetainedSelectiveWitness/raw (0.41s)
+    --- PASS: TestRetainedSelectiveWitness/typed (0.45s)
+    --- PASS: TestRetainedSelectiveWitness/indexed (1.42s)
+PASS

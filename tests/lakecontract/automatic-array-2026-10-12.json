@@ -1,0 +1,55 @@
+{
+  "date": "2026-10-12",
+  "gate": "Requested P3.S2 completion: exact array relationship evidence and host-scoped automatic use",
+  "evidence_algorithm": "exact_parent_key_memberships_v1",
+  "structural_policy": "complete_membership_unique_reference_v1",
+  "automatic_policy": "host_identity_scope_exact_membership_reference_v1",
+  "contract": "One source parent may have multiple complete non-null keys. Deduplicate each parent/key tuple; distinguish parent counts, key memberships and matched memberships. Every source membership must match a key on exactly one reference parent, subject to existing collection-wide eight-distinct-match support and host identity domain. Duplicate elements within a reference parent are not duplicate reference parents. Scope includes array ancestry. Explicit declarations retain priority.",
+  "pair_count_semantics": "In element mode join_pairs counts (left parent, right parent, matching key) triples, not distinct parent pairs. Max matches fields count opposite parents for one matching key. Keys are grouped before matching; no all-parent-pair enumeration. Actual query counts and aggregates remain selected-parent-based.",
+  "initial_acceptance": {
+    "TestLakeAutomaticArray": {"seconds": [6.63, 6.78], "warehouses": ["preflight_1791835227161630925", "preflight_1791835248935239478"], "result": "PASS before adding primitive-array fixture"},
+    "TestLakeAutomaticArrayProjected": {"seconds": [6.78, 6.84], "warehouses": ["preflight_1791835233677207315", "preflight_1791835255718597253"], "result": "PASS before adding primitive-array fixture"}
+  },
+  "final_acceptance": {
+    "TestLakeAutomaticArray": {
+      "seconds": [7.65, 7.64],
+      "warehouses": ["preflight_1791835357643877297", "preflight_1791835397351917463"],
+      "profile": "Raw storage; object/primitive source arrays to scalar target IDs",
+      "result": "PASS twice"
+    },
+    "TestLakeAutomaticArrayProjected": {
+      "seconds": [7.65, 7.67],
+      "warehouses": ["preflight_1791835365293722501", "preflight_1791835404996097318"],
+      "profile": "Scalar projections configured; object/primitive source arrays to target arrays with repeated aliases; arrays use exact raw fallback",
+      "result": "PASS twice"
+    },
+    "oracles": [
+      "11 source parents, 8 keyed parents, 16 distinct parent/key memberships, 8 distinct keys",
+      "Repeated user element within each device does not inflate memberships; exact parent count 8 and sum 36",
+      "Eight target parents, 8 memberships, no duplicate reference keys even with repeated aliases inside each parent",
+      "Both output sides preserve parent counts; source raw bytes are exact",
+      "Same-element u0 plus active=true selects device 7, not device 0 whose u0 element is inactive",
+      "One unresolved ID leaves all 8 source parents partially matched but only 15/16 memberships matched; automatic use refuses",
+      "Stale generation refuses; restoration automatically prewarms new-source evidence without a query/validation request",
+      "Duplicating a target key across two target records refuses; deletion restores eligibility",
+      "Deleting a referenced user refuses until that user is restored",
+      "Evidence persists across HTTP/reader/worker restart",
+      "Scalar leaf-name grant cannot cover array ancestry; restored array scope works",
+      "Tenant isolation and explicit-declaration priority remain enforced",
+      "Primitive Users[] with repeated u0 returns one exact parent, eight memberships and no within-parent duplicate-key ambiguity"
+    ]
+  },
+  "regressions": {
+    "TestLakeArrayRelationships": {"seconds": [4.53, 4.33], "result": "PASS twice, now including compound/nested/root-array exact membership evidence"},
+    "TestLakeArrayRelationshipsProjected": {"seconds": [4.29, 4.26], "result": "PASS twice, now including array membership evidence"},
+    "TestLakeAutomaticExecution": {"seconds": [4.50, 4.27], "result": "PASS twice"},
+    "TestLakeRelationshipValidation": {"seconds": [4.44, 3.92], "result": "PASS twice: existing scalar/compound/constructed evidence"},
+    "TestLakeValidationWork": {"seconds": [15.70, 15.72], "result": "PASS twice: eight cold misses share one scan, automatic refresh and restart"},
+    "root_race": "Final go test -race ./... -timeout 120s PASS",
+    "vet": "Affected semantic, adapter, host and acceptance packages PASS",
+    "component_checks": "Array evidence bounds and policy, all-parent-but-partial-membership trap, typed/ancestry grants, cache key-mode separation, host env parsing, grouped SQL evidence with duplicate elements and null/empty parents",
+    "openapi": "YAML parses; 98 internal references resolve"
+  },
+  "deployment": "Existing isolated Compose dependencies and current-source real HTTP/MinIO path. Standalone service image not rebuilt. No model call, new service/dependency, schema supplied by clients, storage-format change, data/volume deletion or cloud provisioning. Test durations include a five-second background scheduling wait; they are not individual query latencies.",
+  "remaining": ["Provider/model-agnostic natural-language integration", "Automatic compound grants and array transforms", "Element-level aggregates and sibling quantifiers", "Broader discovery/availability and sustained production scale qualification"]
+}

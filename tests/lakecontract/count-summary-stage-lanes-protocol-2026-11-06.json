@@ -1,0 +1,10 @@
+{
+  "gate": "P4.V coordinator head-of-line blocking",
+  "observation": "Inventory admission fusion reduced SQL calls but not readiness and was removed. The host still runs map-ready, reduction planning, regroup planning, export planning, publication and source enrollment in ONE serial loop, regardless of worker capacity. One waiting stage delays all other coordinators even when another budget slot is free.",
+  "hypothesis": "Give each of the fixed coordinator stages its own loop and backoff while keeping the SAME shared work budget. Independent ready work can use available slots during another coordinator's IO. This does not multiply a stage's concurrent instances, change any eligibility/dependency rule or add execution capacity.",
+  "safety": "Single lane per coordinator preserves local cursors; shared slot budget bounds total active work; all lanes joined on cancellation; durable state still gates field/export/publication. Test a blocked publication lane with ready unrelated coordinator work, plus budget/recovery/exactness.",
+  "baseline": "Unmodified count-stream-branches-test:20261106-1. Same baseline original/double runs saved in count-summary-admission-2026-11-06.json may be used as first references; their code is the same after rejected admission fusion is removed.",
+  "sequence": "Run changed original-four and double-four after safety tests. If both improve, one fresh matched baseline/changed doubled-data pair and changed two-worker run. Otherwise reject; no repeat-until-pass. Retain every run and rejection.",
+  "acceptance": "Exact 11 checks/four pinned reads during writes, unchanged child/work budget, useful original-population gain and >=10% larger-workload throughput gain repeated in matched pair; no new error/recovery failure. The separate >=1.5x resource-doubling and API/live-question exit remain.",
+  "resources": "Identical nine-collection four/eight-file population and oracle, app4CPU/2048MiB or2CPU/1280MiB, PG1CPU/512MiB; child384MiB/no-swap/128PIDs/20s, engine128MiB/spill256MiB/one thread. No build/regression overlaps capacity runs. Local only."
+}

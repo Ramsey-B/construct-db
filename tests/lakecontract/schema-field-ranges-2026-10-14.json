@@ -1,0 +1,33 @@
+{
+  "gate": "P3.S3 whole-profile width ceiling",
+  "protocol": "schema-field-ranges-protocol-2026-10-14.json",
+  "result": "Component primitive passes; serving-worker and publication integration remain open",
+  "fixtures": [
+    {"record_fields": 512, "inferred_paths_including_root": 513, "records": 1, "worker_field_budget": 256, "completed_ranges": 4, "attempts_including_splits": 7, "result": "pass"},
+    {"record_fields": 4096, "inferred_paths_including_root": 4097, "records": 1, "worker_field_budget": 256, "completed_ranges": 32, "attempts_including_splits": 63, "result": "pass"},
+    {"record_fields": 64, "inferred_union_paths_including_root": 4097, "records": 64, "worker_field_budget": 64, "completed_ranges": 65, "attempts_including_splits": 129, "mode": "single record stream per range", "result": "pass"},
+    {"record_fields": 64, "inferred_union_paths_including_root": 4097, "records": 64, "worker_field_budget": 64, "completed_ranges": 65, "attempts_including_splits": 129, "mode": "private evidence record-page merge per range", "result": "pass"}
+  ],
+  "semantics": {
+    "field_ids_types_arrays_numeric_spelling_formats_cardinality_examples_signatures": "Matches the existing whole-profile reference in bounded comparison fixtures",
+    "checkpoint_resume_source_unit_and_record_tree_merges": "pass; mixed range scopes reject",
+    "coverage_guards": "Gaps, overlap/replay, ordering, changed source, changed limits, population drift and incomplete parsing reject; failed additions do not advance the coverage verifier",
+    "parser_guards": "Duplicate keys, invalid JSON/UTF-8/surrogates and depth/path/token/byte limits still apply outside the selected field range",
+    "publication_guards": "Range versions and accidentally version-relabeled range summaries reject at whole-schema readiness/publication boundaries",
+    "budget_guards": "Field/sketch/metadata state stays within existing per-worker bounds; metadata-byte overflow splits, an individual unfit field fails without a fake split"
+  },
+  "verification": {
+    "focused": "8 top-level field-range component tests pass, including the four width/union fixtures",
+    "race": "internal/jsonprofile, internal/schemacatalog, internal/schemapg, internal/lakerecords, internal/collectionapi and internal/collectionhost pass",
+    "vet": "Same six packages pass",
+    "docs": "181 Markdown files; 2565 local destinations; 0 broken paths",
+    "environment_failures_retained": "Initial default Go cache write was sandbox-denied; used /tmp/json-storage-protected-go-cache. Initial API/host race run could not bind loopback fixture servers; both pass with approved local-listener access. macOS linker emitted LC_DYSYMTAB warnings without test failures."
+  },
+  "not_claimed": [
+    "Default ingestion above 256 fields: current worker still uses whole-profile inference",
+    "Removal of the publisher's 2048-field/whole-payload limits",
+    "Bucket-backed wide-schema joins, aggregates, concurrent writes or historical follow-ups through the new range path",
+    "Live-model accuracy or large-corpus I/O scaling"
+  ],
+  "next": "Wire durable range scheduling and immutable-source reuse, bounded indexed generation staging and atomic complete-coverage publication; then run the frozen integrated wide-ingestion/current-historical-query acceptance. No increased field constant, new storage backend, model call, .env edit or container mutation was used."
+}

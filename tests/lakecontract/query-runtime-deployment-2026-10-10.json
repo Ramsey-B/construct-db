@@ -1,0 +1,889 @@
+{
+  "date": "2026-10-10",
+  "checkpoint": "P1/P2 guarded runtime lifecycle and same-host Compose replacement",
+  "result": "pass",
+  "documentation_check": {"command": "node scripts/check-doc-links.mjs", "exit_code": 0, "markdown_files": 178, "local_destinations": 2341, "broken_paths": 0, "scope": "Anchors and remote URLs not checked"},
+  "implementation": {
+    "entrypoint": "internal/lakerecords/query_runtime.go",
+    "guarantees": [
+      "Starts bounded periodic recovery automatically; no manual trigger.",
+      "Requires original private local directory; no creation, repair or unguarded fallback.",
+      "Bounds children before registration; no internal request waiting queue.",
+      "Request cancellation and runtime shutdown terminate/reap directly supervised children.",
+      "Recovery remains alive during drain, then directory handle closes.",
+      "Unknown cleanup retains durable protection for a future runtime."
+    ],
+    "configuration": {
+      "max_children_range": [
+        1,
+        64
+      ],
+      "capacity_scope": "per runtime, not a distributed lease",
+      "recovery_interval_range": "20ms to 1 minute",
+      "host_scope": "same Linux kernel, original per-host guard domain and local volume"
+    },
+    "compose": "tests/lakecontract/compose.query-runtime.yaml",
+    "volume": "json-storage-lake-preflight_query-runtime-data",
+    "integration_boundary": "Production library lifecycle is used by opt-in qualification entrypoint. No public query transport or product API migration is implemented."
+  },
+  "acceptance": {
+    "command": "env GOCACHE=/private/tmp/json-storage-protected-go-cache GOPROXY=off LAKE_RUNTIME_COMPOSE=1 LAKE_RUNTIME_DOCKER_CONTEXT=colima-json-qualification LAKE_RUNTIME_IMAGE=json-storage-lake-runtime:2026-10-10 go test ./tests/lakecontract -run '^TestLakeQueryRuntimeCompose$' -count=1 -v -timeout 180s",
+    "frozen_cases": [
+      "Independent recovery container leaves live reader protected.",
+      "Excess worker refused before another owner/guard registration.",
+      "Missing runtime directory refuses without recreating it.",
+      "SIGKILL reader container leaves owner/use registered until recovery.",
+      "Fresh container uses original named volume and automatically retires dead owner/use.",
+      "Replacement child returns exact original JSON, preserving >2^53 integer and surrounding spaces.",
+      "SIGTERM drains active child; closed runtime refuses new launch.",
+      "Final owner/use/guard counts are 0/0/0; no physical bucket deletion."
+    ],
+    "baseline": {
+      "fixture": "runtime_1791669275897987000",
+      "warehouse": "preflight_1791669276309554194",
+      "elapsed_seconds": 20.59,
+      "exit_code": 0,
+      "selected_container_logs": {
+        "chunk_id": "0e3c79",
+        "wall_time_seconds": 0.000001875,
+        "exit_code": 0,
+        "original_token_count": 216,
+        "output": "=== RUN   TestLakeQueryRuntimeDeployment\n    query_runtime_test.go:48: retained warehouse=preflight_1791669276309554194 id=01a127cf-8e95-7a82-9b85-c80eea8fe24a\nRUNTIME_SEEDED preflight_1791669276309554194\n--- PASS: TestLakeQueryRuntimeDeployment (0.74s)\nPASS\n=== RUN   TestLakeQueryRuntimeDeployment\nRUNTIME_RECOVERY_STARTED\nRUNTIME_RETIRED\nRUNTIME_BUSY\nRUNTIME_DRAINED\n--- PASS: TestLakeQueryRuntimeDeployment (8.82s)\nPASS\n=== RUN   TestLakeQueryRuntimeDeployment\nRUNTIME_BUSY\nPASS\nRUNTIME_EXACT\n--- PASS: TestLakeQueryRuntimeDeployment (1.25s)\nPASS\n=== RUN   TestLakeQueryRuntimeDeployment\nRUNTIME_CAPACITY_REFUSED\nRUNTIME_BUSY\nGUARD_CHILD_READY 14\nQUERY_CHILD_ENGINE_OPEN\nRUNTIME_DRAINED\n--- PASS: TestLakeQueryRuntimeDeployment (0.31s)\nPASS\n=== RUN   TestLakeQueryRuntimeDeployment\nRUNTIME_COUNTS 0 0 0\n--- PASS: TestLakeQueryRuntimeDeployment (0.03s)\nPASS\n"
+      }
+    },
+    "unchanged_confirmation": {
+      "fixture": "runtime_1791669339648606000",
+      "warehouse": "preflight_1791669339980513750",
+      "elapsed_seconds": 20.85,
+      "chunk_id": "06638f",
+      "wall_time_seconds": 0.000001542,
+      "exit_code": 0,
+      "original_token_count": 1176,
+      "output": "=== RUN   TestLakeQueryRuntimeCompose\n    query_runtime_compose_test.go:26: retained fixture runtime_1791669339648606000\n    query_runtime_compose_test.go:133: RUNTIME_COMPOSE_RESULT fixture=runtime_1791669339648606000 shared_volume=true live_protection=true fresh_container_recovery=true exact_replacement=true capacity_refusal=true missing_directory_refusal=true graceful_drain=true physical_deletions=0\n    query_runtime_compose_test.go:50: retained container 2f120aeec050033502799de6046579ec1cf6ec1853a3035b1841871c74b21fb8 logs (error=<nil>):\n        === RUN   TestLakeQueryRuntimeDeployment\n            query_runtime_test.go:48: retained warehouse=preflight_1791669339980513750 id=01a127d0-874c-7ab3-9f9e-fd86be32645c\n        RUNTIME_SEEDED preflight_1791669339980513750\n        --- PASS: TestLakeQueryRuntimeDeployment (0.56s)\n        PASS\n    query_runtime_compose_test.go:50: retained container dc69d67d427763ed4500f0821ee3d13dd83ea00d47c835fcef8f268524616c7d logs (error=<nil>):\n        === RUN   TestLakeQueryRuntimeDeployment\n        RUNTIME_BUSY\n        RUNTIME_CAPACITY_REFUSED\n        GUARD_CHILD_READY 14\n        QUERY_CHILD_ENGINE_OPEN\n    query_runtime_compose_test.go:50: retained container c36a024aa73b1f92ef3d9012c461f4f7ae4d49de54941c21a4608697a7c79c7e logs (error=<nil>):\n        === RUN   TestLakeQueryRuntimeDeployment\n        RUNTIME_RECOVERY_STARTED\n        RUNTIME_BUSY\n        RUNTIME_DRAINED\n        --- PASS: TestLakeQueryRuntimeDeployment (4.48s)\n        PASS\n    query_runtime_compose_test.go:50: retained container 27e8db0739432622f986d6774a42e143b691e8a6778d8396dc01b37d825c1dab logs (error=<nil>):\n        === RUN   TestLakeQueryRuntimeDeployment\n        RUNTIME_COUNTS 1 1 1\n        --- PASS: TestLakeQueryRuntimeDeployment (0.03s)\n        PASS\n    query_runtime_compose_test.go:50: retained container 1e9ebc68a41e5561046ae1b1d71904563ee1b9f518cd1c9b2f7a8dae4ffa5e22 logs (error=<nil>):\n        === RUN   TestLakeQueryRuntimeDeployment\n        RUNTIME_MISSING_REFUSED\n        --- PASS: TestLakeQueryRuntimeDeployment (0.02s)\n        PASS\n    query_runtime_compose_test.go:50: retained container 03638864b58e0031d30e8cc2116923e3037c878076532ddf317b9ab80d25f408 logs (error=<nil>):\n        === RUN   TestLakeQueryRuntimeDeployment\n        RUNTIME_COUNTS 1 1 1\n        --- PASS: TestLakeQueryRuntimeDeployment (0.03s)\n        PASS\n    query_runtime_compose_test.go:50: retained container e5296160ba70bf7d191f4cf416e98270ecd4bd1abe7caa14a67134e37280aedf logs (error=<nil>):\n        === RUN   TestLakeQueryRuntimeDeployment\n        RUNTIME_COUNTS 1 1 1\n        --- PASS: TestLakeQueryRuntimeDeployment (0.04s)\n        PASS\n    query_runtime_compose_test.go:50: retained container dc209608b8d957b49c075cfb175c47978e1d70176105e503d0f695be8ee21227 logs (error=<nil>):\n        === RUN   TestLakeQueryRuntimeDeployment\n        RUNTIME_RECOVERY_STARTED\n        RUNTIME_RETIRED\n        RUNTIME_BUSY\n        RUNTIME_DRAINED\n        --- PASS: TestLakeQueryRuntimeDeployment (9.05s)\n        PASS\n    query_runtime_compose_test.go:50: retained container e0ffb8f5a0ebb7af4f9f77ffa5c775f9af8c13fb08ff5d35be3e0fa9b4e0c12b logs (error=<nil>):\n        === RUN   TestLakeQueryRuntimeDeployment\n        RUNTIME_COUNTS 0 0 0\n        --- PASS: TestLakeQueryRuntimeDeployment (0.04s)\n        PASS\n    query_runtime_compose_test.go:50: retained container b8aa34f59567e8c88232bfac7f69982584cca17a4eeab0850c1742fb1d427dd4 logs (error=<nil>):\n        === RUN   TestLakeQueryRuntimeDeployment\n        RUNTIME_BUSY\n        PASS\n        RUNTIME_EXACT\n        --- PASS: TestLakeQueryRuntimeDeployment (1.23s)\n        PASS\n    query_runtime_compose_test.go:50: retained container 8e1e61619731e2b24c97ef10cdfadc5440dbea0d1a02fc2519858e1497b9ea0f logs (error=<nil>):\n        === RUN   TestLakeQueryRuntimeDeployment\n        RUNTIME_COUNTS 0 0 0\n        --- PASS: TestLakeQueryRuntimeDeployment (0.05s)\n        PASS\n    query_runtime_compose_test.go:50: retained container 7a25c66db39e84bb9329b00c4b4b487718326c6ddef4c556fc1bcad039850c23 logs (error=<nil>):\n        === RUN   TestLakeQueryRuntimeDeployment\n        RUNTIME_BUSY\n        RUNTIME_CAPACITY_REFUSED\n        GUARD_CHILD_READY 14\n        QUERY_CHILD_ENGINE_OPEN\n        RUNTIME_DRAINED\n        --- PASS: TestLakeQueryRuntimeDeployment (0.31s)\n        PASS\n    query_runtime_compose_test.go:50: retained container 0d85ec7b7dc4ca0bc6c41e7aaf5f3aba608c6f9b36202bdb10843a7ed659af8c logs (error=<nil>):\n        === RUN   TestLakeQueryRuntimeDeployment\n        RUNTIME_COUNTS 0 0 0\n        --- PASS: TestLakeQueryRuntimeDeployment (0.03s)\n        PASS\n--- PASS: TestLakeQueryRuntimeCompose (20.85s)\nPASS\nok  \tjsonstorage/tests/lakecontract\t21.422s\n"
+    },
+    "post_test_control": {
+      "chunk_id": "32d914",
+      "wall_time_seconds": 0.573849208,
+      "exit_code": 0,
+      "original_token_count": 26,
+      "output": "preflight_1791669276309554194|0|0\npreflight_1791669339980513750|0|0\npreflight_1791668347563376118|1|1\n"
+    },
+    "retained_containers": [
+      {
+        "name": "/lake-runtime_1791669339648606000-check-12",
+        "state": {
+          "Status": "exited",
+          "Running": false,
+          "Paused": false,
+          "Restarting": false,
+          "OOMKilled": false,
+          "Dead": false,
+          "Pid": 0,
+          "ExitCode": 0,
+          "Error": "",
+          "StartedAt": "2026-10-10T21:55:57.756410624Z",
+          "FinishedAt": "2026-10-10T21:55:58.862063949Z"
+        },
+        "mounts": [
+          {
+            "Type": "volume",
+            "Name": "json-storage-lake-preflight_query-runtime-data",
+            "Source": "/var/lib/docker/volumes/json-storage-lake-preflight_query-runtime-data/_data",
+            "Destination": "/var/lib/lake-query-runtime",
+            "Driver": "local",
+            "Mode": "z",
+            "RW": true,
+            "Propagation": ""
+          }
+        ]
+      },
+      {
+        "name": "/lake-runtime_1791669339648606000-serve-11",
+        "state": {
+          "Status": "exited",
+          "Running": false,
+          "Paused": false,
+          "Restarting": false,
+          "OOMKilled": false,
+          "Dead": false,
+          "Pid": 0,
+          "ExitCode": 0,
+          "Error": "",
+          "StartedAt": "2026-10-10T21:55:56.083928496Z",
+          "FinishedAt": "2026-10-10T21:55:57.36957801Z"
+        },
+        "mounts": [
+          {
+            "Type": "volume",
+            "Name": "json-storage-lake-preflight_query-runtime-data",
+            "Source": "/var/lib/docker/volumes/json-storage-lake-preflight_query-runtime-data/_data",
+            "Destination": "/var/lib/lake-query-runtime",
+            "Driver": "local",
+            "Mode": "z",
+            "RW": true,
+            "Propagation": ""
+          }
+        ]
+      },
+      {
+        "name": "/lake-runtime_1791669339648606000-check-10",
+        "state": {
+          "Status": "exited",
+          "Running": false,
+          "Paused": false,
+          "Restarting": false,
+          "OOMKilled": false,
+          "Dead": false,
+          "Pid": 0,
+          "ExitCode": 0,
+          "Error": "",
+          "StartedAt": "2026-10-10T21:55:54.556953071Z",
+          "FinishedAt": "2026-10-10T21:55:55.689529685Z"
+        },
+        "mounts": [
+          {
+            "Type": "volume",
+            "Name": "json-storage-lake-preflight_query-runtime-data",
+            "Source": "/var/lib/docker/volumes/json-storage-lake-preflight_query-runtime-data/_data",
+            "Destination": "/var/lib/lake-query-runtime",
+            "Driver": "local",
+            "Mode": "z",
+            "RW": true,
+            "Propagation": ""
+          }
+        ]
+      },
+      {
+        "name": "/lake-runtime_1791669339648606000-exact-9",
+        "state": {
+          "Status": "exited",
+          "Running": false,
+          "Paused": false,
+          "Restarting": false,
+          "OOMKilled": false,
+          "Dead": false,
+          "Pid": 0,
+          "ExitCode": 0,
+          "Error": "",
+          "StartedAt": "2026-10-10T21:55:51.900327639Z",
+          "FinishedAt": "2026-10-10T21:55:54.204581507Z"
+        },
+        "mounts": [
+          {
+            "Type": "volume",
+            "Name": "json-storage-lake-preflight_query-runtime-data",
+            "Source": "/var/lib/docker/volumes/json-storage-lake-preflight_query-runtime-data/_data",
+            "Destination": "/var/lib/lake-query-runtime",
+            "Driver": "local",
+            "Mode": "z",
+            "RW": true,
+            "Propagation": ""
+          }
+        ]
+      },
+      {
+        "name": "/lake-runtime_1791669339648606000-check-8",
+        "state": {
+          "Status": "exited",
+          "Running": false,
+          "Paused": false,
+          "Restarting": false,
+          "OOMKilled": false,
+          "Dead": false,
+          "Pid": 0,
+          "ExitCode": 0,
+          "Error": "",
+          "StartedAt": "2026-10-10T21:55:50.450652311Z",
+          "FinishedAt": "2026-10-10T21:55:51.573842218Z"
+        },
+        "mounts": [
+          {
+            "Type": "volume",
+            "Name": "json-storage-lake-preflight_query-runtime-data",
+            "Source": "/var/lib/docker/volumes/json-storage-lake-preflight_query-runtime-data/_data",
+            "Destination": "/var/lib/lake-query-runtime",
+            "Driver": "local",
+            "Mode": "z",
+            "RW": true,
+            "Propagation": ""
+          }
+        ]
+      },
+      {
+        "name": "/lake-runtime_1791669339648606000-recover-7",
+        "state": {
+          "Status": "exited",
+          "Running": false,
+          "Paused": false,
+          "Restarting": false,
+          "OOMKilled": false,
+          "Dead": false,
+          "Pid": 0,
+          "ExitCode": 0,
+          "Error": "",
+          "StartedAt": "2026-10-10T21:55:49.962803509Z",
+          "FinishedAt": "2026-10-10T21:55:59.992884593Z"
+        },
+        "mounts": [
+          {
+            "Type": "volume",
+            "Name": "json-storage-lake-preflight_query-runtime-data",
+            "Source": "/var/lib/docker/volumes/json-storage-lake-preflight_query-runtime-data/_data",
+            "Destination": "/var/lib/lake-query-runtime",
+            "Driver": "local",
+            "Mode": "z",
+            "RW": true,
+            "Propagation": ""
+          }
+        ]
+      },
+      {
+        "name": "/lake-runtime_1791669339648606000-check-6",
+        "state": {
+          "Status": "exited",
+          "Running": false,
+          "Paused": false,
+          "Restarting": false,
+          "OOMKilled": false,
+          "Dead": false,
+          "Pid": 0,
+          "ExitCode": 0,
+          "Error": "",
+          "StartedAt": "2026-10-10T21:55:48.498654705Z",
+          "FinishedAt": "2026-10-10T21:55:49.614910709Z"
+        },
+        "mounts": [
+          {
+            "Type": "volume",
+            "Name": "json-storage-lake-preflight_query-runtime-data",
+            "Source": "/var/lib/docker/volumes/json-storage-lake-preflight_query-runtime-data/_data",
+            "Destination": "/var/lib/lake-query-runtime",
+            "Driver": "local",
+            "Mode": "z",
+            "RW": true,
+            "Propagation": ""
+          }
+        ]
+      },
+      {
+        "name": "/lake-runtime_1791669339648606000-check-5",
+        "state": {
+          "Status": "exited",
+          "Running": false,
+          "Paused": false,
+          "Restarting": false,
+          "OOMKilled": false,
+          "Dead": false,
+          "Pid": 0,
+          "ExitCode": 0,
+          "Error": "",
+          "StartedAt": "2026-10-10T21:55:45.815073434Z",
+          "FinishedAt": "2026-10-10T21:55:46.925050159Z"
+        },
+        "mounts": [
+          {
+            "Type": "volume",
+            "Name": "json-storage-lake-preflight_query-runtime-data",
+            "Source": "/var/lib/docker/volumes/json-storage-lake-preflight_query-runtime-data/_data",
+            "Destination": "/var/lib/lake-query-runtime",
+            "Driver": "local",
+            "Mode": "z",
+            "RW": true,
+            "Propagation": ""
+          }
+        ]
+      },
+      {
+        "name": "/lake-runtime_1791669339648606000-missing-4",
+        "state": {
+          "Status": "exited",
+          "Running": false,
+          "Paused": false,
+          "Restarting": false,
+          "OOMKilled": false,
+          "Dead": false,
+          "Pid": 0,
+          "ExitCode": 0,
+          "Error": "",
+          "StartedAt": "2026-10-10T21:55:44.374052461Z",
+          "FinishedAt": "2026-10-10T21:55:45.470118548Z"
+        },
+        "mounts": [
+          {
+            "Type": "volume",
+            "Name": "json-storage-lake-preflight_query-runtime-data",
+            "Source": "/var/lib/docker/volumes/json-storage-lake-preflight_query-runtime-data/_data",
+            "Destination": "/var/lib/lake-query-runtime",
+            "Driver": "local",
+            "Mode": "z",
+            "RW": true,
+            "Propagation": ""
+          }
+        ]
+      },
+      {
+        "name": "/lake-runtime_1791669339648606000-check-3",
+        "state": {
+          "Status": "exited",
+          "Running": false,
+          "Paused": false,
+          "Restarting": false,
+          "OOMKilled": false,
+          "Dead": false,
+          "Pid": 0,
+          "ExitCode": 0,
+          "Error": "",
+          "StartedAt": "2026-10-10T21:55:42.940262877Z",
+          "FinishedAt": "2026-10-10T21:55:44.037480807Z"
+        },
+        "mounts": [
+          {
+            "Type": "volume",
+            "Name": "json-storage-lake-preflight_query-runtime-data",
+            "Source": "/var/lib/docker/volumes/json-storage-lake-preflight_query-runtime-data/_data",
+            "Destination": "/var/lib/lake-query-runtime",
+            "Driver": "local",
+            "Mode": "z",
+            "RW": true,
+            "Propagation": ""
+          }
+        ]
+      },
+      {
+        "name": "/lake-runtime_1791669339648606000-recover-2",
+        "state": {
+          "Status": "exited",
+          "Running": false,
+          "Paused": false,
+          "Restarting": false,
+          "OOMKilled": false,
+          "Dead": false,
+          "Pid": 0,
+          "ExitCode": 0,
+          "Error": "",
+          "StartedAt": "2026-10-10T21:55:42.474912773Z",
+          "FinishedAt": "2026-10-10T21:55:48.027396172Z"
+        },
+        "mounts": [
+          {
+            "Type": "volume",
+            "Name": "json-storage-lake-preflight_query-runtime-data",
+            "Source": "/var/lib/docker/volumes/json-storage-lake-preflight_query-runtime-data/_data",
+            "Destination": "/var/lib/lake-query-runtime",
+            "Driver": "local",
+            "Mode": "z",
+            "RW": true,
+            "Propagation": ""
+          }
+        ]
+      },
+      {
+        "name": "/lake-runtime_1791669339648606000-serve-1",
+        "state": {
+          "Status": "exited",
+          "Running": false,
+          "Paused": false,
+          "Restarting": false,
+          "OOMKilled": false,
+          "Dead": false,
+          "Pid": 0,
+          "ExitCode": 137,
+          "Error": "",
+          "StartedAt": "2026-10-10T21:55:41.849200392Z",
+          "FinishedAt": "2026-10-10T21:55:48.153622738Z"
+        },
+        "mounts": [
+          {
+            "Type": "volume",
+            "Name": "json-storage-lake-preflight_query-runtime-data",
+            "Source": "/var/lib/docker/volumes/json-storage-lake-preflight_query-runtime-data/_data",
+            "Destination": "/var/lib/lake-query-runtime",
+            "Driver": "local",
+            "Mode": "z",
+            "RW": true,
+            "Propagation": ""
+          }
+        ]
+      },
+      {
+        "name": "/lake-runtime_1791669339648606000-seed-0",
+        "state": {
+          "Status": "exited",
+          "Running": false,
+          "Paused": false,
+          "Restarting": false,
+          "OOMKilled": false,
+          "Dead": false,
+          "Pid": 0,
+          "ExitCode": 0,
+          "Error": "",
+          "StartedAt": "2026-10-10T21:55:39.906829303Z",
+          "FinishedAt": "2026-10-10T21:55:41.550657089Z"
+        },
+        "mounts": [
+          {
+            "Type": "volume",
+            "Name": "json-storage-lake-preflight_query-runtime-data",
+            "Source": "/var/lib/docker/volumes/json-storage-lake-preflight_query-runtime-data/_data",
+            "Destination": "/var/lib/lake-query-runtime",
+            "Driver": "local",
+            "Mode": "z",
+            "RW": true,
+            "Propagation": ""
+          }
+        ]
+      },
+      {
+        "name": "/lake-runtime_1791669275897987000-check-12",
+        "state": {
+          "Status": "exited",
+          "Running": false,
+          "Paused": false,
+          "Restarting": false,
+          "OOMKilled": false,
+          "Dead": false,
+          "Pid": 0,
+          "ExitCode": 0,
+          "Error": "",
+          "StartedAt": "2026-10-10T21:54:53.578375657Z",
+          "FinishedAt": "2026-10-10T21:54:54.684449166Z"
+        },
+        "mounts": [
+          {
+            "Type": "volume",
+            "Name": "json-storage-lake-preflight_query-runtime-data",
+            "Source": "/var/lib/docker/volumes/json-storage-lake-preflight_query-runtime-data/_data",
+            "Destination": "/var/lib/lake-query-runtime",
+            "Driver": "local",
+            "Mode": "z",
+            "RW": true,
+            "Propagation": ""
+          }
+        ]
+      },
+      {
+        "name": "/lake-runtime_1791669275897987000-serve-11",
+        "state": {
+          "Status": "exited",
+          "Running": false,
+          "Paused": false,
+          "Restarting": false,
+          "OOMKilled": false,
+          "Dead": false,
+          "Pid": 0,
+          "ExitCode": 0,
+          "Error": "",
+          "StartedAt": "2026-10-10T21:54:51.843250135Z",
+          "FinishedAt": "2026-10-10T21:54:53.2413457Z"
+        },
+        "mounts": [
+          {
+            "Type": "volume",
+            "Name": "json-storage-lake-preflight_query-runtime-data",
+            "Source": "/var/lib/docker/volumes/json-storage-lake-preflight_query-runtime-data/_data",
+            "Destination": "/var/lib/lake-query-runtime",
+            "Driver": "local",
+            "Mode": "z",
+            "RW": true,
+            "Propagation": ""
+          }
+        ]
+      },
+      {
+        "name": "/lake-runtime_1791669275897987000-check-10",
+        "state": {
+          "Status": "exited",
+          "Running": false,
+          "Paused": false,
+          "Restarting": false,
+          "OOMKilled": false,
+          "Dead": false,
+          "Pid": 0,
+          "ExitCode": 0,
+          "Error": "",
+          "StartedAt": "2026-10-10T21:54:50.414675808Z",
+          "FinishedAt": "2026-10-10T21:54:51.534789671Z"
+        },
+        "mounts": [
+          {
+            "Type": "volume",
+            "Name": "json-storage-lake-preflight_query-runtime-data",
+            "Source": "/var/lib/docker/volumes/json-storage-lake-preflight_query-runtime-data/_data",
+            "Destination": "/var/lib/lake-query-runtime",
+            "Driver": "local",
+            "Mode": "z",
+            "RW": true,
+            "Propagation": ""
+          }
+        ]
+      },
+      {
+        "name": "/lake-runtime_1791669275897987000-exact-9",
+        "state": {
+          "Status": "exited",
+          "Running": false,
+          "Paused": false,
+          "Restarting": false,
+          "OOMKilled": false,
+          "Dead": false,
+          "Pid": 0,
+          "ExitCode": 0,
+          "Error": "",
+          "StartedAt": "2026-10-10T21:54:47.7832466Z",
+          "FinishedAt": "2026-10-10T21:54:50.125409266Z"
+        },
+        "mounts": [
+          {
+            "Type": "volume",
+            "Name": "json-storage-lake-preflight_query-runtime-data",
+            "Source": "/var/lib/docker/volumes/json-storage-lake-preflight_query-runtime-data/_data",
+            "Destination": "/var/lib/lake-query-runtime",
+            "Driver": "local",
+            "Mode": "z",
+            "RW": true,
+            "Propagation": ""
+          }
+        ]
+      },
+      {
+        "name": "/lake-runtime_1791669275897987000-check-8",
+        "state": {
+          "Status": "exited",
+          "Running": false,
+          "Paused": false,
+          "Restarting": false,
+          "OOMKilled": false,
+          "Dead": false,
+          "Pid": 0,
+          "ExitCode": 0,
+          "Error": "",
+          "StartedAt": "2026-10-10T21:54:46.457810381Z",
+          "FinishedAt": "2026-10-10T21:54:47.46352207Z"
+        },
+        "mounts": [
+          {
+            "Type": "volume",
+            "Name": "json-storage-lake-preflight_query-runtime-data",
+            "Source": "/var/lib/docker/volumes/json-storage-lake-preflight_query-runtime-data/_data",
+            "Destination": "/var/lib/lake-query-runtime",
+            "Driver": "local",
+            "Mode": "z",
+            "RW": true,
+            "Propagation": ""
+          }
+        ]
+      },
+      {
+        "name": "/lake-runtime_1791669275897987000-recover-7",
+        "state": {
+          "Status": "exited",
+          "Running": false,
+          "Paused": false,
+          "Restarting": false,
+          "OOMKilled": false,
+          "Dead": false,
+          "Pid": 0,
+          "ExitCode": 0,
+          "Error": "",
+          "StartedAt": "2026-10-10T21:54:46.02852236Z",
+          "FinishedAt": "2026-10-10T21:54:55.817929473Z"
+        },
+        "mounts": [
+          {
+            "Type": "volume",
+            "Name": "json-storage-lake-preflight_query-runtime-data",
+            "Source": "/var/lib/docker/volumes/json-storage-lake-preflight_query-runtime-data/_data",
+            "Destination": "/var/lib/lake-query-runtime",
+            "Driver": "local",
+            "Mode": "z",
+            "RW": true,
+            "Propagation": ""
+          }
+        ]
+      },
+      {
+        "name": "/lake-runtime_1791669275897987000-check-6",
+        "state": {
+          "Status": "exited",
+          "Running": false,
+          "Paused": false,
+          "Restarting": false,
+          "OOMKilled": false,
+          "Dead": false,
+          "Pid": 0,
+          "ExitCode": 0,
+          "Error": "",
+          "StartedAt": "2026-10-10T21:54:44.642386676Z",
+          "FinishedAt": "2026-10-10T21:54:45.750649099Z"
+        },
+        "mounts": [
+          {
+            "Type": "volume",
+            "Name": "json-storage-lake-preflight_query-runtime-data",
+            "Source": "/var/lib/docker/volumes/json-storage-lake-preflight_query-runtime-data/_data",
+            "Destination": "/var/lib/lake-query-runtime",
+            "Driver": "local",
+            "Mode": "z",
+            "RW": true,
+            "Propagation": ""
+          }
+        ]
+      },
+      {
+        "name": "/lake-runtime_1791669275897987000-check-5",
+        "state": {
+          "Status": "exited",
+          "Running": false,
+          "Paused": false,
+          "Restarting": false,
+          "OOMKilled": false,
+          "Dead": false,
+          "Pid": 0,
+          "ExitCode": 0,
+          "Error": "",
+          "StartedAt": "2026-10-10T21:54:42.029702943Z",
+          "FinishedAt": "2026-10-10T21:54:43.131619553Z"
+        },
+        "mounts": [
+          {
+            "Type": "volume",
+            "Name": "json-storage-lake-preflight_query-runtime-data",
+            "Source": "/var/lib/docker/volumes/json-storage-lake-preflight_query-runtime-data/_data",
+            "Destination": "/var/lib/lake-query-runtime",
+            "Driver": "local",
+            "Mode": "z",
+            "RW": true,
+            "Propagation": ""
+          }
+        ]
+      },
+      {
+        "name": "/lake-runtime_1791669275897987000-missing-4",
+        "state": {
+          "Status": "exited",
+          "Running": false,
+          "Paused": false,
+          "Restarting": false,
+          "OOMKilled": false,
+          "Dead": false,
+          "Pid": 0,
+          "ExitCode": 0,
+          "Error": "",
+          "StartedAt": "2026-10-10T21:54:40.659343509Z",
+          "FinishedAt": "2026-10-10T21:54:41.749445761Z"
+        },
+        "mounts": [
+          {
+            "Type": "volume",
+            "Name": "json-storage-lake-preflight_query-runtime-data",
+            "Source": "/var/lib/docker/volumes/json-storage-lake-preflight_query-runtime-data/_data",
+            "Destination": "/var/lib/lake-query-runtime",
+            "Driver": "local",
+            "Mode": "z",
+            "RW": true,
+            "Propagation": ""
+          }
+        ]
+      },
+      {
+        "name": "/lake-runtime_1791669275897987000-check-3",
+        "state": {
+          "Status": "exited",
+          "Running": false,
+          "Paused": false,
+          "Restarting": false,
+          "OOMKilled": false,
+          "Dead": false,
+          "Pid": 0,
+          "ExitCode": 0,
+          "Error": "",
+          "StartedAt": "2026-10-10T21:54:39.294840411Z",
+          "FinishedAt": "2026-10-10T21:54:40.397256929Z"
+        },
+        "mounts": [
+          {
+            "Type": "volume",
+            "Name": "json-storage-lake-preflight_query-runtime-data",
+            "Source": "/var/lib/docker/volumes/json-storage-lake-preflight_query-runtime-data/_data",
+            "Destination": "/var/lib/lake-query-runtime",
+            "Driver": "local",
+            "Mode": "z",
+            "RW": true,
+            "Propagation": ""
+          }
+        ]
+      },
+      {
+        "name": "/lake-runtime_1791669275897987000-recover-2",
+        "state": {
+          "Status": "exited",
+          "Running": false,
+          "Paused": false,
+          "Restarting": false,
+          "OOMKilled": false,
+          "Dead": false,
+          "Pid": 0,
+          "ExitCode": 0,
+          "Error": "",
+          "StartedAt": "2026-10-10T21:54:38.889550176Z",
+          "FinishedAt": "2026-10-10T21:54:44.243657787Z"
+        },
+        "mounts": [
+          {
+            "Type": "volume",
+            "Name": "json-storage-lake-preflight_query-runtime-data",
+            "Source": "/var/lib/docker/volumes/json-storage-lake-preflight_query-runtime-data/_data",
+            "Destination": "/var/lib/lake-query-runtime",
+            "Driver": "local",
+            "Mode": "z",
+            "RW": true,
+            "Propagation": ""
+          }
+        ]
+      },
+      {
+        "name": "/lake-runtime_1791669275897987000-serve-1",
+        "state": {
+          "Status": "exited",
+          "Running": false,
+          "Paused": false,
+          "Restarting": false,
+          "OOMKilled": false,
+          "Dead": false,
+          "Pid": 0,
+          "ExitCode": 137,
+          "Error": "",
+          "StartedAt": "2026-10-10T21:54:38.329833669Z",
+          "FinishedAt": "2026-10-10T21:54:44.385862572Z"
+        },
+        "mounts": [
+          {
+            "Type": "volume",
+            "Name": "json-storage-lake-preflight_query-runtime-data",
+            "Source": "/var/lib/docker/volumes/json-storage-lake-preflight_query-runtime-data/_data",
+            "Destination": "/var/lib/lake-query-runtime",
+            "Driver": "local",
+            "Mode": "z",
+            "RW": true,
+            "Propagation": ""
+          }
+        ]
+      },
+      {
+        "name": "/lake-runtime_1791669275897987000-seed-0",
+        "state": {
+          "Status": "exited",
+          "Running": false,
+          "Paused": false,
+          "Restarting": false,
+          "OOMKilled": false,
+          "Dead": false,
+          "Pid": 0,
+          "ExitCode": 0,
+          "Error": "",
+          "StartedAt": "2026-10-10T21:54:36.230275191Z",
+          "FinishedAt": "2026-10-10T21:54:38.062567216Z"
+        },
+        "mounts": [
+          {
+            "Type": "volume",
+            "Name": "json-storage-lake-preflight_query-runtime-data",
+            "Source": "/var/lib/docker/volumes/json-storage-lake-preflight_query-runtime-data/_data",
+            "Destination": "/var/lib/lake-query-runtime",
+            "Driver": "local",
+            "Mode": "z",
+            "RW": true,
+            "Propagation": ""
+          }
+        ]
+      }
+    ],
+    "summary": {
+      "created_and_retained": 26,
+      "running": 0,
+      "normal_exits": 24,
+      "intentional_sigkill_exits": 2,
+      "oom_killed": 0
+    }
+  },
+  "regressions": {
+    "bucket_query_and_recovery": {
+      "command": "docker --context colima-json-qualification exec -e LAKE_QUERY_SUPERVISOR_RECOVERY=1 -e LAKE_QUERY_OWNER_RECOVERY=1 -e LAKE_QUERY_PROTECTION=1 -e LAKE_QUERY_REUSE=1 -e GOMAXPROCS=2 lake-maintenance-handoff /tmp/lake-runtime-test -test.run '^TestLake(QuerySupervisorRecovery|QueryOwnerRecovery|QueryProtection|Query|ProjectedQuery|QueryConcurrent|ProjectedQueryConcurrent|QueryFailureAndRootArray|QueryShapes)$' -test.v -test.timeout 180s",
+      "exit_code": 0,
+      "initial_warehouse": "preflight_1791669364225201716",
+      "log": "    query_guard_test.go:310: QUERY_SUPERVISOR_RECOVERY_RESULT warehouse=preflight_1791669364225201716 directory=/tmp/lake-query-runtime-2390151389 supervisor_kills=2 live_orphan_protected=true independent_owner_preserved=true automatic_fresh_process_recovery=true lost_cleanup_recovered=true exact_replacement=true owners=0 uses=0 physical_deletions=0\n--- PASS: TestLakeQuerySupervisorRecovery (4.28s)\n=== RUN   TestLakeQueryOwnerRecovery\n    query_owner_test.go:113: retained warehouse=preflight_1791669368508939855 id=01a127d0-f6bd-7711-b5c6-cd664064868c\n=== RUN   TestLakeQueryOwnerRecovery/drain/reuse=false\n=== RUN   TestLakeQueryOwnerRecovery/drain/reuse=true\n=== RUN   TestLakeQueryOwnerRecovery/lost-control-commit/1\n=== RUN   TestLakeQueryOwnerRecovery/lost-control-commit/2\n=== RUN   TestLakeQueryOwnerRecovery/lost-control-commit/3\n=== RUN   TestLakeQueryOwnerRecovery/lost-control-commit/4\n=== RUN   TestLakeQueryOwnerRecovery/lost-control-commit/5\n=== NAME  TestLakeQueryOwnerRecovery\n    query_owner_test.go:402: QUERY_OWNER_RECOVERY_RESULT warehouse=preflight_1791669368508939855 cases=drain_reused_and_fresh,lost_create_use_retire_commits,failed_and_unknown_finish,two_child_isolation,kill_reap,restart,stale_owner_refusal,failed_launch owners=0 uses=0 physical_deletions=0\n--- PASS: TestLakeQueryOwnerRecovery (3.20s)\n    --- PASS: TestLakeQueryOwnerRecovery/drain/reuse=false (0.15s)\n    --- PASS: TestLakeQueryOwnerRecovery/drain/reuse=true (0.17s)\n    --- PASS: TestLakeQueryOwnerRecovery/lost-control-commit/1 (0.03s)\n    --- PASS: TestLakeQueryOwnerRecovery/lost-control-commit/2 (0.01s)\n    --- PASS: TestLakeQueryOwnerRecovery/lost-control-commit/3 (0.15s)\n    --- PASS: TestLakeQueryOwnerRecovery/lost-control-commit/4 (0.13s)\n    --- PASS: TestLakeQueryOwnerRecovery/lost-control-commit/5 (0.17s)\n=== RUN   TestLakeQueryProtection\n    query_protection_test.go:25: retained warehouse=preflight_1791669371704618167 id=01a127d1-0339-7651-be86-f6cd3e499ff6\n=== RUN   TestLakeQueryProtection/atomic-vector\n=== RUN   TestLakeQueryProtection/capture-intent\n=== RUN   TestLakeQueryProtection/active-release\n=== RUN   TestLakeQueryProtection/active-cancellation\n=== RUN   TestLakeQueryProtection/capacity-and-abandoned-execution\n=== NAME  TestLakeQueryProtection\n    query_protection_test.go:338: QUERY_PROTECTION_RESULT {\"abandoned_execution_retained\":true,\"held_raw_before_after_write\":true,\"max_pins_per_collection\":256,\"physical_deletions\":0,\"protected_capture\":true,\"retention_generation\":6,\"warehouse\":\"preflight_1791669371704618167\"}\n--- PASS: TestLakeQueryProtection (2.93s)\n    --- PASS: TestLakeQueryProtection/atomic-vector (0.51s)\n    --- PASS: TestLakeQueryProtection/capture-intent (0.01s)\n    --- PASS: TestLakeQueryProtection/active-release (0.15s)\n    --- PASS: TestLakeQueryProtection/active-cancellation (0.12s)\n    --- PASS: TestLakeQueryProtection/capacity-and-abandoned-execution (1.34s)\n=== RUN   TestLakeQueryShapes\n    query_shapes_test.go:37: retained warehouse=preflight_1791669374639231726 id=01a127d1-0eaf-7052-ad74-a1cce37f952e\n    query_shapes_test.go:178: 14 grouped/nested oracle plans: typed/raw, held and fresh cuts; budgets, mismatches, parent/child correlation and nested ambiguity guards; warehouse=preflight_1791669374639231726\n--- PASS: TestLakeQueryShapes (7.45s)\n=== RUN   TestLakeQuery\n    query_test.go:326: retained warehouse=preflight_1791669381990108222 id=01a127d1-2b66-7c22-946b-eb4d27ebbd0f\n    query_test.go:495: 16 independent-oracle cases before/after live replacements and deletes; pinned snapshots, no-op visibility, compound joins, same-element arrays and exact raw; warehouse=preflight_1791669381990108222\n--- PASS: TestLakeQuery (4.63s)\n=== RUN   TestLakeProjectedQuery\n    query_test.go:326: retained warehouse=preflight_1791669386619564872 id=01a127d1-3d7b-79a1-9b5a-4fc6ef75e7b0\n    query_test.go:495: 16 independent-oracle cases before/after live replacements and deletes; pinned snapshots, no-op visibility, compound joins, same-element arrays and exact raw; warehouse=preflight_1791669386619564872\n--- PASS: TestLakeProjectedQuery (5.11s)\n=== RUN   TestLakeQueryFailureAndRootArray\n    query_test.go:503: retained warehouse=preflight_1791669391728325171 id=01a127d1-5170-7400-aec6-dbb36de13576\n    query_test.go:545: root arrays keep same-element/parent-distinct semantics; unavailable pinned metadata fails closed; warehouse=preflight_1791669391728325171\n--- PASS: TestLakeQueryFailureAndRootArray (0.94s)\n=== RUN   TestLakeQueryConcurrent\n    query_test.go:562: retained warehouse=preflight_1791669392668553642 id=01a127d1-551c-7022-834f-9818cd3bd399\n    query_test.go:681: non-IT compound query reads while publication is paused, remains stable during commit; new cut sees receipt, old empty cut stays empty; warehouse=preflight_1791669392668553642\n--- PASS: TestLakeQueryConcurrent (2.39s)\n=== RUN   TestLakeProjectedQueryConcurrent\n    query_test.go:562: retained warehouse=preflight_1791669395064501764 id=01a127d1-5e78-7121-8bd0-1d660a0f366a\n    query_test.go:681: non-IT compound query reads while publication is paused, remains stable during commit; new cut sees receipt, old empty cut stays empty; warehouse=preflight_1791669395064501764\n--- PASS: TestLakeProjectedQueryConcurrent (2.53s)\nPASS\n"
+    },
+    "linux_unit_race": {
+      "command": "docker --context colima-json-qualification exec -e GOPROXY=off -e GOMAXPROCS=2 lake-maintenance-handoff go test -race ./internal/lakerecords -run '^TestQuery(Runtime|Guard)' -v",
+      "exit_code": 0,
+      "elapsed_package_seconds": 1.042,
+      "cases": [
+        "TestQueryGuardLocalIdentity",
+        "TestQueryGuardDirectoryCursor",
+        "TestQueryRuntimeShutdown",
+        "TestQueryRuntimeInvalidConfiguration"
+      ]
+    },
+    "host_full_race": {
+      "command": "env GOCACHE=/private/tmp/json-storage-protected-go-cache GOPROXY=off go test -race ./...",
+      "exit_code": 0,
+      "notes": "Existing macOS LC_DYSYMTAB linker warnings; all packages passed. Linux-specific runtime tests ran separately in the Linux runner."
+    },
+    "static_checks": {
+      "host_vet_exit_code": 0,
+      "linux_vet_exit_code": 0,
+      "gofmt_output": ""
+    }
+  },
+  "provenance": {
+    "base_image": "sha256:32a3ce23a18e3cad98b29848c5ded9eb9867706f0ccc7501518e7cc44b42798d",
+    "qualification_image": "sha256:1b8b9c8d34b081b7192a5e1bc8f43ac41005d75f3e499cb3fc7a6f06cac602bf",
+    "binary_sha256": "e783f8ad6555dcf992897fb826455c8294890b9b2207296af0eb4815202768b5",
+    "image_build": {
+      "chunk_id": "df49e3",
+      "wall_time_seconds": 0.000001875,
+      "exit_code": 0,
+      "original_token_count": 233,
+      "output": "#5 DONE 0.4s\n\n#6 [2/2] COPY lake-test /usr/local/bin/lake-test\n#6 DONE 0.2s\n\n#7 exporting to image\n#7 exporting layers\n#7 exporting layers 2.1s done\n#7 exporting manifest sha256:e0eaa662311ec710dbd57fd1deb3250dc9fe2f9e0159be6276e213a673328dea done\n#7 exporting config sha256:6e7cadf4ce14ff6dcf4a0118077d9d2f37c08721a19ead80218ec9253050e32b done\n#7 exporting attestation manifest sha256:ea5d05520162c0196d347e6c80647470690d86fd274c1c2490a597af2e47d545 done\n#7 exporting manifest list sha256:1b8b9c8d34b081b7192a5e1bc8f43ac41005d75f3e499cb3fc7a6f06cac602bf done\n#7 naming to docker.io/library/json-storage-lake-runtime:2026-10-10 done\n#7 unpacking to docker.io/library/json-storage-lake-runtime:2026-10-10\n#7 unpacking to docker.io/library/json-storage-lake-runtime:2026-10-10 0.3s done\n#7 DONE 2.4s\n\nView build details: docker-desktop://dashboard/build/colima-json-qualification/colima-json-qualification/kxh9z4g6kztxt71tt5y8yvn7f\n"
+    },
+    "build_method": "Copied new Go files into existing cached Linux builder; go test -race -c -o /tmp/lake-runtime-test ./tests/lakecontract. Small derived image replaces only /usr/local/bin/lake-test in existing pinned engine image; network disabled for image build.",
+    "source_sha256": {
+      "internal/lakerecords/query_runtime.go": "3e36e128acb7fa8f31849cbd7308b337c0909436b0f690cf1eb28b6818f2b4c5",
+      "internal/lakerecords/query_runtime_linux_test.go": "06a18383cc95e5d4a98afe31336ec7471012e9896b648bf829bf1a5cd44fec80",
+      "tests/lakecontract/query_runtime_test.go": "0c27391598392ea788061507c90d82dd205d3ed8ba41021c646325edb4dce0b9",
+      "tests/lakecontract/query_runtime_compose_test.go": "593f2681cabd4a7cd77fd642a1b6a022688c7a086d99baf095d0b2573615c04b",
+      "tests/lakecontract/compose.query-runtime.yaml": "a27d9f042bd6dd4a726c21500bf7fe9b21d777bac573330a096f2b5b5c166128"
+    },
+    "health": {
+      "chunk_id": "744835",
+      "wall_time_seconds": 0.083923917,
+      "exit_code": 0,
+      "original_token_count": 100,
+      "output": "Filesystem      Size  Used Avail Use% Mounted on\noverlay         197G  187G  1.6G 100% /\nlow 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\ne783f8ad6555dcf992897fb826455c8294890b9b2207296af0eb4815202768b5  /tmp/lake-runtime-test\ncc44f69eddda1f4f1b0612dcdcfd2aaada2a926d9793db5372f690b71de86856  /usr/local/bin/lake-compact\nsha256:1b8b9c8d34b081b7192a5e1bc8f43ac41005d75f3e499cb3fc7a6f06cac602bf\n"
+    },
+    "shutdown": {
+      "chunk_id": "f4a800",
+      "wall_time_seconds": 0.000001875,
+      "exit_code": 0,
+      "original_token_count": 35,
+      "output": "lake-maintenance-handoff\njson-storage-lake-preflight-catalog-1\njson-storage-lake-preflight-minio-1\njson-storage-lake-preflight-postgres-1\n"
+    },
+    "shutdown_verified": {
+      "chunk_id": "e68b99",
+      "wall_time_seconds": 0.00000175,
+      "exit_code": 0,
+      "original_token_count": 43,
+      "output": "/lake-maintenance-handoff exited\n/json-storage-lake-preflight-catalog-1 exited\n/json-storage-lake-preflight-minio-1 exited\n/json-storage-lake-preflight-postgres-1 exited\n"
+    },
+    "preservation": "All test containers, named volume, bucket fixtures and earlier failed registrations retained. No prune, volume removal, bucket expiry or queue drain. Earlier failed fixture preflight_1791668347563376118 still has 1 owner/1 use.",
+    "disk_headroom": "1.6 GiB remains; do not expand load tests before obtaining safe headroom."
+  },
+  "boundaries": [
+    "Same-host container replacement only; not whole-host loss/reboot, cross-host volume copying or independent control restore.",
+    "No remote-engine or arbitrary descendant supervision.",
+    "No physical expiry enabled; unguarded/legacy readers retain their previous protection.",
+    "No new throughput benchmark or fleet-wide capacity claim; prior traffic measurements remain unchanged.",
+    "No hosted-model or public API qualification in this gate."
+  ],
+  "next": "Bind retention to pending writer/retry evidence, frozen selections and fenced destructive completion before enabling automatic physical expiry."
+}

@@ -1,0 +1,72 @@
+{
+  "date": "2026-10-12",
+  "gate": "P3.S1/minimum P6 opt-in local collection serving",
+  "scope": "Real standalone Compose process; automatic publication/inference; HTTP-only independent schema and exact-result oracles. No hosted models or default-app cutover.",
+  "environment": {
+    "docker_context": "colima-json-qualification",
+    "compose_files": ["tests/lakecontract/compose.yaml", "tests/lakecontract/compose.collections.yaml"],
+    "service": "collections",
+    "warehouse": "collections_serving_20261012",
+    "endpoint": "http://127.0.0.1:8091",
+    "cpu_limit": 2,
+    "memory_limit": "2 GiB",
+    "engine": "DuckDB v1.5.5 with preinstalled qualified extensions",
+    "base_image_manifest": "sha256:32a3ce23a18e3cad98b29848c5ded9eb9867706f0ccc7501518e7cc44b42798d",
+    "final_image_manifest": "sha256:903f3b9d7880f3fc8958fa3e90d281102da891be9adc649aa2361f17828c17ce"
+  },
+  "external_gate": {
+    "test": "TestLakeCollectionServing",
+    "collection_prefixes": ["serving_a", "serving_b", "serving_c"],
+    "seconds": [7.80, 7.02, 8.40],
+    "result": "PASS all three; final run includes engine/catalog startup probe",
+    "per_trial": {
+      "domains": 6,
+      "schema_generations": 12,
+      "exact_record_and_count_queries": 24,
+      "wrong_results": 0,
+      "unexpected_refusals": 0,
+      "checks": ["independent full-tree schema oracle", "literal keys and nested/root arrays", "same-element correlation", "raw-byte fidelity", "whole replacement", "explicit delete", "immediate and late operation retries", "unauthorized token refused", "caller and model examples denied by default"]
+    }
+  },
+  "restart_gate": {
+    "test": "TestLakeCollectionServingRestart",
+    "action": "Actual compose restart collections, followed by read-only checks; no reseeding",
+    "seconds": [1.25, 1.18, 1.21],
+    "per_trial": {"persisted_schemas": 6, "exact_queries": 12},
+    "result": "PASS all three, including final-image restart; no reseeding"
+  },
+  "pending_recovery": {
+    "setup": "Recreate service with COLLECTION_API_POLL=1m; submit one record and assert its retained receipt is unpublished, then recreate with normal 250ms polling",
+    "before_test": "TestLakeCollectionServingPending",
+    "before_seconds": 0.12,
+    "after_test": "TestLakeCollectionServingRecovered",
+    "after_seconds": 0.18,
+    "result": "PASS; automatic publication and inference recovered the admitted write; independent schema, raw bytes and two exact record/count queries match"
+  },
+  "startup_and_lifecycle": {
+    "init_local": "PASS create then repeat without replacement or wipe",
+    "invalid_token": "Expected exit 1 before serving",
+    "missing_extensions": "Expected exit 1 from engine/catalog startup probe",
+    "graceful_restart": "Safe logs show collection API stopped then started; host unit test verifies in-flight HTTP drains before worker cancellation",
+    "host_unit_tests": "PASS under race detector: fixed tenant/token, duplicate auth rejection, exact example grants/audiences, invalid config, idempotent initialization and mismatch refusal, request-overload 429, drain order, unexpected worker exit"
+  },
+  "retained_failed_trials": [
+    {
+      "stage": "initial explicit local initialization",
+      "result": "exit 1: warehouse listing failed",
+      "cause": "Accumulated qualification warehouse list was 1055302 bytes, above initial 1 MiB bound",
+      "fix": "Local setup response cap is 4 MiB; all record/query budgets unchanged. No warehouse removed. Repeated initialization passes."
+    }
+  ],
+  "scratch_space": {
+    "action": "Moved redundant generated container executables to checksum-verified host backups before building; no source/database/bucket data deleted",
+    "recoverable_backup": "/private/tmp/json-storage-serving-binaries.VR3Wn5",
+    "files": ["lake-mutation-bucket-test", "lake-mutation-final-test", "lake-mutation-qualified-test", "lake-mutation-runtime-test", "lake-mutation-test", "lake-mutation-test-fixed"]
+  },
+  "regression": {
+    "root_race": "go test -race ./... -timeout 120s; PASS, with unchanged packages cached and opt-in suites skipped unless explicitly enabled",
+    "affected_vet": "go vet ./internal/collectionhost ./cmd/json-collections ./tests/lakecontract; PASS",
+    "documentation": "180 Markdown files; 2347 local destinations; zero broken paths (anchors/remote URLs not checked)"
+  },
+  "remaining": ["P3.S2 relationship/context integration", "P3.S3 bounded-metadata natural-language planning", "metadata discovery/reduction scaling", "default-app migration and production deployment gates"]
+}

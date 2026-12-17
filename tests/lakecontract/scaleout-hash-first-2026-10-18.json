@@ -1,0 +1,118 @@
+{
+  "gate": "P3.S3 repeated raw-page integrity memory correction",
+  "date_local": "2026-10-18",
+  "result": "PASS: reproduced same-reader OOM corrected without raising budgets or weakening integrity",
+  "protocol": "scaleout-hash-first-protocol-2026-10-18.json",
+  "implementation": {
+    "file": "internal/lakerecords/query_page.go",
+    "change": "Remove pre-hash membership join. Hash raw source bytes first, materialize compact identities/digests, then run the unchanged full-matching-selection proof join. Bounded hydration and returned-byte hash checks remain.",
+    "tradeoff": "Unrelated source records may be hashed. Their hashes do not affect the accepted selection. Whole-selection integrity still scans on every page; broad pagination bandwidth is not eliminated.",
+    "unchanged": [
+      "256MB engine memory",
+      "1GiB reader cgroup",
+      "512MB spill",
+      "20s execution deadline",
+      "2 reader CPUs",
+      "cache and optimizer defaults",
+      "off-page missing/null/corrupt rejection",
+      "snapshot and protected-use semantics"
+    ],
+    "image": "sha256:b3985ea6c5596cfa826e3539bdf31d64b81aa8cee780c0edfc94d0f2ecdfac47"
+  },
+  "attribution": {
+    "old_plan": "scaleout-page-physical-plan-complete-2026-10-18.log",
+    "finding": "The actual retained plan uses a pre-hash SEMI join, not the hypothesized raw proof build reversal. Same-source raw-only/hash-first controls are smaller than variants passing raw vectors through joins. Exact native allocation ownership or a permanent leak has not been established.",
+    "controls": [
+      {
+        "mode": "raw scan only",
+        "result": "4/4 exact",
+        "post_query_rss_kib": [
+          430264,
+          481048
+        ],
+        "log": "scaleout-raw-memory-2026-10-18.log"
+      },
+      {
+        "mode": "SEMI before hash",
+        "result": "4/4 exact but little headroom",
+        "post_query_rss_kib": [
+          887048,
+          999204
+        ],
+        "log": "scaleout-integrity-semi-2026-10-18.log"
+      },
+      {
+        "mode": "MARK before hash",
+        "result": "OOM on third execution; rejected",
+        "log": "scaleout-integrity-mark-2026-10-18.log"
+      },
+      {
+        "mode": "direct raw proof join",
+        "result": "4/4 exact but little headroom; test-only optimizer setting not adopted",
+        "post_query_rss_kib": [
+          838644,
+          978900
+        ],
+        "log": "scaleout-integrity-stream-2026-10-18.log"
+      },
+      {
+        "mode": "hash before all joins",
+        "result": "4/4 exact",
+        "post_query_rss_kib": [
+          446608,
+          472048,
+          589832,
+          590036
+        ],
+        "log": "scaleout-integrity-hash-first-2026-10-18.log"
+      }
+    ],
+    "ranges_note": "Two-element RSS arrays report observed minimum and maximum, not per-query values. The four-element hash-first array is per-query."
+  },
+  "api": {
+    "test": "TestLakeScaleoutPageMemory",
+    "exact_pages": 4,
+    "semantics": "Initial r000000 original bytes and three deterministic continuations returning r000001 original bytes; same token/reader and four-collection query.",
+    "roots": 33533,
+    "current_snapshot": "2519629685367593235",
+    "source_layout": "1009 data files, one manifest following prior metadata-only repair; no rerun of repair",
+    "profile": "Original primary 4CPU/16GiB VM, secondary stopped. Single-reader regression, not cross-host capacity comparison.",
+    "elapsed_test_seconds": 48.13,
+    "server_trace_seconds": [
+      12.080714,
+      11.863475,
+      11.861483,
+      12.267252
+    ],
+    "continuation_client_ms": [
+      11718,
+      11722,
+      12119
+    ],
+    "timing_note": "Server monotonic elapsed and client wall-clock durations are separate observations; do not subtract to infer overhead.",
+    "sampled_cgroup_peak_bytes": 803205120,
+    "sampled_anonymous_peak_bytes": 796327936,
+    "memory_samples": 52,
+    "application_max_events_delta": 0,
+    "application_oom_events_delta": 0,
+    "application_oom_kill_events_delta": 0,
+    "reader_restarts": 0,
+    "bucket_download_bytes": 6826640364,
+    "measurement_failures": [],
+    "log": "scaleout-hash-first-api-2026-10-18.log",
+    "trace": "scaleout-hash-first-api-trace-2026-10-18.log",
+    "resources": "scaleout-hash-first-api-2026-10-18-services.json"
+  },
+  "regressions": {
+    "packages": "go test ./internal/lakerecords ./internal/collectionapi ./internal/collectionhost: PASS",
+    "race": "go test -race ./internal/lakerecords -run '^TestRecordPage' -count=1: PASS (linker emitted existing malformed LC_DYSYMTAB warning)",
+    "static": "go vet ./internal/lakerecords ./tests/lakecontract; node --check scripts/run-scaleout.mjs; gofmt check: PASS",
+    "physical_boundary": "Default repeated-Parquet test checks EXPLAIN JSON has no join under the materialized record_hashes source; small default fixture plus larger opt-in diagnostic.",
+    "integrity": "Off-page corrupt/null/missing payloads, full matching selection, unrelated invalid bytes excluded from acceptance and corruption during page hydration covered.",
+    "bucket": "TestLakeRecordPages raw/projected, TestLakeSubtreeJoinTree, TestLakeRecordCursor raw/projected: PASS",
+    "bucket_log": "scaleout-hash-first-bucket-regressions-2026-10-18.log",
+    "model_scope": "Scripted planner/executor checks; no live model calls."
+  },
+  "next": "Distinct old/current pinned cursor and cold remote page <=15s under existing 20s deadline on corrected image. Same-token replay does not qualify that gate. No unchanged capacity retry or metadata repair rerun.",
+  "cleanup": "Graceful reader/background shutdown; namespace query owners=0 and uses=0. Qualification stack stopped, bucket/control quotas restored to0.5CPU. Original seven services healthy. Primary remains4CPU/16GiB; secondary unchanged8CPU/24GiB and stopped. Temporary19000/15439 forwards removed. Corrected local image retained. Fixtures, snapshots, guard volumes and failed evidence preserved."
+}

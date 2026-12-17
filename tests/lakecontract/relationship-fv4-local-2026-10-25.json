@@ -1,0 +1,68 @@
+{
+  "version": "relationship-fv4-local-evidence-v1",
+  "date": "2026-10-25",
+  "gate": "FV4 representative relationship and answer calibration",
+  "status": "local_pass_hosted_model_pending_explicit_egress_approval",
+  "policy": {
+    "artifact": "internal/schemacatalog/policies/direct-association-v2.json",
+    "id": "direct-association-v2",
+    "version": "weighted-association-evidence-v4",
+    "digest": "f62a2f9d41aec5c1f0a3d99084cff5912903d76de934cc79cc5e41574d488690",
+    "default_enabled": false
+  },
+  "pair_corpus": {
+    "test": "TestScopedReleaseRelationshipPairCorpus",
+    "labeled_cases": 208,
+    "ambiguous_cases": 12,
+    "useful_cases": 96,
+    "unrelated_cases": 112,
+    "candidate": {"true_positive": 96, "false_positive": 74, "true_negative": 38, "false_negative": 0},
+    "authorization": {"true_positive": 96, "false_positive": 0, "true_negative": 74, "false_negative": 0},
+    "authorization_precision": 1.0,
+    "authorization_recall": 1.0,
+    "precision_wilson_95_lower": 0.9615244121423243,
+    "recall_wilson_95_lower": 0.9615244121423243,
+    "automatically_used_exclusion_cases": 0,
+    "ambiguous_copied_namespace_hypotheses": 12,
+    "domains": ["cloud", "commerce", "cross_domain", "identity", "operations", "research", "software"]
+  },
+  "provider_bucket_path": {
+    "test": "TestLakeProviderShapedRelationshipDirectPolicy",
+    "services": ["MinIO", "Lakekeeper", "PostgreSQL", "DuckDB", "Iceberg v2", "v2 HTTP API"],
+    "candidate_recall": "39/39",
+    "expected_direct_decisions": "39/39",
+    "executable_direct": 30,
+    "copied_or_conflicting_source_internal_only": 9,
+    "autonomous_compound_relationships": 1,
+    "scripted_selected_edges": "7/7",
+    "scripted_exact_answers": "7/7",
+    "scripted_exact_replays": "7/7",
+    "question_families": ["nullable owner reference", "array membership", "non-ID association", "compound scoped key", "AWS provenance", "Azure provenance", "GCP provenance"],
+    "first_usable_direct_ms": 583.239,
+    "all_expected_direct_ms": 52744.619,
+    "compound_total_ms": 53191.546,
+    "total_test_seconds": 77.67,
+    "bounded_worker_retries": 1,
+    "retry_detail": "One transient driver bad connection was reported after the exact answers completed; the existing bounded retry recovered and the test passed."
+  },
+  "defects_found_and_fixed": [
+    "Sketch evidence incorrectly required non-null scalar occurrences to be at least documents containing the path, which silently dropped nullable reference fields. Complete nullable populations now require at least one inspected scalar and retain the existing population range checks.",
+    "The frozen v3 low-information constant rule could not authorize an exact compatible host IdentityScope. The correction is a separately versioned v4/direct-association-v2 policy: unscoped non-UUID constants remain internal_only, while an explicit compatible identity scope can authorize the otherwise fully measured one-key association; conflicts still veto it."
+  ],
+  "regression": {
+    "focused_policy_and_nullable_tests": "pass",
+    "independent_adjudication_fixture": "pass",
+    "full_go_test_all": "pass",
+    "full_go_vet_all": "pass"
+  },
+  "rollout_decision": {
+    "decision": "pending",
+    "reason": "The local pair, bucket, selected-edge and exact-answer gates pass, but the expanded seven-question hosted-model run was not executed because external egress requires explicit approval. Do not silently make the statistical policy the product default until that named gate passes and its provider/model evidence is recorded.",
+    "next_test": "TestLakeProviderShapedRelationshipDirectPolicyLive"
+  },
+  "claims_not_made": [
+    "The 12 observation-equivalent copied namespaces are not statistically disambiguated; they remain competing hypotheses for question/source context or abstention.",
+    "The scripted planner result is not hosted-model accuracy evidence.",
+    "This finite fixture is not a production-estate false-positive guarantee or 50-TB throughput measurement."
+  ]
+}

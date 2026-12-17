@@ -1,0 +1,76 @@
+sha256 d6132cbf7b943a574e2df5f86e26fedd5aa30286a8d94bffa6e9b58ee6b3a956 internal/collectionapi/question_discovery.go
+sha256 181ff948951cf7b5bc8533fa0a8d5788de09c778e3051e2143bae49aaf854583 internal/collectionapi/question_discovery_schema.go
+sha256 be7739a02bd7bfff0d1d3c6638f13185e16f9cc3ec640b71960c78e3a874bdbf internal/collectionapi/question_discovery_inspection.go
+sha256 f382f100fda5d6106b9496256beb0d1b5b986cbe9d8a98d3b6df7ea7facb5aaf internal/collectionapi/question_discovery_query.go
+sha256 e771b61eb99b0c4a4208455300599329959fb0ff84837f960990c47ff3c69274 internal/collectionapi/questions.go
+sha256 ad657857dae327dd5edcf6e510b02391e07e1d8f3cae6773627a6a3572ca06a9 internal/collectionapi/question_schema.go
+sha256 7d183c6c1099a7f128131edd99d0cef5b616b48cb7a94fb5484ef13e56d26f67 tests/lakecontract/questions_discovery_test.go
+=== RUN   TestLakeQuestionDiscoveryLive
+    questions_discovery_test.go:41: retained warehouse=preflight_1791909980328287667 id=01a13628-68a8-7852-8d77-02f2e8ff828b
+    questions_discovery_test.go:56: provider=openai model=gpt-5.4-2026-03-05 discovery=collection-discovery-v1
+=== RUN   TestLakeQuestionDiscoveryLive/join
+=== NAME  TestLakeQuestionDiscoveryLive
+    questions_discovery_test.go:147: model_timing case=join call=1 elapsed_ms=4552 deadline_remaining_ms=29999 instructions_bytes=5964 context_bytes=307 schema_bytes=899 proposal_bytes=143 combined_available=false input_tokens=1279 output_tokens=266 failed=false
+    questions_discovery_test.go:151: synthetic decision: {"decision":{"action":"search","search":{"after_collection":"","field_text":"","limit":10,"text":"asset"}},"version":"collection-discovery-v1"}
+    questions_discovery_test.go:147: model_timing case=join call=2 elapsed_ms=6799 deadline_remaining_ms=25411 instructions_bytes=9636 context_bytes=9477 schema_bytes=5803 proposal_bytes=395 combined_available=true input_tokens=6927 output_tokens=337 failed=false
+    questions_discovery_test.go:151: synthetic decision: {"decision":{"action":"abstained","clarification":"I can count distinct assets linked to member people, and I can filter enabled departments linked from asset members, but there is no approved path from people.team to any enabled field. Please specify the collection/relation that defines whether a person's team is enabled.","reason":"insufficient_context"},"version":"collection-discovery-v1"}
+=== NAME  TestLakeQuestionDiscoveryLive/join
+    questions_discovery_test.go:233: status=abstained reason=insufficient_context attempts=2 context_bytes=9784 latency_ms=11390
+    questions_discovery_test.go:244: wrong discovery answer {"discovery":{"version":"collection-discovery-v1","coverage":"published_schemas_only","scope_policy":"published_candidates","exhaustive":false,"calls":2,"context_bytes":9784,"searches":[{"request":{"limit":10,"text":"asset"},"page":{"collections":[{"collection":"assets","generation":2}],"coverage":"published_schemas_only","freshness":"unchecked"}}],"inspected":["assets"],"prefetched":["assets"],"related_collections":[{"collection":"departments","generation":1},{"collection":"people","generation":2}]},"planner_version":"collection-question-v2","status":"abstained","reason":"insufficient_context","clarification":"I can count distinct assets linked to member people, and I can filter enabled departments linked from asset members, but there is no approved path from people.team to any enabled field. Please specify the collection/relation that defines whether a person's team is enabled.","attempts":2,"context_bytes":9784}
+=== NAME  TestLakeQuestionDiscoveryLive
+    questions_discovery_test.go:55: usage input_tokens=8206 output_tokens=603
+--- FAIL: TestLakeQuestionDiscoveryLive (16.58s)
+    --- FAIL: TestLakeQuestionDiscoveryLive/join (11.39s)
+=== RUN   TestLakeQuestionDiscoveryHandoffLive
+    questions_discovery_test.go:41: retained warehouse=preflight_1791909996786401701 id=01a13628-a8f2-7150-8743-19083b5bb701
+    questions_discovery_test.go:56: provider=openai model=gpt-5.4-2026-03-05 discovery=collection-discovery-v1
+=== RUN   TestLakeQuestionDiscoveryHandoffLive/branch
+=== NAME  TestLakeQuestionDiscoveryHandoffLive
+    questions_discovery_test.go:147: model_timing case=branch call=1 elapsed_ms=5877 deadline_remaining_ms=29999 instructions_bytes=5964 context_bytes=411 schema_bytes=899 proposal_bytes=143 combined_available=false input_tokens=1295 output_tokens=304 failed=false
+    questions_discovery_test.go:151: synthetic decision: {"decision":{"action":"search","search":{"after_collection":"","field_text":"","limit":10,"text":"asset"}},"version":"collection-discovery-v1"}
+    questions_discovery_test.go:147: model_timing case=branch call=2 elapsed_ms=5107 deadline_remaining_ms=24088 instructions_bytes=9636 context_bytes=9685 schema_bytes=5803 proposal_bytes=91 combined_available=true input_tokens=6959 output_tokens=222 failed=false
+    questions_discovery_test.go:151: synthetic decision: {"decision":{"action":"inspect","collection":"people"},"version":"collection-discovery-v1"}
+    questions_discovery_test.go:147: model_timing case=branch call=3 elapsed_ms=7657 deadline_remaining_ms=18934 instructions_bytes=9636 context_bytes=12262 schema_bytes=6453 proposal_bytes=667 combined_available=true input_tokens=8152 output_tokens=587 failed=false
+    questions_discovery_test.go:151: synthetic decision: {"decision":{"action":"query","collections":["assets","departments","people","teams"],"plan":{"any_of":[],"collection":"assets","group_by":[],"mode":"records","output":"assets","predicates":[{"field":"fcf89b724d22e8195ce1045629484a6da9de2b1cf41c3437aaea3372e292c7d8","op":"eq","side":"assets","value":true},{"field":"55d5e8644987d69f0961c89cb48e9f2a0fcb7b664bccd4a3158d65e46acd8f5c","op":"eq","side":"departments","value":true},{"field":"4eeba5a85142a198cb4e222de79ca8cb36fd5572c1b1849f9d40e9e9b2f216e5","op":"eq","side":"teams","value":true}],"relations":["owners","teams","departments"],"sum_field":"","version":"join_tree_v1"}},"version":"collection-discovery-v1"}
+=== NAME  TestLakeQuestionDiscoveryHandoffLive/branch
+    questions_discovery_test.go:233: status=answered reason= attempts=3 context_bytes=22358 latency_ms=18897
+=== NAME  TestLakeQuestionDiscoveryHandoffLive
+    questions_discovery_test.go:55: usage input_tokens=16406 output_tokens=1113
+--- PASS: TestLakeQuestionDiscoveryHandoffLive (24.10s)
+    --- PASS: TestLakeQuestionDiscoveryHandoffLive/branch (18.97s)
+=== RUN   TestLakeQuestionDiscoveryLive
+    questions_discovery_test.go:41: retained warehouse=preflight_1791910020540134693 id=01a13629-05bc-78f1-82d2-b90f74f0777e
+    questions_discovery_test.go:56: provider=openai model=gpt-5.4-2026-03-05 discovery=collection-discovery-v1
+=== RUN   TestLakeQuestionDiscoveryLive/join
+=== NAME  TestLakeQuestionDiscoveryLive
+    questions_discovery_test.go:147: model_timing case=join call=1 elapsed_ms=5460 deadline_remaining_ms=29999 instructions_bytes=5964 context_bytes=307 schema_bytes=899 proposal_bytes=143 combined_available=false input_tokens=1279 output_tokens=333 failed=false
+    questions_discovery_test.go:151: synthetic decision: {"decision":{"action":"search","search":{"after_collection":"","field_text":"","limit":10,"text":"asset"}},"version":"collection-discovery-v1"}
+    questions_discovery_test.go:147: model_timing case=join call=2 elapsed_ms=7441 deadline_remaining_ms=24467 instructions_bytes=9636 context_bytes=9477 schema_bytes=5803 proposal_bytes=91 combined_available=true input_tokens=6927 output_tokens=404 failed=false
+    questions_discovery_test.go:151: synthetic decision: {"decision":{"action":"inspect","collection":"people"},"version":"collection-discovery-v1"}
+    questions_discovery_test.go:147: model_timing case=join call=3 elapsed_ms=4998 deadline_remaining_ms=16987 instructions_bytes=9636 context_bytes=12054 schema_bytes=6453 proposal_bytes=400 combined_available=true input_tokens=8120 output_tokens=394 failed=false
+    questions_discovery_test.go:151: synthetic decision: {"decision":{"action":"query","collections":["assets","people","teams"],"plan":{"any_of":[],"collection":"assets","group_by":[],"mode":"count","output":"assets","predicates":[{"field":"4eeba5a85142a198cb4e222de79ca8cb36fd5572c1b1849f9d40e9e9b2f216e5","op":"eq","side":"teams","value":true}],"relations":["owners","teams"],"sum_field":"","version":"join_tree_v1"}},"version":"collection-discovery-v1"}
+=== NAME  TestLakeQuestionDiscoveryLive/join
+    questions_discovery_test.go:233: status=answered reason= attempts=3 context_bytes=21838 latency_ms=18178
+=== NAME  TestLakeQuestionDiscoveryLive
+    schema_acceptance_test.go:98: acceptance worker retry: driver: bad connection
+    questions_discovery_test.go:55: usage input_tokens=16326 output_tokens=1131
+--- PASS: TestLakeQuestionDiscoveryLive (23.26s)
+    --- PASS: TestLakeQuestionDiscoveryLive/join (18.23s)
+=== RUN   TestLakeQuestionDiscoveryHandoffLive
+    questions_discovery_test.go:41: retained warehouse=preflight_1791910043680441976 id=01a13629-6020-7430-b273-7170bb338a8f
+    questions_discovery_test.go:56: provider=openai model=gpt-5.4-2026-03-05 discovery=collection-discovery-v1
+=== RUN   TestLakeQuestionDiscoveryHandoffLive/branch
+=== NAME  TestLakeQuestionDiscoveryHandoffLive
+    questions_discovery_test.go:147: model_timing case=branch call=1 elapsed_ms=4679 deadline_remaining_ms=29999 instructions_bytes=5964 context_bytes=411 schema_bytes=899 proposal_bytes=143 combined_available=false input_tokens=1295 output_tokens=304 failed=false
+    questions_discovery_test.go:151: synthetic decision: {"decision":{"action":"search","search":{"after_collection":"","field_text":"","limit":10,"text":"asset"}},"version":"collection-discovery-v1"}
+    questions_discovery_test.go:147: model_timing case=branch call=2 elapsed_ms=12652 deadline_remaining_ms=25273 instructions_bytes=9636 context_bytes=9685 schema_bytes=5803 proposal_bytes=91 combined_available=true input_tokens=6959 output_tokens=795 failed=false
+    questions_discovery_test.go:151: synthetic decision: {"decision":{"action":"inspect","collection":"people"},"version":"collection-discovery-v1"}
+    questions_discovery_test.go:147: model_timing case=branch call=3 elapsed_ms=5958 deadline_remaining_ms=12578 instructions_bytes=9636 context_bytes=12262 schema_bytes=6453 proposal_bytes=667 combined_available=true input_tokens=8152 output_tokens=552 failed=false
+    questions_discovery_test.go:151: synthetic decision: {"decision":{"action":"query","collections":["assets","departments","people","teams"],"plan":{"any_of":[],"collection":"assets","group_by":[],"mode":"records","output":"assets","predicates":[{"field":"fcf89b724d22e8195ce1045629484a6da9de2b1cf41c3437aaea3372e292c7d8","op":"eq","side":"assets","value":true},{"field":"55d5e8644987d69f0961c89cb48e9f2a0fcb7b664bccd4a3158d65e46acd8f5c","op":"eq","side":"departments","value":true},{"field":"4eeba5a85142a198cb4e222de79ca8cb36fd5572c1b1849f9d40e9e9b2f216e5","op":"eq","side":"teams","value":true}],"relations":["departments","owners","teams"],"sum_field":"","version":"join_tree_v1"}},"version":"collection-discovery-v1"}
+=== NAME  TestLakeQuestionDiscoveryHandoffLive/branch
+    questions_discovery_test.go:233: status=answered reason= attempts=3 context_bytes=22358 latency_ms=23546
+=== NAME  TestLakeQuestionDiscoveryHandoffLive
+    questions_discovery_test.go:55: usage input_tokens=16406 output_tokens=1651
+--- PASS: TestLakeQuestionDiscoveryHandoffLive (28.74s)
+    --- PASS: TestLakeQuestionDiscoveryHandoffLive/branch (23.62s)
+FAIL

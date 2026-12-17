@@ -1,0 +1,95 @@
+{
+  "version": "retained-pipeline-seed-v1",
+  "source": "pipeline_test.go runNativePipeline; exact original raw strings",
+  "tenant": "native-private-tenant-canary",
+  "records": [
+    {
+      "collection": "intune_devices",
+      "id": "d1",
+      "raw": " {\"deviceName\":\"Ramsey-Laptop\",\"userId\":\"u1\",\"account\":\"A\",\"battery\":0.95,\"notes\":\"DO-NOT-TRANSFER-RECORD-VALUE\",\"detectedApps\":[{\"displayName\":\"Notepad++\",\"version\":\"8.6\"},{\"displayName\":\"Notepad++\",\"version\":\"8.6\"}]} "
+    },
+    {
+      "collection": "intune_devices",
+      "id": "d2",
+      "raw": "{\"deviceName\":\"Other-Laptop\",\"userId\":\"u2\",\"account\":\"A\",\"detectedApps\":[{\"displayName\":\"Notepad++\",\"version\":\"8.5\"},{\"displayName\":\"Other\",\"version\":\"8.6\"}]}"
+    },
+    {
+      "collection": "intune_devices",
+      "id": "d3",
+      "raw": "{\"deviceName\":\"Orphan-Laptop\",\"userId\":\"missing\",\"account\":\"A\",\"detectedApps\":[{\"displayName\":\"Notepad++\",\"version\":\"8.6\"}]}"
+    },
+    {
+      "collection": "entra_users",
+      "id": "u1",
+      "raw": "{\"id\":\"u1\",\"account\":\"A\",\"userPrincipalName\":\"ramsey@example.test\"}"
+    },
+    {
+      "collection": "entra_users",
+      "id": "u2",
+      "raw": "{\"id\":\"u2\",\"account\":\"A\",\"userPrincipalName\":\"other@example.test\"}"
+    },
+    {
+      "collection": "orders",
+      "id": "o1",
+      "raw": "{\"customerId\":\"c1\",\"status\":\"paid\",\"amountCents\":1200}"
+    },
+    {
+      "collection": "orders",
+      "id": "o2",
+      "raw": "{\"customerId\":\"c2\",\"status\":\"paid\",\"amountCents\":3000}"
+    },
+    {
+      "collection": "orders",
+      "id": "o3",
+      "raw": "{\"customerId\":\"c1\",\"status\":\"open\",\"amountCents\":9000}"
+    },
+    {
+      "collection": "customers",
+      "id": "c1",
+      "raw": "{\"id\":\"c1\",\"name\":\"North\"}"
+    },
+    {
+      "collection": "customers",
+      "id": "c2",
+      "raw": "{\"id\":\"c2\",\"name\":\"South\"}"
+    }
+  ],
+  "scopes": {
+    "it": [
+      "intune_devices",
+      "entra_users"
+    ],
+    "commerce": [
+      "orders",
+      "customers"
+    ]
+  },
+  "relationships": [
+    {
+      "id": "owner",
+      "left": "intune_devices",
+      "right": "entra_users",
+      "pairs": [
+        [
+          "userId",
+          "id"
+        ],
+        [
+          "account",
+          "account"
+        ]
+      ]
+    },
+    {
+      "id": "purchaser",
+      "left": "orders",
+      "right": "customers",
+      "pairs": [
+        [
+          "customerId",
+          "id"
+        ]
+      ]
+    }
+  ]
+}

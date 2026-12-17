@@ -1,0 +1,218 @@
+{
+  "date": "2026-10-13",
+  "gate": "P3.S3",
+  "feature": "Bounded empty field searches with productive recovery",
+  "classification": "Development regression; protocol probe and scripted controls are not end-to-end live-model accuracy",
+  "prior_evidence": "questions-fields-2026-10-13.json",
+  "hypothesis": "Stop unproductive field exploration after two distinct complete empty initial targeted lookups without new targeted fields, while permitting recovery and preserving exact query/refusal semantics.",
+  "implementation": {
+    "provider_neutral": true,
+    "services_added": 0,
+    "model_defaults_changed": false,
+    "request_deadline_seconds": 30,
+    "empty_targeted_search_budget": 2,
+    "entire_batch_evaluated_before_stopping": true,
+    "new_targeted_field_resets_budget": true,
+    "enumeration_resets_budget": false,
+    "repeated_match_resets_budget": false,
+    "empty_continuation_consumes_budget": false,
+    "generation_source_and_meaning_fences_before_stop": true,
+    "response_reason": "insufficient_context",
+    "navigation_stop_reason": "empty_field_search_budget",
+    "limits": "Existing field, byte, model-call and request-deadline caps unchanged"
+  },
+  "fixture": {
+    "collections": 3,
+    "records": 8,
+    "irrelevant_fields_per_collection": 180,
+    "source": "Automatic inference from bucket-backed JSON",
+    "oracles": "Exact raw bytes, correlated array membership, duplicate-fanout-safe two-hop compound-join sum 9007199254740993, count zero, insufficient-context refusal, executed-query replay"
+  },
+  "provider": {
+    "name": "openai",
+    "model": "gpt-5.4-2026-03-05",
+    "reasoning": "medium",
+    "max_output_tokens": 4096,
+    "provider_timeout_seconds": 28
+  },
+  "live": {
+    "log": "questions-fields-progress-live-2026-10-13.log",
+    "command": "/tmp/lake-questions-test -test.run '^TestLakeQuestionWideField(sLive|PageProtocolLive)$' -test.v -test.count=2 -test.timeout=600s",
+    "exit_code": 0,
+    "prior_questions_oracles_model_and_deadline_unchanged": true,
+    "end_to_end": {
+      "trials": 10,
+      "passed": 10,
+      "supported": 8,
+      "supported_exact_answers": 8,
+      "expected_refusals": 2,
+      "correct_refusals": 2,
+      "incorrect_accepted_answers": 0,
+      "timeouts": 0,
+      "query_replays_passed": 8,
+      "trials_by_case": [
+        {
+          "case": "array",
+          "calls": [
+            2,
+            2
+          ],
+          "elapsed_ms": [
+            11325,
+            11339
+          ],
+          "context_bytes": [
+            3565,
+            3464
+          ]
+        },
+        {
+          "case": "multi-join-sum",
+          "calls": [
+            2,
+            2
+          ],
+          "elapsed_ms": [
+            12488,
+            14262
+          ],
+          "context_bytes": [
+            6580,
+            6412
+          ]
+        },
+        {
+          "case": "zero",
+          "calls": [
+            2,
+            2
+          ],
+          "elapsed_ms": [
+            6492,
+            11100
+          ],
+          "context_bytes": [
+            1258,
+            1258
+          ]
+        },
+        {
+          "case": "unknown",
+          "calls": [
+            2,
+            2
+          ],
+          "elapsed_ms": [
+            13247,
+            7588
+          ],
+          "context_bytes": [
+            764,
+            764
+          ]
+        },
+        {
+          "case": "discovered-array",
+          "calls": [
+            3,
+            3
+          ],
+          "elapsed_ms": [
+            24867,
+            21358
+          ],
+          "context_bytes": [
+            4593,
+            4605
+          ]
+        }
+      ],
+      "usage": {
+        "input_tokens": 60917,
+        "output_tokens": 8542
+      }
+    },
+    "separate_forced_page_probe": {
+      "trials": 2,
+      "passed": 2,
+      "timeouts": 0,
+      "elapsed_ms": [
+        5124,
+        5196
+      ],
+      "context_bytes": [
+        9327,
+        9327
+      ],
+      "calls_including_scripted_first_page": [
+        2,
+        2
+      ],
+      "classification": "First enumeration is scripted; remaining proposal comes from live model; excluded from NL accuracy total",
+      "usage": {
+        "input_tokens": 15218,
+        "output_tokens": 627
+      }
+    },
+    "source_hashes_recorded_at_start_of_log": true,
+    "production_sha256": {
+      "internal/collectionapi/question_field_progress.go": "872da415c95e4a89ab9405ae1e94f560d91a6e9c1c6ec513f25c3b8ee8839398",
+      "internal/collectionapi/question_fields.go": "367e8fb06bd6e0731be79b4676648b127db7ae36a143b968d59b8c88a5d6ff38"
+    },
+    "live_fixture_sha256": "68e09dd852c9d0b4c4a2a0c540ce51bbf51c7fc1211b65a54115bc6bc9258cac",
+    "later_test_only_change": "Added scripted recovery control and its trace assertions; no production change or live-question/oracle change",
+    "final_fixture_sha256": "da6a811f7183e5746aba6dae38f8fd5c48c001f3732b8189683177d848dc5842"
+  },
+  "regression": {
+    "api_race": "go test -race ./internal/collectionapi -count=2: PASS",
+    "adjacent_race": "go test -race ./internal/collectionapi ./internal/modelwire ./internal/collectionhost ./internal/queryspec ./internal/schemacatalog ./internal/schemapg -count=1 -timeout=120s: PASS",
+    "vet": "go vet ./internal/collectionapi ./tests/lakecontract: PASS",
+    "unit_and_api_controls": [
+      "empty stop without execution",
+      "enumeration cannot reset misses",
+      "case-equivalent miss counted once",
+      "new targeted field recovery",
+      "previously enumerated field can become targeted progress",
+      "repeated target cannot reset",
+      "both productive batch orderings",
+      "collection-scoped identity",
+      "empty continuation",
+      "stale metadata returns conflict before refusal",
+      "initial discovery handoff stop"
+    ],
+    "bucket_scripted": {
+      "command": "/tmp/lake-questions-test -test.run '^(TestLakeQuestionWideFields|TestLakeQuestionWideFieldRecovery|TestLakeQuestionDiscovery|TestLakeQuestionDiscoveryHandoff|TestLakeQuestionReplay|TestLakeQuestions)$' -test.count=2 -test.timeout=180s -test.v",
+      "race_instrumented": true,
+      "exit_code": 0,
+      "repeats": 2,
+      "suites": [
+        "TestLakeQuestionDiscovery",
+        "TestLakeQuestionDiscoveryHandoff",
+        "TestLakeQuestionWideFields",
+        "TestLakeQuestionWideFieldRecovery",
+        "TestLakeQuestionReplay",
+        "TestLakeQuestions"
+      ],
+      "recovery": {
+        "passed": 2,
+        "elapsed_ms": [
+          125,
+          114
+        ],
+        "calls": [
+          3,
+          3
+        ],
+        "oracle": "Empty first search; productive second search restores budget to two; exact original p1/p3 bytes returned, same-element trap excluded, query replay exact"
+      }
+    }
+  },
+  "tradeoffs_and_remaining": [
+    "This is a retrieval-cost bound, not proof that a field or matching records are absent.",
+    "The budget may refuse a supported question requiring more unsuccessful terms before a useful lookup. Broader answer availability and recall remain acceptance criteria.",
+    "Broad enumeration without empty targeted searches remains governed by the existing field/call/byte/deadline bounds.",
+    "Two passing repeats do not guarantee provider latency; discovery remains 21.4–24.9 seconds in this run.",
+    "Next: description-guided retrieval and fresh varied populated-catalog growth with independent answer/refusal oracles.",
+    "The complete root race suite was not rerun; prior legacy internal/records timeout evidence is unchanged."
+  ]
+}

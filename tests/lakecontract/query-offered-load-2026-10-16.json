@@ -1,0 +1,962 @@
+{
+  "gate": "P3.S3",
+  "date": "2026-10-16",
+  "result": "PASS: added compute supports the frozen nine-query burst while four CPUs hit the deadline boundary",
+  "protocol": "tests/lakecontract/query-offered-load-protocol-2026-10-16.json",
+  "schedule": "Three count/sum/raw waves at1,5,9seconds;12independent writes at0.1s then1/s. Three readers,256MB/two threads/512MBspill each;app2GiB,VM16GiB,20s engine/30s client unchanged.",
+  "conclusion": "At this additional offered-load point,4VM CPUs/application4/storage-control0.5 each produces3exact and6timeouts;8VM CPUs/application6/storage-control1 each produces9exact and0timeouts. All24writes publish. No wrong or malformed accepted answer; added3fresh exact. Nine-query burst is50percent more queries than the previously passed six-query workload. This is not3x sustained throughput or a measured maximum.",
+  "implementation": "Test-only frozen nine-read schedule preserves old schedules. Structured unavailable/timeout/invalid/wrong counters accompany per-request failure latencies and exact-result latencies. Timeout classification recognizes wrapped HTTP504 and context deadline errors. No production semantic or execution change.",
+  "fixture": {
+    "namespace": "preflight_1792173213589917989",
+    "baseline_rows": 16456,
+    "added_rows": 16468,
+    "final_rows": 16480,
+    "published_equals_admitted": 16480,
+    "pending": 0,
+    "final_expected_count": 4120
+  },
+  "checks": {
+    "restoration": "Verified original state: json-qualification4CPU/16GiB/200GiB, seven background containers running and healthy; four qualification containers stopped with runner2CPU/2GiB,MinIO/PostgreSQL0.5CPU/512MiB,catalog1CPU/768MiB. json-scaleout remains stopped. All data preserved; no container/volume deletion.",
+    "baseline_oom_events": 0,
+    "added_oom_events": 0,
+    "service_oom_killed": false,
+    "baseline_final_disk_available_kib": 3853740,
+    "added_final_disk_available_kib": 3864372,
+    "host_available_gib": 181
+  },
+  "limitations": "Two finite short-burst resource points, not a sustained saturation curve, independent hosts or live-model accuracy. Added arm follows guest restart and has12more records; caches/bystander work are not perfectly controlled. Source staging still reads/validates original bytes per query; added workload transfers7.40GB for9answers. No data reset, compaction, skipped validation, provider calls or memory/deadline increase.",
+  "tests": [
+    "Full tests/lakecontract component suite passes; integration entrypoints skip without explicit env",
+    "Focused schedule/timeout/request-trace race suite passes; existing macOS linker warning nonfatal",
+    "go vet ./tests/lakecontract passes",
+    "node --check runner passes",
+    "All18 request traces balanced, unique and not truncated; service start/end counters present"
+  ],
+  "next": "Move to actual byte-volume growth, not another unchanged burst. Preflight peak storage for a2-GiB target before ingestion: only~3.7GiB guest free despite181GiB host free. Preserve2-GiB free-disk guard and all data; no automatic deletion/shrink. Freeze cold and concurrent exact/fresh oracles on8CPU, then bounded endpoint live planning. Use source-stage byte/CPU growth to select the next correction if the volume gate fails.",
+  "baseline": {
+    "log": "tests/lakecontract/matching-offered-baseline-2026-10-16.log",
+    "service_log": "tests/lakecontract/matching-offered-baseline-2026-10-16-services.json",
+    "exit_code": 1,
+    "vm_cpus": 4,
+    "resources": [
+      {
+        "service": "lake-maintenance-handoff",
+        "nano_cpus": 4000000000,
+        "memory_bytes": 2147483648,
+        "running": true
+      },
+      {
+        "service": "json-storage-lake-preflight-minio-1",
+        "nano_cpus": 500000000,
+        "memory_bytes": 536870912,
+        "running": true
+      },
+      {
+        "service": "json-storage-lake-preflight-catalog-1",
+        "nano_cpus": 1000000000,
+        "memory_bytes": 805306368,
+        "running": true
+      },
+      {
+        "service": "json-storage-lake-preflight-postgres-1",
+        "nano_cpus": 500000000,
+        "memory_bytes": 536870912,
+        "running": true
+      }
+    ],
+    "traffic": {
+      "backlog": {
+        "Pending": 6,
+        "PublicationAgeMS": 5165.253,
+        "SchemaPending": 7,
+        "SchemaAgeMS": 28042
+      },
+      "cpu": "4",
+      "cpu_stat": {
+        "burst_usec": 0,
+        "core_sched.force_idle_usec": 0,
+        "nr_bursts": 0,
+        "nr_periods": 346,
+        "nr_throttled": 0,
+        "system_usec": 7588312,
+        "throttled_usec": 0,
+        "usage_usec": 64569694,
+        "user_usec": 56981383
+      },
+      "db_wait_ms": 326,
+      "drain_ms": 4904,
+      "elapsed_ms": 34550,
+      "exact_replays": 3,
+      "invalid_replays": 0,
+      "io": {
+        "requests": 6304,
+        "download_bytes": 4558390295,
+        "upload_bytes": 1239751,
+        "parquet_download_bytes": 4534321154,
+        "parquet_read_objects": 233,
+        "avro_read_objects": 245
+      },
+      "latency_ms": [
+        15663,
+        16578,
+        17858
+      ],
+      "memory_peak_sampled": 1943871488,
+      "offered_replays": 9,
+      "requests_overlapping_admission": 9,
+      "rows": 16456,
+      "timeout_replays": 6,
+      "unavailable_replays": 6,
+      "wave_count": 3,
+      "wave_spacing_seconds": 4,
+      "writes": 12,
+      "wrong_replays": 0
+    },
+    "fresh": [],
+    "requests": [
+      {
+        "reader": 0,
+        "sequence": 1,
+        "status": 200,
+        "total_ms": 15662.999,
+        "phases": [
+          {
+            "phase": "engine_queue",
+            "index": -1,
+            "ms": 0
+          },
+          {
+            "phase": "acquire",
+            "index": -1,
+            "ms": 0.002
+          },
+          {
+            "phase": "projection_probe",
+            "index": -1,
+            "ms": 26.984
+          },
+          {
+            "phase": "source_stage",
+            "index": 0,
+            "ms": 15239.717
+          },
+          {
+            "phase": "source_check",
+            "index": 1,
+            "ms": 22.908
+          },
+          {
+            "phase": "matching",
+            "index": -1,
+            "ms": 137.184
+          }
+        ]
+      },
+      {
+        "reader": 1,
+        "sequence": 1,
+        "status": 200,
+        "total_ms": 16576.946,
+        "phases": [
+          {
+            "phase": "engine_queue",
+            "index": -1,
+            "ms": 0
+          },
+          {
+            "phase": "acquire",
+            "index": -1,
+            "ms": 353.802
+          },
+          {
+            "phase": "projection_probe",
+            "index": -1,
+            "ms": 166.137
+          },
+          {
+            "phase": "source_stage",
+            "index": 0,
+            "ms": 15802.038
+          },
+          {
+            "phase": "source_check",
+            "index": 1,
+            "ms": 20.96
+          },
+          {
+            "phase": "matching",
+            "index": -1,
+            "ms": 125.058
+          }
+        ]
+      },
+      {
+        "reader": 2,
+        "sequence": 1,
+        "status": 200,
+        "total_ms": 17855.347,
+        "phases": [
+          {
+            "phase": "engine_queue",
+            "index": -1,
+            "ms": 0
+          },
+          {
+            "phase": "acquire",
+            "index": -1,
+            "ms": 299.872
+          },
+          {
+            "phase": "projection_probe",
+            "index": -1,
+            "ms": 56.726
+          },
+          {
+            "phase": "source_stage",
+            "index": 0,
+            "ms": 15538.007
+          },
+          {
+            "phase": "source_check",
+            "index": 1,
+            "ms": 32.182
+          },
+          {
+            "phase": "matching",
+            "index": -1,
+            "ms": 1760.476
+          }
+        ]
+      },
+      {
+        "reader": 0,
+        "sequence": 2,
+        "status": 504,
+        "total_ms": 20650.723,
+        "phases": [
+          {
+            "phase": "engine_queue",
+            "index": -1,
+            "ms": 11394.16
+          },
+          {
+            "phase": "acquire",
+            "index": -1,
+            "ms": 11394.162
+          },
+          {
+            "phase": "projection_probe",
+            "index": -1,
+            "ms": 33.74
+          },
+          {
+            "phase": "source_stage",
+            "index": 0,
+            "ms": 8928.2
+          }
+        ]
+      },
+      {
+        "reader": 1,
+        "sequence": 2,
+        "status": 504,
+        "total_ms": 20657.269,
+        "phases": [
+          {
+            "phase": "engine_queue",
+            "index": -1,
+            "ms": 12386.62
+          },
+          {
+            "phase": "acquire",
+            "index": -1,
+            "ms": 12386.622
+          },
+          {
+            "phase": "projection_probe",
+            "index": -1,
+            "ms": 26.927
+          },
+          {
+            "phase": "source_stage",
+            "index": 0,
+            "ms": 7970.241
+          }
+        ]
+      },
+      {
+        "reader": 2,
+        "sequence": 2,
+        "status": 504,
+        "total_ms": 20668.143,
+        "phases": [
+          {
+            "phase": "engine_queue",
+            "index": -1,
+            "ms": 13545.844
+          },
+          {
+            "phase": "acquire",
+            "index": -1,
+            "ms": 13545.846
+          },
+          {
+            "phase": "projection_probe",
+            "index": -1,
+            "ms": 20.48
+          },
+          {
+            "phase": "source_stage",
+            "index": 0,
+            "ms": 6759.342
+          }
+        ]
+      },
+      {
+        "reader": 0,
+        "sequence": 3,
+        "status": 504,
+        "total_ms": 20561.286,
+        "phases": [
+          {
+            "phase": "engine_queue",
+            "index": -1,
+            "ms": 16584.898
+          },
+          {
+            "phase": "acquire",
+            "index": -1,
+            "ms": 16927.232
+          },
+          {
+            "phase": "projection_probe",
+            "index": -1,
+            "ms": 22.694
+          },
+          {
+            "phase": "source_stage",
+            "index": 0,
+            "ms": 3478.214
+          }
+        ]
+      },
+      {
+        "reader": 2,
+        "sequence": 3,
+        "status": 504,
+        "total_ms": 20611.637,
+        "phases": [
+          {
+            "phase": "engine_queue",
+            "index": -1,
+            "ms": 16603.261
+          },
+          {
+            "phase": "acquire",
+            "index": -1,
+            "ms": 16894.43
+          },
+          {
+            "phase": "projection_probe",
+            "index": -1,
+            "ms": 30.355
+          },
+          {
+            "phase": "source_stage",
+            "index": 0,
+            "ms": 3529.601
+          }
+        ]
+      },
+      {
+        "reader": 1,
+        "sequence": 3,
+        "status": 504,
+        "total_ms": 20611.192,
+        "phases": [
+          {
+            "phase": "engine_queue",
+            "index": -1,
+            "ms": 16578.341
+          },
+          {
+            "phase": "acquire",
+            "index": -1,
+            "ms": 16917.838
+          },
+          {
+            "phase": "projection_probe",
+            "index": -1,
+            "ms": 20.419
+          },
+          {
+            "phase": "source_stage",
+            "index": 0,
+            "ms": 3500.196
+          }
+        ]
+      }
+    ],
+    "service_delta": [
+      {
+        "service": "json-storage-distributed-coordinator-1",
+        "cpu_us": 777558,
+        "throttle_us": 0
+      },
+      {
+        "service": "json-storage-distributed-postgres-1",
+        "cpu_us": 179789,
+        "throttle_us": 0
+      },
+      {
+        "service": "json-storage-lake-preflight-catalog-1",
+        "cpu_us": 809289,
+        "throttle_us": 0
+      },
+      {
+        "service": "lake-maintenance-handoff",
+        "cpu_us": 64574940,
+        "throttle_us": 0
+      },
+      {
+        "service": "json-storage-lake-preflight-postgres-1",
+        "cpu_us": 12576009,
+        "throttle_us": 9100157
+      },
+      {
+        "service": "json-storage-distributed-worker-2",
+        "cpu_us": 557853,
+        "throttle_us": 0
+      },
+      {
+        "service": "json-storage-distributed-minio-1",
+        "cpu_us": 2534915,
+        "throttle_us": 0
+      },
+      {
+        "service": "json-storage-architecture-postgres-1",
+        "cpu_us": 275960,
+        "throttle_us": 0
+      },
+      {
+        "service": "json-storage-architecture-minio-1",
+        "cpu_us": 1403874,
+        "throttle_us": 0
+      },
+      {
+        "service": "json-storage-distributed-worker-1",
+        "cpu_us": 535449,
+        "throttle_us": 0
+      },
+      {
+        "service": "json-storage-lake-preflight-minio-1",
+        "cpu_us": 12726008,
+        "throttle_us": 10678055
+      }
+    ]
+  },
+  "added": {
+    "log": "tests/lakecontract/matching-offered-added-2026-10-16.log",
+    "service_log": "tests/lakecontract/matching-offered-added-2026-10-16-services.json",
+    "exit_code": 0,
+    "vm_cpus": 8,
+    "resources": [
+      {
+        "service": "lake-maintenance-handoff",
+        "nano_cpus": 6000000000,
+        "memory_bytes": 2147483648,
+        "running": true
+      },
+      {
+        "service": "json-storage-lake-preflight-minio-1",
+        "nano_cpus": 1000000000,
+        "memory_bytes": 536870912,
+        "running": true
+      },
+      {
+        "service": "json-storage-lake-preflight-catalog-1",
+        "nano_cpus": 1000000000,
+        "memory_bytes": 805306368,
+        "running": true
+      },
+      {
+        "service": "json-storage-lake-preflight-postgres-1",
+        "nano_cpus": 1000000000,
+        "memory_bytes": 536870912,
+        "running": true
+      }
+    ],
+    "traffic": {
+      "backlog": {
+        "Pending": 3,
+        "PublicationAgeMS": 2079.294,
+        "SchemaPending": 11,
+        "SchemaAgeMS": 20199
+      },
+      "cpu": "6",
+      "cpu_stat": {
+        "burst_usec": 0,
+        "core_sched.force_idle_usec": 0,
+        "nr_bursts": 0,
+        "nr_periods": 224,
+        "nr_throttled": 2,
+        "system_usec": 12038791,
+        "throttled_usec": 33968,
+        "usage_usec": 89041231,
+        "user_usec": 77002441
+      },
+      "db_wait_ms": 13,
+      "drain_ms": 911,
+      "elapsed_ms": 22431,
+      "exact_replays": 9,
+      "invalid_replays": 0,
+      "io": {
+        "requests": 8930,
+        "download_bytes": 7399324004,
+        "upload_bytes": 1328471,
+        "parquet_download_bytes": 7373877660,
+        "parquet_read_objects": 244,
+        "avro_read_objects": 260
+      },
+      "latency_ms": [
+        7326,
+        7717,
+        8265,
+        9981,
+        10178,
+        10784,
+        11918,
+        12146,
+        12513
+      ],
+      "memory_peak_sampled": 1757306880,
+      "offered_replays": 9,
+      "requests_overlapping_admission": 9,
+      "rows": 16468,
+      "timeout_replays": 0,
+      "unavailable_replays": 0,
+      "wave_count": 3,
+      "wave_spacing_seconds": 4,
+      "writes": 12,
+      "wrong_replays": 0
+    },
+    "fresh": [
+      "layout_capacity_test.go:219: layout_load_current rows=16480 mode=count count=4120 exact=true elapsed_ms=3572",
+      "layout_capacity_test.go:219: layout_load_current rows=16480 mode=sum count=4120 exact=true elapsed_ms=3692",
+      "layout_capacity_test.go:219: layout_load_current rows=16480 mode=records count=1 exact=true elapsed_ms=3893"
+    ],
+    "requests": [
+      {
+        "reader": 0,
+        "sequence": 1,
+        "status": 200,
+        "total_ms": 7324.806,
+        "phases": [
+          {
+            "phase": "engine_queue",
+            "index": -1,
+            "ms": 0
+          },
+          {
+            "phase": "acquire",
+            "index": -1,
+            "ms": 0.002
+          },
+          {
+            "phase": "projection_probe",
+            "index": -1,
+            "ms": 7.731
+          },
+          {
+            "phase": "source_stage",
+            "index": 0,
+            "ms": 7085.43
+          },
+          {
+            "phase": "source_check",
+            "index": 1,
+            "ms": 17.215
+          },
+          {
+            "phase": "matching",
+            "index": -1,
+            "ms": 88.362
+          }
+        ]
+      },
+      {
+        "reader": 1,
+        "sequence": 1,
+        "status": 200,
+        "total_ms": 7716.375,
+        "phases": [
+          {
+            "phase": "engine_queue",
+            "index": -1,
+            "ms": 0
+          },
+          {
+            "phase": "acquire",
+            "index": -1,
+            "ms": 140.144
+          },
+          {
+            "phase": "projection_probe",
+            "index": -1,
+            "ms": 53.126
+          },
+          {
+            "phase": "source_stage",
+            "index": 0,
+            "ms": 7356.356
+          },
+          {
+            "phase": "source_check",
+            "index": 1,
+            "ms": 29.721
+          },
+          {
+            "phase": "matching",
+            "index": -1,
+            "ms": 76.607
+          }
+        ]
+      },
+      {
+        "reader": 2,
+        "sequence": 1,
+        "status": 200,
+        "total_ms": 8264.769,
+        "phases": [
+          {
+            "phase": "engine_queue",
+            "index": -1,
+            "ms": 0
+          },
+          {
+            "phase": "acquire",
+            "index": -1,
+            "ms": 144.829
+          },
+          {
+            "phase": "projection_probe",
+            "index": -1,
+            "ms": 72.668
+          },
+          {
+            "phase": "source_stage",
+            "index": 0,
+            "ms": 7472.165
+          },
+          {
+            "phase": "source_check",
+            "index": 1,
+            "ms": 23.646
+          },
+          {
+            "phase": "matching",
+            "index": -1,
+            "ms": 491.824
+          }
+        ]
+      },
+      {
+        "reader": 0,
+        "sequence": 2,
+        "status": 200,
+        "total_ms": 9980.054,
+        "phases": [
+          {
+            "phase": "engine_queue",
+            "index": -1,
+            "ms": 3227.209
+          },
+          {
+            "phase": "acquire",
+            "index": -1,
+            "ms": 3227.213
+          },
+          {
+            "phase": "projection_probe",
+            "index": -1,
+            "ms": 18.162
+          },
+          {
+            "phase": "source_stage",
+            "index": 0,
+            "ms": 6532.458
+          },
+          {
+            "phase": "source_check",
+            "index": 1,
+            "ms": 14.978
+          },
+          {
+            "phase": "matching",
+            "index": -1,
+            "ms": 64.96
+          }
+        ]
+      },
+      {
+        "reader": 1,
+        "sequence": 2,
+        "status": 200,
+        "total_ms": 10172.251,
+        "phases": [
+          {
+            "phase": "engine_queue",
+            "index": -1,
+            "ms": 3636.013
+          },
+          {
+            "phase": "acquire",
+            "index": -1,
+            "ms": 3636.017
+          },
+          {
+            "phase": "projection_probe",
+            "index": -1,
+            "ms": 9.696
+          },
+          {
+            "phase": "source_stage",
+            "index": 0,
+            "ms": 6365.532
+          },
+          {
+            "phase": "source_check",
+            "index": 1,
+            "ms": 13.277
+          },
+          {
+            "phase": "matching",
+            "index": -1,
+            "ms": 47.633
+          }
+        ]
+      },
+      {
+        "reader": 2,
+        "sequence": 2,
+        "status": 200,
+        "total_ms": 10777.551,
+        "phases": [
+          {
+            "phase": "engine_queue",
+            "index": -1,
+            "ms": 4103.566
+          },
+          {
+            "phase": "acquire",
+            "index": -1,
+            "ms": 4103.571
+          },
+          {
+            "phase": "projection_probe",
+            "index": -1,
+            "ms": 23.875
+          },
+          {
+            "phase": "source_stage",
+            "index": 0,
+            "ms": 6001.749
+          },
+          {
+            "phase": "source_check",
+            "index": 1,
+            "ms": 12.741
+          },
+          {
+            "phase": "matching",
+            "index": -1,
+            "ms": 455.347
+          }
+        ]
+      },
+      {
+        "reader": 0,
+        "sequence": 3,
+        "status": 200,
+        "total_ms": 11918.182,
+        "phases": [
+          {
+            "phase": "engine_queue",
+            "index": -1,
+            "ms": 5918.27
+          },
+          {
+            "phase": "acquire",
+            "index": -1,
+            "ms": 5918.275
+          },
+          {
+            "phase": "projection_probe",
+            "index": -1,
+            "ms": 8.626
+          },
+          {
+            "phase": "source_stage",
+            "index": 0,
+            "ms": 5830.065
+          },
+          {
+            "phase": "source_check",
+            "index": 1,
+            "ms": 13.27
+          },
+          {
+            "phase": "matching",
+            "index": -1,
+            "ms": 55.651
+          }
+        ]
+      },
+      {
+        "reader": 1,
+        "sequence": 3,
+        "status": 200,
+        "total_ms": 12146.416,
+        "phases": [
+          {
+            "phase": "engine_queue",
+            "index": -1,
+            "ms": 6124.254
+          },
+          {
+            "phase": "acquire",
+            "index": -1,
+            "ms": 6124.257
+          },
+          {
+            "phase": "projection_probe",
+            "index": -1,
+            "ms": 12.388
+          },
+          {
+            "phase": "source_stage",
+            "index": 0,
+            "ms": 5866.921
+          },
+          {
+            "phase": "source_check",
+            "index": 1,
+            "ms": 12.633
+          },
+          {
+            "phase": "matching",
+            "index": -1,
+            "ms": 48.335
+          }
+        ]
+      },
+      {
+        "reader": 2,
+        "sequence": 3,
+        "status": 200,
+        "total_ms": 12513.535,
+        "phases": [
+          {
+            "phase": "engine_queue",
+            "index": -1,
+            "ms": 6750.405
+          },
+          {
+            "phase": "acquire",
+            "index": -1,
+            "ms": 6751.239
+          },
+          {
+            "phase": "projection_probe",
+            "index": -1,
+            "ms": 15.346
+          },
+          {
+            "phase": "source_stage",
+            "index": 0,
+            "ms": 5430.875
+          },
+          {
+            "phase": "source_check",
+            "index": 1,
+            "ms": 12.388
+          },
+          {
+            "phase": "matching",
+            "index": -1,
+            "ms": 242.434
+          }
+        ]
+      }
+    ],
+    "service_delta": [
+      {
+        "service": "json-storage-distributed-coordinator-1",
+        "cpu_us": 817075,
+        "throttle_us": 0
+      },
+      {
+        "service": "json-storage-distributed-worker-2",
+        "cpu_us": 538015,
+        "throttle_us": 0
+      },
+      {
+        "service": "json-storage-lake-preflight-catalog-1",
+        "cpu_us": 890255,
+        "throttle_us": 0
+      },
+      {
+        "service": "json-storage-architecture-minio-1",
+        "cpu_us": 92951,
+        "throttle_us": 0
+      },
+      {
+        "service": "lake-maintenance-handoff",
+        "cpu_us": 89041318,
+        "throttle_us": 33968
+      },
+      {
+        "service": "json-storage-distributed-worker-1",
+        "cpu_us": 559640,
+        "throttle_us": 0
+      },
+      {
+        "service": "json-storage-distributed-postgres-1",
+        "cpu_us": 119421,
+        "throttle_us": 0
+      },
+      {
+        "service": "json-storage-distributed-minio-1",
+        "cpu_us": 95076,
+        "throttle_us": 0
+      },
+      {
+        "service": "json-storage-lake-preflight-postgres-1",
+        "cpu_us": 11716288,
+        "throttle_us": 0
+      },
+      {
+        "service": "json-storage-lake-preflight-minio-1",
+        "cpu_us": 13297606,
+        "throttle_us": 571006
+      },
+      {
+        "service": "json-storage-architecture-postgres-1",
+        "cpu_us": 243441,
+        "throttle_us": 0
+      }
+    ]
+  },
+  "sha256": {
+    "tests/lakecontract/query-offered-load-protocol-2026-10-16.json": "2a7c775086337b383491504e4bfc52f132c0e4d01e422e2dac8f67cc1747c8da",
+    "tests/lakecontract/layout_capacity_test.go": "ca05a55656de67b4c0c4d293ea4124d3f6293c75bcb8cfb5ae185c75769d105b",
+    "tests/lakecontract/questions_cold_volume_test.go": "907ac181128ce84d3c89497930af06aa46713ccffa2d44f9d3613b71b6d2a78f",
+    "tests/lakecontract/questions_volume_test.go": "c2f1b12ead7808985329edc64bfa830227b7c208aa188996c50dced38ef52642",
+    "tests/lakecontract/volume_schedule_test.go": "8b47697905d3dd97c529c5309755d2f69b4896344ec191f835e4fc9c9e120c95",
+    "scripts/run-layout-matching.mjs": "97a69cd4cc053f8c479a2248ab2c01a3bce596742912d1c0db23c4e0fe9ffc3c",
+    "tests/lakecontract/matching-offered-baseline-2026-10-16.log": "e901b9113d3dfac03d888377965ac76de7f6c1609ea79c2722eb4112829f4e2d",
+    "tests/lakecontract/matching-offered-baseline-2026-10-16-services.json": "94fddd6af05b403b8767130abb01632dee1b84c45525cb19dad2aa3536c77b52",
+    "tests/lakecontract/matching-offered-added-2026-10-16.log": "eb08758e3085b693790691df7b56e11c9b6639fc5b4e0c74236237815be2608b",
+    "tests/lakecontract/matching-offered-added-2026-10-16-services.json": "1913fc221c70350a1a0cc3bcfc4d1e8e706d2f963369e62b8e872aa0d219b073"
+  }
+}

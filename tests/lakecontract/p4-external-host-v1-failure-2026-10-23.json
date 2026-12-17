@@ -1,0 +1,56 @@
+{
+  "version": "p4-external-host-v1-first-run",
+  "status": "failed",
+  "started_at_utc": "2026-10-24T05:32:43Z",
+  "failed_after_ms": 937660,
+  "environment": {
+    "provider": "AWS",
+    "region": "us-west-2",
+    "instance_id": "i-08ac5a40e9842459a",
+    "instance_type": "m7g.xlarge",
+    "application_cpus": 4,
+    "application_memory_bytes": 4294967296,
+    "duckdb_memory_bytes": 268435456,
+    "bucket": "json-storage-p4-779131335483-20261024052810559800000002",
+    "bucket_service": "Amazon S3",
+    "catalog": "Lakekeeper 0.14.0 on the application host",
+    "control": "PostgreSQL 16 on the application host",
+    "credentials": "EC2 instance profile; no static S3 access key",
+    "network": "No inbound security-group rules; SSM operation"
+  },
+  "warehouse": "preflight_1792819964146745475",
+  "fixture": {
+    "requested_records_per_collection": 16384,
+    "collections": ["principals", "assets", "packages", "asset_groups"],
+    "publication_batch_records": 64,
+    "publication_order": "serial by collection",
+    "default_receipt_capacity_per_collection": 10000
+  },
+  "observed": {
+    "completed_collection": "principals",
+    "completed_receipts": 9984,
+    "pending_receipts": 0,
+    "s3_objects": 629,
+    "s3_bytes": 499132668,
+    "last_runner_memory_sample": "116.7 MiB / 4 GiB",
+    "last_runner_cpu_sample": "47.94% of one CPU",
+    "oom_observed": false,
+    "warehouse_created_with_aws_system_identity": true,
+    "duckdb_writes_with_instance_credential_chain": true
+  },
+  "failure": "The next 64-record admission returned admission capacity exhausted because 9,984 + 64 exceeded the 10,000 retained-receipt limit.",
+  "decision": {
+    "v1_result_retained": true,
+    "deadline_raised": false,
+    "memory_raised": false,
+    "accuracy_gate_changed": false,
+    "v2": "Declare 32,768 receipts per collection, use 120-record publications below the existing 128-record/8-MiB production maxima and four bounded publishers for four independently ordered collections. Keep the 30-minute phase deadline and all semantic/query gates unchanged."
+  },
+  "cost_controls": {
+    "ec2_rate_usd_per_hour": "0.1632",
+    "public_ipv4_rate_usd_per_hour": "0.005",
+    "automatic_host_shutdown_minutes": 240,
+    "s3_expiration_days": 2,
+    "planned_destroy_after_evidence": true
+  }
+}

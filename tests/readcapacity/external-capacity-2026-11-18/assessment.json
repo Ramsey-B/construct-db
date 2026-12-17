@@ -1,0 +1,27 @@
+{
+  "decision": "REJECT wrong runtime maintenance executable; large-query capacity NOT MEASURED",
+  "protocol": "../external-capacity-protocol.json",
+  "api_sha256": "8ebf8f7591aea84faa44d267d6062dc9ff12eda4353878f4e55414625e181775",
+  "wrong_child_sha256": "6de04bf42ce911aa83a87188bc3e72a3e648403dc1aa61014eae444d0a361e4c",
+  "required_child_sha256": "626a7760bca9e0b75fc56de97c11c0852237158af80f9d26e4029ba6f7e80fe3",
+  "cause": "An older unreceipted child was manually copied into the new API image. API-only image verification did not detect it. Runtime worker subprocess errors prevented setup drain in both arms.",
+  "arms": {
+    "one": {
+      "setup_seconds": 48.876434292,
+      "seed_admitted": 296,
+      "error": "setup derivation did not drain: {AtMS:48847 Schema:0 Fields:1 Typed:0 Counts:0 Membership:1 Error:}",
+      "cost_valid": true,
+      "query_outcome": "NOT RUN; no throughput inference"
+    },
+    "two": {
+      "setup_seconds": 99.236461584,
+      "seed_admitted": 296,
+      "error": "setup derivation did not drain: {AtMS:99211 Schema:0 Fields:0 Typed:0 Counts:0 Membership:1 Error:}",
+      "cost_valid": true,
+      "query_outcome": "NOT RUN; no throughput inference"
+    }
+  },
+  "correction": "build-api.sh now permits maintenance reuse only after child hash/receipt verification plus complete module byte comparison with the archived source. Dockerfile and experiment preflight both verify API and child hashes. One corrected pair, all source/workload/resource/acceptance settings unchanged.",
+  "recovery": "Original passing API/child restored automatically. Both invalid tenants later completed membership normally: requested/completed 5/5 and 10/10, observed read-only. No queue acknowledgement, data reset or source republication.",
+  "corrected_evidence": "../external-capacity-verified-2026-11-18/"
+}

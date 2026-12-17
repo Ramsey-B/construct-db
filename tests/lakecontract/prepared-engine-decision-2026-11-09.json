@@ -1,0 +1,65 @@
+{
+  "gate": "frozen prepared-source DuckDB/Trino decision",
+  "date": "2026-11-09",
+  "result": "pass; retain DuckDB as default, retain Trino as optional distributed profile",
+  "command": "QUERY_PREPARED_DECISION_TEST=1 TRINO_APPLICATION_TEST=1 TRINO_APPLICATION_EXPECT_WORKERS=2 TRINO_CAPACITY_ACCOUNTING=1 TRINO_CAPACITY_DOCKER_CONTEXT=colima-json-capacity go test ./tests/lakecontract/trinoapplication -run '^TestPreparedQueryEngineDecision$' -v -count=1 -timeout=45m",
+  "topology": {
+    "application_and_duckdb": "3 CPU / 6 GiB",
+    "trino": "one 1 CPU / 2 GiB coordinator plus two 1 CPU / 2 GiB workers",
+    "shared_services": "PostgreSQL control, Lakekeeper catalog and MinIO remained present and were included in every arm",
+    "ordinary_query_timeout_changed": false
+  },
+  "fixture": {
+    "schema": "t3_20261108a",
+    "collections": ["assets", "people", "teams"],
+    "base_records": 360448,
+    "double_records": 720896,
+    "prepared_files_per_rung": 96,
+    "source_rule": "both engines used the same immutable source-bound typed artifact proof within each rung; raw or mixed fallback was a hard failure"
+  },
+  "preparation": {
+    "base_seconds": 32.157926033,
+    "double_seconds": 41.446430291,
+    "base_whole_stack_cpu_seconds": 39.921912,
+    "double_whole_stack_cpu_seconds": 54.818913,
+    "base_whole_stack_peak_bytes_including_cache": 5930328064,
+    "double_whole_stack_peak_bytes_including_cache": 5985517568,
+    "base_application_peak_bytes_including_cache": 2161795072,
+    "double_application_peak_bytes_including_cache": 2310017024,
+    "behavior": "production worker converted raw-only retained Iceberg units into typed artifacts one immutable source unit at a time, registered them natively, and did not retain raw/profile payload in the artifacts"
+  },
+  "query_results": [
+    {"engine": "duckdb", "rung": "base", "kind": "sum", "subtest_seconds": 2.09, "exact": true},
+    {"engine": "trino", "rung": "base", "kind": "sum", "subtest_seconds": 9.32, "exact": true},
+    {"engine": "duckdb", "rung": "base", "kind": "groups", "subtest_seconds": 2.06, "exact": true},
+    {"engine": "trino", "rung": "base", "kind": "groups", "subtest_seconds": 11.28, "exact": true},
+    {"engine": "duckdb", "rung": "double", "kind": "sum", "query_seconds": 3.212614345, "subtest_seconds": 3.33, "exact": true, "whole_stack_cpu_seconds": 7.919261, "whole_stack_peak_bytes_including_cache": 4329889792, "application_peak_bytes_including_cache": 550944768},
+    {"engine": "trino", "rung": "double", "kind": "sum", "query_seconds": 14.544048089, "subtest_seconds": 14.59, "exact": true, "whole_stack_cpu_seconds": 32.811186, "whole_stack_peak_bytes_including_cache": 3934384128, "worker_peak_bytes_including_cache": [997670912, 1018421248]}
+  ],
+  "concurrent_read_write": [
+    {"engine": "trino", "readers": 2, "query_seconds": [15.927707106, 16.106134434], "writes_accepted": 20, "raw_records_exact": 20, "background_drained": true, "arm_seconds": 22.353272, "whole_stack_cpu_seconds": 104.795982, "whole_stack_peak_bytes_including_cache": 4047757312},
+    {"engine": "duckdb", "readers": 2, "query_seconds": [5.410027807, 5.623785158], "writes_accepted": 20, "raw_records_exact": 20, "background_drained": true, "arm_seconds": 21.525113, "whole_stack_cpu_seconds": 87.015476, "whole_stack_peak_bytes_including_cache": 4881072128}
+  ],
+  "cleanup": {
+    "base_seconds": 11.476333835,
+    "double_seconds": 7.022851843,
+    "native_and_artifact_state_removed": true,
+    "shared_raw_payload_preserved": true
+  },
+  "failures_retained": [
+    "The first integrated run exposed dependency-ordered test cleanup: schema inventories and metadata cache referenced collection rows. Cleanup now removes those namespace-scoped children transactionally after physical artifact reclamation.",
+    "A repeated loaded run exposed a real collections/field_value_work lock-order cycle that returned HTTP 503 during writes. Derived-cut capture now locks the parent collection before the child work row, matching ingestion/background workers. The final full run accepted all writes and drained all derivation work.",
+    "The decision image initially compiled the lakemaintenance library archive instead of ./cmd/lake-compact. The Dockerfile now builds and verifies the actual ELF command."
+  ],
+  "decision": {
+    "duckdb": "default local and ordinary-query executor; lower latency and CPU in every matched prepared query arm",
+    "trino": "retained opt-in distributed executor; exact and bounded here, but no benefit at this data/parallelism rung",
+    "not_proven": [
+      "50 TB deployment capacity",
+      "single-query crossover where distributed execution beats DuckDB",
+      "sustained multi-replica preparation overlap",
+      "Aurora execution compatibility",
+      "live-model natural-language accuracy"
+    ]
+  }
+}

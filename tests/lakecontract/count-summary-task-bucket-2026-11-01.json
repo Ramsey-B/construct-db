@@ -1,0 +1,49 @@
+{
+  "gate": "P4.V concrete physical-task bucket execution and upload-before-completion crash recovery",
+  "status": "local_bucket_execution_pass_authoritative_inventory_integration_open",
+  "scope": "Real local MinIO, PostgreSQL, Parquet, DuckDB and a killed subprocess. The input file/delete inventory is hand-built and registered by the fixture, not discovered from an Iceberg catalog. This is not complete snapshot-inventory, separate-host throughput or final query-publication qualification.",
+  "implementation": {
+    "executor": "internal/lakerecords/count_summary_task_executor.go",
+    "s3_objects": "internal/lakerecords/count_summary_objects.go",
+    "gate": "internal/lakerecords/count_summary_task_executor_test.go",
+    "http_regressions": "internal/lakerecords/count_summary_objects_test.go",
+    "selective_reader": "internal/lakerecords/count_summary_task_parquet.go",
+    "activation": "The durable worker invokes the concrete executor in qualification. It remains disabled in the application service pending authoritative inventory, reductions/publication and resource qualification."
+  },
+  "results": {
+    "physical_source_rows": 128,
+    "row_groups_and_tasks": 8,
+    "fully_deleted_completed_tasks": 1,
+    "independent_exact_memberships": 45,
+    "source_object_bytes": 78161,
+    "accepted_attempts_data_range_bytes_including_repeated_footers": 150794,
+    "io_measurement_scope": "Eight accepted tasks only; excludes planning, the intentionally killed attempt, delete reads, output verification and negative tests. Repeated footer cost remains visible; this is not a whole-gate network or throughput metric.",
+    "oracle": "Independent Go map of record/value membership and occurrence sums, excluding declared deleted positions and another collection. Every resulting key and count matches. Large unused canonical values are not projected into map execution.",
+    "crash": "A real subprocess uploads and verifies membership Parquet and its manifest, emits its receipt, then is killed before PostgreSQL completion. After demonstrated process termination its reader guard is removed. Forced lease expiry permits a replacement attempt; the old receipt is rejected and only the replacement is returned.",
+    "delete_rules": "Matching file path plus sequence/spec/partition applicability; absolute physical positions; unrelated data paths do not delete rows. Earlier sequence, different spec and different partition controls apply no deletes.",
+    "negative_cases": "Corrupt manifest digest, altered source provenance, unsupported v3/equality-delete plans, duplicate delete descriptors, footer/read/delete-row/output budgets, changed objects, truncated/incorrect range responses, immutable-name content conflicts and missing physical row-group descriptors all reject."
+  },
+  "validation": {
+    "focused_final": "go test ./internal/lakerecords -run '^TestCountSummary(Bucket|ObjectRange|TaskInputContract|Physical)' -count=1 -v -timeout=2m: PASS, 2.197s package time; real bucket/crash test 1.17s. Child test skips as a standalone parent test and runs explicitly in the fault subprocess.",
+    "race": "Real bucket/HTTP tests plus five durable control/worker tests PASS under -race, 10.445s package time. After delete-column projection, bucket/HTTP race rerun PASS, 4.770s. No race reports; macOS linker emitted its existing LC_DYSYMTAB warning.",
+    "root_suite": "go test ./... -count=1 -timeout=8m: PASS. Final focused tests additionally cover delete-column projection and empty-file input validation added while that suite ran.",
+    "vet": "go vet ./internal/lakerecords ./internal/collectionhost: PASS",
+    "docs": "node scripts/check-doc-links.mjs: PASS, 183 Markdown files, 3136 local destinations, 0 broken paths. Evidence JSON parses."
+  },
+  "repeat": {
+    "compose": "docker compose --env-file /dev/null -f tests/lakecontract/compose.count-summary-tasks.yaml up -d --wait --wait-timeout 45",
+    "ports": "Use compose port control 5432 and compose port objects 9000; both publish ephemeral loopback ports.",
+    "environment": "COUNT_TASK_CONTROL_TEST=1; COUNT_TASK_MINIO_ENDPOINT=http://127.0.0.1:<objects-port>; LAKE_POSTGRES_DSN=postgres://lake:count-task-local-test@127.0.0.1:<control-port>/lake_control?sslmode=disable. All credentials are synthetic disposable fixture credentials.",
+    "test": "go test ./internal/lakerecords -run '^TestCountSummaryBucketExecutionAndCrashRecovery$' -count=1 -v -timeout=2m",
+    "runtime": "colima-json-qualification; isolated json-storage-count-task-test project, tmpfs-backed PostgreSQL and MinIO, each 1 CPU / 512 MiB. Existing application containers/data untouched.",
+    "cached_images": "The default MinIO registry pull was unavailable. Used --pull never with COUNT_TASK_MINIO_IMAGE=minio/minio:RELEASE.2025-04-22T22-12-26Z (local image sha256:99b07b592967271136a820dc97d2d7f370650c44069e2bcbdff355424e533415) and COUNT_TASK_POSTGRES_IMAGE=sha256:b7777bdf891c085d63413b4d000eacf43ccef926b2f014163aa49dbcb4acd4c6.",
+    "cleanup": "Completed: docker compose --env-file /dev/null -f tests/lakecontract/compose.count-summary-tasks.yaml down removed both disposable test containers and the project network; tmpfs test objects/database were discarded. No AWS resources or paid models were used."
+  },
+  "remaining": [
+    "Authoritative paged Iceberg inventory proving complete data/delete membership and feeding the registered input manifests, with catalog replacement/deletion oracle tests",
+    "Hard Arrow allocation bounds and subdivision/repacking for oversized physical units",
+    "Deletion-heavy scalable handoff: current bounded selected position-delete files are scanned per task, with at most 32 descriptors; never silently omitted",
+    "Adaptive full-key ownership, distributed membership/value/parent reductions and bounded manifest publication",
+    "Proven-quiescence orphan cleanup, fixed-resource multi-host scaling and unchanged exact-answer gates"
+  ]
+}

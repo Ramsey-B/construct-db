@@ -1,0 +1,147 @@
+2026-11-15 02:42:34.584 UTC [231358] ERROR:  deadlock detected
+2026-11-15 02:42:34.584 UTC [231358] DETAIL:  Process 231358 waits for ShareLock on transaction 4918636; blocked by process 231389.
+	Process 231389 waits for ShareLock on transaction 4918633; blocked by process 231358.
+	Process 231358: INSERT INTO lake_admission.projection_artifact_objects(namespace,scope,location,version,table_uuid,snapshot_id,layout_hash,work_attempt,state,unit_id,unit_version)
+	VALUES($1,$2,$3,$4,$5,$6,$7,$8,'building',$9,$10)
+	Process 231389: SELECT tenant,collection,generation,reserved FROM lake_admission.query_scopes WHERE namespace=$1 AND scope=$2 FOR UPDATE
+2026-11-15 02:42:34.584 UTC [231358] HINT:  See server log for query details.
+2026-11-15 02:42:34.584 UTC [231358] CONTEXT:  while locking tuple (1643,178) in relation "collections"
+	SQL statement "SELECT 1 FROM ONLY "lake_admission"."collections" x WHERE "namespace" OPERATOR(pg_catalog.=) $1 AND "scope" OPERATOR(pg_catalog.=) $2 FOR KEY SHARE OF x"
+2026-11-15 02:42:34.584 UTC [231358] STATEMENT:  INSERT INTO lake_admission.projection_artifact_objects(namespace,scope,location,version,table_uuid,snapshot_id,layout_hash,work_attempt,state,unit_id,unit_version)
+	VALUES($1,$2,$3,$4,$5,$6,$7,$8,'building',$9,$10)
+2026-11-15 02:42:35.133 UTC [228987] LOG:  checkpoint starting: time
+2026-11-15 02:42:36.094 UTC [231385] ERROR:  deadlock detected
+2026-11-15 02:42:36.094 UTC [231385] DETAIL:  Process 231385 waits for ShareLock on transaction 4918752; blocked by process 231411.
+	Process 231411 waits for ShareLock on transaction 4918754; blocked by process 231398.
+	Process 231398 waits for AccessExclusiveLock on tuple (1643,191) of relation 16393 of database 16384; blocked by process 231385.
+	Process 231385: SELECT active_batch FROM lake_admission.collections WHERE namespace=$1 AND scope=$2 FOR UPDATE
+	Process 231411: UPDATE lake_admission.field_value_work SET
+	completed=GREATEST(completed,$4),backfill_required=false,coverage_status='complete',
+	source_table_uuid=$5,source_snapshot=$6,derived_table_name=$7,derived_table_uuid=$8,derived_snapshot=$9,
+	posting_table_name=$10,posting_table_uuid=$11,posting_snapshot=$12,
+	posting_content_revision=$12,
+	expected_records=$13,indexed_records=$13,extraction_version=$14,normalization_version=$15,digest_key_id=$16,query_field_coverage=$17,
+	job_generation=NULL,job_pin=NULL,job=NULL,job_checksum=NULL,lease_until='-infinity',ready_at=clock_timestamp()
+	WHERE namespace=$1 AND scope=$2 AND attempt=$3 AND job_generation=$4
+	Process 231398: SELECT tenant,collection,pending,pending_bytes,receipts FROM lake_admission.collections WHERE namespace=$1 AND scope=$2 FOR UPDATE
+2026-11-15 02:42:36.094 UTC [231385] HINT:  See server log for query details.
+2026-11-15 02:42:36.094 UTC [231385] CONTEXT:  while locking tuple (1643,191) in relation "collections"
+2026-11-15 02:42:36.094 UTC [231385] STATEMENT:  SELECT active_batch FROM lake_admission.collections WHERE namespace=$1 AND scope=$2 FOR UPDATE
+2026-11-15 02:42:36.102 UTC [231411] ERROR:  deadlock detected
+2026-11-15 02:42:36.102 UTC [231411] DETAIL:  Process 231411 waits for ShareLock on transaction 4918754; blocked by process 231398.
+	Process 231398 waits for ShareLock on transaction 4918752; blocked by process 231411.
+	Process 231411: UPDATE lake_admission.field_value_work SET
+	completed=GREATEST(completed,$4),backfill_required=false,coverage_status='complete',
+	source_table_uuid=$5,source_snapshot=$6,derived_table_name=$7,derived_table_uuid=$8,derived_snapshot=$9,
+	posting_table_name=$10,posting_table_uuid=$11,posting_snapshot=$12,
+	posting_content_revision=$12,
+	expected_records=$13,indexed_records=$13,extraction_version=$14,normalization_version=$15,digest_key_id=$16,query_field_coverage=$17,
+	job_generation=NULL,job_pin=NULL,job=NULL,job_checksum=NULL,lease_until='-infinity',ready_at=clock_timestamp()
+	WHERE namespace=$1 AND scope=$2 AND attempt=$3 AND job_generation=$4
+	Process 231398: SELECT tenant,collection,pending,pending_bytes,receipts FROM lake_admission.collections WHERE namespace=$1 AND scope=$2 FOR UPDATE
+2026-11-15 02:42:36.102 UTC [231411] HINT:  See server log for query details.
+2026-11-15 02:42:36.102 UTC [231411] CONTEXT:  while inserting index tuple (8,100) in relation "count_summary_source_epochs"
+	SQL statement "INSERT INTO lake_admission.count_summary_source_epochs(namespace,tenant,revision) VALUES(item.namespace,item.tenant,1)
+	  ON CONFLICT(namespace,tenant) DO UPDATE SET revision=lake_admission.count_summary_source_epochs.revision+1"
+	PL/pgSQL function lake_admission.count_summary_source_epoch_work() line 21 at SQL statement
+2026-11-15 02:42:36.102 UTC [231411] STATEMENT:  UPDATE lake_admission.field_value_work SET
+	completed=GREATEST(completed,$4),backfill_required=false,coverage_status='complete',
+	source_table_uuid=$5,source_snapshot=$6,derived_table_name=$7,derived_table_uuid=$8,derived_snapshot=$9,
+	posting_table_name=$10,posting_table_uuid=$11,posting_snapshot=$12,
+	posting_content_revision=$12,
+	expected_records=$13,indexed_records=$13,extraction_version=$14,normalization_version=$15,digest_key_id=$16,query_field_coverage=$17,
+	job_generation=NULL,job_pin=NULL,job=NULL,job_checksum=NULL,lease_until='-infinity',ready_at=clock_timestamp()
+	WHERE namespace=$1 AND scope=$2 AND attempt=$3 AND job_generation=$4
+2026-11-15 02:43:57.675 UTC [230976] ERROR:  deadlock detected
+2026-11-15 02:43:57.675 UTC [230976] DETAIL:  Process 230976 waits for AccessExclusiveLock on tuple (13,17) of relation 17701 of database 16384; blocked by process 230977.
+	Process 230977 waits for ShareLock on transaction 4927559; blocked by process 232426.
+	Process 232426 waits for ShareLock on transaction 4927560; blocked by process 232504.
+	Process 232504 waits for AccessExclusiveLock on tuple (13,17) of relation 17701 of database 16384; blocked by process 230976.
+	Process 230976: SELECT tenant,collection,generation,reserved FROM lake_admission.query_scopes WHERE namespace=$1 AND scope=$2 FOR UPDATE
+	Process 230977: SELECT tenant,collection,generation,reserved FROM lake_admission.query_scopes WHERE namespace=$1 AND scope=$2 FOR UPDATE
+	Process 232426: INSERT INTO lake_admission.projection_artifact_objects(namespace,scope,location,version,table_uuid,snapshot_id,layout_hash,work_attempt,state,unit_id,unit_version)
+	VALUES($1,$2,$3,$4,$5,$6,$7,$8,'building',$9,$10)
+	Process 232504: SELECT tenant,collection,generation,reserved FROM lake_admission.query_scopes WHERE namespace=$1 AND scope=$2 FOR UPDATE
+2026-11-15 02:43:57.675 UTC [230976] HINT:  See server log for query details.
+2026-11-15 02:43:57.675 UTC [230976] STATEMENT:  SELECT tenant,collection,generation,reserved FROM lake_admission.query_scopes WHERE namespace=$1 AND scope=$2 FOR UPDATE
+2026-11-15 02:43:57.701 UTC [230977] ERROR:  deadlock detected
+2026-11-15 02:43:57.701 UTC [230977] DETAIL:  Process 230977 waits for ShareLock on transaction 4927559; blocked by process 232426.
+	Process 232426 waits for ShareLock on transaction 4927560; blocked by process 232504.
+	Process 232504 waits for AccessExclusiveLock on tuple (13,17) of relation 17701 of database 16384; blocked by process 230977.
+	Process 230977: SELECT tenant,collection,generation,reserved FROM lake_admission.query_scopes WHERE namespace=$1 AND scope=$2 FOR UPDATE
+	Process 232426: INSERT INTO lake_admission.projection_artifact_objects(namespace,scope,location,version,table_uuid,snapshot_id,layout_hash,work_attempt,state,unit_id,unit_version)
+	VALUES($1,$2,$3,$4,$5,$6,$7,$8,'building',$9,$10)
+	Process 232504: SELECT tenant,collection,generation,reserved FROM lake_admission.query_scopes WHERE namespace=$1 AND scope=$2 FOR UPDATE
+2026-11-15 02:43:57.701 UTC [230977] HINT:  See server log for query details.
+2026-11-15 02:43:57.701 UTC [230977] CONTEXT:  while locking tuple (13,17) in relation "query_scopes"
+2026-11-15 02:43:57.701 UTC [230977] STATEMENT:  SELECT tenant,collection,generation,reserved FROM lake_admission.query_scopes WHERE namespace=$1 AND scope=$2 FOR UPDATE
+2026-11-15 02:43:57.705 UTC [232426] ERROR:  deadlock detected
+2026-11-15 02:43:57.705 UTC [232426] DETAIL:  Process 232426 waits for ShareLock on transaction 4927560; blocked by process 232504.
+	Process 232504 waits for ShareLock on transaction 4927559; blocked by process 232426.
+	Process 232426: INSERT INTO lake_admission.projection_artifact_objects(namespace,scope,location,version,table_uuid,snapshot_id,layout_hash,work_attempt,state,unit_id,unit_version)
+	VALUES($1,$2,$3,$4,$5,$6,$7,$8,'building',$9,$10)
+	Process 232504: SELECT tenant,collection,generation,reserved FROM lake_admission.query_scopes WHERE namespace=$1 AND scope=$2 FOR UPDATE
+2026-11-15 02:43:57.705 UTC [232426] HINT:  See server log for query details.
+2026-11-15 02:43:57.705 UTC [232426] CONTEXT:  while locking tuple (1643,256) in relation "collections"
+	SQL statement "SELECT 1 FROM ONLY "lake_admission"."collections" x WHERE "namespace" OPERATOR(pg_catalog.=) $1 AND "scope" OPERATOR(pg_catalog.=) $2 FOR KEY SHARE OF x"
+2026-11-15 02:43:57.705 UTC [232426] STATEMENT:  INSERT INTO lake_admission.projection_artifact_objects(namespace,scope,location,version,table_uuid,snapshot_id,layout_hash,work_attempt,state,unit_id,unit_version)
+	VALUES($1,$2,$3,$4,$5,$6,$7,$8,'building',$9,$10)
+2026-11-15 02:46:41.872 UTC [234270] ERROR:  deadlock detected
+2026-11-15 02:46:41.872 UTC [234270] DETAIL:  Process 234270 waits for ShareLock on transaction 4935910; blocked by process 234299.
+	Process 234299 waits for ShareLock on transaction 4935911; blocked by process 234273.
+	Process 234273 waits for AccessExclusiveLock on tuple (1646,260) of relation 16393 of database 16384; blocked by process 234270.
+	Process 234270: SELECT scope FROM lake_admission.collections WHERE namespace=$1 AND scope=$2 FOR UPDATE
+	Process 234299: UPDATE lake_admission.field_value_work SET
+	completed=GREATEST(completed,$4),backfill_required=false,coverage_status='complete',
+	source_table_uuid=$5,source_snapshot=$6,derived_table_name=$7,derived_table_uuid=$8,derived_snapshot=$9,
+	posting_table_name=$10,posting_table_uuid=$11,posting_snapshot=$12,
+	posting_content_revision=$12,
+	expected_records=$13,indexed_records=$13,extraction_version=$14,normalization_version=$15,digest_key_id=$16,query_field_coverage=$17,
+	job_generation=NULL,job_pin=NULL,job=NULL,job_checksum=NULL,lease_until='-infinity',ready_at=clock_timestamp()
+	WHERE namespace=$1 AND scope=$2 AND attempt=$3 AND job_generation=$4
+	Process 234273: SELECT tenant,collection,pending,pending_bytes,receipts FROM lake_admission.collections WHERE namespace=$1 AND scope=$2 FOR UPDATE
+2026-11-15 02:46:41.872 UTC [234270] HINT:  See server log for query details.
+2026-11-15 02:46:41.872 UTC [234270] CONTEXT:  while locking tuple (1646,260) in relation "collections"
+2026-11-15 02:46:41.872 UTC [234270] STATEMENT:  SELECT scope FROM lake_admission.collections WHERE namespace=$1 AND scope=$2 FOR UPDATE
+2026-11-15 02:46:41.880 UTC [234299] ERROR:  deadlock detected
+2026-11-15 02:46:41.880 UTC [234299] DETAIL:  Process 234299 waits for ShareLock on transaction 4935911; blocked by process 234273.
+	Process 234273 waits for ShareLock on transaction 4935910; blocked by process 234299.
+	Process 234299: UPDATE lake_admission.field_value_work SET
+	completed=GREATEST(completed,$4),backfill_required=false,coverage_status='complete',
+	source_table_uuid=$5,source_snapshot=$6,derived_table_name=$7,derived_table_uuid=$8,derived_snapshot=$9,
+	posting_table_name=$10,posting_table_uuid=$11,posting_snapshot=$12,
+	posting_content_revision=$12,
+	expected_records=$13,indexed_records=$13,extraction_version=$14,normalization_version=$15,digest_key_id=$16,query_field_coverage=$17,
+	job_generation=NULL,job_pin=NULL,job=NULL,job_checksum=NULL,lease_until='-infinity',ready_at=clock_timestamp()
+	WHERE namespace=$1 AND scope=$2 AND attempt=$3 AND job_generation=$4
+	Process 234273: SELECT tenant,collection,pending,pending_bytes,receipts FROM lake_admission.collections WHERE namespace=$1 AND scope=$2 FOR UPDATE
+2026-11-15 02:46:41.880 UTC [234299] HINT:  See server log for query details.
+2026-11-15 02:46:41.880 UTC [234299] CONTEXT:  while inserting index tuple (7,99) in relation "count_summary_source_epochs"
+	SQL statement "INSERT INTO lake_admission.count_summary_source_epochs(namespace,tenant,revision) VALUES(item.namespace,item.tenant,1)
+	  ON CONFLICT(namespace,tenant) DO UPDATE SET revision=lake_admission.count_summary_source_epochs.revision+1"
+	PL/pgSQL function lake_admission.count_summary_source_epoch_work() line 21 at SQL statement
+2026-11-15 02:46:41.880 UTC [234299] STATEMENT:  UPDATE lake_admission.field_value_work SET
+	completed=GREATEST(completed,$4),backfill_required=false,coverage_status='complete',
+	source_table_uuid=$5,source_snapshot=$6,derived_table_name=$7,derived_table_uuid=$8,derived_snapshot=$9,
+	posting_table_name=$10,posting_table_uuid=$11,posting_snapshot=$12,
+	posting_content_revision=$12,
+	expected_records=$13,indexed_records=$13,extraction_version=$14,normalization_version=$15,digest_key_id=$16,query_field_coverage=$17,
+	job_generation=NULL,job_pin=NULL,job=NULL,job_checksum=NULL,lease_until='-infinity',ready_at=clock_timestamp()
+	WHERE namespace=$1 AND scope=$2 AND attempt=$3 AND job_generation=$4
+2026-11-15 02:46:43.302 UTC [228987] LOG:  checkpoint complete: wrote 2346 buffers (14.3%); 0 WAL file(s) added, 1 removed, 0 recycled; write=248.131 s, sync=0.034 s, total=248.170 s; sync files=429, longest=0.003 s, average=0.001 s; distance=19496 kB, estimate=19496 kB; lsn=2/8A2DDD48, redo lsn=2/86CA6940
+2026-11-15 02:46:47.592 UTC [234338] ERROR:  deadlock detected
+2026-11-15 02:46:47.592 UTC [234338] DETAIL:  Process 234338 waits for AccessExclusiveLock on tuple (1647,43) of relation 16393 of database 16384; blocked by process 234353.
+	Process 234353 waits for ShareLock on transaction 4936331; blocked by process 234368.
+	Process 234368 waits for ShareLock on transaction 4936332; blocked by process 234338.
+	Process 234338: SELECT tenant,collection,pending,pending_bytes,receipts FROM lake_admission.collections WHERE namespace=$1 AND scope=$2 FOR UPDATE
+	Process 234353: SELECT scope FROM lake_admission.collections WHERE namespace=$1 AND scope=$2 FOR UPDATE
+	Process 234368: UPDATE lake_admission.field_value_work SET
+	completed=GREATEST(completed,$4),backfill_required=false,coverage_status='complete',
+	source_table_uuid=$5,source_snapshot=$6,derived_table_name=$7,derived_table_uuid=$8,derived_snapshot=$9,
+	posting_table_name=$10,posting_table_uuid=$11,posting_snapshot=$12,
+	posting_content_revision=$12,
+	expected_records=$13,indexed_records=$13,extraction_version=$14,normalization_version=$15,digest_key_id=$16,query_field_coverage=$17,
+	job_generation=NULL,job_pin=NULL,job=NULL,job_checksum=NULL,lease_until='-infinity',ready_at=clock_timestamp()
+	WHERE namespace=$1 AND scope=$2 AND attempt=$3 AND job_generation=$4
+2026-11-15 02:46:47.592 UTC [234338] HINT:  See server log for query details.
+2026-11-15 02:46:47.592 UTC [234338] STATEMENT:  SELECT tenant,collection,pending,pending_bytes,receipts FROM lake_admission.collections WHERE namespace=$1 AND scope=$2 FOR UPDATE

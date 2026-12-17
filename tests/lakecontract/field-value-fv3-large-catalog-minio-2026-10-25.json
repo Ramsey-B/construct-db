@@ -1,0 +1,80 @@
+{
+  "version": "field-value-fv3-large-catalog-evidence-v1",
+  "date": "2026-10-25",
+  "gate": "FV3 batched large-catalog posting nomination",
+  "status": "pass",
+  "environment": "Docker Compose PostgreSQL + Lakekeeper + MinIO, DuckDB 1.5.5, Iceberg v2, 8 occurrence/posting shards",
+  "contract": {
+    "source_fields_per_batch_max": 8,
+    "occurrence_queries_per_batch": 1,
+    "posting_queries_per_batch": 1,
+    "posting_scans_scale_with": "protected physical posting cuts, not collection count",
+    "fanout_scope": "global across all protected posting shards before candidate ranking",
+    "raw_values_returned": false,
+    "relationship_authority": "nomination only; exact full-population measurement and policy remain required"
+  },
+  "adversarial_fixture": {
+    "catalog_sizes": [100, 1000, 10000],
+    "physical_posting_shards": 8,
+    "rare_cross_shard_candidate": 1,
+    "common_digest_target_fields": 3,
+    "max_fields_per_value": 2,
+    "common_digest_distributed_across_shards": true
+  },
+  "results": [
+    {
+      "collections": 100,
+      "occurrence_queries": 1,
+      "posting_queries": 1,
+      "posting_table_scans": 8,
+      "globally_truncated_value_groups": 1,
+      "exact_candidates": 1,
+      "elapsed_ms": 350,
+      "s3_requests": 46,
+      "s3_get": 37,
+      "s3_head": 9,
+      "s3_read_bytes": 82877
+    },
+    {
+      "collections": 1000,
+      "occurrence_queries": 1,
+      "posting_queries": 1,
+      "posting_table_scans": 8,
+      "globally_truncated_value_groups": 1,
+      "exact_candidates": 1,
+      "elapsed_ms": 467,
+      "s3_requests": 46,
+      "s3_get": 37,
+      "s3_head": 9,
+      "s3_read_bytes": 82877
+    },
+    {
+      "collections": 10000,
+      "occurrence_queries": 1,
+      "posting_queries": 1,
+      "posting_table_scans": 8,
+      "globally_truncated_value_groups": 1,
+      "exact_candidates": 1,
+      "elapsed_ms": 585,
+      "s3_requests": 46,
+      "s3_get": 37,
+      "s3_head": 9,
+      "s3_read_bytes": 82877
+    }
+  ],
+  "additional_checks": {
+    "mixed_string_and_int_source_fields_share_one_occurrence_query": true,
+    "background_worker_uses_batch_port": true,
+    "target_schema_hydration_is_once_per_target_collection_per_batch": true,
+    "single_field_compatibility_wrapper_preserved": true,
+    "full_go_suite": "pass",
+    "request_measurement": "DuckDB HTTP logs; read bytes are GET response Content-Length payloads and exclude HEAD metadata and wire framing"
+  },
+  "not_claimed": [
+    "50-TB throughput",
+    "representative live-estate relationship accuracy"
+  ],
+  "remaining_fv3": [
+    "none; representative relationship and question accuracy calibration is FV4"
+  ]
+}

@@ -1,0 +1,67 @@
+{
+  "gate": "P1 conditional record adapter correctness slice",
+  "result": "pass",
+  "scope": "Go adapter over actual MinIO/Iceberg/DuckDB; not the complete P1 query path or an ingestion throughput benchmark",
+  "docker_context": "colima-json-qualification",
+  "compose_project": "json-storage-lake-preflight",
+  "platform": "linux_arm64",
+  "duckdb": "v1.5.5",
+  "catalog": "Lakekeeper OSS v0.14.0",
+  "go_race_instrumentation": true,
+  "race_scope": "Go code, not DuckDB native C++ internals",
+  "image": "json-storage-lake-preflight-preflight@sha256:eb6fe16178916e077ec2d5399fae9afdac7f340c086408fe5d32416813abe46c",
+  "source_sha256": {
+    "internal/lakerecords/store.go": "f999cb9af7be4d6c613e3ae742cafb2768ab5c8f95ecc0d8c2018c4ba550adbb",
+    "internal/lakerecords/store_test.go": "80f29ad8d998ffae0e88188db482bf09a20c9ddbfeaf87774720de93ecb6f636",
+    "tests/lakecontract/records_test.go": "b8530772d2a97d2e54b0f855a5a29a75248f683e67e790656e69dc86a3e6cdbc",
+    "tests/lakecontract/fault_test.go": "af3b219991769cee33d9c05273b5c0e49fa1a5ce013d98cbdc26470d5277c04a",
+    "tests/lakecontract/Dockerfile": "8a1af944f6d27d17dff04e2494c8adcce22059af97d2a649e35eafc35b53ab2c",
+    "tests/lakecontract/compose.yaml": "1185f200076c3b0ce511609f3faefac92bfc2b6ab96c4d82615314d548b2d239"
+  },
+  "artifact_locks": "Same engine, extension hashes and service image digests as preflight-2026-10-09.json; new adapter runner fingerprint above",
+  "runs": [
+    {"kind": "adapter_race_baseline", "warehouse": "preflight_1791579374817062403", "warehouse_id": "01a12273-c4e1-75d3-aee6-d4b3381b37b3", "elapsed_seconds": 4.32, "result": "pass"},
+    {"kind": "adapter_unchanged_confirmation", "warehouse": "preflight_1791579635016886078", "warehouse_id": "01a12277-bd49-71f0-b105-2f56372f5ebb", "elapsed_seconds": 4.39, "result": "pass"},
+    {"kind": "forced_insert_conflict_baseline", "warehouse": "preflight_1791579379133924718", "elapsed_seconds": 0.62, "result": "pass", "observed_rejection": "HTTP 409 on both empty and populated tables"},
+    {"kind": "forced_insert_conflict_confirmation", "warehouse": "preflight_1791579639410524168", "elapsed_seconds": 0.65, "result": "pass", "observed_rejection": "HTTP 409 on both empty and populated tables"},
+    {"kind": "P0_regression_baseline", "warehouse": "preflight_1791579372708196617", "elapsed_seconds": 2.11, "result": "pass"},
+    {"kind": "P0_regression_confirmation", "warehouse": "preflight_1791579632795927613", "elapsed_seconds": 2.22, "result": "pass"},
+    {"kind": "fresh_adapter_reader_after_postgres_catalog_restart", "warehouse": "preflight_1791579374817062403", "elapsed_seconds": 0.21, "result": "pass"}
+  ],
+  "earlier_development_runs": [
+    {"kind": "initial_adapter_without_response_loss", "warehouse": "preflight_1791579189393687579", "elapsed_seconds": 3.64, "result": "pass", "race_instrumented": false},
+    {"kind": "expanded_adapter_before_race_build", "warehouse": "preflight_1791579275877475917", "elapsed_seconds": 4.61, "result": "pass", "race_instrumented": false},
+    {"kind": "empty_table_insert_conflict_only", "warehouse": "preflight_1791579280487290785", "elapsed_seconds": 0.34, "result": "pass", "race_instrumented": false}
+  ],
+  "assertions": [
+    "Exact raw JSON including whitespace, Unicode escapes, case-sensitive keys and integers above 2^53 survives adapter writes and reads",
+    "Caller IDs containing quotes and slash characters remain data rather than SQL syntax",
+    "Replacement, deletion, recreation and current-operation retry preserve expected revision ordering",
+    "Same current operation ID with different raw bytes conflicts",
+    "Superseded original write cannot resurrect a tombstone; superseded delete cannot remove a recreated record",
+    "Another tenant cannot retrieve the first tenant's record by matching collection and record IDs",
+    "Valid JSON exceeding profiling depth retains exact raw bytes with explicit incomplete profile",
+    "Concurrent same-ID creates produce one successful adapter result and exactly one current head",
+    "Two inserts explicitly staged from the same snapshot cannot both commit, on empty and populated tables",
+    "Fault proxy drops exactly one successful commit response and adapter independently verifies revision 5 and exact bytes without blind replay",
+    "Reconstructed adapter recognizes the current committed operation without shared Go memory",
+    "New reader container sees the exact revision 5 record after catalog and PostgreSQL restart"
+  ],
+  "host_checks": [
+    {"command": "go test -race ./internal/lakerecords ./internal/jsonprofile ./tests/lakecontract", "result": "pass", "integration_enabled": false},
+    {"command": "go vet ./internal/lakerecords ./tests/lakecontract", "result": "pass"},
+    {"command": "go test ./... -run '^$'", "result": "pass", "scope": "root module compile only, no test execution"}
+  ],
+  "limits_and_remaining_work": [
+    "Current-head retry recognition, not a durable history of operation receipts; reuse after a superseding head with a new expected revision requires an admission-layer check",
+    "ExpectedRevision is an internal conditional command boundary, not a new public caller requirement",
+    "Same current operation retry does not write; unchanged content with a new operation ID still writes",
+    "Single-record transactions and independent DB instances are a correctness slice; bounded batching and production connection lifecycle are pending",
+    "No durable pending admission, automatic crash-recovery worker or ownership takeover fencing",
+    "Bounded per-record structural profile is stored but typed projections are not built; projection_complete is always false",
+    "Default record size limit is 1 MiB; incomplete profiling does not imply complete query coverage",
+    "No concurrent provisioning/schema evolution, partition-pruning qualification or maintenance/retention integration",
+    "No public API migration, query compiler integration, sustained mixed workload or new model evaluation"
+  ],
+  "retention": "All isolated bucket/catalog volumes and warehouses retained; existing deployments, credentials and public API unchanged"
+}

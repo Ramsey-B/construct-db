@@ -1,0 +1,119 @@
+{
+  "date": "2026-10-18",
+  "gate": "P3.S3 cold cross-host old/current cursor latency",
+  "verdict": "Correctness and bounded reader memory pass; cold 15-second latency target still fails.",
+  "protocols": [
+    "scaleout-scan-transport-protocol-2026-10-18.json",
+    "scaleout-page-digest-protocol-2026-10-18.json"
+  ],
+  "attribution": {
+    "snapshot": "2519629685367593235",
+    "rows": 33533,
+    "raw_bytes": 2203882442,
+    "each_scan": {
+      "download_bytes": 1681418406,
+      "parquet_download_bytes": 1680727831,
+      "requests": 2022,
+      "hash_mismatches": 0
+    },
+    "local": {
+      "elapsed_ms": 8498,
+      "user_cpu_us": 11345626,
+      "system_cpu_us": 1196456,
+      "memory_peak_bytes": 490835968
+    },
+    "remote": {
+      "elapsed_ms": 13307,
+      "user_cpu_us": 12070138,
+      "system_cpu_us": 2565628,
+      "memory_peak_bytes": 472932352
+    },
+    "remote_larger_relay_buffer": {
+      "elapsed_ms": 12941,
+      "user_cpu_us": 11905125,
+      "system_cpu_us": 2519822,
+      "memory_peak_bytes": 394215424,
+      "decision": "Rejected; 8192-byte relay buffer restored. 262144 bytes does not resolve local/remote gap."
+    },
+    "limitations": "Fresh engines, not flushed bucket or OS caches. Separate VM kernels share physical hardware. Boundary VM/service counters are asynchronous; they do not isolate every source of network/VM overhead."
+  },
+  "implementation": {
+    "change": "Replace native page-integrity SHA256 with Go standard-library SHA256 via lake_raw_sha256 in the DuckDB adapter.",
+    "unchanged": [
+      "Original-byte lowercase SHA256 format and SQL NULL behavior",
+      "Hash-before-any-join materialization boundary",
+      "Complete matching population, including off-page missing/null/corrupt records",
+      "Returned-byte verification",
+      "20-second execution deadline, 15-second cold target, reader CPU/memory/spill limits",
+      "Iceberg/Parquet durable contract"
+    ],
+    "benchmark": {
+      "platform": "linux/arm64",
+      "iterations": 3,
+      "native_mb_per_s": 269.99,
+      "go_mb_per_s": 1111.3,
+      "caveat": "Existing Go benchmark hashes and compares; candidate returns the digest. Integrated API results, not microbenchmark ratio, determine the gate."
+    },
+    "not_claimed": [
+      "Fewer source bytes",
+      "Aurora execution implementation",
+      "New live-model accuracy",
+      "Distributed operators within one query"
+    ]
+  },
+  "api": {
+    "result_code": 1,
+    "exact_pages": 6,
+    "exact_current_queries": 3,
+    "current_count": 8384,
+    "original_bytes_restored": true,
+    "guard_preserved": true,
+    "resumed": false,
+    "cold_old_ms": 15643,
+    "cold_current_ms": 16660,
+    "warm_current_ms": 15156,
+    "warm_old_ms": 14532,
+    "prior_cold_old_ms": 17957,
+    "prior_cold_current_ms": 17557,
+    "cold_old_integrity_us": 10257754,
+    "cold_current_integrity_us": 11064813,
+    "cold_old_projection_stage_us": 4747544,
+    "cold_current_projection_stage_us": 4993961,
+    "sampled_primary_reader_peak_bytes": 524922880,
+    "sampled_remote_reader_peak_bytes": 616546304,
+    "app_cap_or_oom_events": 0,
+    "measurement_failures": [],
+    "image": "sha256:d7a156426f46495d1b1ee70f0853c669028bf779d726f78dbd7e1e4860efaa84"
+  },
+  "verification": [
+    "Targeted TestQueryRawDigest and TestRecordPage tests pass, including SHA256 differential checks, NULL, binary, Unicode, large bytes and cancellation.",
+    "Targeted race tests pass.",
+    "Full internal/lakerecords, internal/collectionapi and internal/collectionhost package tests pass.",
+    "go vet internal/lakerecords and tests/lakecontract passes.",
+    "Bucket-backed TestLakeRecordPages raw/projected, TestLakeSubtreeJoinTree and TestLakeRecordCursor raw/projected pass."
+  ],
+  "cleanup": {
+    "query_owners_remaining": 0,
+    "query_uses_remaining": 0,
+    "primary_vm": "Running, original 4 CPUs / 16 GiB",
+    "secondary_vm": "Stopped, original 8 CPUs / 24 GiB",
+    "original_services": "All seven original services restored healthy",
+    "qualification_services": "Stopped; MinIO/Postgres original 0.5 CPU quotas restored",
+    "test_forwards": "Removed; verified no listeners on host 19000/15439/18092 or private relay 19010/18191/15449",
+    "data": "Fixtures, snapshots, guards and failed evidence preserved; no source-file rewrite performed"
+  },
+  "next": "Bounded equivalent source-file/layout control to isolate request fanout. Existing maintenance targets 1-MiB files and limits job input to 8 MiB; blindly running it is not the proposed correction. Qualify an explicit policy preserving all raw/projection columns and old snapshots before rewriting retained data. Keep full-selection integrity and unchanged API gate.",
+  "evidence": [
+    "scaleout-scan-local-2026-10-18.log",
+    "scaleout-scan-remote-2026-10-18.log",
+    "scaleout-scan-buffer-2026-10-18.log",
+    "scaleout-scan-counters-2026-10-18.json",
+    "scaleout-page-digest-benchmark-2026-10-18.log",
+    "scaleout-page-digest-bucket-2026-10-18.log",
+    "scaleout-page-digest-cold-2026-10-18.log",
+    "scaleout-page-digest-cold-2026-10-18-services.json",
+    "scaleout-page-digest-primary-2026-10-18.log",
+    "scaleout-page-digest-remote-2026-10-18.log",
+    "scaleout-page-digest-background-2026-10-18.log"
+  ]
+}

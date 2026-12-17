@@ -1,0 +1,63 @@
+sha256 c8013ddcc31652014edc7ad6c7c69b3e6ebbe7d03ba917c28848c558ca05d166 internal/collectionapi/question_discovery.go
+sha256 9ff8375af67526cffde0583d37a736a07d59ae1250426caad4f4ea56033b2ad9 internal/collectionapi/question_discovery_schema.go
+sha256 a55e72715bfff1c02756e896c01849ca63c46455b803f4017ce01ccbc959a271 internal/collectionapi/questions.go
+sha256 536834ac1b33291e0b069d8222e7cae5d1bd9a635417a8f21ce8ebe52ad3c56a tests/lakecontract/questions_discovery_test.go
+=== RUN   TestLakeQuestionDiscoveryLive
+    questions_discovery_test.go:32: retained warehouse=preflight_1791850193998707089 id=01a13298-244f-7fa2-ae1f-f9ea78750fdc
+    questions_discovery_test.go:46: provider=openai model=gpt-5.4-2026-03-05 discovery=collection-discovery-v1
+=== RUN   TestLakeQuestionDiscoveryLive/opaque
+=== NAME  TestLakeQuestionDiscoveryLive
+    questions_discovery_test.go:91: synthetic decision: {"decision":{"action":"search","search":{"after_collection":"","field_text":"parcelTag","limit":20,"text":""}},"version":"collection-discovery-v1"}
+    questions_discovery_test.go:91: synthetic decision: {"decision":{"action":"select","collections":["opaque-q7"]},"version":"collection-discovery-v1"}
+    questions_discovery_test.go:91: synthetic decision: {"decision":{"plan":{"any_of":[],"collection":"opaque-q7","group_by":[],"mode":"records","output":"opaque-q7","predicates":[{"field":"257493b7305b60c6531595c33f9390499ebe6c0fe05e3a5c2e6f253ea7d0da28","op":"eq","side":"opaque-q7","value":"P-2"}],"relations":[],"sum_field":"","version":"join_tree_v1"},"status":"query"},"version":"collection-question-v2"}
+=== NAME  TestLakeQuestionDiscoveryLive/opaque
+    questions_discovery_test.go:129: status=answered reason= attempts=3 context_bytes=2314 latency_ms=9577
+=== RUN   TestLakeQuestionDiscoveryLive/join
+=== NAME  TestLakeQuestionDiscoveryLive
+    questions_discovery_test.go:91: synthetic decision: {"decision":{"action":"search","search":{"after_collection":"","field_text":"","limit":20,"text":"asset"}},"version":"collection-discovery-v1"}
+    questions_discovery_test.go:91: synthetic decision: {"decision":{"action":"inspect","collection":"assets"},"version":"collection-discovery-v1"}
+    questions_discovery_test.go:91: synthetic decision: {"decision":{"action":"select","collections":["assets","people","departments"]},"version":"collection-discovery-v1"}
+=== NAME  TestLakeQuestionDiscoveryLive/join
+    questions_discovery_test.go:124: POST questions: 504 want 200 {"error":"deadline_exceeded"} <nil>
+=== RUN   TestLakeQuestionDiscoveryLive/exhaustive
+=== NAME  TestLakeQuestionDiscoveryLive
+    questions_discovery_test.go:91: synthetic decision: {"decision":{"action":"abstained","clarification":"I can’t choose a trustworthy scope for an all-collections tenant-wide count here: available discovery covers published schemas only and is not exhaustive, so unpublished or missing collections may be absent. Please specify one or more explicit collection scopes to count within.","reason":"insufficient_context"},"version":"collection-discovery-v1"}
+=== NAME  TestLakeQuestionDiscoveryLive/exhaustive
+    questions_discovery_test.go:129: status=abstained reason=insufficient_context attempts=1 context_bytes=275 latency_ms=3305
+=== NAME  TestLakeQuestionDiscoveryLive
+    questions_discovery_test.go:45: usage input_tokens=7967 output_tokens=1802
+--- FAIL: TestLakeQuestionDiscoveryLive (47.86s)
+    --- PASS: TestLakeQuestionDiscoveryLive/opaque (9.61s)
+    --- FAIL: TestLakeQuestionDiscoveryLive/join (30.00s)
+    --- PASS: TestLakeQuestionDiscoveryLive/exhaustive (3.31s)
+=== RUN   TestLakeQuestionDiscoveryLive
+    questions_discovery_test.go:32: retained warehouse=preflight_1791850241011378759 id=01a13298-dbf3-7601-9674-82f3fa8cce92
+    questions_discovery_test.go:46: provider=openai model=gpt-5.4-2026-03-05 discovery=collection-discovery-v1
+=== RUN   TestLakeQuestionDiscoveryLive/opaque
+=== NAME  TestLakeQuestionDiscoveryLive
+    questions_discovery_test.go:91: synthetic decision: {"decision":{"action":"search","search":{"after_collection":"","field_text":"parcelTag","limit":20,"text":""}},"version":"collection-discovery-v1"}
+    questions_discovery_test.go:91: synthetic decision: {"decision":{"action":"select","collections":["opaque-q7"]},"version":"collection-discovery-v1"}
+    questions_discovery_test.go:91: synthetic decision: {"decision":{"plan":{"any_of":[],"collection":"opaque-q7","group_by":[],"mode":"records","output":"opaque-q7","predicates":[{"field":"257493b7305b60c6531595c33f9390499ebe6c0fe05e3a5c2e6f253ea7d0da28","op":"eq","side":"opaque-q7","value":"P-2"}],"relations":[],"sum_field":"","version":"join_tree_v1"},"status":"query"},"version":"collection-question-v2"}
+=== NAME  TestLakeQuestionDiscoveryLive/opaque
+    questions_discovery_test.go:129: status=answered reason= attempts=3 context_bytes=2314 latency_ms=9447
+=== RUN   TestLakeQuestionDiscoveryLive/join
+=== NAME  TestLakeQuestionDiscoveryLive
+    questions_discovery_test.go:91: synthetic decision: {"decision":{"action":"search","search":{"after_collection":"","field_text":"","limit":10,"text":"asset"}},"version":"collection-discovery-v1"}
+    questions_discovery_test.go:91: synthetic decision: {"decision":{"action":"inspect","collection":"assets"},"version":"collection-discovery-v1"}
+    questions_discovery_test.go:91: synthetic decision: {"decision":{"action":"select","collections":["assets","people","departments"]},"version":"collection-discovery-v1"}
+    questions_discovery_test.go:91: synthetic decision: {"decision":{"clarification":"I can identify assets and people via the approved owners relation, and departments with an enabled flag, but there is no approved relation linking a person's team field to the departments collection (or any team collection). Please provide an approved mapping for people.team to the enabled entity.","reason":"insufficient_context","status":"abstained"},"version":"collection-question-v2"}
+=== NAME  TestLakeQuestionDiscoveryLive/join
+    questions_discovery_test.go:129: status=abstained reason=insufficient_context attempts=4 context_bytes=10035 latency_ms=21910
+    questions_discovery_test.go:140: wrong discovery answer {"discovery":{"version":"collection-discovery-v1","coverage":"published_schemas_only","exhaustive":false,"calls":3,"context_bytes":2172,"selected_scope":[{"collection":"assets"},{"collection":"people"},{"collection":"departments"}],"searches":[{"request":{"limit":10,"text":"asset"},"page":{"collections":[{"collection":"assets","generation":2}],"coverage":"published_schemas_only","freshness":"unchecked"}}],"inspected":["assets"],"related_collections":[{"collection":"departments","generation":2},{"collection":"people","generation":2}]},"planner_version":"collection-question-v2","status":"abstained","reason":"insufficient_context","clarification":"I can identify assets and people via the approved owners relation, and departments with an enabled flag, but there is no approved relation linking a person's team field to the departments collection (or any team collection). Please provide an approved mapping for people.team to the enabled entity.","attempts":4,"context_bytes":10035}
+=== RUN   TestLakeQuestionDiscoveryLive/exhaustive
+=== NAME  TestLakeQuestionDiscoveryLive
+    questions_discovery_test.go:91: synthetic decision: {"decision":{"action":"abstained","clarification":"I can’t choose a trustworthy scope for a tenant-wide count across every collection, especially including unpublished schemas, because available discovery is published-schemas-only and non-exhaustive. Please specify one or more explicit collection scopes from the published catalog, or use a system that can access unpublished collections.","reason":"insufficient_context"},"version":"collection-discovery-v1"}
+=== NAME  TestLakeQuestionDiscoveryLive/exhaustive
+    questions_discovery_test.go:129: status=abstained reason=insufficient_context attempts=1 context_bytes=275 latency_ms=3321
+=== NAME  TestLakeQuestionDiscoveryLive
+    questions_discovery_test.go:45: usage input_tokens=13924 output_tokens=1988
+--- FAIL: TestLakeQuestionDiscoveryLive (39.45s)
+    --- PASS: TestLakeQuestionDiscoveryLive/opaque (9.48s)
+    --- FAIL: TestLakeQuestionDiscoveryLive/join (21.91s)
+    --- PASS: TestLakeQuestionDiscoveryLive/exhaustive (3.32s)
+FAIL

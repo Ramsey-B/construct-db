@@ -1,0 +1,87 @@
+{
+  "protocol": "count-summary-partitioned-checkpoints-v2",
+  "date": "2026-11-01",
+  "roadmap_gate": "P4.V/V1 structural scale-out foundation; not the full volume exit",
+  "implementation": {
+    "final_plan": "constructdb-count-summary-plan-v2",
+    "ownership": "complete collection; checked against every physical row",
+    "final_tenant_sort_or_recompression": false,
+    "legacy_v1_plans_readable": true,
+    "checkpoint_scope": "complete source/input-bound collection units",
+    "bucket_option": "COLLECTION_COUNT_SUMMARY_BUCKET_CHECKPOINTS=true",
+    "bucket_default": false,
+    "checkpoint_transfer": "one immutable tar object containing V1 manifest and two Parquet files; conditional creation; streaming multipart; one transfer worker; 8-MiB part target",
+    "checkpoint_authority": "none; restored bytes/source/input are deep-verified; existing source-fenced Iceberg descriptor is query authority",
+    "new_services_or_dependencies": 0
+  },
+  "local_components": {
+    "full_root_go_suite": "pass",
+    "isolated_lake_adapter_go_suite": "pass",
+    "focused_root_and_adapter_race": "pass",
+    "root_affected_packages_and_adapter_vet": "pass",
+    "partitioned_vs_monolithic_full_multiset": "pass",
+    "independent_repeated_parent_oracle": {"memberships": 3, "occurrences": 8, "keyed_records": 2, "max_values_per_record": 2, "exact": true},
+    "missing_duplicate_unknown_unordered_ownership": "rejected",
+    "path_escape_checksum_row_count_mixed_version_wrong_source": "rejected",
+    "relabeled_other_collection_bytes_with_matching_checksums": "rejected",
+    "overflow_and_cancellation": "rejected",
+    "missing_cross_file_side_hidden_by_sql_null": "rejected",
+    "fresh_directory_recovery_without_source_engine": "pass",
+    "source_change_and_corrupt_checkpoint": "rejected",
+    "failed_save_retains_local_progress": "pass",
+    "archive_truncation_traversal_symlink_duplicate_extra_entry": "rejected",
+    "snapshot_handoff_at_original_128_mib_serial_profile": "pass"
+  },
+  "retained_failure": {
+    "first_ssm_command": "741d0782-b61b-4eb7-b75c-42387ce0fb4f",
+    "diagnostic_ssm_command": "1079605a-8beb-49ef-b4ec-be4e6ffe4f23",
+    "cause": "option normalization allowed 128-MiB serial work but projectionWorkerCount returned zero below 256 MiB; failed before source reduction",
+    "fix": "retain 128-MiB serial support; parallel workers still reserve at least 256 MiB each; unchanged integration limits",
+    "logs": [
+      "s3://json-storage-p4-779131335483-20261030225326013700000002/qualification-results/partition-checkpoints-v2/integration.log",
+      "s3://json-storage-p4-779131335483-20261030225326013700000002/qualification-results/partition-checkpoints-v2/diagnostic.log"
+    ]
+  },
+  "aws_integrated": {
+    "state": "passed",
+    "completed_utc": "2026-11-02T00:05:10Z",
+    "ssm_command": "b2be0ef3-68fc-428c-9c27-5f9794d206a5",
+    "exit_code": 0,
+    "host": "existing m7g.2xlarge, no new instances",
+    "host_after_qualification": "stopped; retained disk and corpus preserved",
+    "container_cpus": 2,
+    "container_memory_gib": 4,
+    "count_builder_memory_mib": 128,
+    "count_builder_spill_mib": 256,
+    "multipart_exact_transfer_seconds": 0.35,
+    "multipart_payload_bytes": 10485760,
+    "integration_seconds": 23.42,
+    "restored_collection_partitions": 2,
+    "recovery_source_scans": 0,
+    "initial_exact": true,
+    "targeted_partial_array_exact": true,
+    "stale_hidden": true,
+    "fallback_exact": true,
+    "replacement_exact": true,
+    "removed_absent": true,
+    "old_cut_readable": true,
+    "released_cut_rejected": true,
+    "paid_model_calls": 0,
+    "log": "s3://json-storage-p4-779131335483-20261030225326013700000002/qualification-results/partition-checkpoints-v2/final.log",
+    "source_archives_sha256": [
+      "7c19909c6e02258749d95e935ef56b5e37374ccc7a1fd741f50ac4f94531334d",
+      "0e04e8ef31db0bca37bef5eae38886cf734e06ee9f4963872fbf76e21373ffce",
+      "ad3476bff57f70fce0be2dc175f084201a06c8b9ea9493910ad9fc3de33fc640"
+    ]
+  },
+  "remaining": [
+    "source-bound physical subcollection task inventory and independent durable claims",
+    "source protection surviving worker loss and late-attempt completion fencing",
+    "exact parent/value ownership across distributed reductions",
+    "bucket checkpoint retention/orphan reclamation before default enablement",
+    "direct registration of verified bucket outputs without coordinator download/upload",
+    "bounded final verification and publication beyond current 4096-file request boundary",
+    "fixed-memory one/two/four-worker strong and weak scaling",
+    "retained full-volume current projections, frozen exact pair and 17-paraphrase question/oracle/replay"
+  ]
+}

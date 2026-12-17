@@ -1,0 +1,89 @@
+{
+  "date": "2026-11-04",
+  "gate": "P4.V structural correction step 3: failed-attempt and unobserved native-upload retention",
+  "scope": "Local MinIO/PostgreSQL/Lakekeeper, native Iceberg and DuckDB; no AWS/model calls, no service activation, no new storage backend.",
+  "implementation": {
+    "registration": "Opt-in StagingAttemptRetention is fixed before the first generation snapshot. New native pre-PUT grants enter a partial review_pending index; legacy grants are not adopted.",
+    "review": "At most 32 keys per durable batch after pending operation resolution and uploader exit. Data manifests require complete absence checks against all retained lists; list keys require absence from the complete retained-list set. Referenced keys leave the review index atomically with progress, avoiding recurring live-key scans. Supersession remains handled by existing list/consolidation nomination.",
+    "orphan": "Existing owned orphan versions use the unchanged upload-token and exact-version delete protocol. Collisions remain protected.",
+    "unknown": "A missing key is not forgotten on HEAD/timeout alone. FenceNativeAbsent requires versioning, conditionally creates an owner-bound zero-byte object with If-None-Match: *, and verifies its version/marker. Losing a PUT race never overwrites the winner. A permanent marker prevents subsequent conditional PUT and multipart completion. Lost responses replay the same key/token. Receipt pruning and aggregate progress commit atomically.",
+    "retirement": "Opted-in unknown receipts can also use the fence port after both tables are retired and all generation uses drain. Live generations cannot use this shortcut; legacy unknown receipts remain conservative.",
+    "bounds": {"candidate_batch": 32, "retained_lists": 48, "receipt_page": 128, "cleanup_seconds": 20, "native_child_memory_bytes": 402653184, "native_child_seconds": 30, "metadata_read_bytes_per_child": 8388608, "test_worker_cpus": 2, "test_worker_memory_bytes": 4294967296},
+    "tradeoff": "One permanent zero-byte bucket object plus conditional PUT/verification requests per never-observed key replaces an indefinitely retained PostgreSQL receipt and polling. Bucket lifecycle must exclude managed metadata prefixes from expiration; custom orphan cleanup must preserve fence markers. User metadata is not an S3 lifecycle exclusion filter. Marker deletion/overwrite is outside the contract. No unconditional native uploads, TTL assumptions or remote PUT cancellation.",
+    "deployment": "Versioning and scoped GetBucketVersioning/HEAD/PUT plus existing version-delete permissions required. No IAM or lifecycle deployment made. TLS, encryption, least-privilege writers, access logs, CloudTrail data events and metrics should be qualified for AWS activation."
+  },
+  "control_recovery": {
+    "test": "TestCountStagingAttemptRetentionControl",
+    "result": "PASS repeated under race detector",
+    "rungs": [
+      {"attempts": 129, "owned_orphans_deleted": 2, "unknowns_fenced": 124, "referenced": 2, "collisions_preserved": 1, "receipts_pruned": 126, "remaining_rows_including_legacy": 4, "maximum_batch": 32, "progress_bytes": 947},
+      {"attempts": 257, "owned_orphans_deleted": 2, "unknowns_fenced": 252, "referenced": 2, "collisions_preserved": 1, "receipts_pruned": 254, "remaining_rows_including_legacy": 4, "maximum_batch": 32, "progress_bytes": 947}
+    ],
+    "checks": "Restart every turn; lost fence response recovers without another PUT; disabling fence port rejects; live manifest and list removed from review index; collision and legacy intent preserved; subsequent same-head call makes no additional reference probes.",
+    "rollback": "TestCountStagingAttemptFenceCommitRollback passes twice: deferred PostgreSQL trigger fails COMMIT after permanent fence creation; settled receipt survives, progress/pruning roll back together, replay creates no new marker or DELETE and counts exactly once.",
+    "retirement": "TestCountNativeReceiptUnknownFence passes twice: no fence while generation is live; after retirement one opted-in absent key is fenced and its receipt pruned, one legacy unknown remains pending.",
+    "broad_recovery_suite_seconds": 51.653,
+    "broad_recovery_suite": "PASS twice: TestCount(Staging|NativeReceipt|NativeAbsentFence|SummaryGeneration.*Control|GenerationNativeOwnershipReclaim)",
+    "final_focused_suite_seconds": 12.651,
+    "final_focused_suite": "PASS twice: TestCount(NativeReceipt|StagingAttempt)"
+  },
+  "real_bucket_fencing": {
+    "test": "TestCountNativeAbsentFenceMinIO",
+    "result": "PASS repeated under race detector",
+    "concurrent_races_per_run": 16,
+    "checks": "Unversioned absent key rejected; fence idempotent; foreign fence not adopted; delayed conditional PUT fails PreconditionFailed; multipart upload started before fencing cannot complete after the fence; multipart test upload aborted explicitly; upload/fence races preserve the single winner's contents.",
+    "final_explicit_run_seconds": 0.17
+  },
+  "integrated_first_pass": {
+    "test": "TestCountSummaryGenerationAttemptRetentionIcebergProcess",
+    "result": "PASS",
+    "seconds": 93.85,
+    "note": "Initial construction implementation; final retirement fallback was added and component-tested afterwards. A separate final-code confirmation is recorded below.",
+    "exact_memberships": 125, "exact_values": 59, "exact_parents": 60,
+    "field_measures": [125,264,59,59,3,60,3], "published_measures": [125,264,59], "historical_join": 59,
+    "export_parts": 11, "value_export_parts": 10, "registration_calls_including_retries": 14, "native_consolidations": 3,
+    "construction_orphans_deleted": 1, "construction_unknowns_fenced": 1, "attempt_receipts_pruned": 2, "review_rows_after_publication": 0,
+    "staging_deleted_versions": 44, "deleted_list_versions": 11, "deleted_data_manifest_versions_including_orphan": 9,
+    "retained_json_versions": 6, "retained_snapshot_reads": 6, "exact_reads_during_cleanup": 46, "progress_rows": 2, "max_progress_bytes": 1603,
+    "remaining_native_versions_reclaimed_at_retirement": 9, "remaining_native_receipts": 0, "task_history_removed": 1442, "protected_history_remaining": 44,
+    "map_receipts_pruned": 20, "catalog_tables_removed": 2, "accepted_exports_reclaimed_by_version": 11,
+    "registrar_probe_consolidator_retirer_peak_bytes": 25763840, "healthy_reduction_peak_bytes": 140935168, "healthy_regroup_peak_bytes": 158404608, "healthy_export_peak_bytes": 42348544
+  },
+  "integrated_final_code": {
+    "test": "TestCountSummaryGenerationAttemptRetentionIcebergProcess",
+    "result": "PASS", "seconds": 90.85,
+    "exact_memberships": 125, "exact_values": 59, "exact_parents": 60,
+    "field_measures": [125,264,59,59,3,60,3], "published_measures": [125,264,59], "historical_join": 59,
+    "export_parts": 10, "value_export_parts": 9, "registration_calls_including_retries": 13, "native_consolidations": 2,
+    "construction_orphans_deleted": 1, "construction_unknowns_fenced": 1, "attempt_receipts_pruned": 2, "review_rows_after_publication": 0,
+    "staging_deleted_versions": 38, "deleted_list_versions": 9, "deleted_data_manifest_versions_including_orphan": 9,
+    "retained_json_versions": 6, "retained_snapshot_reads": 6, "exact_reads_during_cleanup": 40, "progress_rows": 2, "max_progress_bytes": 1450,
+    "remaining_native_versions_reclaimed_at_retirement": 7, "remaining_native_receipts": 0, "task_history_removed": 1481, "protected_history_remaining": 47,
+    "map_receipts_pruned": 20, "catalog_tables_removed": 2, "accepted_exports_reclaimed_by_version": 10,
+    "registrar_probe_consolidator_retirer_peak_bytes": 25276416, "healthy_reduction_peak_bytes": 136728576, "healthy_regroup_peak_bytes": 145895424, "healthy_export_peak_bytes": 41582592,
+    "idle_turns_with_due_work": 0,
+    "checks": "Actual lost pre-PUT grant and failed native upload; permanent fence survives publication; exact file identities, independent aggregate/join oracle, all retained construction snapshots, pre/post-commit loss, deliberate OOM recovery, protected-reader retirement and replacement preservation pass. Same five-minute fixture context and child limits; extra durable review transitions have a finite 480-turn publication cap instead of the earlier 240, without increasing work per turn or deadlines. Hash-range fragmentation varies with randomized source identity, not the oracle.",
+    "drain_note": "The specific idle scheduler turn from the failed confirmation did not recur. The corrected fixture uses the existing queue-based completion contract; no production scheduler-cause claim is made."
+  },
+  "retained_failed_experiments": [
+    {"test": "first final-code confirmation", "seconds": 86.31, "failure": "retired export not reclaimed: the fixture stopped on the first false RunNext scheduling result. Construction cleanup, six retained snapshots, exact measures and native retirement had passed. Read-only inspection found 651 nonexport and 24 export objects bound with the build still queued, plus 46 settled receipts. False is not a global drain proof. The fixture now checks the same authoritative due queues as its existing maintenance-drain helper before stopping, keeping the original 2000-turn limit, five-minute context, child resource limits and every export-absence assertion. No production scheduler or ownership deadlines changed.", "construction_orphans_deleted": 1, "construction_unknowns_fenced": 1, "review_rows": 0, "retained_snapshot_reads": 6, "exact_reads_during_cleanup": 46}
+  ],
+  "validation": {
+    "affected_packages": "PASS final code: lakerecords 56.889s, fieldvalue cached",
+    "go_vet": "PASS: internal/lakerecords",
+    "root_compile_only": "PASS: go test ./... -run '^$'",
+    "native_module": "Unchanged; native registrar rebuilt successfully",
+    "documentation_links": "183 Markdown files, 3375 local destinations, zero broken paths; remote URLs and anchors not checked",
+    "cleanup": "Removed count-attempt-retention-20261104, the isolated count-task Compose stack/network and regenerable tmpfs test data. Passing and failed evidence retained in this report. All seven original application containers remain running; no application volumes, credentials or AWS resources changed."
+  },
+  "references": [
+    "https://docs.aws.amazon.com/AmazonS3/latest/userguide/conditional-writes.html",
+    "https://docs.aws.amazon.com/AmazonS3/latest/API/API_LifecycleRuleFilter.html",
+    "https://docs.aws.amazon.com/AmazonS3/latest/userguide/security-best-practices.html"
+  ],
+  "remaining": [
+    "Legacy unknown intents and externally colliding objects are deliberately not aged out; no retroactive ownership adoption.",
+    "Native whole-list construction boundary, inherited source-vector limit and empty-generation publication policy still need closure before broad activation.",
+    "Fixed-per-worker 1/2/4-worker capacity experiment remains a separate gate; these local correctness tests do not activate the candidate pipeline."
+  ]
+}

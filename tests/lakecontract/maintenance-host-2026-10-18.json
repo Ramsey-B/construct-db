@@ -1,0 +1,109 @@
+{
+  "date": "2026-10-18",
+  "gate": "P3.S3 opt-in collection-host requested maintenance execution/restart",
+  "verdict": "PASS: the built service executes requested v2 jobs and recovers graceful pre-commit interruption and post-commit serving-child death without losing read/admission availability, immutable job identity or live-child protection.",
+  "protocol": "maintenance-host-protocol-2026-10-18.json",
+  "log": "maintenance-host-2026-10-18.log",
+  "implementation": {
+    "enable": "COLLECTION_MAINTENANCE_WORKER=requested; disabled by default. COLLECTION_BACKGROUND_WORKERS=none suppresses execution and dependency construction even when requested.",
+    "artifact": "Dockerfile.collections rebuilds the separate lake-compact module from the same checkout as json-collections; does not inherit the base image's older private protocol. Optional scopedcommit build remains separate and is not qualified by this gate.",
+    "lifecycle": "One serial child, explicit bucket-only environment plus GOMAXPROCS=2, existing inherited mutation guard, fixed ten-second attempts and unchanged I/O/memory policies. Worker cancellation joins siblings and closes/reaps the child before dependency teardown.",
+    "deployment": "Actual supervise/serve binaries and bundled compactor from the built image. Same-container/kernel host-process replacement using the same original private guard directory. Not a Docker restart or whole-host reboot experiment.",
+    "automatic_selection": false,
+    "public_maintenance_endpoint": false,
+    "expiry_enabled": false
+  },
+  "artifact": {
+    "base_image": "sha256:32a3ce23a18e3cad98b29848c5ded9eb9867706f0ccc7501518e7cc44b42798d",
+    "tested_image": "sha256:2cc17bfa356a7382db32a0a7d75ab53bc98db30441f25e6c3356287b289b35c9",
+    "test_container": "lake-host-maintenance-final-20261018",
+    "exit_code": 0,
+    "oom_killed": false
+  },
+  "cases": [
+    {
+      "name": "graceful_before_commit",
+      "seconds": 15.69,
+      "warehouse": "preflight_1792383313005603234",
+      "rewritten_snapshot": "7984979408819485103",
+      "result": "PASS: SIGTERM while catalog commit is held reaps compactor, preserves immutable unresolved job, and restart completes it with the queued replacement."
+    },
+    {
+      "name": "crash_after_commit",
+      "seconds": 15.55,
+      "warehouse": "preflight_1792383328696249700",
+      "rewritten_snapshot": "816304993643450607",
+      "result": "PASS: SIGKILL serving child after actual commit while response is withheld; inherited compactor guard/use survive supervisor replacement and a recovery tick. After child exit, same operation/base/generation resolves the committed snapshot, then queued replacement publishes."
+    }
+  ],
+  "checks": {
+    "total_seconds": 31.24,
+    "seed_records_per_case": 12,
+    "seed_batches_per_case": 6,
+    "full_column_rewrite_fingerprints_per_case": 12,
+    "exact_http_count_answers": 4,
+    "exact_http_raw_answers": 4,
+    "replacement_admissions_during_held_commit": 2,
+    "default_disabled_and_api_only_requests_untouched": true,
+    "manifest_and_larger_data_generations_complete": true,
+    "immutable_generation_spec_operation_base_preserved": true,
+    "live_orphan_protection_across_recovery_tick": true,
+    "query_owners_after_shutdown": 0,
+    "query_uses_after_shutdown": 0,
+    "mutation_uses_after_shutdown": 0,
+    "direct_query_contract": "Read current published header, execute with its generation, refresh once on 409. No schema readiness polling in held-commit reads. Bootstrap and post-write visibility checks are separate."
+  },
+  "resources": {
+    "primary_vm": "unchanged 4 CPU / 16 GiB",
+    "container_cpus": 2,
+    "container_memory_bytes": 2147483648,
+    "container_final_memory_peak_bytes": 126078976,
+    "memory_max_events": 0,
+    "oom_events": 0,
+    "oom_kill_events": 0,
+    "cpu_usage_usec": 22180748,
+    "cpu_throttled_usec": 6013732,
+    "cpu_throttled_periods": 74,
+    "bucket": "unchanged 0.5 CPU / 512 MiB",
+    "control_database": "unchanged 0.5 CPU / 512 MiB",
+    "catalog": "unchanged 1 CPU / 768 MiB",
+    "note": "Final cgroup metrics include harness, seeding, both host scenarios and child processes, not the other stack services. Small controlled lifecycle test, not sustained throughput or capacity evidence."
+  },
+  "component_checks": {
+    "host_unit": "PASS; full collectionhost and cmd/json-collections build",
+    "host_race": "PASS; full collectionhost suite, 1.662s",
+    "worker_race": "PASS; maintenance worker/process tests, 4.095s",
+    "record_api_units": "PASS; full collectionapi/lakerecords suites cached; focused maintenance uncached 2.395s",
+    "static": "PASS; collectionhost, cmd/json-collections, Linux lakecontract vet",
+    "warning": "Existing macOS linker LC_DYSYMTAB warning in race builds; tests pass."
+  },
+  "retained_failures": [
+    {
+      "kind": "build/setup",
+      "detail": "Bare sha256 image ID in FROM was interpreted as a registry name. Resolved the verified existing local tag instead; offline build passed. Local unit tests initially lacked sandbox loopback/cache permissions; approved local execution passed. Test compilation initially referenced unexported active state as a field; corrected to a control-table assertion. No integration workload ran on these setup failures."
+    },
+    {
+      "kind": "harness endpoint",
+      "log": "maintenance-host-initial-2026-10-18.log",
+      "detail": "Both cases reached hosted execution but used nonexistent /queries route; corrected to /queries/execute. No production fix or limit change."
+    },
+    {
+      "kind": "harness explicit generation",
+      "log": "maintenance-host-generation-2026-10-18.log",
+      "detail": "Graceful case passed; crash case returned 409 because direct query retained pre-manifest schema generation. Corrected caller to fetch published header and allow one generation-conflict refresh, matching existing API contract. No inference readiness wait or production change."
+    }
+  ],
+  "remaining": [
+    "Bounded automatic candidate discovery/enqueue and manifest prerequisites without manual job requests.",
+    "Adaptive layout evolution and bucket-scoped larger maintenance remain separate.",
+    "No new model calls or rerun of the passed 33,533-record cold workload.",
+    "Persistent unresolved jobs still retain their collection publication turn; safety is not relaxed for availability."
+  ],
+  "cleanup": {
+    "all_data_snapshots_images_and_guard_volumes_preserved": true,
+    "failed_run_jobs_preserved": true,
+    "test_stack_stopped": true,
+    "original_services": "Seven original local services restored; primary VM unchanged, secondary remains stopped.",
+    "free_vm_disk_gib": 6.4
+  }
+}

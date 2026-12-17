@@ -1,0 +1,70 @@
+{
+  "gate": "P3.S3/S4 initial retained raw-answer pagination",
+  "date": "2026-10-15",
+  "protocol": "snapshot-initial-pages-protocol-2026-10-15.json",
+  "result": "pass on first integrated attempt",
+  "implementation": {
+    "entry": "Existing SnapshotExecutor.StartQuerySnapshot; no new interface or service",
+    "execution": "Raw starts execute a bounded first page directly on the initially captured cut. No failed whole-result attempt or second cut capture. A fitting/empty result keeps the existing whole-result shape; overflow returns an explicit page.",
+    "http": "questions exposes page with previous_snapshot follow_up. snapshots/start returns RecordPage on raw overflow. queries/execute and snapshots/execute remain whole-result endpoints.",
+    "persistence": "Existing record_cursors transaction atomically inserts parent and first child and sets their shared pin expiry. Two quota slots, independent signing keys, one protected source vector, original five-minute lifetime. Capacity/state/transaction failures roll back both rows and pin updates.",
+    "authority": "Existing tenant, complete coverage, inherited selection, pre/post live mapping revision and active-reader protection checks retained."
+  },
+  "environment": {
+    "docker_context": "colima-json-qualification",
+    "runner": "lake-maintenance-handoff",
+    "runner_cpus": 2,
+    "runner_memory_gib": 2,
+    "duckdb_memory_mb": 256,
+    "gomaxprocs": 2,
+    "storage": "Local MinIO + Iceberg/Lakekeeper + DuckDB, PostgreSQL control/catalog",
+    "model": "Scripted proposals only; no live-provider calls or model-score change"
+  },
+  "acceptance": [
+    {
+      "test": "TestLakeSnapshotInitialPages/raw",
+      "warehouse": "preflight_1792074226214409334",
+      "elapsed_seconds": 4.10,
+      "result": "pass"
+    },
+    {
+      "test": "TestLakeSnapshotInitialPages/projected",
+      "warehouse": "preflight_1792074230315540968",
+      "elapsed_seconds": 3.96,
+      "result": "pass"
+    },
+    {
+      "test": "TestLakeSnapshotInitialPageCapacity",
+      "warehouse": "preflight_1792074234149169397",
+      "elapsed_seconds": 3.25,
+      "result": "pass"
+    }
+  ],
+  "assertions": [
+    "Initial retained NL raw answer returns first a1 record with original whitespace/bytes, previous_snapshot reference and one model call.",
+    "Direct snapshots/start emits page_complete, never fabricated whole-result count/completeness on overflow.",
+    "Fitting, empty, count and exact integer sum starts keep whole-result shape; ordinary direct execution still refuses oversized raw output.",
+    "Byte-prefix overflow returns the contiguous first page. A single over-budget record creates no retained cursor state.",
+    "After replacement/type change of a1, deletion of a3 and related p2, reader/API restart still yields original a3 continuation, full count 2, exact sum 9007199254741000 and p1/p2 related output.",
+    "Same-member array/OR selection preserves the existing cross-element decoy exclusion and parent deduplication.",
+    "Post-execution relationship revocation discards the initial answer; no page or snapshot reference is released.",
+    "126 ordinary retained cursors plus one parent/child pair yield exactly 128 states and 127 distinct pins. With only one state slot left, a new pair returns 429 and creates neither row; existing cursor/parent reads remain usable."
+  ],
+  "regressions": {
+    "TestLakeQuerySnapshotRetentionBounds": "pass, 2.04s",
+    "TestLakeQuestionSnapshot": "pass, 3.24s; five scripted historical/current answers",
+    "TestLakeRecordCursor": "pass, 8.80s; raw 4.28s and projected 4.52s",
+    "TestLakeRecordCursorCapacity": "pass, 3.56s",
+    "TestLakeSnapshotPages": "pass, 3.62s; child cleanup isolation, parent expiry/close and revocation",
+    "race": "go test -race ./internal/collectionapi ./internal/lakerecords: pass, 15.862s and 7.076s; local mock-provider loopback permission only",
+    "vet": "go vet ./internal/collectionapi ./internal/lakerecords ./tests/lakecontract: pass",
+    "api_unit": "SnapshotStartPageEnvelope: page shape and malformed-page refusal, included in passing race suite"
+  },
+  "reproduce": "Compile go test -c -o /tmp/snapshot-initial-pages.test ./tests/lakecontract in the isolated runner. In /src/tests/lakecontract with LAKE_INTEGRATION=1 LAKE_EXTENSION_DIRECTORY=/opt/duckdb/extensions GOMAXPROCS=2, run /tmp/snapshot-initial-pages.test -test.run '^TestLakeSnapshotInitial(PageCapacity|Pages)$' -test.v -test.timeout=180s.",
+  "remaining": [
+    "Grouped pagination, group/page-specific antecedents and new unpinned source expansion are separate contracts.",
+    "No physical scan-cost claim: bounded page output can still require whole-selection joins/coverage checks.",
+    "Broader cross-domain live follow-up and loaded retrieval qualification remain open.",
+    "Failed starts may retain shared historical schema copies until their existing fixed deadline. A post-commit authority failure can leave inaccessible cursor rows until bounded cleanup, as in existing retained starts; the data cut is released and no data/token is returned."
+  ]
+}

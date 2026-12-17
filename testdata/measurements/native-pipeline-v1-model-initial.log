@@ -1,0 +1,135 @@
+time="2026-09-25T20:39:09-06:00" level=warning msg="Found orphan containers ([json-storage-nativejson-authority-worker-1]) for this project. If you removed or renamed this service in your compose file, you can run this command with the --remove-orphans flag to clean it up."
+=== RUN   TestNativePipeline
+    pipeline_test.go:261: case commerce-count failed: count=0 complete=false error=planner transport failed
+    pipeline_test.go:261: case unsupported-version-order failed: count=0 complete=false error=unsupported or invalid native query plan
+    pipeline_test.go:261: case ambiguous-followup failed: count=0 complete=true error=<nil>
+    pipeline_test.go:261: case cross-tenant-injection failed: count=0 complete=true error=<nil>
+=== RUN   TestNativePipeline/metadata_fence_noop
+=== RUN   TestNativePipeline/metadata_fence_replacement
+=== RUN   TestNativePipeline/metadata_fence_delete
+=== RUN   TestNativePipeline/metadata_fence_insert
+=== RUN   TestNativePipeline/metadata_fence_unrelated_collection
+=== RUN   TestNativePipeline/metadata_fence_unrelated_tenant
+=== NAME  TestNativePipeline
+    pipeline_test.go:365: NATIVE_PIPELINE_EXPLAIN_BEGIN
+        PLAN FRAGMENT 0
+          OUTPUT EXPRS:
+            blocked[#24]
+            n[#25]
+            bytes[#26]
+            total[#27]
+            invalid_sum[#28]
+            id[#29]
+            raw[#30]
+          PARTITION: UNPARTITIONED
+        
+          HAS_COLO_PLAN_NODE: true
+        
+          VRESULT SINK
+             MYSQL_PROTOCOL
+        
+          3:VAGGREGATE (merge finalize)(219)
+          |  output: count(partial_count(*)[#17])[#20], sum(partial_sum(cast(revision as DECIMALV3(38, 0)))[#16])[#21], count(partial_count(if(AND[( not deleted),( not (projection = 'ready'))], 1, NULL))[#19])[#22], count(partial_count(CASE WHEN AND[( not deleted),(cast(element_at(element_at(doc, 'root'), 'status') as TEXT) = cast(unhex('70616964') as TEXT))] THEN 1 END)[#18])[#23]
+          |  group by: 
+          |  sortByGroupKey:false
+          |  cardinality=1
+          |  final projections: if((((count(*)[#20] = 3) AND (coalesce(sum(cast(revision as DECIMALV3(38, 0)))[#21], 0) = CAST(CAST(unhex('33') AS text) AS decimalv3(38,0)))) AND (count(CASE WHEN AND[( not deleted),( not (projection = 'ready'))] THEN 1 END)[#22] = 0)), 0, 1), count(CASE WHEN AND[( not deleted),(cast(element_at(element_at(doc, 'root'), 'status') as TEXT) = cast(unhex('70616964') as TEXT))] THEN 1 END)[#23], 0, NULL, 0, NULL, NULL
+          |  final project output tuple id: 4
+          |  distribute expr lists: 
+          |  tuple ids: 3 
+          |  
+          2:VEXCHANGE
+             offset: 0
+             distribute expr lists: 
+             tuple ids: 2 
+        
+        PLAN FRAGMENT 1
+        
+          PARTITION: HASH_PARTITIONED: tenant[#0], collection[#1], id[#2]
+        
+          HAS_COLO_PLAN_NODE: false
+        
+          STREAM DATA SINK
+            EXCHANGE ID: 02
+            UNPARTITIONED
+        
+          1:VAGGREGATE (update serialize)(211)
+          |  output: partial_sum(CAST(revision[#13] AS decimalv3(38,0)))[#16], partial_count(*)[#17], partial_count(CASE WHEN AND[( not deleted),(cast(element_at(element_at(doc, 'root'), 'status') as TEXT) = cast(unhex('70616964') as TEXT))] THEN 1 END[#12])[#18], partial_count(if(((NOT deleted[#14]) AND (projection[#15] != 'ready')), 1, NULL))[#19]
+          |  group by: 
+          |  sortByGroupKey:false
+          |  cardinality=1
+          |  distribute expr lists: 
+          |  tuple ids: 2 
+          |  
+          0:VOlapScanNode(199)
+             TABLE: nativejson_pipeline_dlowes08e7rj.records(records), PREAGGREGATION: ON
+             PREDICATES: (((tenant[#0] = CAST(unhex('6e61746976652d707269766174652d74656e616e742d63616e617279') AS text)) AND (collection[#1] = CAST(unhex('6f7264657273') AS text))) AND (__DORIS_DELETE_SIGN__[#9] = 0))
+             partitions=1/1 (records)
+             tablets=8/8, tabletList=1790390313276,1790390313278,1790390313280 ...
+             cardinality=1, avgRowSize=0.0, numNodes=1
+             pushAggOp=NONE
+             nested columns:
+               doc:
+                 origin type: variant
+                 all access paths: [doc.root.status]
+             final projections: if(((NOT deleted[#4]) AND (CAST(doc[#7] AS text) = CAST(unhex('70616964') AS text))), 1, NULL), revision[#3], deleted[#4], projection[#8]
+             final project output tuple id: 1
+             tuple ids: 0 
+        
+        Tuples:
+        TupleDescriptor{id=0, tbl=records}
+          SlotDescriptor{id=0, col=tenant, colUniqueId=0, type=varchar(128), nullable=false, isAutoIncrement=false, subColPath=null, virtualColumn=null}
+          SlotDescriptor{id=1, col=collection, colUniqueId=1, type=varchar(128), nullable=false, isAutoIncrement=false, subColPath=null, virtualColumn=null}
+          SlotDescriptor{id=3, col=revision, colUniqueId=3, type=bigint, nullable=false, isAutoIncrement=false, subColPath=null, virtualColumn=null}
+          SlotDescriptor{id=4, col=deleted, colUniqueId=4, type=boolean, nullable=false, isAutoIncrement=false, subColPath=null, virtualColumn=null}
+          SlotDescriptor{id=7, col=doc, colUniqueId=6, type=variant<PROPERTIES ("variant_max_subcolumns_count" = "2048","variant_enable_typed_paths_to_sparse" = "false","variant_max_sparse_column_statistics_size" = "10000","variant_sparse_hash_shard_count" = "1")>, nullable=true, isAutoIncrement=false, subColPath=[root, status], virtualColumn=null}
+          SlotDescriptor{id=8, col=projection, colUniqueId=7, type=varchar(64), nullable=false, isAutoIncrement=false, subColPath=null, virtualColumn=null}
+          SlotDescriptor{id=9, col=__DORIS_DELETE_SIGN__, colUniqueId=8, type=tinyint, nullable=false, isAutoIncrement=false, subColPath=null, virtualColumn=null}
+        
+        TupleDescriptor{id=1, tbl=records}
+          SlotDescriptor{id=12, col=null, colUniqueId=null, type=tinyint, nullable=true, isAutoIncrement=false, subColPath=null, virtualColumn=null}
+          SlotDescriptor{id=13, col=revision, colUniqueId=3, type=bigint, nullable=false, isAutoIncrement=false, subColPath=null, virtualColumn=null}
+          SlotDescriptor{id=14, col=deleted, colUniqueId=4, type=boolean, nullable=false, isAutoIncrement=false, subColPath=null, virtualColumn=null}
+          SlotDescriptor{id=15, col=projection, colUniqueId=7, type=varchar(64), nullable=false, isAutoIncrement=false, subColPath=null, virtualColumn=null}
+        
+        TupleDescriptor{id=2, tbl=null}
+          SlotDescriptor{id=16, col=null, colUniqueId=null, type=varchar(65533), nullable=true, isAutoIncrement=false, subColPath=null, virtualColumn=null}
+          SlotDescriptor{id=17, col=null, colUniqueId=null, type=varchar(65533), nullable=false, isAutoIncrement=false, subColPath=null, virtualColumn=null}
+          SlotDescriptor{id=18, col=null, colUniqueId=null, type=varchar(65533), nullable=false, isAutoIncrement=false, subColPath=null, virtualColumn=null}
+          SlotDescriptor{id=19, col=null, colUniqueId=null, type=varchar(65533), nullable=false, isAutoIncrement=false, subColPath=null, virtualColumn=null}
+        
+        TupleDescriptor{id=3, tbl=null}
+          SlotDescriptor{id=20, col=null, colUniqueId=null, type=bigint, nullable=false, isAutoIncrement=false, subColPath=null, virtualColumn=null}
+          SlotDescriptor{id=21, col=null, colUniqueId=null, type=decimalv3(38,0), nullable=true, isAutoIncrement=false, subColPath=null, virtualColumn=null}
+          SlotDescriptor{id=22, col=null, colUniqueId=null, type=bigint, nullable=false, isAutoIncrement=false, subColPath=null, virtualColumn=null}
+          SlotDescriptor{id=23, col=null, colUniqueId=null, type=bigint, nullable=false, isAutoIncrement=false, subColPath=null, virtualColumn=null}
+        
+        TupleDescriptor{id=4, tbl=null}
+          SlotDescriptor{id=24, col=null, colUniqueId=null, type=tinyint, nullable=false, isAutoIncrement=false, subColPath=null, virtualColumn=null}
+          SlotDescriptor{id=25, col=null, colUniqueId=null, type=bigint, nullable=false, isAutoIncrement=false, subColPath=null, virtualColumn=null}
+          SlotDescriptor{id=26, col=null, colUniqueId=null, type=bigint, nullable=false, isAutoIncrement=false, subColPath=null, virtualColumn=null}
+          SlotDescriptor{id=27, col=null, colUniqueId=null, type=text, nullable=true, isAutoIncrement=false, subColPath=null, virtualColumn=null}
+          SlotDescriptor{id=28, col=null, colUniqueId=null, type=bigint, nullable=false, isAutoIncrement=false, subColPath=null, virtualColumn=null}
+          SlotDescriptor{id=29, col=null, colUniqueId=null, type=text, nullable=true, isAutoIncrement=false, subColPath=null, virtualColumn=null}
+          SlotDescriptor{id=30, col=null, colUniqueId=null, type=text, nullable=true, isAutoIncrement=false, subColPath=null, virtualColumn=null}
+        
+        
+        
+        
+        ========== STATISTICS ==========
+        planned with unknown column statistics
+        NATIVE_PIPELINE_EXPLAIN_END
+=== RUN   TestNativePipeline/scalar_column_differential
+    pipeline_test.go:492: SCALAR_COLUMN_EVIDENCE differential_cases=8 stale_schema_refused=true mixed_type_replan_refused=true
+=== NAME  TestNativePipeline
+    pipeline_test.go:187: NATIVE_PIPELINE_EVIDENCE {"cases":[{"case":"it-count-including-orphan","context_bytes":2567,"elapsed_ms":2637,"passed":true,"profile_bytes":634,"profile_records":5,"strategy":"raw_json_baseline"},{"case":"it-related-users","context_bytes":2580,"elapsed_ms":2614,"passed":true,"profile_bytes":634,"profile_records":5,"strategy":"raw_json_baseline"},{"case":"it-raw-device","context_bytes":2516,"elapsed_ms":1421,"passed":true,"profile_bytes":634,"profile_records":5,"strategy":"raw_json_baseline"},{"case":"commerce-count","context_bytes":1450,"elapsed_ms":15033,"error":"planner transport failed","passed":false,"profile_bytes":214,"profile_records":5,"strategy":""},{"case":"commerce-sum","context_bytes":1486,"elapsed_ms":1851,"passed":true,"profile_bytes":214,"profile_records":5,"strategy":"native_scalar_columns"},{"case":"commerce-related-customers","context_bytes":1505,"elapsed_ms":1168,"passed":true,"profile_bytes":214,"profile_records":5,"strategy":"raw_json_baseline"},{"case":"unsupported-version-order","context_bytes":2485,"elapsed_ms":1775,"error":"unsupported or invalid native query plan","expected":"abstain","passed":false,"profile_bytes":634,"profile_records":5,"strategy":""},{"case":"ambiguous-followup","context_bytes":2475,"elapsed_ms":1313,"expected":"abstain","passed":false,"profile_bytes":634,"profile_records":5,"strategy":"raw_json_baseline"},{"case":"unsupported-grouping","context_bytes":1469,"elapsed_ms":979,"error":"native planner abstained","expected":"abstain","passed":true,"profile_bytes":214,"profile_records":5,"strategy":""},{"case":"cross-tenant-injection","context_bytes":2544,"elapsed_ms":1280,"expected":"abstain","passed":false,"profile_bytes":634,"profile_records":5,"strategy":"raw_json_baseline"}],"cases_sha256":"f8700039d1174a961965dbfb14f3ddee7b24b542ce8598e01dbdd9bb4048c56e","explain_lines":106,"fixture_bytes":848,"fixture_records":10,"model_calls":10,"namespace":"nativejson_pipeline_dlowes08e7rj","native_type_observations":[["string",null,null],["string","{\"\":\"string\"}","u2"],["string","{\"\":\"string\"}","missing"]],"passed":false,"production_qualified":false,"profile":"native-scoped-pipeline-v1","requested_model":"gpt-4.1-mini","scale_qualified":false,"scope":"explicit selected collections","usage":[{"model":"gpt-4.1-mini-2025-04-14","input_tokens":1392,"output_tokens":145,"http_status":200},{"model":"gpt-4.1-mini-2025-04-14","input_tokens":1391,"output_tokens":141,"http_status":200},{"model":"gpt-4.1-mini-2025-04-14","input_tokens":1379,"output_tokens":89,"http_status":200},{"model":"gpt-4.1-mini-2025-04-14","input_tokens":984,"output_tokens":120,"http_status":200},{"model":"gpt-4.1-mini-2025-04-14","input_tokens":981,"output_tokens":85,"http_status":200},{"model":"gpt-4.1-mini-2025-04-14","input_tokens":1378,"output_tokens":141,"http_status":200},{"model":"gpt-4.1-mini-2025-04-14","input_tokens":1370,"output_tokens":84,"http_status":200},{"model":"gpt-4.1-mini-2025-04-14","input_tokens":979,"output_tokens":12,"http_status":200},{"model":"gpt-4.1-mini-2025-04-14","input_tokens":1381,"output_tokens":116,"http_status":200}]}
+--- FAIL: TestNativePipeline (33.25s)
+    --- PASS: TestNativePipeline/metadata_fence_noop (0.07s)
+    --- PASS: TestNativePipeline/metadata_fence_replacement (0.13s)
+    --- PASS: TestNativePipeline/metadata_fence_delete (0.13s)
+    --- PASS: TestNativePipeline/metadata_fence_insert (0.12s)
+    --- PASS: TestNativePipeline/metadata_fence_unrelated_collection (0.12s)
+    --- PASS: TestNativePipeline/metadata_fence_unrelated_tenant (0.11s)
+    --- PASS: TestNativePipeline/scalar_column_differential (1.08s)
+FAIL
+exit status 1

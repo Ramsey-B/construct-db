@@ -1,0 +1,163 @@
+{
+  "gate": "P4.V large-collection mutation and readiness",
+  "protocol": "../large-mutation-protocol.json",
+  "previous_retained_result": "../single-read-count-summary-2026-11-19/assessment.json",
+  "fresh_setup_result": "../single-read-readiness-2026-11-19/assessment.json",
+  "harness_changes": [
+    "Use an absolute per-burst schedule independent of earlier reads.",
+    "Measure receipt visibility and current results against scheduled deadlines.",
+    "Grade a returned schema and query source against an exact native Iceberg cut after resource accounting. Apply only changed records whose operations are present on that cut."
+  ],
+  "controls": {
+    "schedule_and_partial_later_burst": "controls.log",
+    "native_iceberg_minio": {
+      "result": "PASS",
+      "elapsed_seconds": 4.76,
+      "verified": "The selected cut contained the earlier replacement, creation and tombstone. A later committed creation did not appear.",
+      "evidence": "native-cut-control.log"
+    }
+  },
+  "retained_paced_run": {
+    "result": "FAIL",
+    "live_records": 3145728,
+    "initially_completed_bursts": 1,
+    "setup_seconds": 12.485,
+    "scheduled_start_offsets_ms": [
+      0,
+      0
+    ],
+    "new_admission_seconds": [
+      2.373,
+      3.269,
+      6.062
+    ],
+    "new_native_commit_ids": [
+      3,
+      4,
+      4
+    ],
+    "last_receipt_completion_seconds": 15.193,
+    "write_visibility_budget_seconds": 15,
+    "pinned_exact_answers": 51,
+    "pinned_p95_ms": 1374,
+    "current_checks": "Unrun after the receipt deadline",
+    "final_drain": "Unrun after the receipt deadline",
+    "retained_completed_receipts": 6,
+    "publisher_peak_bytes": 779497472,
+    "reader_peak_bytes": 109744128,
+    "oom_kills": 0,
+    "swap_bytes": 0,
+    "accounting_valid": true,
+    "evidence": "retained",
+    "restoration": "restored-containers.txt"
+  },
+  "go_suite": "go-suite.log",
+  "go_suite_scope": "All root-module packages, with the existing retained overlay excluding an unrelated test import cycle.",
+  "read_only_head_lookup_screen": {
+    "result": "Rejected. The isolated retained run missed the publication deadline. The different retained cuts prevent a matched speedup claim, and the candidate was removed.",
+    "last_receipt_completion_seconds": 18.44,
+    "pinned_exact_answers": 44,
+    "pinned_p95_ms": 1760,
+    "verified_commit_ids": [
+      5,
+      6,
+      6
+    ],
+    "head_lookup_seconds": [
+      5.289,
+      0.29,
+      3.808
+    ],
+    "first_commit_prepare_old_head_seconds": 3.297,
+    "first_commit_transaction_old_head_seconds": 3.333,
+    "first_commit_merge_seconds": 0.101,
+    "first_commit_native_commit_seconds": 0.108,
+    "finished_receipts": 9,
+    "accounting_valid": true,
+    "memory_peaks_bytes": {
+      "capacity-reader1": 111910912,
+      "capacity-writer": 781361152
+    },
+    "evidence": "immutable-heads",
+    "discarded_change": "The optional unattached head reader was reverted. Opt-in phase tracing and the tests were retained."
+  },
+  "single_transaction_publication": {
+    "result": "Final retained burst missed the publication deadline. The production code reuses one validated head read for planning and conditional mutation on the same native transaction.",
+    "last_receipt_completion_seconds": 16.434,
+    "pinned_exact_answers": 42,
+    "pinned_p95_ms": 1713,
+    "verified_commit_ids": [
+      7,
+      8,
+      8
+    ],
+    "head_and_write_seconds": {
+      "bulk_heads.open": [
+        0.501767,
+        0.396699,
+        0.682799
+      ],
+      "bulk_heads.read": [
+        2.726674,
+        0.412122,
+        2.514675
+      ],
+      "batch.heads": [
+        2.691851,
+        2.19686
+      ],
+      "prepare": [
+        0.007044,
+        0.006579
+      ],
+      "batch.merge": [
+        0.213618,
+        0.256648
+      ],
+      "batch.commit": [
+        0.077803,
+        0.208408
+      ],
+      "verify.heads": [
+        2.616332,
+        1.560838
+      ],
+      "finish": [
+        0.012981,
+        0.121241
+      ]
+    },
+    "completed_receipts": 12,
+    "accounting_valid": true,
+    "oom_kills": 0,
+    "swap_bytes": 0,
+    "memory_peaks_bytes": {
+      "capacity-reader1": 119668736,
+      "capacity-writer": 747057152
+    },
+    "minimum_observed_free_kib": 1007892,
+    "current_checks": "Unrun after the receipt deadline",
+    "fresh_setup": "Unrun on this build",
+    "evidence": "single-old-head",
+    "native_correctness_controls": {
+      "result": "PASS",
+      "cases": [
+        "Ordered recovery and historical replay",
+        "Concurrent admission and exact head bytes",
+        "Lazy admission after bulk import",
+        "Independent verification after lost catalog reply",
+        "All-no-op and mixed fallback after verification failure",
+        "Exactly one transactional head read per ordinary batch"
+      ],
+      "evidence": "native-publication-controls.log",
+      "initial_packaging_failure": "native-publication-controls-first.log"
+    }
+  },
+  "go_suite_current": "go-suite-final.log",
+  "disk": {
+    "available_kib_after_reclaim": 1502800,
+    "fresh_guard_gib": 2.3,
+    "action": "Reclaimed only disposable cached build contexts and unused verified images. Stored source archives, build receipts, durable fixtures and original running containers were preserved.",
+    "evidence": "disk-restoration.log"
+  }
+}

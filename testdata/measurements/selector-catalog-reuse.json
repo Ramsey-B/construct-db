@@ -1,0 +1,70 @@
+{
+  "date": "2026-09-09",
+  "scope": "Bounded metadata-selector scopes and automatic inferred-catalog reuse in the isolated backend",
+  "image": "sha256:b06b20fd50d041231e6724445610cdc1aa8418ac488cb7322d147ac09c5edc0a",
+  "engine": "DuckDB v1.4.5",
+  "extensions": {
+    "ducklake": "41255d47",
+    "httpfs": "8f21bb4",
+    "postgres_scanner": "b9fce43"
+  },
+  "fixture_measurements": {
+    "selected_records": 8,
+    "cold_raw_bytes": 9064,
+    "cold_parsing_work_bytes": 18128,
+    "warm_raw_bytes": 0,
+    "warm_parsing_work_bytes": 0,
+    "warm_catalog_hits": 1,
+    "warm_durable_projection_hits": 1,
+    "warm_projection_representation_bytes": 5450,
+    "physical_io_measured": false,
+    "latency_improvement_qualified": false
+  },
+  "capabilities": {
+    "bounded_metadata_selectors": true,
+    "stable_demand_across_membership_changes": true,
+    "covered_warm_queries_avoid_raw_data_column": true,
+    "exact_revision_hash_membership_validation": true,
+    "automatic_catalog_enrichment": true,
+    "additive_lake_format_migration": true,
+    "physical_history_reclaimed": false,
+    "unbounded_collection_projection": false,
+    "public_api_migrated": false,
+    "model_calls": false,
+    "production_scale_qualified": false
+  },
+  "formats": {
+    "authority": 2,
+    "postgres_learning": 1,
+    "lake_projection": 2
+  },
+  "notes": [
+    "No new services or dependencies. The original app was not replaced.",
+    "Tests use synthetic local PostgreSQL/MinIO data and private DuckDB engines.",
+    "The host race suite skips Docker integration cases; the Docker integration binary is not race-instrumented.",
+    "Raw/work byte counts are admitted payload and parsing work, not disk/network I/O, CPU, RSS, latency or throughput.",
+    "Selector metadata/identity pruning, incremental large-scope coverage, global admission, physical retention and load qualification remain open.",
+    "Historical files remain retained; logical retirement does not provide bounded physical storage."
+  ],
+  "verification": {
+    "go_test_race_all_exit": 0,
+    "go_vet_changed_packages_exit": 0,
+    "compose_full_architecture_suite_exit": 0,
+    "existing_signal_kill_boundaries": 7,
+    "integration_question_cases": 15,
+    "new_tests": [
+      "metadata_selector_identity_and_parameterization",
+      "selector_descriptor_size_cap",
+      "literal_metadata_key_and_string_type_matching",
+      "bounded_complete_published_membership",
+      "raw_free_warm_catalog_and_numeric_reuse",
+      "uncached_numeric_and_relationship_raw_budget_enforcement",
+      "selector_membership_add_move_delete_invalidation",
+      "stable_demand_across_membership_changes",
+      "pinned_snapshot_preservation",
+      "lake_v1_to_v2_idempotent_migration",
+      "legacy_typed_artifact_preservation_and_automatic_catalog_enrichment",
+      "damaged_catalog_hash_rejection"
+    ]
+  }
+}

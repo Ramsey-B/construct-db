@@ -1,0 +1,16 @@
+name: json-storage-validation
+services:
+  validation:
+    image: json-storage-test
+    init: true
+    environment:
+      TEST_APP_BINARY: /usr/local/bin/json-query
+      JSON_STORAGE_VOLUME_TEST: "1"
+      VOLUME_TEST_PHASE: ${VOLUME_TEST_PHASE:-run}
+      VOLUME_TEST_ROOT: /storage
+    volumes:
+      - validation-data:/storage
+      - ..:/src:ro
+    command: ["go", "test", "./tests", "-run", "^TestNamedVolumeConcurrency$", "-count=1", "-timeout=300s", "-v"]
+volumes:
+  validation-data:

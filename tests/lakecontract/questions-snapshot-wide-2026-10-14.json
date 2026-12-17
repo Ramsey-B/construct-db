@@ -1,0 +1,69 @@
+{
+  "gate": "P3.S3 indexed historical metadata; upstream ingestion width remains open",
+  "protocols": ["questions-snapshot-wide-protocol-2026-10-14.json", "questions-snapshot-wide-correction-2026-10-14.json", "questions-snapshot-wide-live-correction-2026-10-14.json"],
+  "implemented": [
+    "Engine-independent schemacatalog.History and SnapshotFieldReader ports",
+    "One shared immutable indexed field generation per namespace/tenant/collection/revision in existing PostgreSQL; first retention copies SQL index rows without examples",
+    "Sessions retain headers/references and only initial execution fields, not complete schemas",
+    "Bounded historical path/type pages and exact used-field lookups; original data/source/type contracts survive replacement, delete and restart",
+    "Store-clock fixed session lifetime never outlives metadata; reads never renew retention; automatic bounded metadata cleanup reuses existing worker",
+    "Expired historical metadata while the data token is still live fails before inference/execution, never substitutes current data",
+    "Generic bounded literal-identifier prefetch and provider-independent array/entity scope grounding instructions for follow-ups"
+  ],
+  "integrated_scripted": {
+    "result": "6/6 exact answers and direct historical replays",
+    "widths": "96 and 192 extra scalar noise fields, plus queried cost and array fields; 105/201 total archived inferred paths across assets and people",
+    "final_log": "questions-growth-scripted-snapshot-wide-grounding-2026-10-14.log",
+    "elapsed_seconds": 4.23,
+    "model_calls_per_case": 2,
+    "max_model_fields": 8,
+    "max_context_json_bytes": 6121,
+    "session_bytes_at_both_widths": 3560,
+    "shared_versions_for_two_sessions": 2,
+    "controls": ["old int64 sum 9007199254741000", "duplicate parent/membership fan-out", "related deleted person returned from original cut", "exact original asset bytes", "same-member active filter", "16-field inventory pages traverse all retained metadata", "cross-tenant rejection", "no examples/noise fields in session or model context", "expired metadata with live token rejected", "restart-triggered automatic history cleanup preserves current catalog"],
+    "earlier_passing_log": "questions-growth-scripted-snapshot-wide-corrected-2026-10-14.log"
+  },
+  "live": {
+    "baseline_log": "questions-growth-live-snapshot-wide-2026-10-14.log",
+    "baseline": "2/3 exact; one WRONG ACCEPTED answer returned two assets instead of one by reusing people.active=true and omitting the requested matching array-member predicate",
+    "baseline_elapsed_seconds": 42.68,
+    "confirmation_log": "questions-growth-live-snapshot-wide-grounding-2026-10-14.log",
+    "confirmation": "3/3 exact answers and replays after diagnosed generic retrieval/prompt correction",
+    "confirmation_elapsed_seconds": 33.90,
+    "cases": [
+      {"name":"exact-sum", "model_calls":1, "elapsed_including_replay_ms":5552},
+      {"name":"related-people", "model_calls":1, "elapsed_including_replay_ms":14420},
+      {"name":"same-member-filter", "model_calls":1, "elapsed_including_replay_ms":12095}
+    ],
+    "max_model_fields": 5,
+    "max_context_json_bytes": 4001,
+    "model": "gpt-5.4-2026-03-05, medium, 4096 output tokens, 28-second provider / 30-second API deadlines unchanged",
+    "resources": "Existing isolated 2 CPU / 2 GiB container, GOMAXPROCS=2",
+    "scope": "Fresh synthetic data and directly verified prior query. Initial question not live-graded; not a broader intent-accuracy guarantee. Baseline overlapped component race checks; confirmation ran without concurrent test/build workload."
+  },
+  "upstream_blocker": {
+    "log": "questions-growth-scripted-snapshot-wide-2026-10-14.log",
+    "observed": "96-field-noise trial passed; 512-field-noise fixture did not reach schema readiness within its unchanged 45-second fixture deadline",
+    "cause": "Existing default profiler budget Fields=256; root/array paths also count. Whole-profile metadata budgets and publication payload/count ceilings remain upstream restrictions.",
+    "not_changed": "No production profiling constant raised and no incomplete evidence accepted as complete.",
+    "next_gate": "Bounded field-partitioned inference/publication and compatible query coverage, tested above 256 and 2048 paths plus heterogeneous schema union growth"
+  },
+  "catalog_component": {
+    "test": "TestLakeSchemaHistoryWide",
+    "result": "PASS 0.19s",
+    "width": "512 scalar fields plus root, with explicit existing test profiler budgets Fields=1024 / MetadataBytes=2MiB",
+    "checks": "Eight concurrent retention requests share one generation and 513 field rows; immutable numeric history after current string replacement; paged and exact lookup, namespace isolation, missing fields, expiry and cascade cleanup",
+    "boundary": "Metadata database component test only; not successful default 512-field ingestion"
+  },
+  "regressions": {
+    "TestLakeQuerySnapshotRetentionBounds": "PASS 1.95s; former 65-field rejection now succeeds",
+    "TestLakeQuestionFollowUpFromQuery": "PASS final source 5.89s",
+    "TestLakeQuestionSnapshot": "PASS final source 3.10s",
+    "TestLakeLargerGraphs": "PASS final source 22.69s; 12/16-collection execution, questions and cursors",
+    "TestLakeRecordCursor": "PASS 8.46s raw and projected lifecycle",
+    "TestLakeRecordCursorCapacity": "PASS 3.52s; 128-session admission/cleanup",
+    "component": "Final go test -race ./internal/collectionapi ./internal/collectionhost ./internal/schemapg ./internal/schemacatalog ./internal/queryspec PASS; look-ahead complete/miss/partial/generation/budget controls pass",
+    "static": "go vet on modified API/host/lake/catalog/integration packages PASS; OpenAPI YAML and all 173 local references validate"
+  },
+  "remaining": ["Default upstream profiling width restriction is unresolved", "General semantic-omission prevention is not established by one corrected live regression", "First historical retention copies a generation index once and is not constant-cost in schema width", "Retained changed-query pagination, grouped antecedents and unpinned collection expansion remain unsupported", "Production volume/load qualification remains separate"]
+}

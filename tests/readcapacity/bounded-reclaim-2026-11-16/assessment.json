@@ -1,0 +1,140 @@
+{
+  "gate": "P4.V architecture acceptance",
+  "accepted": false,
+  "candidate": "Exact per-snapshot reference masks select a cleanup batch fitting the unchanged object-binding budget",
+  "build_receipt": "build-receipt.txt",
+  "protocol": "../growth-protocol.json",
+  "pair": "../growth-pair-boundedreclaim-2026-11-16.json",
+  "validation": {
+    "full_go": "root-tests.log",
+    "postgresql_race": "control-race.log",
+    "real_failed_metadata": "bucket-selection.log",
+    "selected_snapshots": 10,
+    "proposed_snapshots": 16,
+    "candidate_files": 1958,
+    "exact_streaming_parity": true,
+    "selection_seconds": 4.539,
+    "get_requests": 458,
+    "normal_worker_recovery": "publisher-before-small.log"
+  },
+  "arms": {
+    "small": {
+      "SeedRecords": 296,
+      "SeedAdmitted": 296,
+      "SetupSeconds": 50.2626235,
+      "SetupError": null,
+      "Pass": false,
+      "ExactQPS": 19.583333333333332,
+      "SuccessFraction": 1,
+      "P95MS": 394,
+      "Drained": false,
+      "writes_admitted": 20,
+      "write_visibility_ms": [
+        5599,
+        5982,
+        4684,
+        13535
+      ],
+      "last_backlog": [
+        {
+          "AtMS": 89742,
+          "Schema": 0,
+          "Fields": 1,
+          "Typed": 0,
+          "Counts": 1,
+          "Membership": 0
+        },
+        {
+          "AtMS": 90002,
+          "Schema": 0,
+          "Fields": 0,
+          "Typed": 0,
+          "Counts": 0,
+          "Membership": 0,
+          "Error": "context deadline exceeded"
+        }
+      ],
+      "last_setup_backlog": [
+        {
+          "AtMS": 49990,
+          "Schema": 0,
+          "Fields": 0,
+          "Typed": 1,
+          "Counts": 0,
+          "Membership": 0
+        },
+        {
+          "AtMS": 50251,
+          "Schema": 0,
+          "Fields": 0,
+          "Typed": 0,
+          "Counts": 0,
+          "Membership": 0
+        }
+      ],
+      "accounting": {
+        "SetupCost": {
+          "valid": true,
+          "elapsed_seconds": 51.312875416,
+          "whole_stack_cpu_seconds": 119.216104,
+          "whole_stack_sampled_peak_bytes_including_cache": 4784160768
+        },
+        "MeasurementCost": {
+          "valid": true,
+          "elapsed_seconds": 90.026698125,
+          "whole_stack_cpu_seconds": 283.81481699999995,
+          "whole_stack_sampled_peak_bytes_including_cache": 5044482048
+        }
+      }
+    },
+    "large": {
+      "SeedRecords": 4736,
+      "SeedAdmitted": 4736,
+      "SetupSeconds": 411.122387166,
+      "SetupError": "setup derivation did not drain: {AtMS:411071 Schema:0 Fields:2 Typed:0 Counts:1 Membership:1 Error:}",
+      "Pass": false,
+      "ExactQPS": 0,
+      "SuccessFraction": 0,
+      "P95MS": 0,
+      "Drained": false,
+      "writes_admitted": 0,
+      "write_visibility_ms": [],
+      "last_backlog": [],
+      "last_setup_backlog": [
+        {
+          "AtMS": 410805,
+          "Schema": 0,
+          "Fields": 2,
+          "Typed": 0,
+          "Counts": 1,
+          "Membership": 1
+        },
+        {
+          "AtMS": 411071,
+          "Schema": 0,
+          "Fields": 2,
+          "Typed": 0,
+          "Counts": 1,
+          "Membership": 1
+        }
+      ],
+      "accounting": {
+        "SetupCost": {
+          "valid": true,
+          "elapsed_seconds": 411.054876833,
+          "whole_stack_cpu_seconds": 973.329149,
+          "whole_stack_sampled_peak_bytes_including_cache": 5166182400
+        },
+        "MeasurementCost": {
+          "valid": null,
+          "elapsed_seconds": null,
+          "whole_stack_cpu_seconds": null,
+          "whole_stack_sampled_peak_bytes_including_cache": null
+        }
+      }
+    }
+  },
+  "remaining_failure": "Both arms miss derivation readiness/drain. Small answers exact and all writes meet visibility. Maintenance holds fences up to 45.05 seconds during larger setup. Field admission is sequential across two shards and offers no waiting-writer handoff.",
+  "next_candidate": "Atomic occurrence/posting writer admission with bounded durable next-turn handoff after maintenance; separately tested and measured.",
+  "boundary": "A single indivisible snapshot exceeding the 2048-object binding limit still fails closed; no unlimited reclamation claim."
+}

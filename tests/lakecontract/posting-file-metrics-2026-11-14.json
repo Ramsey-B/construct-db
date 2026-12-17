@@ -1,0 +1,281 @@
+{
+  "date": "2026-11-14",
+  "gate": "P4.V loaded posting-file pruning and metadata catch-up",
+  "decision": {
+    "native_file_pruning": "pass",
+    "concurrent_http_catchup": "fail",
+    "architecture_acceptance": "unaccepted",
+    "candidate_promoted": false,
+    "frozen_growth_pair_repeated": false
+  },
+  "cause": "Partitioned RegisterBulkFiles constructed data-file descriptors with only bucket/row/byte counts, omitting native field statistics. Unpartitioned AddFiles already retained statistics.",
+  "change": [
+    "Read statistics from the already-local Parquet footer with native Iceberg FileToDataFile; preserve proven bucket separately.",
+    "Carry column sizes, value/null/NaN counts, correctly encoded field-ID bounds and split offsets; verify footer row/byte counts against receipt.",
+    "Full bounds for bounded scope/field/digest keys prevent common-prefix truncation. Missing statistics remain unknown, never fabricated.",
+    "No new service, partition scheme, query syntax or remote payload reread; legacy pinned snapshots remain unchanged."
+  ],
+  "component": {
+    "transport": "MinIO + Lakekeeper + actual native bulk registration + DuckDB iceberg_scan",
+    "payloads": "Each paired table references identical immutable objects. Test-only no-metrics entries reproduce the old descriptors. All files share the same digest/hash bucket; tenant keys share a long prefix.",
+    "reader_cpu": 1,
+    "reader_memory_limit_bytes": 1073741824,
+    "reader_memory_peak_bytes": 55083008,
+    "memory_peak_scope": "Component container only; compiler and shared services excluded.",
+    "engine_memory_limit": "256MB",
+    "threads": 1,
+    "cache": "New connection per query; external file cache disabled.",
+    "duration_seconds": 5.63,
+    "cases": [
+      {
+        "files": 32,
+        "arm": "without_metrics",
+        "probe": "point",
+        "exact_rows": 3,
+        "elapsed_ms": 49,
+        "get": 44,
+        "parquet_get": 41,
+        "metadata_get": 3,
+        "parquet_objects": 32,
+        "response_bytes": 111857
+      },
+      {
+        "files": 32,
+        "arm": "without_metrics",
+        "probe": "two",
+        "exact_rows": 6,
+        "elapsed_ms": 129,
+        "get": 131,
+        "parquet_get": 128,
+        "metadata_get": 3,
+        "parquet_objects": 32,
+        "response_bytes": 160496
+      },
+      {
+        "files": 32,
+        "arm": "without_metrics",
+        "probe": "absent",
+        "exact_rows": 0,
+        "elapsed_ms": 86,
+        "get": 35,
+        "parquet_get": 32,
+        "metadata_get": 3,
+        "parquet_objects": 32,
+        "response_bytes": 110288
+      },
+      {
+        "files": 32,
+        "arm": "footer_metrics",
+        "probe": "point",
+        "exact_rows": 3,
+        "elapsed_ms": 15,
+        "get": 13,
+        "parquet_get": 10,
+        "metadata_get": 3,
+        "parquet_objects": 1,
+        "response_bytes": 13483
+      },
+      {
+        "files": 32,
+        "arm": "footer_metrics",
+        "probe": "two",
+        "exact_rows": 6,
+        "elapsed_ms": 13,
+        "get": 11,
+        "parquet_get": 8,
+        "metadata_get": 3,
+        "parquet_objects": 2,
+        "response_bytes": 18250
+      },
+      {
+        "files": 32,
+        "arm": "footer_metrics",
+        "probe": "absent",
+        "exact_rows": 0,
+        "elapsed_ms": 7,
+        "get": 3,
+        "parquet_get": 0,
+        "metadata_get": 3,
+        "parquet_objects": 0,
+        "response_bytes": 8716
+      },
+      {
+        "files": 256,
+        "arm": "without_metrics",
+        "probe": "point",
+        "exact_rows": 3,
+        "elapsed_ms": 349,
+        "get": 268,
+        "parquet_get": 265,
+        "metadata_get": 3,
+        "parquet_objects": 256,
+        "response_bytes": 836186
+      },
+      {
+        "files": 256,
+        "arm": "without_metrics",
+        "probe": "two",
+        "exact_rows": 6,
+        "elapsed_ms": 798,
+        "get": 1027,
+        "parquet_get": 1024,
+        "metadata_get": 3,
+        "parquet_objects": 256,
+        "response_bytes": 1236281
+      },
+      {
+        "files": 256,
+        "arm": "without_metrics",
+        "probe": "absent",
+        "exact_rows": 0,
+        "elapsed_ms": 318,
+        "get": 259,
+        "parquet_get": 256,
+        "metadata_get": 3,
+        "parquet_objects": 256,
+        "response_bytes": 834617
+      },
+      {
+        "files": 256,
+        "arm": "footer_metrics",
+        "probe": "point",
+        "exact_rows": 3,
+        "elapsed_ms": 14,
+        "get": 13,
+        "parquet_get": 10,
+        "metadata_get": 3,
+        "parquet_objects": 1,
+        "response_bytes": 25647
+      },
+      {
+        "files": 256,
+        "arm": "footer_metrics",
+        "probe": "two",
+        "exact_rows": 6,
+        "elapsed_ms": 15,
+        "get": 11,
+        "parquet_get": 8,
+        "metadata_get": 3,
+        "parquet_objects": 2,
+        "response_bytes": 30414
+      },
+      {
+        "files": 256,
+        "arm": "footer_metrics",
+        "probe": "absent",
+        "exact_rows": 0,
+        "elapsed_ms": 9,
+        "get": 3,
+        "parquet_get": 0,
+        "metadata_get": 3,
+        "parquet_objects": 0,
+        "response_bytes": 20880
+      }
+    ],
+    "assertions": "Exact tenant/record IDs, integer values, NULLs, counts, no duplicates; bounded payload-file reads for point/multiple/absent keys.",
+    "limitation": "Manifest bytes increase with file count; one compact manifest per arm does not qualify many-manifest planning."
+  },
+  "http": {
+    "host_cpu": 1,
+    "host_memory_limit_bytes": 2147483648,
+    "memory_peak_bytes": 115560448,
+    "oom_events": 0,
+    "placement": "Writer, reader and background workers co-located in one capped host; different from frozen separated capacity profile.",
+    "warehouse_first": "metrics_catchup_20261114",
+    "warehouse_diagnostic": "metrics_timing_20261114",
+    "ordinary_writes": true,
+    "membership_pending_at_readiness": true,
+    "first_attempt": "Correct count, seed admission unavailable, no join connection; 16 seed GETs / 286812 response bytes.",
+    "diagnostic_purpose": "One follow-up adds engine/phase timing to distinguish startup from active-work lookup delay; not a rerun seeking a pass.",
+    "diagnostic_query_ready_ms": 25716,
+    "diagnostic_seed_lookup_ms": 1603,
+    "diagnostic_first_join_lookup_ms": 888,
+    "diagnostic_engine_initial_open_ms": 276,
+    "diagnostic_cold_query": [
+      {
+        "phase": "original",
+        "engine": "duckdb",
+        "case": "forward_count",
+        "count": 1,
+        "seed": 1,
+        "hops": 0,
+        "elapsed_ms": 5937,
+        "work": {
+          "duckdb_http": {
+            "execution": {
+              "connections": 1,
+              "get": 8,
+              "parquet_get": 8,
+              "manifest_get": 0,
+              "metadata_json_get": 0,
+              "other_get": 0,
+              "head": 8,
+              "response_body_bytes": 32576,
+              "parquet_body_bytes": 32576,
+              "metadata_body_bytes": 0,
+              "other_body_bytes": 0
+            },
+            "posting_join": {
+              "connections": 1,
+              "get": 2,
+              "parquet_get": 2,
+              "manifest_get": 0,
+              "metadata_json_get": 0,
+              "other_get": 0,
+              "head": 2,
+              "response_body_bytes": 11843,
+              "parquet_body_bytes": 11843,
+              "metadata_body_bytes": 0,
+              "other_body_bytes": 0
+            },
+            "posting_seed": {
+              "connections": 1,
+              "get": 15,
+              "parquet_get": 11,
+              "manifest_get": 3,
+              "metadata_json_get": 1,
+              "other_get": 0,
+              "head": 1,
+              "response_body_bytes": 283102,
+              "parquet_body_bytes": 268826,
+              "metadata_body_bytes": 14276,
+              "other_body_bytes": 0
+            }
+          }
+        }
+      }
+    ],
+    "deadline_seconds": 2,
+    "deadline_changed": false,
+    "final_drain_limit_seconds": 30,
+    "final_drain_executed": false,
+    "physical_rewrite_executed": false,
+    "count_worker": "external; this fixture does not qualify count-summary catch-up",
+    "result": "The seed consumes most of the shared lookup budget while membership is active; native engine setup already finished. The fallback gives the correct count, but indexed traversal fails. Control/scan/service time within the seed still needs attribution."
+  },
+  "tests": {
+    "maintenance_module_go_test_race_all": "pass (7.199s; command package 2.484s)",
+    "root_go_test_all": "pass; opt-in integrations skipped unless explicitly listed here",
+    "footer_oracles": "pass: non-positional field IDs/name mapping, multiple row groups, negative integer encoding, NULL counts, absent stats, full common-prefix string bounds, changed row/byte receipts, cancellation",
+    "minio_file_pruning": "12/12 exact results; pass",
+    "http_membership_catchup": "two retained failures; no performance qualification",
+    "final_host_accounting_compile_regression": "pass (0.834s)"
+  },
+  "binaries_sha256": {
+    "metrics.test": "9f4601f34ad8b40b6ef118d9888f87f51984399ac95ca421c6ed43a52a7b34f8",
+    "lake-compact": "6de04bf42ce911aa83a87188bc3e72a3e648403dc1aa61014eae444d0a361e4c",
+    "catchup-host.test": "9d671d67a8d8a70f606d0a96eaccc70c6465130ca54f10ca97ecdd5805ad48d0",
+    "catchup-host-diagnostic.test": "1c79c8324600b3925331f85aa6c95d2a69b52e134f355b82ec2bbe9b022f5816"
+  },
+  "reproduction": {
+    "component": "LAKE_BULK_METRICS_TEST=1 LAKE_EXTENSION_DIRECTORY=/opt/duckdb/extensions GOMAXPROCS=1 ./metrics.test -test.run ^TestPartitionedBulkMetricsMinIO$ -test.v -test.timeout=150s",
+    "http": "PREPARED_HOST_TEST=1 PREPARED_MAINTENANCE_TEST=1 PREPARED_MEMBERSHIP_CATCHUP_TEST=1 with the existing prepared-host MinIO/catalog/control settings and a fresh warehouse; ./catchup-host.test -test.run ^TestPreparedHostJoinHTTP/duckdb$ -test.v -test.timeout=3m",
+    "runtime": "Docker context colima-json-capacity; count-stream-test shared services, synthetic fixture credentials; no .env export.",
+    "artifacts": "/tmp/constructdb-posting-metrics",
+    "saved_build_cache": "/tmp/constructdb-posting-metrics/go-cache.tar.gz (gzip integrity verified)"
+  },
+  "next": "Attribute active-work lookup cost and qualify metadata catch-up in the separated capacity profile; account for legacy no-metrics snapshots via ordinary physical lifecycle; only then run the unchanged fresh growth pair.",
+  "logs_directory": "posting-file-metrics-2026-11-14",
+  "aws_calls": 0,
+  "model_calls": 0
+}

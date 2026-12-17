@@ -1,0 +1,60 @@
+{
+  "gate": "P3.S3 opt-in historical follow-up contract",
+  "protocol": "questions-snapshot-protocol-2026-10-14.json",
+  "implementation": {
+    "api": "retain_snapshot:true on an initial/current-data question; returned previous_snapshot follow_up carries the query and opaque retention reference",
+    "direct": "POST queries/snapshots/start, execute and close on the original route collection",
+    "storage": "Existing durable record cursor store, protected Iceberg source vector and bounded historical schema/catalog copy; no new service",
+    "limits": "Fixed five-minute TTL; shared 128/tenant, 1024/namespace, 256 KiB state. Complete metadata <=64 fields per collection and <=128 total. No retained changed-query pagination or unpinned scope expansion."
+  },
+  "scripted": {
+    "log": "questions-growth-scripted-snapshot-followup-2026-10-14.log",
+    "result": "PASS",
+    "elapsed_seconds": 3.56,
+    "answers_and_replays": "5/5 exact",
+    "initial_question": "Question endpoint opt-in retention exercised with scripted planner",
+    "controls": ["type-changing replacement and deletes before API/reader restart", "unchanged old source vector and non-sliding expiry", "tampered token", "foreign tenant and route", "dropped prior filters", "snapshot/page token separation", "close during planning", "closed before inference", "mapping revocation", "release after revocation"]
+  },
+  "live": {
+    "log": "questions-growth-live-snapshot-followup-2026-10-14.log",
+    "result": "PASS",
+    "elapsed_seconds": 48.93,
+    "model": "gpt-5.4-2026-03-05",
+    "reasoning": "medium",
+    "provider_deadline_seconds": 28,
+    "api_deadline_seconds": 30,
+    "resources": "Existing 2 CPU / 2 GiB isolated container; GOMAXPROCS=2",
+    "initial_selection": "Directly executed and verified count=2, not graded as a real-model initial question",
+    "cases": [
+      {"case":"historical exact sum", "expected":"9007199254741000 over two distinct assets", "exact":true, "replay_exact":true, "model_calls":1, "elapsed_including_replay_ms":7890},
+      {"case":"historical related people", "expected":["p1","p2"], "exact":true, "replay_exact":true, "model_calls":1, "elapsed_including_replay_ms":11833},
+      {"case":"historical same-member filter", "expected":"a1 original bytes", "exact":true, "replay_exact":true, "model_calls":1, "elapsed_including_replay_ms":13873},
+      {"case":"historical count", "expected":2, "exact":true, "replay_exact":true, "model_calls":1, "elapsed_including_replay_ms":4888},
+      {"case":"explicit current-data count", "expected":1, "exact":true, "replay_exact":true, "model_calls":1, "elapsed_including_replay_ms":null}
+    ],
+    "attempts": "One live trial; no retries, model changes or deadline increases. The execution review initially blocked the command before running it; verified synthetic-only fixtures and api.openai.com destination allowed the same request."
+  },
+  "additional_bucket_checks": {
+    "TestLakeQuerySnapshotRetentionBounds": "PASS 1.85s: simulated store expiry, automatic restart-triggered cleanup, 65-field complete-schema overflow refusal and no leaked cursor state. Ordinary count over that wide schema still succeeds.",
+    "TestLakeLargerGraphs": "PASS 21.61s: 12/16-collection execution, questions and cursor regressions",
+    "TestLakeQuestionFollowUp": "PASS 6.23s: existing full scripted current-data conversation and guards",
+    "TestLakeQuestionFollowUpFromQuery": "PASS 5.22s: existing current-data selection and replay",
+    "TestLakeQuestionPolicy": "PASS 9.41s: 5/8-collection question-only input, budgets, raw/count/sum",
+    "TestLakeRecordCursor": "PASS 7.78s: raw/projected cursor paths, writes/restart, authority and expiry/cleanup",
+    "TestLakeRecordCursorCapacity": "PASS 3.19s: 128 sessions, overflow refusal and admission recovery"
+  },
+  "component_checks": [
+    "go test ./internal/collectionapi -count=1: PASS",
+    "go test -race ./internal/collectionapi ./internal/collectionhost ./internal/queryspec: PASS",
+    "go test -race ./internal/lakerecords -run 'TestRecordCursor|TestQuery' -count=1 -timeout=60s: PASS",
+    "go vet ./internal/collectionapi ./internal/collectionhost ./internal/lakerecords ./tests/lakecontract: PASS",
+    "OpenAPI YAML parses and all 173 local references resolve; Node runner syntax check passes",
+    "Request timestamp decoding corrected after new component tests initially rejected valid snapshot requests with 400; narrow RFC3339 validation and malformed/unknown-key regressions pass"
+  ],
+  "not_established": [
+    "No new full-conversation initial-question availability claim; prior timeouts remain retained",
+    "No wide historical-schema navigation beyond the declared complete-schema bounds",
+    "No grouped/page-specific antecedents, retained-result pagination or expansion to unpinned collections",
+    "Finite synthetic regression, not cross-domain/loaded model qualification"
+  ]
+}

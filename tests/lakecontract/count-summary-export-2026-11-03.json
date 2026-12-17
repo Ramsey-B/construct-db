@@ -1,0 +1,79 @@
+{
+  "date": "2026-11-03",
+  "gate": "P4.V structural correction step 3: bounded query-format export and accepted publication inventory",
+  "status": "bucket_export_pass_catalog_registration_and_generation_publication_open",
+  "scope": "Real captured Iceberg/MinIO/PostgreSQL path through bounded export processes; existing value/field Parquet schema queried directly from bucket objects. No catalog registration, published query generation, AWS calls, model calls or service activation in this gate.",
+  "implementation": {
+    "control": "internal/lakerecords/count_summary_export.go",
+    "tests": "internal/lakerecords/count_summary_export_test.go",
+    "workers": "Existing reduction job queue, heartbeat, source uses, attempt fencing and cgroup child lifecycle; new export operation reuses ExportCountSummaryRegroup",
+    "authority": "Only complete accepted value/field frontier leaves after field-stage readiness can enroll exports. Exported receipts are format-marked and cannot become regroup inputs.",
+    "inventory": "Bounded ordered field/value prefix scans; immutable policy and stable ordinals. Each job advances a chained digest. Completion decrements pending exactly once in the job transaction. No payload IO in coordinator transactions.",
+    "pagination": "At most 128 accepted descriptors per page; verifies consecutive ordinals, producer-job digest chain, final total and root. Missing or truncated ranges reject. Empty ranges retain coverage without creating phantom objects.",
+    "resource_behavior": "Workers download only one bounded accepted partial and upload one final-schema object and manifest. Coordinator neither collects, sorts nor reuploads payload data. Eligible builds rotate; blocked/waiting/finished plans do not keep getting scheduled."
+  },
+  "integrated_fixture": {
+    "source": "Automatic captured Iceberg-v2 inventory with three data files, four delete files, updates/deletes and a newer catalog head",
+    "map_tasks": 9,
+    "exact_memberships": 125,
+    "complete_membership_ranges": 5,
+    "regroup_budget_subdivisions": 8,
+    "values": 59,
+    "parents": 60,
+    "fields": 1,
+    "exported_parts": 5,
+    "export_attempts": 6,
+    "field_measures": {
+      "memberships": 125,
+      "occurrences": 264,
+      "distinct_values": 59,
+      "duplicate_values": 59,
+      "max_multiplicity": 3,
+      "keyed_records": 60,
+      "max_values_per_record": 3
+    },
+    "healthy_export_peak_bytes": 41230336,
+    "process_cap_bytes": 402653184,
+    "worker_row_cap": 32,
+    "worker_byte_cap": 1048576,
+    "duckdb_memory_mib": 128,
+    "duckdb_spill_mib": 256,
+    "duckdb_threads": 1,
+    "process_timeout_seconds": 20,
+    "recovery": "Map, membership, regroup and export children independently OOM after verified upload. The export attempt's receipt remains unaccepted, source uses survive until process exit, stale completion rejects, a fresh attempt recovers, and all final-schema counts remain exact.",
+    "query_check": "Independent Go source-minus-delete/update maps supply value membership/occurrence counts and all seven field measures. DuckDB reads the exported bucket files directly; no local output rewrite by the test reader. Single-descriptor and 128-descriptor result pages agree.",
+    "source_release": "Normal build release still rejects after export: publication has not been proven."
+  },
+  "control_tests": [
+    "Empty, singleton and 17-map-input control fixtures through durable regroup and export",
+    "Two concurrent export coordinators, recreated each turn with varying page sizes",
+    "Duplicate completion acknowledgement cannot decrement pending twice",
+    "Missing final range and invented cursor reject; a short page alone is not completion evidence",
+    "Changing the frozen export policy rejects",
+    "Parent/unknown stage and incomplete-input export jobs reject",
+    "Unmarked export receipt rejects; final-schema objects are distinct from internal partials",
+    "Indivisible export budget failure blocks the plan, prevents further claims/rediscovery and hides outputs",
+    "Explicit abandonment remains possible after stopped work; no early normal source release"
+  ],
+  "validation": {
+    "linux_integrated_race": "PASS, 159.946s package; captured-Iceberg-through-export test 157.62s including fault injection. Worker path unchanged by subsequent scheduling-only round-robin refinement.",
+    "final_linux_control_race": "PASS, 3.067s package: final round-robin coordinator, two concurrent exporters, job contract, missing-range and blocked-budget checks",
+    "final_macos_control_race": "PASS, 6.286s package; existing native LC_DYSYMTAB linker warning, no race finding",
+    "repository": "PASS: go test ./...; lakerecords 111.224s while isolated Linux compilation ran. Subsequent scheduling/control-test refinements separately race-tested.",
+    "vet": "PASS: go vet ./..."
+  },
+  "reproduction": {
+    "compose": "tests/lakecontract/compose.count-summary-tasks.yaml --profile inventory",
+    "integrated_command": "GOPROXY=off COUNT_TASK_CGROUP_TEST=/sys/fs/cgroup/tasks go test -race ./internal/lakerecords -run '^TestCountSummary(Export|ReductionFrontierControl|RegroupJobContract|ReductionProcessProtocol)' -count=1 -timeout=7m -v",
+    "final_control_command": "GOPROXY=off go test -race ./internal/lakerecords -run '^TestCountSummary(ExportBudgetStopsClaims|ExportJobContract|ReductionFrontierControl)$' -count=1 -timeout=90s -v",
+    "fixture": "Disposable cached Linux Go image, private cgroup namespace, no host mounts, 4-GiB/two-CPU container; test-only cgroup delegation. Isolated MinIO/PostgreSQL/Lakekeeper. Existing application containers untouched.",
+    "latency_note": "Finite race-instrumented process/fault qualification, not a production latency benchmark."
+  },
+  "remaining": [
+    "Bounded direct registration of accepted bucket objects without coordinator reupload or a 4096-total-file frame ceiling",
+    "Durable registration/commit replay evidence and bounded exact metadata verification",
+    "Atomic source-fenced generation publication, interrupted commit tests, old pinned reads and exact cardinality/overlap through the serving reader",
+    "Release source holds only after proven publication; reclaim orphan attempts and obsolete intermediates safely",
+    "Added-capacity/full-volume accuracy qualification after publication lifecycle passes"
+  ]
+}

@@ -1,0 +1,542 @@
+{
+  "gate": "P3.S3",
+  "date": "2026-10-16",
+  "result": "PARTIAL: 2 GiB ingestion and corrected cold exact queries pass; fixed nine-query concurrency delivers 3/9 exact responses with six timeouts.",
+  "fixture": {
+    "namespace": "preflight_1792173213589917989",
+    "start": 16480,
+    "after_growth": 32768,
+    "after_load": 32780,
+    "added_raw_bytes": 1070498260,
+    "growth_ms": 626597,
+    "schema_preparation_ms": 33475,
+    "published_equals_admitted": 32780,
+    "pending_receipts": 0,
+    "receipt_budget": 40000,
+    "receipt_lifetime": "24h unchanged",
+    "fresh_current_query_checks": "NOT RUN after failed loaded gate"
+  },
+  "original_failure": "First cold count failedHTTP503 after7.51s during source_stage. One separately frozen diagnostic identified DuckDB internal OOM:4MiB allocation failed at240.5/244.1MiB. No container OOM or disk exhaustion.",
+  "correction": "Only private staging CTAS temporarily disables preserve_insertion_order on the exclusively held connection. Prior setting restored before guards/matching,including cancellation;restoration error fails execution and discards engine/results. No publisher settings,query ordering,array order,validation,query deadlines,memory or durable-format changes.",
+  "correction_reference": "https://duckdb.org/docs/current/guides/performance/how_to_tune_workloads",
+  "cold_scope": "Three fresh-engine count/exact sum/original raw responses match independent oracles at32768. This fixes the reproduced cold OOM,not whole gate availability.",
+  "loaded_interpretation": "All first-wave queries exact at14.768-17.294s. Later waves timeout~20.6s: second-wave queue10.696-13.182s;third-wave queue16.519-16.539s. Successful source stages14.547-15.785s. All12writes complete and drain3.463s. No wrong/malformed accepted response. App memory sampled2147332096bytes,near2GiB cap;memory.events max467 indicates cap pressure,no oom/oom_kill. Do not attribute all delay solely toCPU or claim pressure's exclusive timing.",
+  "scaling_cost": "Cold Parquet downloads~1.636-1.645GB/query versus~0.822-0.831GB at1GiB;source validation/narrowing remains proportional to original bytes. Count/sum matching after staging remains63-65ms;raw output461ms. Same ordinary publisher layout,no compaction;more files/manifests accompany growth. No larger same-load/unchanged retry or new model call.",
+  "storage": {
+    "initial_guest_free_kib": 3896704,
+    "host_free_gib": 181,
+    "disk_gib_before": 200,
+    "disk_gib_after": 220,
+    "expanded_guest_free_kib": 23690856,
+    "post_load_guest_free_kib": 22146080,
+    "persistent_change": "Expanded existing VM disk,never deleted/recreated/shrank volumes. Fixture receipt count40000 retained for grown population."
+  },
+  "next": "Design an array-aware portable derived-column access path using the existing scalar projection/coverage pattern. Preserve nested same-element/ancestor correlation,exact parent multiplicity,revision-bound proofs,raw fallback for missing/mixed/ambiguous evidence and original raw output. Present added storage,write/backfill cost and schema migration/reader compatibility before changing durable format. Do not run another larger load or blindly raise memory/deadlines. Independently retain the measured per-reader/process memory pressure as a budget requirement.",
+  "growth_summary": [
+    "balanced_volume_test.go:147: volume_growth_complete rows=32768 added_raw_bytes=1070498260 elapsed_ms=626597 schema_settle_ms=33475 free_kib=22200152"
+  ],
+  "diagnostic_error": [
+    "layout_capacity_test.go:144: cold_stage_error type=*errors.joinError error=lake source stage 0: Out of Memory Error: failed to allocate data of size 4.0 MiB (240.5 MiB/244.1 MiB used)"
+  ],
+  "cold": [
+    {
+      "mode": "count",
+      "rows": 32768,
+      "elapsed_ms": 8083,
+      "io": {
+        "requests": 1568,
+        "download_bytes": 1639210611,
+        "upload_bytes": 0,
+        "parquet_download_bytes": 1636132923,
+        "parquet_read_objects": 499,
+        "avro_read_objects": 504
+      }
+    },
+    {
+      "mode": "sum",
+      "rows": 32768,
+      "elapsed_ms": 8138,
+      "io": {
+        "requests": 1564,
+        "download_bytes": 1639196408,
+        "upload_bytes": 0,
+        "parquet_download_bytes": 1636121233,
+        "parquet_read_objects": 499,
+        "avro_read_objects": 504
+      }
+    },
+    {
+      "mode": "records",
+      "rows": 32768,
+      "elapsed_ms": 8694,
+      "io": {
+        "requests": 2071,
+        "download_bytes": 1651280456,
+        "upload_bytes": 0,
+        "parquet_download_bytes": 1645164570,
+        "parquet_read_objects": 499,
+        "avro_read_objects": 504
+      }
+    }
+  ],
+  "loaded": {
+    "backlog": {
+      "Pending": 4,
+      "PublicationAgeMS": 3470.196,
+      "SchemaPending": 7,
+      "SchemaAgeMS": 26789
+    },
+    "cpu": "6",
+    "cpu_stat": {
+      "burst_usec": 0,
+      "core_sched.force_idle_usec": 0,
+      "nr_bursts": 0,
+      "nr_periods": 330,
+      "nr_throttled": 1,
+      "system_usec": 16317580,
+      "throttled_usec": 10188,
+      "usage_usec": 122888703,
+      "user_usec": 106571123
+    },
+    "db_wait_ms": 25,
+    "drain_ms": 3463,
+    "elapsed_ms": 33040,
+    "exact_replays": 3,
+    "invalid_replays": 0,
+    "io": {
+      "requests": 14628,
+      "download_bytes": 9301065255,
+      "upload_bytes": 1656303,
+      "parquet_download_bytes": 9247269877,
+      "parquet_read_objects": 506,
+      "avro_read_objects": 518
+    },
+    "latency_ms": [
+      14768,
+      15926,
+      17294
+    ],
+    "memory_peak_sampled": 2147332096,
+    "offered_replays": 9,
+    "requests_overlapping_admission": 9,
+    "rows": 32768,
+    "timeout_replays": 6,
+    "unavailable_replays": 6,
+    "wave_count": 3,
+    "wave_spacing_seconds": 4,
+    "writes": 12,
+    "wrong_replays": 0
+  },
+  "loaded_request_wall_ms": [
+    {
+      "reader": 0,
+      "sequence": 1,
+      "status": 200,
+      "total_ms": 14768.504,
+      "phases": [
+        {
+          "phase": "engine_queue",
+          "index": -1,
+          "ms": 0
+        },
+        {
+          "phase": "acquire",
+          "index": -1,
+          "ms": 0.002
+        },
+        {
+          "phase": "projection_probe",
+          "index": -1,
+          "ms": 16.893
+        },
+        {
+          "phase": "source_stage",
+          "index": 0,
+          "ms": 14546.848
+        },
+        {
+          "phase": "source_check",
+          "index": 1,
+          "ms": 26.297
+        },
+        {
+          "phase": "matching",
+          "index": -1,
+          "ms": 79.618
+        }
+      ]
+    },
+    {
+      "reader": 1,
+      "sequence": 1,
+      "status": 200,
+      "total_ms": 15926.614,
+      "phases": [
+        {
+          "phase": "engine_queue",
+          "index": -1,
+          "ms": 0
+        },
+        {
+          "phase": "acquire",
+          "index": -1,
+          "ms": 151.911
+        },
+        {
+          "phase": "projection_probe",
+          "index": -1,
+          "ms": 44.856
+        },
+        {
+          "phase": "source_stage",
+          "index": 0,
+          "ms": 15542.799
+        },
+        {
+          "phase": "source_check",
+          "index": 1,
+          "ms": 42.69
+        },
+        {
+          "phase": "matching",
+          "index": -1,
+          "ms": 85.045
+        }
+      ]
+    },
+    {
+      "reader": 2,
+      "sequence": 1,
+      "status": 200,
+      "total_ms": 17293.695,
+      "phases": [
+        {
+          "phase": "engine_queue",
+          "index": -1,
+          "ms": 0
+        },
+        {
+          "phase": "acquire",
+          "index": -1,
+          "ms": 152.492
+        },
+        {
+          "phase": "projection_probe",
+          "index": -1,
+          "ms": 39.849
+        },
+        {
+          "phase": "source_stage",
+          "index": 0,
+          "ms": 15784.941
+        },
+        {
+          "phase": "source_check",
+          "index": 1,
+          "ms": 27.594
+        },
+        {
+          "phase": "matching",
+          "index": -1,
+          "ms": 1220.002
+        }
+      ]
+    },
+    {
+      "reader": 1,
+      "sequence": 2,
+      "status": 504,
+      "total_ms": 20576.41,
+      "phases": [
+        {
+          "phase": "engine_queue",
+          "index": -1,
+          "ms": 11838.579
+        },
+        {
+          "phase": "acquire",
+          "index": -1,
+          "ms": 11838.583
+        },
+        {
+          "phase": "projection_probe",
+          "index": -1,
+          "ms": 20.097
+        },
+        {
+          "phase": "source_stage",
+          "index": 0,
+          "ms": 8567.087
+        }
+      ]
+    },
+    {
+      "reader": 2,
+      "sequence": 2,
+      "status": 504,
+      "total_ms": 20578.113,
+      "phases": [
+        {
+          "phase": "engine_queue",
+          "index": -1,
+          "ms": 13181.606
+        },
+        {
+          "phase": "acquire",
+          "index": -1,
+          "ms": 13181.61
+        },
+        {
+          "phase": "projection_probe",
+          "index": -1,
+          "ms": 13.708
+        },
+        {
+          "phase": "source_stage",
+          "index": 0,
+          "ms": 7226.895
+        }
+      ]
+    },
+    {
+      "reader": 0,
+      "sequence": 2,
+      "status": 504,
+      "total_ms": 20577.274,
+      "phases": [
+        {
+          "phase": "engine_queue",
+          "index": -1,
+          "ms": 10696.014
+        },
+        {
+          "phase": "acquire",
+          "index": -1,
+          "ms": 10696.018
+        },
+        {
+          "phase": "projection_probe",
+          "index": -1,
+          "ms": 15.936
+        },
+        {
+          "phase": "source_stage",
+          "index": 0,
+          "ms": 9733.385
+        }
+      ]
+    },
+    {
+      "reader": 0,
+      "sequence": 3,
+      "status": 504,
+      "total_ms": 20563.239,
+      "phases": [
+        {
+          "phase": "engine_queue",
+          "index": -1,
+          "ms": 16539.227
+        },
+        {
+          "phase": "acquire",
+          "index": -1,
+          "ms": 16712.935
+        },
+        {
+          "phase": "projection_probe",
+          "index": -1,
+          "ms": 20.348
+        },
+        {
+          "phase": "source_stage",
+          "index": 0,
+          "ms": 3721.005
+        }
+      ]
+    },
+    {
+      "reader": 2,
+      "sequence": 3,
+      "status": 504,
+      "total_ms": 20568.335,
+      "phases": [
+        {
+          "phase": "engine_queue",
+          "index": -1,
+          "ms": 16523.626
+        },
+        {
+          "phase": "acquire",
+          "index": -1,
+          "ms": 16693.399
+        },
+        {
+          "phase": "projection_probe",
+          "index": -1,
+          "ms": 23.309
+        },
+        {
+          "phase": "source_stage",
+          "index": 0,
+          "ms": 3733.59
+        }
+      ]
+    },
+    {
+      "reader": 1,
+      "sequence": 3,
+      "status": 504,
+      "total_ms": 20567.759,
+      "phases": [
+        {
+          "phase": "engine_queue",
+          "index": -1,
+          "ms": 16518.734
+        },
+        {
+          "phase": "acquire",
+          "index": -1,
+          "ms": 16689.933
+        },
+        {
+          "phase": "projection_probe",
+          "index": -1,
+          "ms": 19.04
+        },
+        {
+          "phase": "source_stage",
+          "index": 0,
+          "ms": 3745.778
+        }
+      ]
+    }
+  ],
+  "loaded_service_delta": [
+    {
+      "service": "json-storage-lake-preflight-catalog-1",
+      "cpu_us": 1467152,
+      "throttle_us": 0
+    },
+    {
+      "service": "json-storage-lake-preflight-postgres-1",
+      "cpu_us": 15445796,
+      "throttle_us": 1058308
+    },
+    {
+      "service": "json-storage-distributed-worker-2",
+      "cpu_us": 507013,
+      "throttle_us": 0
+    },
+    {
+      "service": "json-storage-distributed-worker-1",
+      "cpu_us": 480106,
+      "throttle_us": 0
+    },
+    {
+      "service": "json-storage-distributed-minio-1",
+      "cpu_us": 2148789,
+      "throttle_us": 0
+    },
+    {
+      "service": "json-storage-architecture-minio-1",
+      "cpu_us": 2507207,
+      "throttle_us": 0
+    },
+    {
+      "service": "lake-maintenance-handoff",
+      "cpu_us": 122890685,
+      "throttle_us": 10188
+    },
+    {
+      "service": "json-storage-lake-preflight-minio-1",
+      "cpu_us": 25346534,
+      "throttle_us": 4200603
+    },
+    {
+      "service": "json-storage-distributed-coordinator-1",
+      "cpu_us": 1005105,
+      "throttle_us": 0
+    },
+    {
+      "service": "json-storage-distributed-postgres-1",
+      "cpu_us": 180943,
+      "throttle_us": 0
+    },
+    {
+      "service": "json-storage-architecture-postgres-1",
+      "cpu_us": 276831,
+      "throttle_us": 0
+    }
+  ],
+  "resources": [
+    {
+      "service": "lake-maintenance-handoff",
+      "nano_cpus": 6000000000,
+      "memory_bytes": 2147483648,
+      "running": true
+    },
+    {
+      "service": "json-storage-lake-preflight-minio-1",
+      "nano_cpus": 1000000000,
+      "memory_bytes": 536870912,
+      "running": true
+    },
+    {
+      "service": "json-storage-lake-preflight-catalog-1",
+      "nano_cpus": 1000000000,
+      "memory_bytes": 805306368,
+      "running": true
+    },
+    {
+      "service": "json-storage-lake-preflight-postgres-1",
+      "nano_cpus": 1000000000,
+      "memory_bytes": 536870912,
+      "running": true
+    }
+  ],
+  "runtime_restoration": {
+    "verified": true,
+    "vm": "json-qualification: 4 CPUs, 16 GiB RAM, retained 220 GiB disk; configuration saved",
+    "background_services": "All seven originally running distributed/architecture containers restored and healthy",
+    "qualification_containers": "All four stopped as originally found; runner restored to 2 CPUs/2 GiB, MinIO and PostgreSQL to 0.5 CPU/512 MiB, catalog remains 1 CPU/768 MiB",
+    "unrelated_vm": "json-scaleout remains stopped",
+    "data": "No volumes or records deleted; grown fixture and 40000-receipt policy retained"
+  },
+  "validation": {
+    "bucket_backed_semantic_suites": "PASS: all 14 top-level suites in matching-two-gib-stage-order-regressions-2026-10-16.log. Fresh small isolated warehouses cover arrays, projected/raw paths, joins, exact aggregates, coverage fallback, pagination and nonblocking schema changes; these are not additional large-fixture or real-model accuracy trials.",
+    "lakerecords_package": "PASS: go test ./internal/lakerecords -count=1 (21.076s)",
+    "lakecontract_package": "PASS: go test ./tests/lakecontract -count=1 (0.717s); environment-gated integration entrypoints skip in this invocation",
+    "focused_stage_tests": "PASS (2.862s), including prior true/false setting restoration, failed CTAS and cancellation",
+    "focused_stage_race": "PASS (4.210s); nonfatal macOS LC_DYSYMTAB linker warning",
+    "volume_oracle_schedule_race": "PASS (1.924s)",
+    "go_vet": "PASS: internal/lakerecords and tests/lakecontract",
+    "runner_syntax": "PASS: node --check scripts/run-layout-matching.mjs",
+    "formatting": "PASS: gofmt -l reports no changed Go files requiring formatting",
+    "documentation_links": "PASS: 181 Markdown files, 2700 local destinations, zero broken paths; anchors and remote URLs not checked",
+    "live_model_calls": 0
+  },
+  "sha256": {
+    "tests/lakecontract/matching-two-gib-stage-order-regressions-2026-10-16.log": "98e125869cc4547df32659f751decae26457a6a1acda6224abcdc4134989ad1f",
+    "tests/lakecontract/matching-two-gib-stage-order-regressions-2026-10-16-services.json": "9b3aaf59969b863e09b1b75c698bb3d82d75b89ff7b9bfaf76a8d92bda446ebe",
+    "tests/lakecontract/matching-two-gib-grow-2026-10-16.log": "6057c6a7db174f6b24f7822b52af3eecbfd4ffe38801018938c4c6c094317fd6",
+    "tests/lakecontract/matching-two-gib-grow-2026-10-16-services.json": "ae8efcfa9452e9d0a21de768ca84a832498c6ffb2eec89faf4ec0f6d314afd88",
+    "tests/lakecontract/matching-two-gib-cold-2026-10-16.log": "be7c76165e3bf2184dd2b6318c50de61d66c0a32797f4d3abc4d0c25c3882024",
+    "tests/lakecontract/matching-two-gib-cold-2026-10-16-services.json": "335ef3cef2299dd9c4f4bb1e42fb1a7595db984711bd6e493e303fbe8f40d935",
+    "tests/lakecontract/matching-two-gib-diagnostic-2026-10-16.log": "9e77fe93d570f7eff3d87fbab8989e3d38fe6df8bfdd96dbcf4ba09bfff84c7d",
+    "tests/lakecontract/matching-two-gib-diagnostic-2026-10-16-services.json": "9564b149444366836edb98355f35648217774644564061d4b1c337c37c48798a",
+    "tests/lakecontract/matching-two-gib-stage-order-cold-2026-10-16.log": "90c8c018a1f6de6c70b58e4535fa1edbf81fb3d58be0c1df326ba00328a4967f",
+    "tests/lakecontract/matching-two-gib-stage-order-cold-2026-10-16-services.json": "9755b8b9775a00ad5bac7588067de9e6a0bb2dfc52fbc1c14c45d9c04a79bd0d",
+    "tests/lakecontract/matching-two-gib-stage-order-load-2026-10-16.log": "1d4a2b971d8d8ab98925ebd177b9f7f632f1b7efef95f2c9a01514e7c7bab0b9",
+    "tests/lakecontract/matching-two-gib-stage-order-load-2026-10-16-services.json": "7232dfe772f6d9898e837ebc77612f1631bc424d8dde8e3cbe21d15eb6fdd9e2",
+    "tests/lakecontract/query-two-gib-protocol-2026-10-16.json": "504686d3de7969ddb3f6969bdd78de9fe5d00730aa23d0f313e524a889b44d26",
+    "tests/lakecontract/query-stage-order-protocol-2026-10-16.json": "055feaef356ef9fef21b3d00e034cdf5e3efedea593c597a11ad5bb57c23e815",
+    "internal/lakerecords/query_stage.go": "7e1ae6abee66984f2650b5517f8dd229e66692392e39b524035677f0b13a6092",
+    "internal/lakerecords/query_stage_test.go": "c3b84e9d63dce64c41544f82f2965721a8923c71405a05847bbde932a13c5c44",
+    "internal/lakerecords/query_source_checks.go": "79906492a3dbfed6a87796e87165f7a2db637c4fdb68069b6520cd5ec1ea9e4a",
+    "tests/lakecontract/schema_acceptance_test.go": "02b4952bbadb0b47ba4cd34e55ed7e1fd1e55692d285513cac8d87e11146850c",
+    "tests/lakecontract/balanced_volume_test.go": "66e724569df9db1594b08d13247e7568bf016b92396d20da54824dcbc4c5a5b5",
+    "tests/lakecontract/layout_capacity_test.go": "16ffb218bcca8a210b85b6d729a3199dc9089dc63c2a5fc95e7e9372c9512d1b",
+    "tests/lakecontract/layout_load_test.go": "d199deabadf96e30597cc8ba7573b6db5d960ddebcc64f555dcd5e40e550bf68",
+    "scripts/run-layout-matching.mjs": "81205584f7889a03f2efb49b61a9a7d7173aa1221fdefac63d4b944c4aed171e"
+  }
+}

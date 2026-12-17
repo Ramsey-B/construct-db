@@ -1,0 +1,116 @@
+{
+  "gate": "P3.S3 fixed-rate ingestion with four concurrent discovery readers",
+  "protocol": "questions-ingest-protocol-2026-10-13.json",
+  "fixture": "Literal and opaque parcels/routes/teams, 180 irrelevant fields per collection, approved compound/multi-hop mappings, correlated arrays and exact integers above 2^53. Two waves of four supported questions during a 45-second absolute write schedule per lane, followed by two recovery/replays. Repeated regression questions, not fresh held-outs or continuous four-client saturation.",
+  "resources": "2 application CPUs / 2 GiB, GOMAXPROCS=2, DB pool 6, release build. Existing isolated MinIO/Iceberg/DuckDB stack; no ancillary builds during traffic.",
+  "baseline": [
+    {
+      "rate": 1,
+      "log": "questions-growth-scripted-ingest-rate1-first-2026-10-13.log",
+      "result": "PASS",
+      "writes": "90/90",
+      "loaded_exact": "16/16",
+      "recovery_exact_replays": "4/4",
+      "loaded_latency_ms": [
+        4402,
+        5846
+      ],
+      "peak_pending_receipts": 1,
+      "peak_publication_age_ms": 591.205,
+      "peak_observed_schema_age_ms": 327
+    },
+    {
+      "rate": 2,
+      "log": "questions-growth-scripted-ingest-rate2-first-2026-10-13.log",
+      "result": "FAIL; stopped during literal lane",
+      "writes": 14,
+      "loaded_exact": "1/4 attempted; full 16-question rate gate incomplete",
+      "recovery_exact_replays": "2/2",
+      "conflicts": 3,
+      "peak_pending_receipts": 1,
+      "peak_publication_age_ms": 498.122,
+      "peak_observed_schema_age_ms": 210
+    }
+  ],
+  "diagnostic": {
+    "log": "questions-growth-scripted-ingest-rate2-diagnostic-2026-10-13.log",
+    "result": "FAIL",
+    "writes": 13,
+    "loaded_exact": "3/4 attempted",
+    "recovery_exact_replays": "2/2",
+    "finding": "Temporary internal logging confirms exhaustion of three forward-publication rechecks. Metadata verification chased changing generation vectors; no CPU throttle or growing publication/profile backlog. Diagnostic logging removed before qualification."
+  },
+  "correction": "After checking wide-field compatibility, replay bounded search/inspection evidence once against the just-verified generations before restarting all header reads. Still require exact generation equality, unchanged candidate/page membership and field contracts, live meaning/relationship authority, bounded outer retries, same API/model deadlines and inference budgets. No new service, backend, stale-execution permission or larger waits.",
+  "corrected_rate2": {
+    "log": "questions-growth-scripted-ingest-rate2-reconciled-2026-10-13.log",
+    "result": "FAIL overall: literal passes, opaque has one supported-question abstention",
+    "writes": "125/180 scheduled (90 literal, 35 opaque before stop)",
+    "loaded_exact": "15/16",
+    "recovery_exact_replays": "4/4",
+    "wrong_accepted_answers": 0,
+    "http_conflicts": 0,
+    "supported_abstentions": 1,
+    "loaded_latency_ms": [
+      3964,
+      8317
+    ],
+    "peak_pending_receipts": 2,
+    "peak_publication_age_ms": 503.386,
+    "peak_observed_schema_age_ms": 191,
+    "admission_p95_ms": {
+      "literal": 58.931,
+      "opaque": 117.193
+    },
+    "note": "Opaque array wave 1 abstained after two calls. Original log omitted refusal reason, so its precise cause is unresolved. The earlier grader printed 'wrong answer: missing result' for this abstention; it was NOT a wrong accepted result. Final harness now logs reason/clarification and grades unavailable answers separately. No repeat rate-2 trial or second production correction this increment."
+  },
+  "validation": [
+    "collectionapi full race suite passes, including drift/negative evidence/meaning/revocation checks and seven reconciliation cases.",
+    "Ingest oracle/queue/mutation/schedule and WideSustainedOracle race tests pass: original-byte identity, wrong tenant/collection/op/revision/deletion, stale minima, duplicate/missing records, queue counter regression and late/canceled/failed admission stop.",
+    "Release compile, collectionapi/lakecontract vet, runner syntax and local documentation links pass. No ancillary builds or vet overlapped capacity trials."
+  ],
+  "final_scripted": {
+    "rate": 1,
+    "log": "questions-growth-scripted-ingest-rate1-final-2026-10-13.log",
+    "result": "PASS on final production code",
+    "writes": "90/90",
+    "loaded_exact": "16/16",
+    "recovery_exact_replays": "4/4",
+    "loaded_latency_ms": [3923, 5624],
+    "loaded_model_calls": 32,
+    "peak_pending_receipts": 2,
+    "peak_publication_age_ms": 1268.074,
+    "peak_observed_schema_age_ms": 191,
+    "admission_p95_ms": {"literal": 44.878, "opaque": 121.692},
+    "drain_ms": [1, 1],
+    "wrong_accepted_answers": 0,
+    "supported_unavailable": 0
+  },
+  "live": {
+    "rate": 1,
+    "log": "questions-growth-live-ingest-rate1-final-2026-10-13.log",
+    "result": "PASS",
+    "model": "gpt-5.4-2026-03-05 medium; 4096 output tokens; unchanged 28s provider / 30s API deadlines",
+    "writes": "90/90",
+    "loaded_exact": "16/16",
+    "recovery_exact_replays": "4/4",
+    "wrong_accepted_answers": 0,
+    "supported_unavailable": 0,
+    "loaded_latency_ms": [7802, 17731],
+    "total_model_calls": 40,
+    "calls_per_question": 2,
+    "input_tokens": 149276,
+    "output_tokens": 17003,
+    "literal": {"admission_p95_ms": 12.432, "catalog_ms": 1942, "executor_ms": 902, "model_ms": 99492, "schema_reads": 158, "cpu_us": 8612560},
+    "opaque": {"admission_p95_ms": 10.199, "catalog_ms": 1511, "executor_ms": 399, "model_ms": 95358, "schema_reads": 180, "cpu_us": 8799147},
+    "sampled_peak_pending_receipts": 1,
+    "sampled_peak_publication_age_ms": 180.706,
+    "sampled_peak_schema_pending": 1,
+    "observed_schema_age_ms": 0,
+    "sampling_caveat": "200ms polling misses short pending intervals. Zero observed schema age does not mean zero profiling latency. Aggregate provider time spans overlapping calls, not wall-clock latency.",
+    "db_wait_ms": 0,
+    "cpu_throttled_us": 0,
+    "drain_ms": [1, 0]
+  },
+  "interpretation": "Fixed offered rate, not maximal or indefinitely sustainable throughput. Low backlog/CPU use does not justify a query-engine rewrite or proportional-scaling claim. Do not continue to rate 4 after a failed rate 2.",
+  "next": "Resolve the opaque-field supported refusal with retained reason/navigation diagnostics, then a separately frozen corrected rate-2 gate. Preserve source/authority/array/negative-page correctness and inference limits; no unchanged reruns or resource increases without a measured constraint."
+}

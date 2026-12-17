@@ -1,0 +1,45 @@
+{
+  "profile": "durable-relationship-checkpoint-verification-v1",
+  "production_qualified": false,
+  "candidate_publisher_integrated": false,
+  "hosted_model_calls": 0,
+  "runs": [
+    {
+      "gate": "root-sketch-core-and-codec",
+      "command": "go test -race ./internal/relationshipsketch -count=1",
+      "passed": true,
+      "seconds": 4.826
+    },
+    {
+      "gate": "initial-mixed-fixture-native-suite",
+      "passed": false,
+      "seconds": 189.118,
+      "reason": "Replicated batch tests were mistakenly enabled against single-backend fixture; provisioning refused min load replica num 2 > default replica num 1. Replication requirements were not weakened."
+    },
+    {
+      "gate": "single-node-native-race-suite",
+      "command": "go test -race ./... -count=1",
+      "enabled": ["DORIS_RELATIONSHIP_SKETCHES", "DORIS_AUTHORITY", "DORIS_RELATIONSHIPS", "DORIS_COLLECTION_DISCOVERY", "DORIS_FIELD_CATALOG"],
+      "passed": true,
+      "seconds": 199.611,
+      "scope": "Before final ready-backlog scheduler change; that change verified in subsequent targeted run."
+    },
+    {
+      "gate": "final-checkpoint-parser-and-backlog",
+      "command": "go test -race . -run '^Test(NativeRelationshipSketchWorker|PartitionRecordObservations)$' -count=1 -v",
+      "enabled": ["DORIS_RELATIONSHIP_SKETCHES"],
+      "passed": true,
+      "seconds": 12.025
+    },
+    {
+      "gate": "replicated-batch-native-race-suite",
+      "command": "go test -race ./... -count=1",
+      "enabled": ["DORIS_AUTHORITY_BATCH"],
+      "fixture": "one FE, three BEs; separate disposable volumes; shared existing control PostgreSQL",
+      "passed": true,
+      "seconds": 44.414,
+      "scope": "Includes reservation, cancellation, rollback, takeover, receipts, partial publication, crash recovery and explicit generation/pending-counter completion assertion. No capacity claim."
+    }
+  ],
+  "vet": {"root_sketch_package": "passed", "native_module": "passed"}
+}

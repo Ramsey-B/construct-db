@@ -1,0 +1,81 @@
+name: json-storage-count-stream-test
+
+# Shared local bucket/control/catalog fixture. Preserve the established project
+# and volume names when changing execution overlays; never reset stored data.
+# Synthetic credentials only, no model inference.
+services:
+  catalog-migrate:
+    image: quay.io/lakekeeper/catalog:v0.14.0@sha256:de87eaca929f208ec0ea4594706d3d70cec50620b62fea07c17e18fdb1a4c592
+    command: [migrate]
+    environment: &catalog-environment
+      LAKEKEEPER__PG_DATABASE_URL_READ: postgresql://lake:count-task-local-test@control:5432/lake_control
+      LAKEKEEPER__PG_DATABASE_URL_WRITE: postgresql://lake:count-task-local-test@control:5432/lake_control
+      LAKEKEEPER__PG_ENCRYPTION_KEY: isolated-count-stream-test
+      LAKEKEEPER__AUTHZ_BACKEND: allowall
+      RUST_LOG: warn
+    cpus: 1
+    mem_limit: 512m
+    memswap_limit: 512m
+    depends_on:
+      control: {condition: service_healthy}
+  catalog:
+    image: quay.io/lakekeeper/catalog:v0.14.0@sha256:de87eaca929f208ec0ea4594706d3d70cec50620b62fea07c17e18fdb1a4c592
+    command: [serve]
+    environment: *catalog-environment
+    cpus: 1
+    mem_limit: 768m
+    memswap_limit: 768m
+    depends_on:
+      catalog-migrate: {condition: service_completed_successfully}
+      objects: {condition: service_healthy}
+    healthcheck:
+      test: [CMD, /home/nonroot/lakekeeper, healthcheck]
+      interval: 1s
+      timeout: 3s
+      retries: 30
+  control:
+    image: ${COUNT_TASK_POSTGRES_IMAGE:-postgres:16-alpine@sha256:721873c34ceb9f8d8fc265984940dc982404c105f19ad51be9fdc5970a6080ea}
+    environment:
+      POSTGRES_USER: lake
+      POSTGRES_PASSWORD: count-task-local-test
+      POSTGRES_DB: lake_control
+    volumes:
+      - stream-control:/var/lib/postgresql/data
+    cpus: 1
+    mem_limit: 512m
+    memswap_limit: 512m
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -U lake -d lake_control]
+      interval: 1s
+      timeout: 3s
+      retries: 30
+  objects:
+    image: ${COUNT_TASK_MINIO_IMAGE:-minio/minio:RELEASE.2025-04-22T22-12-26Z@sha256:a1ea29fa28355559ef137d71fc570e508a214ec84ff8083e39bc5428980b015e}
+    command: [server, /data]
+    environment:
+      MINIO_ROOT_USER: count-task-test
+      MINIO_ROOT_PASSWORD: count-task-local-test
+      # Reserve kernel/page-cache headroom inside the unchanged 512-MiB cap.
+      # The native default (90% of the cgroup limit) caused direct-reclaim
+      # thrashing in the T3 workload. This is not a larger memory allowance.
+      MINIO_MEMLIMIT: 256MiB
+      # Match background concurrency to this one-CPU fixture. Default pools
+      # preallocate ~45 MiB of otherwise idle queues (100 expiry/replication
+      # workers and 10 large-transfer workers), forcing GC at the soft budget.
+      # Keep every service enabled; this changes concurrency, not storage caps.
+      MINIO_ILM_EXPIRATION_WORKERS: "1"
+      MINIO_API_REPLICATION_MAX_WORKERS: "1"
+      MINIO_API_REPLICATION_MAX_LRG_WORKERS: "1"
+    volumes:
+      - stream-objects:/data
+    cpus: 1
+    mem_limit: 512m
+    memswap_limit: 512m
+    healthcheck:
+      test: [CMD, curl, -f, http://localhost:9000/minio/health/live]
+      interval: 1s
+      timeout: 3s
+      retries: 30
+volumes:
+  stream-objects:
+  stream-control:

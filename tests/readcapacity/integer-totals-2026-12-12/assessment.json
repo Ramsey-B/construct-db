@@ -1,0 +1,182 @@
+{
+  "gate": "P4.V large-collection mutation and readiness",
+  "date": "2026-12-12 Mountain",
+  "protocol": "../large-mutation-protocol.json",
+  "previous": "../spark-publisher-2026-12-11/assessment.json",
+  "profile": "Local DuckDB reader, Go publisher with the private Spark preparation service and two workers, PostgreSQL, Iceberg and MinIO. No model requests.",
+  "scope": "Exact whole-collection sum and count for a fully covered integer path. Filtered, grouped, joined, incomplete and array-valued inputs retain the regular execution path.",
+  "limits": "Original CPU, memory, swap, visibility, readiness, query, burst, drain and correctness checks. Local VM disk expanded from 108 to 116 GiB for scratch and retaining test data. Unused Docker build cache reclaimed.",
+  "evidence": "API logs retain the final closed-loop replay counter. Summaries use all available traces up to the configured cap, including setup. Reader extracts show first traces and any captured read-after or failure. Publisher extracts include write phases. Setup and measurement accounting is in api.log. Only fresh runs include import accounting.",
+  "components": [
+    "go-test.log",
+    "life/typed.log",
+    "life/lifecycle.log",
+    "life/bulk.log",
+    "life/maintenance.log"
+  ],
+  "runs": {
+    "first": {
+      "note": "First fresh run with integer statistics. Typed preparation still pending at the 900 s stop. 379 distinct sealed units covering 2851240 rows. Later stages unrun.",
+      "api_log": "first/api.log",
+      "cpu_seconds": {
+        "setup": 3236.943,
+        "seed": 121.584
+      },
+      "valid_accounting": {
+        "setup": true,
+        "seed": true
+      },
+      "pinned_exact": 0,
+      "projection_units_reported": 774,
+      "count_batches": [
+        "mode=full elapsed_ms=252151"
+      ]
+    },
+    "resume": {
+      "note": "Retained first seed after the retry fix. Remaining typed preparation and exact baseline completed. Current aggregate timed out. Restored cursors repeated scans.",
+      "api_log": "resume/api.log",
+      "cpu_seconds": {
+        "setup": 144.127,
+        "measurement": 213.372
+      },
+      "valid_accounting": {
+        "setup": true,
+        "measurement": true
+      },
+      "pinned_exact": 25,
+      "setup_seconds": 38.359,
+      "projection_units_reported": 48,
+      "count_batches": []
+    },
+    "fresh": {
+      "note": "Fresh run after replay fix. Typed preparation covered all 3145728 rows with 417 distinct units. Current aggregate timed out. The identity row lacked a total during writes. Pinned replay reached the end of the window.",
+      "api_log": "fresh/api.log",
+      "cpu_seconds": {
+        "setup": 2563.505,
+        "measurement": 237.058,
+        "seed": 255.088
+      },
+      "valid_accounting": {
+        "setup": true,
+        "measurement": true,
+        "seed": true
+      },
+      "pinned_exact": 7573,
+      "setup_seconds": 604.294,
+      "projection_units_reported": 426,
+      "count_batches": [
+        "mode=full elapsed_ms=177747"
+      ]
+    },
+    "diagnostic": {
+      "note": "Retained fresh run starting after two bursts with count catch-up allowed. Third burst publication exceeded 15 s. The updated total was present after publication. No qualification credit.",
+      "api_log": "diagnostic/api.log",
+      "cpu_seconds": {
+        "setup": 10.857,
+        "measurement": 234.493
+      },
+      "valid_accounting": {
+        "setup": true,
+        "measurement": true
+      },
+      "pinned_exact": 9997,
+      "setup_seconds": 3.249,
+      "projection_units_reported": 5,
+      "count_batches": []
+    },
+    "rewrite": {
+      "note": "Fresh with parent recovery and journal tracing. The first writer promoted its sum. Certified maintenance then cleared it. See rewrite/equivalence.txt and publisher.log. First current read timed out.",
+      "api_log": "rewrite/api.log",
+      "cpu_seconds": {
+        "setup": 2516.867,
+        "measurement": 233.497,
+        "seed": 257.131
+      },
+      "valid_accounting": {
+        "setup": true,
+        "measurement": true,
+        "seed": true
+      },
+      "pinned_exact": 8216,
+      "setup_seconds": 601.098,
+      "projection_units_reported": 426,
+      "count_batches": [
+        "mode=full elapsed_ms=183249"
+      ]
+    },
+    "verified-reads": {
+      "note": "Fresh after certified rewrite inheritance. All current, pinned and raw checks passed. Final field-value drain failed.",
+      "api_log": "verified-reads/api.log",
+      "cpu_seconds": {
+        "setup": 2554.395,
+        "measurement": 524.178,
+        "seed": 250.774
+      },
+      "valid_accounting": {
+        "setup": true,
+        "measurement": true,
+        "seed": true
+      },
+      "pinned_exact": 9409,
+      "setup_seconds": 607.224,
+      "projection_units_reported": 435,
+      "count_batches": [
+        "mode=full elapsed_ms=186568"
+      ]
+    }
+  },
+  "decision": "REJECT P4.V. Concurrent read and write checks pass. One field-value queue still pending at the original 90 s drain deadline.",
+  "verified_reads": {
+    "records": 3145728,
+    "raw_bytes": 775421952,
+    "seed_seconds": 70.834,
+    "initial_sum": "4722366482869968699392",
+    "burst_start_to_visible_ms": [
+      6291,
+      5729,
+      4726,
+      4921
+    ],
+    "burst_start_to_sum_ms": [
+      15974,
+      12152,
+      8959,
+      12658
+    ],
+    "burst_start_to_all_checks_ms": [
+      16139,
+      12292,
+      9110,
+      12876
+    ],
+    "exact_sums": [
+      "4722366482869968699394",
+      "4722366482869968699398",
+      "4722366482869968699404",
+      "4722366482869968699412"
+    ],
+    "native_snapshot_checks": 4,
+    "raw_checks": 12,
+    "pinned_exact": 9409,
+    "measurement_seconds": 60,
+    "reader_peak_bytes": 58757120,
+    "publisher_peak_bytes": 1950154752,
+    "final_backlog": {
+      "schema": 0,
+      "fields": 1,
+      "typed": 0,
+      "counts": 0,
+      "membership": 0
+    },
+    "field_work_after_stop": {
+      "requested": 7,
+      "completed": 1,
+      "job_generation": 2,
+      "backfill_required": false
+    },
+    "field_replace_ms": 43863,
+    "occurrence_delete_ms": 25578,
+    "posting_delete_ms": 17341
+  },
+  "interpretation": "The current sums were independently checked against each returned native snapshot. Replays repeatedly requested one unchanged scalar sum. The pending field generation means downstream evidence freshness remains unqualified. Two expensive deletes were observed, but they do not account for the entire delay. No inference, generic join throughput or extrapolated data volume is measured here."
+}

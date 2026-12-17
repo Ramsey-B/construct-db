@@ -1,0 +1,67 @@
+{
+  "protocol": "constructdb-count-summary-v1-volume-shape-v1",
+  "status": "pass",
+  "scope": "source-compatible repeated-array aggregation capacity preflight",
+  "retained_shape": {
+    "right_collection": "intune_devices",
+    "right_parent_records": 2232500,
+    "right_occurrences": 120584573,
+    "values_per_parent": "54_or_55",
+    "distinct_typed_values": 55,
+    "left_collection": "intune_configuration_policies",
+    "left_parent_records": 23500,
+    "left_occurrences": 1270000
+  },
+  "fixed_builder_envelope": {
+    "duckdb_memory_mib": 512,
+    "duckdb_spill_mib": 8192,
+    "threads": 2,
+    "row_group_rows": 65536,
+    "deadline_minutes": 15
+  },
+  "rejected_global_materialization": {
+    "result": "fail",
+    "build_seconds": 35.38,
+    "peak_spill_bytes": 8580005888,
+    "error": "DuckDB max_temp_directory_size exhausted while materializing the complete record/value membership set"
+  },
+  "bounded_record_range_reduction": {
+    "result": "pass",
+    "source_generation_seconds": 46.620712334,
+    "build_seconds": 87.424811167,
+    "source_parquet_bytes": 48562814,
+    "peak_duckdb_spill_bytes": 126255104,
+    "peak_explicit_working_bytes": 172594493,
+    "process_max_rss_bytes_including_source_generation": 2137276416,
+    "summary_parquet_bytes": 6789,
+    "measurement_milliseconds": 0.086,
+    "matched_distinct_values": 55,
+    "join_pairs": "2833072073000",
+    "exact_closed_form_equivalence": true
+  },
+  "implementation": {
+    "adaptive_partition_target_rows": 2000000,
+    "algorithm": "one streaming record-hash fanout; independent exact record/value reductions; tiny exact value/field partial merge",
+    "publication": "transient ranges removed before the existing atomic immutable plan becomes visible",
+    "source_fences_unchanged": true
+  },
+  "production_path_recheck": {
+    "scope": "real PostgreSQL/Lakekeeper/MinIO/DuckDB/Iceberg",
+    "test": "TestLakeFieldValueFV3Reader",
+    "elapsed_seconds": 16.68,
+    "status": "pass",
+    "verified": [
+      "protected snapshot build and initial publication",
+      "production reader exact equivalence",
+      "targeted partial-array parent lookup",
+      "stale-source fallback",
+      "replacement and removed-value absence",
+      "old-cut protection and release rejection"
+    ]
+  },
+  "commands": [
+    "COUNT_SUMMARY_VOLUME_SHAPE=1 go test ./internal/lakerecords -run '^TestCountSummaryVolumeShape$' -count=1 -v -timeout=20m",
+    "docker compose -f tests/lakecontract/compose.yaml --profile test run --rm --build -e FIELDVALUE_FV3_READER=1 -e FIELDVALUE_FV3_COUNT_SUMMARY=1 preflight -test.run '^TestLakeFieldValueFV3Reader$' -test.v -test.timeout 360s"
+  ],
+  "interpretation": "The aggregation-capacity defect for the retained 120584573-occurrence repeated-array shape is fixed under the unchanged memory/spill envelope. This is not the complete frozen volume acceptance: the full 33699000-record, approximately 7.592-billion-occurrence bucket corpus must still be regenerated and qualified. The compact generated source intentionally reproduces aggregation cardinality and parent/value distribution, not real-estate object bytes or S3 request behavior."
+}

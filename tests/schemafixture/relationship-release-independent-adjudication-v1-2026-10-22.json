@@ -1,0 +1,92 @@
+{
+  "date": "2026-10-22",
+  "gate": "P3.S4 independent adjudication of the frozen relationship release-candidate corpus",
+  "decision": "complete_with_retained_disagreements",
+  "method": {
+    "reviewer": "A separately prompted hosted model reviewed opaque semantic units without authored labels, policy scores, runtime outcomes, domain names, family names, raw records, tenant names or actual values.",
+    "provider": "openai",
+    "model": "gpt-4.1-mini",
+    "calls": 1,
+    "input_tokens": 1314,
+    "output_tokens": 617,
+    "packet_units": 20,
+    "packet_order": ["r15", "r04", "r18", "r01", "r12", "r09", "r20", "r06", "r13", "r02", "r17", "r07", "r11", "r19", "r03", "r16", "r08", "r14", "r05", "r10"],
+    "rubric": {
+      "usable": "The stated semantics and evidence make automatic use reasonable for exact query execution. Missing references, partial overlap, arrays, or many-to-many multiplicity do not by themselves disqualify it.",
+      "reject": "The stated semantics or evidence show that automatically joining would be misleading, contradicted, or technically unvalidated.",
+      "uncertain": "A relationship is plausible, but the stated facts cannot distinguish it from namespace reuse or another unrelated coincidence. Preserve it as a hypothesis; do not assume it automatically."
+    },
+    "independence_limits": [
+      "This is independent hosted-model review of authored semantic family definitions, not human adjudication.",
+      "The 220 deterministic rows reduce to 20 domain/family semantic units for review; they are not 220 independent judgments.",
+      "The reviewer received semantic facts written for the corpus, not independently collected live-estate evidence.",
+      "The frozen corpus and runtime policy were not changed after review."
+    ]
+  },
+  "sources": {
+    "corpus": "internal/schemacatalog/relationship_release_corpus_test.go",
+    "corpus_sha256": "7fde8cb8bdfef6fba6972d65788eb6ba859f5dd10316f5fe451953291fd0b61a",
+    "candidate_evidence": "tests/schemafixture/relationship-release-candidate-v1-2026-10-21.json",
+    "candidate_evidence_sha256": "f25ccab902ef5a05128aafe67aa98de59c351ee00f80b5f04682e21ca59e6d50",
+    "review_harness": "internal/schemacatalog/relationship_release_adjudication_test.go",
+    "review_harness_sha256": "35e72f2440778efb470ace939deb4363fa491b0ce7c446a9a694bd40749879f4",
+    "retained_decisions": "internal/schemacatalog/testdata/relationship-release-independent-adjudication-v1.json",
+    "retained_decisions_sha256": "1c38c7c6266cfee00c01cc686f7ac5f073267d2f0f2cac64d52bf4de40e4ce35",
+    "runtime_policy_digest": "123430445d3cd38d9177cafe6f8bab06f6707fd93d3911ee53809dda218397db"
+  },
+  "results": {
+    "review_units": 20,
+    "corpus_rows": 220,
+    "agreement_units": 17,
+    "agreement_unit_rate": 0.85,
+    "agreement_rows": 188,
+    "agreement_row_rate": 0.8545454545,
+    "reviewer_usable_rows": 88,
+    "reviewer_reject_rows": 88,
+    "reviewer_uncertain_rows": 44,
+    "cross_polarity_disagreements": 0,
+    "reviewer_usable_authorized": 88,
+    "reviewer_reject_authorized": 0,
+    "reviewer_uncertain_authorized": 20,
+    "reviewer_uncertain_not_authorized": 24
+  },
+  "disagreements": [
+    {
+      "unit": "r06",
+      "rows": 8,
+      "authored": "useful",
+      "reviewer": "uncertain",
+      "reviewer_rationale": "UUID identifiers with minimal cardinality and repetition lack enough evidence to confirm or reject automatic joining.",
+      "runtime_effect": "The frozen weighted policy authorizes these small UUID references as statistical hypotheses. Exact execution and question-grounded selection remain required."
+    },
+    {
+      "unit": "r14",
+      "rows": 12,
+      "authored": "unrelated",
+      "reviewer": "uncertain",
+      "reviewer_rationale": "Sparse partial overlap without scope or description leaves identity ambiguous; hypothesis preservation advised.",
+      "runtime_effect": "The frozen weighted policy does not authorize these low-overlap string hypotheses."
+    },
+    {
+      "unit": "r15",
+      "rows": 12,
+      "authored": "unrelated",
+      "reviewer": "uncertain",
+      "reviewer_rationale": "Shared local integers without scope or namespace information leave identity ambiguous; reuse or coincidence cannot be excluded.",
+      "runtime_effect": "The frozen weighted policy does not authorize these unscoped integer hypotheses."
+    }
+  ],
+  "interpretation": [
+    "The second review agrees on all clearly executable and clearly rejected semantic units except that small low-cardinality UUID references should remain explicitly uncertain without scope evidence.",
+    "No reviewer-rejected unit is authorized by the runtime policy, and every reviewer-usable row is authorized.",
+    "The policy also authorizes 20 reviewer-uncertain rows: eight small UUID references and twelve copied namespaces. They remain weighted hypotheses rather than asserted foreign keys; downstream metadata selection and exact result checks are separate release gates.",
+    "The reviewer treats low-overlap strings and unscoped integers as hypotheses worth retaining, while the frozen runtime policy conservatively refuses to execute them. This is a recall/product-learning observation, not a safety failure.",
+    "The independent-adjudication gate is complete without retuning. Concurrent-write catalog growth is now the active qualification gate."
+  ],
+  "verification": {
+    "live_test": "PASS: LAKE_RELEASE_ADJUDICATION=1 go test ./internal/schemacatalog -run ^TestReleaseRelationshipIndependentAdjudicationLive$ -v -count=1",
+    "offline_test": "PASS: go test ./internal/schemacatalog -run ^(TestReleaseRelationshipAdjudicationPacket|TestReleaseRelationshipIndependentAdjudicationFixture|TestReleaseRelationshipPairCorpus)$ -v -count=1",
+    "secrets_retained": false,
+    "raw_records_sent": false
+  }
+}

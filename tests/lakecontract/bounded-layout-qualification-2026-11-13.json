@@ -1,0 +1,5393 @@
+{
+  "date": "2026-11-13",
+  "protocol": "ROADMAP.md#architecture-acceptance-gate--active; published-query-comparison-protocol-2026-11-11.json",
+  "candidate": "record-id-sorted-rg8192-hash-summary-v1 with file-local native branches, scalar aggregate witness reuse and direct typed UNNEST",
+  "hypothesis": "Exact file routing still reads oversized default row groups. The measured 8192-row target bounds selected payload blocks; previous independent compiler failures are now corrected. Qualify broad and selective work jointly, not another size sweep.",
+  "frozen": {
+    "arms": 108,
+    "repetitions": 3,
+    "records": [
+      90112,
+      360448,
+      1441792
+    ],
+    "engines": [
+      "duckdb",
+      "trino"
+    ],
+    "modes": [
+      "native",
+      "compiled"
+    ],
+    "kinds": [
+      "sum",
+      "groups",
+      "field_selective"
+    ],
+    "ordinary_deadline_seconds": 20,
+    "child_timeout_seconds": 730,
+    "wrapper_timeout_seconds": 810,
+    "overhead": "compiled median <= 2 * native median + 0.5 s",
+    "selective_latency": "largest <= 3 * smallest + 0.5 s",
+    "selective_bytes": "largest <= 4 * smallest; Trino HTTP and connector input graded independently",
+    "stop": "First wrong answer, failed execution, missing accounting or timeout stops. Final failure restores default writer policy, no retry/resize."
+  },
+  "resources": {
+    "app_cpu": 3,
+    "app_bytes": 6442450944,
+    "coordinator_cpu": 1,
+    "worker_cpu": 1,
+    "trino_nodes": 3,
+    "trino_node_bytes": 2147483648,
+    "minio_cpu": 1,
+    "minio_bytes": 536870912,
+    "minio_heap": "384MiB",
+    "changed": false
+  },
+  "preflight": {
+    "seconds": 33,
+    "cpu_usec_start": 2103978046,
+    "cpu_usec_end": 2105144213,
+    "cpu_percent": 3.533839393939394,
+    "oom_events": 0,
+    "memory_pressure_avg10": 0,
+    "services": 7
+  },
+  "tests": {
+    "go": "lakerecords 56.214s, execution/trino 1.517s, collectionhost 1.196s, trinoapplication 0.336s PASS",
+    "vet": "PASS affected four packages, including after writer rollback",
+    "final_source": "PASS after rollback: lakerecords 53.754s, execution/trino 0.454s, collectionhost 2.160s, trinoapplication 0.497s; vet PASS. No performance retry.",
+    "writer_regression": "Scalar and typed 20000-row files must contain multiple groups, maximum <=10240 rows (8192 target plus vector granularity), exact full count; sorted 270000-row ranges pass.",
+    "http": {
+      "result": "PASS",
+      "seconds": 63.49,
+      "duckdb_seconds": 16.89,
+      "trino_seconds": 46.6,
+      "cases": "CRUD, pinned original JSON across replace/delete, correlated arrays, index field-coverage fallback, two concurrent reads during publication, autonomous deletion drain",
+      "warnings": "Background prepared-registration/recovery retry warnings occurred; both HTTP subtests and cleanup assertions passed. No application restart or fallback-semantic relaxation."
+    }
+  },
+  "setup_failures": [
+    "Initial writer test incorrectly expected an exact 8192-row flush for 8193 inputs; observed one 8193-row group. Corrected to assert physical bounded grouping across 20000 inputs; no performance threshold changed.",
+    "Docker archive copy could not retrieve tmpfs build outputs. Rebuilt into ordinary /tmp, verified host/container hashes; no live performance test had run."
+  ],
+  "binaries": {
+    "query": "d7967fbcbb2651ef921414adbdb6f48d3bb66af355a0a21ec9893d57d767a07b",
+    "host": "78e12ece3a09891de4b04d9a5dd9495dab1c9759ac061c419eb2e6c64fb3ca48",
+    "running_app_unchanged": "a807daa81eeae2f69eac3261d17bd3ce1bd53ca5a83de2e37c411615e3217348"
+  },
+  "limitations": [
+    "No AWS/model calls or service deployment.",
+    "Retained raw corpus, normal derived publication/reuse; preparation is not fresh end-to-end ingestion throughput.",
+    "A pass qualifies this read-work envelope, not added-capacity, sustained mixed load or live-model accuracy."
+  ],
+  "decision": "REJECT combined candidate: all 108 answers exact and every selective growth bound passes, but Trino grouped compiler overhead fails. Writer policy restored; no performance retry.",
+  "command": "QUERY_COMPLETE_COST_TEST=1 QUERY_COMPLETE_COST_REPUBLISH=1 TRINO_CAPACITY_ACCOUNTING=1 TRINO_CAPACITY_DOCKER_CONTEXT=colima-json-capacity TRINO_APPLICATION_EXPECT_WORKERS=2 go test ./tests/lakecontract/trinoapplication -run '^TestCompleteQueryCostScreen$' -count=1 -v -timeout=810s",
+  "comparison": {
+    "exit_code": 1,
+    "seconds": 159.14,
+    "transcript": "/tmp/constructdb-bounded-layout-comparison-20261113.log",
+    "transcript_sha256": "943b84b2e7532faa102bc9d4c7c85d80f0653444e7feaaf602ed8942c8aaf4a8",
+    "answers": {
+      "planned": 108,
+      "executed": 108,
+      "exact": 108,
+      "complete": 108,
+      "reused_measurements": 0
+    },
+    "grades": [
+      {
+        "engine": "duckdb",
+        "kind": "sum",
+        "metric": "overhead",
+        "native": 5.38554103,
+        "compiled": 2.221443269,
+        "limit": 11.27108206,
+        "pass": true
+      },
+      {
+        "engine": "duckdb",
+        "kind": "groups",
+        "metric": "overhead",
+        "native": 5.663389076,
+        "compiled": 2.218550915,
+        "limit": 11.826778152,
+        "pass": true
+      },
+      {
+        "engine": "duckdb",
+        "kind": "field_selective",
+        "metric": "overhead",
+        "native": 3.540735928,
+        "compiled": 0.37960618,
+        "limit": 7.581471856,
+        "pass": true
+      },
+      {
+        "engine": "duckdb",
+        "metric": "seconds",
+        "small": 0.223019574,
+        "large": 0.37960618,
+        "ratio": 1.702120460511686,
+        "limit": 1.169058722,
+        "pass": true
+      },
+      {
+        "engine": "duckdb",
+        "metric": "http_bytes",
+        "small": 1835060,
+        "large": 5270978,
+        "ratio": 2.872373655357318,
+        "limit": 7340240,
+        "pass": true
+      },
+      {
+        "engine": "trino",
+        "kind": "sum",
+        "metric": "overhead",
+        "native": 1.505602531,
+        "compiled": 2.89114536,
+        "limit": 3.511205062,
+        "pass": true
+      },
+      {
+        "engine": "trino",
+        "kind": "groups",
+        "metric": "overhead",
+        "native": 1.396371493,
+        "compiled": 3.706551589,
+        "limit": 3.292742986,
+        "pass": false
+      },
+      {
+        "engine": "trino",
+        "kind": "field_selective",
+        "metric": "overhead",
+        "native": 0.839670055,
+        "compiled": 0.614887951,
+        "limit": 2.17934011,
+        "pass": true
+      },
+      {
+        "engine": "trino",
+        "metric": "seconds",
+        "small": 0.542409839,
+        "large": 0.614887951,
+        "ratio": 1.1336224138810287,
+        "limit": 2.127229517,
+        "pass": true
+      },
+      {
+        "engine": "trino",
+        "metric": "http_bytes",
+        "small": 349492,
+        "large": 1145349,
+        "ratio": 3.2771823103247,
+        "limit": 1397968,
+        "pass": true
+      },
+      {
+        "engine": "trino",
+        "metric": "trino_physical_bytes",
+        "small": 2590708,
+        "large": 9355298,
+        "ratio": 3.611097043742483,
+        "limit": 10362832,
+        "pass": true
+      }
+    ],
+    "preparation": [
+      "    complete_cost_test.go:220:     query_complete_cost_test.go:395: complete_cost_preparation copies=8192 seconds=3.549186 files=48 proof=efd4def18c5c87c42a1a69e464f728b4c728af17c8d6c99a1a3946b07410768c",
+      "    complete_cost_test.go:220:     query_complete_cost_test.go:395: complete_cost_preparation copies=32768 seconds=3.702556 files=48 proof=1266b4e0a240bfef643d2c284a66c69bd5b6a01385bb27e1709a4c2397c89644",
+      "    complete_cost_test.go:220:     query_complete_cost_test.go:395: complete_cost_preparation copies=131072 seconds=5.539830 files=48 proof=6dc0c09d6bb7a8fad5cc107eac8de7b37823301240534da2ea57fd8ae992f847"
+    ],
+    "retained_index_storage": [
+      "    complete_cost_test.go:220:     query_complete_cost_test.go:393: complete_cost_index_storage namespace=complete_query_1794511928164884987 retained={\"Versions\":263,\"DeleteMarkers\":0,\"Bytes\":65716719,\"LatestBytes\":65716719,\"ParquetBytes\":65593708,\"MetadataBytes\":123011}",
+      "    complete_cost_test.go:220:     query_complete_cost_test.go:393: complete_cost_index_storage namespace=complete_query_1794518939730685668 retained={\"Versions\":227,\"DeleteMarkers\":0,\"Bytes\":188642347,\"LatestBytes\":188642347,\"ParquetBytes\":188533921,\"MetadataBytes\":108426}",
+      "    complete_cost_test.go:220:     query_complete_cost_test.go:393: complete_cost_index_storage namespace=complete_query_1794519188213503962 retained={\"Versions\":280,\"DeleteMarkers\":0,\"Bytes\":772432142,\"LatestBytes\":772432142,\"ParquetBytes\":772308762,\"MetadataBytes\":123380}"
+    ],
+    "measurements": [
+      {
+        "accounting_complete": true,
+        "complete": true,
+        "copies": 8192,
+        "engine": "duckdb",
+        "error": "",
+        "exact": true,
+        "files": 48,
+        "http_bytes": 7591226,
+        "kind": "sum",
+        "mode": "native",
+        "phase_seconds": {},
+        "phases": {},
+        "proof": "efd4def18c5c87c42a1a69e464f728b4c728af17c8d6c99a1a3946b07410768c",
+        "repetition": 0,
+        "seconds": 0.549289063,
+        "trino_physical_bytes": 0,
+        "work": {
+          "duckdb_http": {
+            "native": {
+              "connections": 1,
+              "get": 352,
+              "parquet_get": 352,
+              "manifest_get": 0,
+              "metadata_json_get": 0,
+              "other_get": 0,
+              "head": 48,
+              "response_body_bytes": 7591226,
+              "parquet_body_bytes": 7591226,
+              "metadata_body_bytes": 0,
+              "other_body_bytes": 0
+            }
+          }
+        }
+      },
+      {
+        "accounting_complete": true,
+        "complete": true,
+        "copies": 8192,
+        "engine": "duckdb",
+        "error": "",
+        "exact": true,
+        "files": 48,
+        "http_bytes": 8297142,
+        "kind": "sum",
+        "mode": "compiled",
+        "phase_seconds": {
+          "acquire": 0.076221599,
+          "capture_catalog_batch": 0.01214875,
+          "capture_finalize": 0.001822254,
+          "capture_register": 0.00181817,
+          "engine_queue": 4.16e-7,
+          "matching": 0.267398611,
+          "projection_probe": 0.00006334
+        },
+        "phases": {
+          "acquire": 1,
+          "capture_catalog_batch": 1,
+          "capture_finalize": 1,
+          "capture_register": 1,
+          "engine_queue": 1,
+          "matching": 1,
+          "projection_probe": 1
+        },
+        "proof": "efd4def18c5c87c42a1a69e464f728b4c728af17c8d6c99a1a3946b07410768c",
+        "repetition": 0,
+        "seconds": 0.406240943,
+        "trino_physical_bytes": 0,
+        "work": {
+          "duckdb_http": {
+            "execution": {
+              "connections": 1,
+              "get": 355,
+              "parquet_get": 355,
+              "manifest_get": 0,
+              "metadata_json_get": 0,
+              "other_get": 0,
+              "head": 51,
+              "response_body_bytes": 8297142,
+              "parquet_body_bytes": 8297142,
+              "metadata_body_bytes": 0,
+              "other_body_bytes": 0
+            }
+          }
+        }
+      },
+      {
+        "accounting_complete": true,
+        "complete": true,
+        "copies": 8192,
+        "engine": "duckdb",
+        "error": "",
+        "exact": true,
+        "files": 48,
+        "http_bytes": 7591226,
+        "kind": "groups",
+        "mode": "native",
+        "phase_seconds": {},
+        "phases": {},
+        "proof": "efd4def18c5c87c42a1a69e464f728b4c728af17c8d6c99a1a3946b07410768c",
+        "repetition": 0,
+        "seconds": 0.572859931,
+        "trino_physical_bytes": 0,
+        "work": {
+          "duckdb_http": {
+            "native": {
+              "connections": 1,
+              "get": 352,
+              "parquet_get": 352,
+              "manifest_get": 0,
+              "metadata_json_get": 0,
+              "other_get": 0,
+              "head": 48,
+              "response_body_bytes": 7591226,
+              "parquet_body_bytes": 7591226,
+              "metadata_body_bytes": 0,
+              "other_body_bytes": 0
+            }
+          }
+        }
+      },
+      {
+        "accounting_complete": true,
+        "complete": true,
+        "copies": 8192,
+        "engine": "duckdb",
+        "error": "",
+        "exact": true,
+        "files": 48,
+        "http_bytes": 8300886,
+        "kind": "groups",
+        "mode": "compiled",
+        "phase_seconds": {
+          "acquire": 0.052589626,
+          "capture_catalog_batch": 0.011952569,
+          "capture_finalize": 0.002043573,
+          "capture_register": 0.001891055,
+          "engine_queue": 3.75e-7,
+          "matching": 0.281803966,
+          "projection_probe": 0.000042005
+        },
+        "phases": {
+          "acquire": 1,
+          "capture_catalog_batch": 1,
+          "capture_finalize": 1,
+          "capture_register": 1,
+          "engine_queue": 1,
+          "matching": 1,
+          "projection_probe": 1
+        },
+        "proof": "efd4def18c5c87c42a1a69e464f728b4c728af17c8d6c99a1a3946b07410768c",
+        "repetition": 0,
+        "seconds": 0.409532124,
+        "trino_physical_bytes": 0,
+        "work": {
+          "duckdb_http": {
+            "execution": {
+              "connections": 1,
+              "get": 355,
+              "parquet_get": 355,
+              "manifest_get": 0,
+              "metadata_json_get": 0,
+              "other_get": 0,
+              "head": 51,
+              "response_body_bytes": 8300886,
+              "parquet_body_bytes": 8300886,
+              "metadata_body_bytes": 0,
+              "other_body_bytes": 0
+            }
+          }
+        }
+      },
+      {
+        "accounting_complete": true,
+        "complete": true,
+        "copies": 8192,
+        "engine": "duckdb",
+        "error": "",
+        "exact": true,
+        "files": 48,
+        "http_bytes": 6801177,
+        "kind": "field_selective",
+        "mode": "native",
+        "phase_seconds": {},
+        "phases": {},
+        "proof": "efd4def18c5c87c42a1a69e464f728b4c728af17c8d6c99a1a3946b07410768c",
+        "repetition": 0,
+        "seconds": 0.458042838,
+        "trino_physical_bytes": 0,
+        "work": {
+          "duckdb_http": {
+            "native": {
+              "connections": 1,
+              "get": 277,
+              "parquet_get": 277,
+              "manifest_get": 0,
+              "metadata_json_get": 0,
+              "other_get": 0,
+              "head": 48,
+              "response_body_bytes": 6801177,
+              "parquet_body_bytes": 6801177,
+              "metadata_body_bytes": 0,
+              "other_body_bytes": 0
+            }
+          }
+        }
+      },
+      {
+        "accounting_complete": true,
+        "complete": true,
+        "copies": 8192,
+        "engine": "duckdb",
+        "error": "",
+        "exact": true,
+        "files": 48,
+        "http_bytes": 1835060,
+        "kind": "field_selective",
+        "mode": "compiled",
+        "phase_seconds": {
+          "acquire": 0.00037817,
+          "capture_catalog_batch": 0.013750621,
+          "capture_finalize": 0.002311815,
+          "capture_register": 0.002729113,
+          "engine_queue": 0.000001792,
+          "matching": 0.037767453,
+          "posting_join_literal": 4.2e-8,
+          "posting_join_lookup": 0.054940935999999996,
+          "posting_join_selection_admitted": 7.07e-7,
+          "posting_lookup": 0.131648939,
+          "posting_selection_admitted": 5e-7,
+          "projection_probe": 0.000018002
+        },
+        "phases": {
+          "acquire": 1,
+          "capture_catalog_batch": 1,
+          "capture_finalize": 1,
+          "capture_register": 1,
+          "engine_queue": 3,
+          "matching": 1,
+          "posting_join_literal": 1,
+          "posting_join_lookup": 2,
+          "posting_join_selection_admitted": 2,
+          "posting_lookup": 1,
+          "posting_selection_admitted": 1,
+          "projection_probe": 1
+        },
+        "proof": "efd4def18c5c87c42a1a69e464f728b4c728af17c8d6c99a1a3946b07410768c",
+        "repetition": 0,
+        "seconds": 0.263616873,
+        "trino_physical_bytes": 0,
+        "work": {
+          "duckdb_http": {
+            "execution": {
+              "connections": 1,
+              "get": 33,
+              "parquet_get": 33,
+              "manifest_get": 0,
+              "metadata_json_get": 0,
+              "other_get": 0,
+              "head": 6,
+              "response_body_bytes": 1485568,
+              "parquet_body_bytes": 1485568,
+              "metadata_body_bytes": 0,
+              "other_body_bytes": 0
+            },
+            "posting_join": {
+              "connections": 1,
+              "get": 31,
+              "parquet_get": 23,
+              "manifest_get": 6,
+              "metadata_json_get": 2,
+              "other_get": 0,
+              "head": 3,
+              "response_body_bytes": 224040,
+              "parquet_body_bytes": 189762,
+              "metadata_body_bytes": 34278,
+              "other_body_bytes": 0
+            },
+            "posting_seed": {
+              "connections": 1,
+              "get": 12,
+              "parquet_get": 8,
+              "manifest_get": 3,
+              "metadata_json_get": 1,
+              "other_get": 0,
+              "head": 1,
+              "response_body_bytes": 125452,
+              "parquet_body_bytes": 108275,
+              "metadata_body_bytes": 17177,
+              "other_body_bytes": 0
+            }
+          }
+        }
+      },
+      {
+        "accounting_complete": true,
+        "complete": true,
+        "copies": 8192,
+        "engine": "trino",
+        "error": "",
+        "exact": true,
+        "files": 48,
+        "http_bytes": 0,
+        "kind": "sum",
+        "mode": "native",
+        "phase_seconds": {},
+        "phases": {},
+        "proof": "efd4def18c5c87c42a1a69e464f728b4c728af17c8d6c99a1a3946b07410768c",
+        "repetition": 0,
+        "seconds": 0.457671592,
+        "trino_physical_bytes": 16978057,
+        "work": {
+          "duckdb_http": null,
+          "trino_statements": [
+            {
+              "planningTime": "38.72ms",
+              "analysisTime": "22.45ms",
+              "physicalInputPositions": 90112,
+              "physicalInputDataSize": "16978057B",
+              "peakUserMemoryReservation": "2761400B",
+              "spilledDataSize": "0B",
+              "totalCpuTime": "168.00ms",
+              "totalTasks": 9,
+              "totalDrivers": 73
+            }
+          ]
+        }
+      },
+      {
+        "accounting_complete": true,
+        "complete": true,
+        "copies": 8192,
+        "engine": "trino",
+        "error": "",
+        "exact": true,
+        "files": 48,
+        "http_bytes": 0,
+        "kind": "sum",
+        "mode": "compiled",
+        "phase_seconds": {
+          "capture_catalog_batch": 0.013220567,
+          "capture_finalize": 0.002614018,
+          "capture_register": 0.002722281
+        },
+        "phases": {
+          "capture_catalog_batch": 1,
+          "capture_finalize": 1,
+          "capture_register": 1
+        },
+        "proof": "efd4def18c5c87c42a1a69e464f728b4c728af17c8d6c99a1a3946b07410768c",
+        "repetition": 0,
+        "seconds": 0.794723169,
+        "trino_physical_bytes": 16978057,
+        "work": {
+          "duckdb_http": null,
+          "trino_statements": [
+            {
+              "planningTime": "45.93ms",
+              "analysisTime": "21.56ms",
+              "physicalInputPositions": 90112,
+              "physicalInputDataSize": "16978057B",
+              "peakUserMemoryReservation": "6555864B",
+              "spilledDataSize": "0B",
+              "totalCpuTime": "289.00ms",
+              "totalTasks": 19,
+              "totalDrivers": 111
+            }
+          ]
+        }
+      },
+      {
+        "accounting_complete": true,
+        "complete": true,
+        "copies": 8192,
+        "engine": "trino",
+        "error": "",
+        "exact": true,
+        "files": 48,
+        "http_bytes": 0,
+        "kind": "groups",
+        "mode": "native",
+        "phase_seconds": {},
+        "phases": {},
+        "proof": "efd4def18c5c87c42a1a69e464f728b4c728af17c8d6c99a1a3946b07410768c",
+        "repetition": 0,
+        "seconds": 0.451364442,
+        "trino_physical_bytes": 16978057,
+        "work": {
+          "duckdb_http": null,
+          "trino_statements": [
+            {
+              "planningTime": "33.68ms",
+              "analysisTime": "19.80ms",
+              "physicalInputPositions": 90112,
+              "physicalInputDataSize": "16978057B",
+              "peakUserMemoryReservation": "3008608B",
+              "spilledDataSize": "0B",
+              "totalCpuTime": "229.00ms",
+              "totalTasks": 13,
+              "totalDrivers": 83
+            }
+          ]
+        }
+      },
+      {
+        "accounting_complete": true,
+        "complete": true,
+        "copies": 8192,
+        "engine": "trino",
+        "error": "",
+        "exact": true,
+        "files": 48,
+        "http_bytes": 0,
+        "kind": "groups",
+        "mode": "compiled",
+        "phase_seconds": {
+          "capture_catalog_batch": 0.014339917,
+          "capture_finalize": 0.002904054,
+          "capture_register": 0.002009989
+        },
+        "phases": {
+          "capture_catalog_batch": 1,
+          "capture_finalize": 1,
+          "capture_register": 1
+        },
+        "proof": "efd4def18c5c87c42a1a69e464f728b4c728af17c8d6c99a1a3946b07410768c",
+        "repetition": 0,
+        "seconds": 0.800005551,
+        "trino_physical_bytes": 16978057,
+        "work": {
+          "duckdb_http": null,
+          "trino_statements": [
+            {
+              "planningTime": "70.91ms",
+              "analysisTime": "53.20ms",
+              "physicalInputPositions": 90112,
+              "physicalInputDataSize": "16978057B",
+              "peakUserMemoryReservation": "9626984B",
+              "spilledDataSize": "0B",
+              "totalCpuTime": "271.00ms",
+              "totalTasks": 24,
+              "totalDrivers": 126
+            }
+          ]
+        }
+      },
+      {
+        "accounting_complete": true,
+        "complete": true,
+        "copies": 8192,
+        "engine": "trino",
+        "error": "",
+        "exact": true,
+        "files": 48,
+        "http_bytes": 0,
+        "kind": "field_selective",
+        "mode": "native",
+        "phase_seconds": {},
+        "phases": {},
+        "proof": "efd4def18c5c87c42a1a69e464f728b4c728af17c8d6c99a1a3946b07410768c",
+        "repetition": 0,
+        "seconds": 0.240845381,
+        "trino_physical_bytes": 16978057,
+        "work": {
+          "duckdb_http": null,
+          "trino_statements": [
+            {
+              "planningTime": "31.63ms",
+              "analysisTime": "20.09ms",
+              "physicalInputPositions": 90112,
+              "physicalInputDataSize": "16978057B",
+              "peakUserMemoryReservation": "2033848B",
+              "spilledDataSize": "0B",
+              "totalCpuTime": "129.00ms",
+              "totalTasks": 9,
+              "totalDrivers": 73
+            }
+          ]
+        }
+      },
+      {
+        "accounting_complete": true,
+        "complete": true,
+        "copies": 8192,
+        "engine": "trino",
+        "error": "",
+        "exact": true,
+        "files": 48,
+        "http_bytes": 349492,
+        "kind": "field_selective",
+        "mode": "compiled",
+        "phase_seconds": {
+          "capture_catalog_batch": 0.013141241,
+          "capture_finalize": 0.002369242,
+          "capture_register": 0.002349115,
+          "engine_queue": 9.16e-7,
+          "posting_join_literal": 8.3e-8,
+          "posting_join_lookup": 0.053371766,
+          "posting_join_selection_admitted": 7.92e-7,
+          "posting_lookup": 0.082632437,
+          "posting_selection_admitted": 4.17e-7
+        },
+        "phases": {
+          "capture_catalog_batch": 1,
+          "capture_finalize": 1,
+          "capture_register": 1,
+          "engine_queue": 2,
+          "posting_join_literal": 1,
+          "posting_join_lookup": 2,
+          "posting_join_selection_admitted": 2,
+          "posting_lookup": 1,
+          "posting_selection_admitted": 1
+        },
+        "proof": "efd4def18c5c87c42a1a69e464f728b4c728af17c8d6c99a1a3946b07410768c",
+        "repetition": 0,
+        "seconds": 0.591339729,
+        "trino_physical_bytes": 2590708,
+        "work": {
+          "duckdb_http": {
+            "posting_join": {
+              "connections": 1,
+              "get": 31,
+              "parquet_get": 23,
+              "manifest_get": 6,
+              "metadata_json_get": 2,
+              "other_get": 0,
+              "head": 3,
+              "response_body_bytes": 224040,
+              "parquet_body_bytes": 189762,
+              "metadata_body_bytes": 34278,
+              "other_body_bytes": 0
+            },
+            "posting_seed": {
+              "connections": 1,
+              "get": 12,
+              "parquet_get": 8,
+              "manifest_get": 3,
+              "metadata_json_get": 1,
+              "other_get": 0,
+              "head": 1,
+              "response_body_bytes": 125452,
+              "parquet_body_bytes": 108275,
+              "metadata_body_bytes": 17177,
+              "other_body_bytes": 0
+            }
+          },
+          "trino_statements": [
+            {
+              "planningTime": "135.05ms",
+              "analysisTime": "22.85ms",
+              "physicalInputPositions": 14808,
+              "physicalInputDataSize": "2590708B",
+              "peakUserMemoryReservation": "297072B",
+              "spilledDataSize": "0B",
+              "totalCpuTime": "30.00ms",
+              "totalTasks": 15,
+              "totalDrivers": 69
+            }
+          ]
+        }
+      },
+      {
+        "accounting_complete": true,
+        "complete": true,
+        "copies": 8192,
+        "engine": "trino",
+        "error": "",
+        "exact": true,
+        "files": 48,
+        "http_bytes": 0,
+        "kind": "sum",
+        "mode": "compiled",
+        "phase_seconds": {
+          "capture_catalog_batch": 0.013278181,
+          "capture_finalize": 0.00212709,
+          "capture_register": 0.002039787
+        },
+        "phases": {
+          "capture_catalog_batch": 1,
+          "capture_finalize": 1,
+          "capture_register": 1
+        },
+        "proof": "efd4def18c5c87c42a1a69e464f728b4c728af17c8d6c99a1a3946b07410768c",
+        "repetition": 1,
+        "seconds": 0.776102407,
+        "trino_physical_bytes": 16978057,
+        "work": {
+          "duckdb_http": null,
+          "trino_statements": [
+            {
+              "planningTime": "43.88ms",
+              "analysisTime": "47.78ms",
+              "physicalInputPositions": 90112,
+              "physicalInputDataSize": "16978057B",
+              "peakUserMemoryReservation": "7364712B",
+              "spilledDataSize": "0B",
+              "totalCpuTime": "233.00ms",
+              "totalTasks": 19,
+              "totalDrivers": 111
+            }
+          ]
+        }
+      },
+      {
+        "accounting_complete": true,
+        "complete": true,
+        "copies": 8192,
+        "engine": "trino",
+        "error": "",
+        "exact": true,
+        "files": 48,
+        "http_bytes": 0,
+        "kind": "sum",
+        "mode": "native",
+        "phase_seconds": {},
+        "phases": {},
+        "proof": "efd4def18c5c87c42a1a69e464f728b4c728af17c8d6c99a1a3946b07410768c",
+        "repetition": 1,
+        "seconds": 0.235450596,
+        "trino_physical_bytes": 16978057,
+        "work": {
+          "duckdb_http": null,
+          "trino_statements": [
+            {
+              "planningTime": "34.75ms",
+              "analysisTime": "22.72ms",
+              "physicalInputPositions": 90112,
+              "physicalInputDataSize": "16978057B",
+              "peakUserMemoryReservation": "1929528B",
+              "spilledDataSize": "0B",
+              "totalCpuTime": "147.00ms",
+              "totalTasks": 9,
+              "totalDrivers": 73
+            }
+          ]
+        }
+      },
+      {
+        "accounting_complete": true,
+        "complete": true,
+        "copies": 8192,
+        "engine": "trino",
+        "error": "",
+        "exact": true,
+        "files": 48,
+        "http_bytes": 0,
+        "kind": "groups",
+        "mode": "compiled",
+        "phase_seconds": {
+          "capture_catalog_batch": 0.011853517,
+          "capture_finalize": 0.001968446,
+          "capture_register": 0.001948736
+        },
+        "phases": {
+          "capture_catalog_batch": 1,
+          "capture_finalize": 1,
+          "capture_register": 1
+        },
+        "proof": "efd4def18c5c87c42a1a69e464f728b4c728af17c8d6c99a1a3946b07410768c",
+        "repetition": 1,
+        "seconds": 0.578458322,
+        "trino_physical_bytes": 16978057,
+        "work": {
+          "duckdb_http": null,
+          "trino_statements": [
+            {
+              "planningTime": "71.08ms",
+              "analysisTime": "27.99ms",
+              "physicalInputPositions": 90112,
+              "physicalInputDataSize": "16978057B",
+              "peakUserMemoryReservation": "9624576B",
+              "spilledDataSize": "0B",
+              "totalCpuTime": "241.00ms",
+              "totalTasks": 24,
+              "totalDrivers": 126
+            }
+          ]
+        }
+      },
+      {
+        "accounting_complete": true,
+        "complete": true,
+        "copies": 8192,
+        "engine": "trino",
+        "error": "",
+        "exact": true,
+        "files": 48,
+        "http_bytes": 0,
+        "kind": "groups",
+        "mode": "native",
+        "phase_seconds": {},
+        "phases": {},
+        "proof": "efd4def18c5c87c42a1a69e464f728b4c728af17c8d6c99a1a3946b07410768c",
+        "repetition": 1,
+        "seconds": 0.263223564,
+        "trino_physical_bytes": 16978057,
+        "work": {
+          "duckdb_http": null,
+          "trino_statements": [
+            {
+              "planningTime": "33.39ms",
+              "analysisTime": "20.57ms",
+              "physicalInputPositions": 90112,
+              "physicalInputDataSize": "16978057B",
+              "peakUserMemoryReservation": "5407320B",
+              "spilledDataSize": "0B",
+              "totalCpuTime": "149.00ms",
+              "totalTasks": 13,
+              "totalDrivers": 83
+            }
+          ]
+        }
+      },
+      {
+        "accounting_complete": true,
+        "complete": true,
+        "copies": 8192,
+        "engine": "trino",
+        "error": "",
+        "exact": true,
+        "files": 48,
+        "http_bytes": 349492,
+        "kind": "field_selective",
+        "mode": "compiled",
+        "phase_seconds": {
+          "capture_catalog_batch": 0.012231319,
+          "capture_finalize": 0.001940611,
+          "capture_register": 0.002113965,
+          "engine_queue": 0.0000019590000000000002,
+          "posting_join_literal": 8.3e-8,
+          "posting_join_lookup": 0.056623837999999996,
+          "posting_join_selection_admitted": 8.34e-7,
+          "posting_lookup": 0.074985944,
+          "posting_selection_admitted": 5e-7
+        },
+        "phases": {
+          "capture_catalog_batch": 1,
+          "capture_finalize": 1,
+          "capture_register": 1,
+          "engine_queue": 2,
+          "posting_join_literal": 1,
+          "posting_join_lookup": 2,
+          "posting_join_selection_admitted": 2,
+          "posting_lookup": 1,
+          "posting_selection_admitted": 1
+        },
+        "proof": "efd4def18c5c87c42a1a69e464f728b4c728af17c8d6c99a1a3946b07410768c",
+        "repetition": 1,
+        "seconds": 0.503691279,
+        "trino_physical_bytes": 2590708,
+        "work": {
+          "duckdb_http": {
+            "posting_join": {
+              "connections": 1,
+              "get": 31,
+              "parquet_get": 23,
+              "manifest_get": 6,
+              "metadata_json_get": 2,
+              "other_get": 0,
+              "head": 3,
+              "response_body_bytes": 224040,
+              "parquet_body_bytes": 189762,
+              "metadata_body_bytes": 34278,
+              "other_body_bytes": 0
+            },
+            "posting_seed": {
+              "connections": 1,
+              "get": 12,
+              "parquet_get": 8,
+              "manifest_get": 3,
+              "metadata_json_get": 1,
+              "other_get": 0,
+              "head": 1,
+              "response_body_bytes": 125452,
+              "parquet_body_bytes": 108275,
+              "metadata_body_bytes": 17177,
+              "other_body_bytes": 0
+            }
+          },
+          "trino_statements": [
+            {
+              "planningTime": "87.85ms",
+              "analysisTime": "22.67ms",
+              "physicalInputPositions": 14808,
+              "physicalInputDataSize": "2590708B",
+              "peakUserMemoryReservation": "300696B",
+              "spilledDataSize": "0B",
+              "totalCpuTime": "31.00ms",
+              "totalTasks": 15,
+              "totalDrivers": 69
+            }
+          ]
+        }
+      },
+      {
+        "accounting_complete": true,
+        "complete": true,
+        "copies": 8192,
+        "engine": "trino",
+        "error": "",
+        "exact": true,
+        "files": 48,
+        "http_bytes": 0,
+        "kind": "field_selective",
+        "mode": "native",
+        "phase_seconds": {},
+        "phases": {},
+        "proof": "efd4def18c5c87c42a1a69e464f728b4c728af17c8d6c99a1a3946b07410768c",
+        "repetition": 1,
+        "seconds": 0.198038213,
+        "trino_physical_bytes": 16978057,
+        "work": {
+          "duckdb_http": null,
+          "trino_statements": [
+            {
+              "planningTime": "32.80ms",
+              "analysisTime": "20.35ms",
+              "physicalInputPositions": 90112,
+              "physicalInputDataSize": "16978057B",
+              "peakUserMemoryReservation": "2035256B",
+              "spilledDataSize": "0B",
+              "totalCpuTime": "110.00ms",
+              "totalTasks": 9,
+              "totalDrivers": 73
+            }
+          ]
+        }
+      },
+      {
+        "accounting_complete": true,
+        "complete": true,
+        "copies": 8192,
+        "engine": "duckdb",
+        "error": "",
+        "exact": true,
+        "files": 48,
+        "http_bytes": 8297142,
+        "kind": "sum",
+        "mode": "compiled",
+        "phase_seconds": {
+          "acquire": 0.051477533,
+          "capture_catalog_batch": 0.012659254,
+          "capture_finalize": 0.002130427,
+          "capture_register": 0.002014329,
+          "engine_queue": 3.75e-7,
+          "matching": 0.278193956,
+          "projection_probe": 0.000038129
+        },
+        "phases": {
+          "acquire": 1,
+          "capture_catalog_batch": 1,
+          "capture_finalize": 1,
+          "capture_register": 1,
+          "engine_queue": 1,
+          "matching": 1,
+          "projection_probe": 1
+        },
+        "proof": "efd4def18c5c87c42a1a69e464f728b4c728af17c8d6c99a1a3946b07410768c",
+        "repetition": 1,
+        "seconds": 0.420876998,
+        "trino_physical_bytes": 0,
+        "work": {
+          "duckdb_http": {
+            "execution": {
+              "connections": 1,
+              "get": 355,
+              "parquet_get": 355,
+              "manifest_get": 0,
+              "metadata_json_get": 0,
+              "other_get": 0,
+              "head": 51,
+              "response_body_bytes": 8297142,
+              "parquet_body_bytes": 8297142,
+              "metadata_body_bytes": 0,
+              "other_body_bytes": 0
+            }
+          }
+        }
+      },
+      {
+        "accounting_complete": true,
+        "complete": true,
+        "copies": 8192,
+        "engine": "duckdb",
+        "error": "",
+        "exact": true,
+        "files": 48,
+        "http_bytes": 7591226,
+        "kind": "sum",
+        "mode": "native",
+        "phase_seconds": {},
+        "phases": {},
+        "proof": "efd4def18c5c87c42a1a69e464f728b4c728af17c8d6c99a1a3946b07410768c",
+        "repetition": 1,
+        "seconds": 0.563207109,
+        "trino_physical_bytes": 0,
+        "work": {
+          "duckdb_http": {
+            "native": {
+              "connections": 1,
+              "get": 352,
+              "parquet_get": 352,
+              "manifest_get": 0,
+              "metadata_json_get": 0,
+              "other_get": 0,
+              "head": 48,
+              "response_body_bytes": 7591226,
+              "parquet_body_bytes": 7591226,
+              "metadata_body_bytes": 0,
+              "other_body_bytes": 0
+            }
+          }
+        }
+      },
+      {
+        "accounting_complete": true,
+        "complete": true,
+        "copies": 8192,
+        "engine": "duckdb",
+        "error": "",
+        "exact": true,
+        "files": 48,
+        "http_bytes": 8300886,
+        "kind": "groups",
+        "mode": "compiled",
+        "phase_seconds": {
+          "acquire": 0.049602999,
+          "capture_catalog_batch": 0.01249199,
+          "capture_finalize": 0.002068837,
+          "capture_register": 0.002518017,
+          "engine_queue": 3.75e-7,
+          "matching": 0.297060841,
+          "projection_probe": 0.000026795
+        },
+        "phases": {
+          "acquire": 1,
+          "capture_catalog_batch": 1,
+          "capture_finalize": 1,
+          "capture_register": 1,
+          "engine_queue": 1,
+          "matching": 1,
+          "projection_probe": 1
+        },
+        "proof": "efd4def18c5c87c42a1a69e464f728b4c728af17c8d6c99a1a3946b07410768c",
+        "repetition": 1,
+        "seconds": 0.40717301,
+        "trino_physical_bytes": 0,
+        "work": {
+          "duckdb_http": {
+            "execution": {
+              "connections": 1,
+              "get": 355,
+              "parquet_get": 355,
+              "manifest_get": 0,
+              "metadata_json_get": 0,
+              "other_get": 0,
+              "head": 51,
+              "response_body_bytes": 8300886,
+              "parquet_body_bytes": 8300886,
+              "metadata_body_bytes": 0,
+              "other_body_bytes": 0
+            }
+          }
+        }
+      },
+      {
+        "accounting_complete": true,
+        "complete": true,
+        "copies": 8192,
+        "engine": "duckdb",
+        "error": "",
+        "exact": true,
+        "files": 48,
+        "http_bytes": 7591226,
+        "kind": "groups",
+        "mode": "native",
+        "phase_seconds": {},
+        "phases": {},
+        "proof": "efd4def18c5c87c42a1a69e464f728b4c728af17c8d6c99a1a3946b07410768c",
+        "repetition": 1,
+        "seconds": 0.570379419,
+        "trino_physical_bytes": 0,
+        "work": {
+          "duckdb_http": {
+            "native": {
+              "connections": 1,
+              "get": 352,
+              "parquet_get": 352,
+              "manifest_get": 0,
+              "metadata_json_get": 0,
+              "other_get": 0,
+              "head": 48,
+              "response_body_bytes": 7591226,
+              "parquet_body_bytes": 7591226,
+              "metadata_body_bytes": 0,
+              "other_body_bytes": 0
+            }
+          }
+        }
+      },
+      {
+        "accounting_complete": true,
+        "complete": true,
+        "copies": 8192,
+        "engine": "duckdb",
+        "error": "",
+        "exact": true,
+        "files": 48,
+        "http_bytes": 1835060,
+        "kind": "field_selective",
+        "mode": "compiled",
+        "phase_seconds": {
+          "acquire": 0.000474558,
+          "capture_catalog_batch": 0.012096406,
+          "capture_finalize": 0.001980411,
+          "capture_register": 0.002113136,
+          "engine_queue": 0.000003042,
+          "matching": 0.037851412,
+          "posting_join_literal": 8.3e-8,
+          "posting_join_lookup": 0.055340482999999996,
+          "posting_join_selection_admitted": 0.000001207,
+          "posting_lookup": 0.076572098,
+          "posting_selection_admitted": 9.17e-7,
+          "projection_probe": 0.000023336
+        },
+        "phases": {
+          "acquire": 1,
+          "capture_catalog_batch": 1,
+          "capture_finalize": 1,
+          "capture_register": 1,
+          "engine_queue": 3,
+          "matching": 1,
+          "posting_join_literal": 1,
+          "posting_join_lookup": 2,
+          "posting_join_selection_admitted": 2,
+          "posting_lookup": 1,
+          "posting_selection_admitted": 1,
+          "projection_probe": 1
+        },
+        "proof": "efd4def18c5c87c42a1a69e464f728b4c728af17c8d6c99a1a3946b07410768c",
+        "repetition": 1,
+        "seconds": 0.210132215,
+        "trino_physical_bytes": 0,
+        "work": {
+          "duckdb_http": {
+            "execution": {
+              "connections": 1,
+              "get": 33,
+              "parquet_get": 33,
+              "manifest_get": 0,
+              "metadata_json_get": 0,
+              "other_get": 0,
+              "head": 6,
+              "response_body_bytes": 1485568,
+              "parquet_body_bytes": 1485568,
+              "metadata_body_bytes": 0,
+              "other_body_bytes": 0
+            },
+            "posting_join": {
+              "connections": 1,
+              "get": 31,
+              "parquet_get": 23,
+              "manifest_get": 6,
+              "metadata_json_get": 2,
+              "other_get": 0,
+              "head": 3,
+              "response_body_bytes": 224040,
+              "parquet_body_bytes": 189762,
+              "metadata_body_bytes": 34278,
+              "other_body_bytes": 0
+            },
+            "posting_seed": {
+              "connections": 1,
+              "get": 12,
+              "parquet_get": 8,
+              "manifest_get": 3,
+              "metadata_json_get": 1,
+              "other_get": 0,
+              "head": 1,
+              "response_body_bytes": 125452,
+              "parquet_body_bytes": 108275,
+              "metadata_body_bytes": 17177,
+              "other_body_bytes": 0
+            }
+          }
+        }
+      },
+      {
+        "accounting_complete": true,
+        "complete": true,
+        "copies": 8192,
+        "engine": "duckdb",
+        "error": "",
+        "exact": true,
+        "files": 48,
+        "http_bytes": 6801177,
+        "kind": "field_selective",
+        "mode": "native",
+        "phase_seconds": {},
+        "phases": {},
+        "proof": "efd4def18c5c87c42a1a69e464f728b4c728af17c8d6c99a1a3946b07410768c",
+        "repetition": 1,
+        "seconds": 0.466591218,
+        "trino_physical_bytes": 0,
+        "work": {
+          "duckdb_http": {
+            "native": {
+              "connections": 1,
+              "get": 277,
+              "parquet_get": 277,
+              "manifest_get": 0,
+              "metadata_json_get": 0,
+              "other_get": 0,
+              "head": 48,
+              "response_body_bytes": 6801177,
+              "parquet_body_bytes": 6801177,
+              "metadata_body_bytes": 0,
+              "other_body_bytes": 0
+            }
+          }
+        }
+      },
+      {
+        "accounting_complete": true,
+        "complete": true,
+        "copies": 8192,
+        "engine": "duckdb",
+        "error": "",
+        "exact": true,
+        "files": 48,
+        "http_bytes": 7591226,
+        "kind": "sum",
+        "mode": "native",
+        "phase_seconds": {},
+        "phases": {},
+        "proof": "efd4def18c5c87c42a1a69e464f728b4c728af17c8d6c99a1a3946b07410768c",
+        "repetition": 2,
+        "seconds": 0.596583609,
+        "trino_physical_bytes": 0,
+        "work": {
+          "duckdb_http": {
+            "native": {
+              "connections": 1,
+              "get": 352,
+              "parquet_get": 352,
+              "manifest_get": 0,
+              "metadata_json_get": 0,
+              "other_get": 0,
+              "head": 48,
+              "response_body_bytes": 7591226,
+              "parquet_body_bytes": 7591226,
+              "metadata_body_bytes": 0,
+              "other_body_bytes": 0
+            }
+          }
+        }
+      },
+      {
+        "accounting_complete": true,
+        "complete": true,
+        "copies": 8192,
+        "engine": "duckdb",
+        "error": "",
+        "exact": true,
+        "files": 48,
+        "http_bytes": 8297142,
+        "kind": "sum",
+        "mode": "compiled",
+        "phase_seconds": {
+          "acquire": 0.052272091,
+          "capture_catalog_batch": 0.012229721,
+          "capture_finalize": 0.002042336,
+          "capture_register": 0.004439049,
+          "engine_queue": 3.75e-7,
+          "matching": 0.278633135,
+          "projection_probe": 0.000031254
+        },
+        "phases": {
+          "acquire": 1,
+          "capture_catalog_batch": 1,
+          "capture_finalize": 1,
+          "capture_register": 1,
+          "engine_queue": 1,
+          "matching": 1,
+          "projection_probe": 1
+        },
+        "proof": "efd4def18c5c87c42a1a69e464f728b4c728af17c8d6c99a1a3946b07410768c",
+        "repetition": 2,
+        "seconds": 0.395608689,
+        "trino_physical_bytes": 0,
+        "work": {
+          "duckdb_http": {
+            "execution": {
+              "connections": 1,
+              "get": 355,
+              "parquet_get": 355,
+              "manifest_get": 0,
+              "metadata_json_get": 0,
+              "other_get": 0,
+              "head": 51,
+              "response_body_bytes": 8297142,
+              "parquet_body_bytes": 8297142,
+              "metadata_body_bytes": 0,
+              "other_body_bytes": 0
+            }
+          }
+        }
+      },
+      {
+        "accounting_complete": true,
+        "complete": true,
+        "copies": 8192,
+        "engine": "duckdb",
+        "error": "",
+        "exact": true,
+        "files": 48,
+        "http_bytes": 7591226,
+        "kind": "groups",
+        "mode": "native",
+        "phase_seconds": {},
+        "phases": {},
+        "proof": "efd4def18c5c87c42a1a69e464f728b4c728af17c8d6c99a1a3946b07410768c",
+        "repetition": 2,
+        "seconds": 0.582493845,
+        "trino_physical_bytes": 0,
+        "work": {
+          "duckdb_http": {
+            "native": {
+              "connections": 1,
+              "get": 352,
+              "parquet_get": 352,
+              "manifest_get": 0,
+              "metadata_json_get": 0,
+              "other_get": 0,
+              "head": 48,
+              "response_body_bytes": 7591226,
+              "parquet_body_bytes": 7591226,
+              "metadata_body_bytes": 0,
+              "other_body_bytes": 0
+            }
+          }
+        }
+      },
+      {
+        "accounting_complete": true,
+        "complete": true,
+        "copies": 8192,
+        "engine": "duckdb",
+        "error": "",
+        "exact": true,
+        "files": 48,
+        "http_bytes": 8300886,
+        "kind": "groups",
+        "mode": "compiled",
+        "phase_seconds": {
+          "acquire": 0.066509472,
+          "capture_catalog_batch": 0.013008824,
+          "capture_finalize": 0.002397506,
+          "capture_register": 0.002984454,
+          "engine_queue": 4.17e-7,
+          "matching": 0.317198616,
+          "projection_probe": 0.000036963
+        },
+        "phases": {
+          "acquire": 1,
+          "capture_catalog_batch": 1,
+          "capture_finalize": 1,
+          "capture_register": 1,
+          "engine_queue": 1,
+          "matching": 1,
+          "projection_probe": 1
+        },
+        "proof": "efd4def18c5c87c42a1a69e464f728b4c728af17c8d6c99a1a3946b07410768c",
+        "repetition": 2,
+        "seconds": 0.448805717,
+        "trino_physical_bytes": 0,
+        "work": {
+          "duckdb_http": {
+            "execution": {
+              "connections": 1,
+              "get": 355,
+              "parquet_get": 355,
+              "manifest_get": 0,
+              "metadata_json_get": 0,
+              "other_get": 0,
+              "head": 51,
+              "response_body_bytes": 8300886,
+              "parquet_body_bytes": 8300886,
+              "metadata_body_bytes": 0,
+              "other_body_bytes": 0
+            }
+          }
+        }
+      },
+      {
+        "accounting_complete": true,
+        "complete": true,
+        "copies": 8192,
+        "engine": "duckdb",
+        "error": "",
+        "exact": true,
+        "files": 48,
+        "http_bytes": 6801177,
+        "kind": "field_selective",
+        "mode": "native",
+        "phase_seconds": {},
+        "phases": {},
+        "proof": "efd4def18c5c87c42a1a69e464f728b4c728af17c8d6c99a1a3946b07410768c",
+        "repetition": 2,
+        "seconds": 0.437666478,
+        "trino_physical_bytes": 0,
+        "work": {
+          "duckdb_http": {
+            "native": {
+              "connections": 1,
+              "get": 277,
+              "parquet_get": 277,
+              "manifest_get": 0,
+              "metadata_json_get": 0,
+              "other_get": 0,
+              "head": 48,
+              "response_body_bytes": 6801177,
+              "parquet_body_bytes": 6801177,
+              "metadata_body_bytes": 0,
+              "other_body_bytes": 0
+            }
+          }
+        }
+      },
+      {
+        "accounting_complete": true,
+        "complete": true,
+        "copies": 8192,
+        "engine": "duckdb",
+        "error": "",
+        "exact": true,
+        "files": 48,
+        "http_bytes": 1835060,
+        "kind": "field_selective",
+        "mode": "compiled",
+        "phase_seconds": {
+          "acquire": 0.000440805,
+          "capture_catalog_batch": 0.01219473,
+          "capture_finalize": 0.001867983,
+          "capture_register": 0.004277034,
+          "engine_queue": 0.000001708,
+          "matching": 0.033767255,
+          "posting_join_literal": 8.4e-8,
+          "posting_join_lookup": 0.060806835999999996,
+          "posting_join_selection_admitted": 0.0000010409999999999999,
+          "posting_lookup": 0.08828664,
+          "posting_selection_admitted": 5e-7,
+          "projection_probe": 0.00002942
+        },
+        "phases": {
+          "acquire": 1,
+          "capture_catalog_batch": 1,
+          "capture_finalize": 1,
+          "capture_register": 1,
+          "engine_queue": 3,
+          "matching": 1,
+          "posting_join_literal": 1,
+          "posting_join_lookup": 2,
+          "posting_join_selection_admitted": 2,
+          "posting_lookup": 1,
+          "posting_selection_admitted": 1,
+          "projection_probe": 1
+        },
+        "proof": "efd4def18c5c87c42a1a69e464f728b4c728af17c8d6c99a1a3946b07410768c",
+        "repetition": 2,
+        "seconds": 0.223019574,
+        "trino_physical_bytes": 0,
+        "work": {
+          "duckdb_http": {
+            "execution": {
+              "connections": 1,
+              "get": 33,
+              "parquet_get": 33,
+              "manifest_get": 0,
+              "metadata_json_get": 0,
+              "other_get": 0,
+              "head": 6,
+              "response_body_bytes": 1485568,
+              "parquet_body_bytes": 1485568,
+              "metadata_body_bytes": 0,
+              "other_body_bytes": 0
+            },
+            "posting_join": {
+              "connections": 1,
+              "get": 31,
+              "parquet_get": 23,
+              "manifest_get": 6,
+              "metadata_json_get": 2,
+              "other_get": 0,
+              "head": 3,
+              "response_body_bytes": 224040,
+              "parquet_body_bytes": 189762,
+              "metadata_body_bytes": 34278,
+              "other_body_bytes": 0
+            },
+            "posting_seed": {
+              "connections": 1,
+              "get": 12,
+              "parquet_get": 8,
+              "manifest_get": 3,
+              "metadata_json_get": 1,
+              "other_get": 0,
+              "head": 1,
+              "response_body_bytes": 125452,
+              "parquet_body_bytes": 108275,
+              "metadata_body_bytes": 17177,
+              "other_body_bytes": 0
+            }
+          }
+        }
+      },
+      {
+        "accounting_complete": true,
+        "complete": true,
+        "copies": 8192,
+        "engine": "trino",
+        "error": "",
+        "exact": true,
+        "files": 48,
+        "http_bytes": 0,
+        "kind": "sum",
+        "mode": "native",
+        "phase_seconds": {},
+        "phases": {},
+        "proof": "efd4def18c5c87c42a1a69e464f728b4c728af17c8d6c99a1a3946b07410768c",
+        "repetition": 2,
+        "seconds": 0.334417264,
+        "trino_physical_bytes": 16978057,
+        "work": {
+          "duckdb_http": null,
+          "trino_statements": [
+            {
+              "planningTime": "31.53ms",
+              "analysisTime": "21.92ms",
+              "physicalInputPositions": 90112,
+              "physicalInputDataSize": "16978057B",
+              "peakUserMemoryReservation": "3178064B",
+              "spilledDataSize": "0B",
+              "totalCpuTime": "150.00ms",
+              "totalTasks": 9,
+              "totalDrivers": 73
+            }
+          ]
+        }
+      },
+      {
+        "accounting_complete": true,
+        "complete": true,
+        "copies": 8192,
+        "engine": "trino",
+        "error": "",
+        "exact": true,
+        "files": 48,
+        "http_bytes": 0,
+        "kind": "sum",
+        "mode": "compiled",
+        "phase_seconds": {
+          "capture_catalog_batch": 0.012412257,
+          "capture_finalize": 0.002148768,
+          "capture_register": 0.002806767
+        },
+        "phases": {
+          "capture_catalog_batch": 1,
+          "capture_finalize": 1,
+          "capture_register": 1
+        },
+        "proof": "efd4def18c5c87c42a1a69e464f728b4c728af17c8d6c99a1a3946b07410768c",
+        "repetition": 2,
+        "seconds": 0.773768695,
+        "trino_physical_bytes": 16978057,
+        "work": {
+          "duckdb_http": null,
+          "trino_statements": [
+            {
+              "planningTime": "46.31ms",
+              "analysisTime": "89.83ms",
+              "physicalInputPositions": 90112,
+              "physicalInputDataSize": "16978057B",
+              "peakUserMemoryReservation": "7504256B",
+              "spilledDataSize": "0B",
+              "totalCpuTime": "216.00ms",
+              "totalTasks": 19,
+              "totalDrivers": 111
+            }
+          ]
+        }
+      },
+      {
+        "accounting_complete": true,
+        "complete": true,
+        "copies": 8192,
+        "engine": "trino",
+        "error": "",
+        "exact": true,
+        "files": 48,
+        "http_bytes": 0,
+        "kind": "groups",
+        "mode": "native",
+        "phase_seconds": {},
+        "phases": {},
+        "proof": "efd4def18c5c87c42a1a69e464f728b4c728af17c8d6c99a1a3946b07410768c",
+        "repetition": 2,
+        "seconds": 0.291299118,
+        "trino_physical_bytes": 16978057,
+        "work": {
+          "duckdb_http": null,
+          "trino_statements": [
+            {
+              "planningTime": "75.65ms",
+              "analysisTime": "22.76ms",
+              "physicalInputPositions": 90112,
+              "physicalInputDataSize": "16978057B",
+              "peakUserMemoryReservation": "3605552B",
+              "spilledDataSize": "0B",
+              "totalCpuTime": "147.00ms",
+              "totalTasks": 13,
+              "totalDrivers": 83
+            }
+          ]
+        }
+      },
+      {
+        "accounting_complete": true,
+        "complete": true,
+        "copies": 8192,
+        "engine": "trino",
+        "error": "",
+        "exact": true,
+        "files": 48,
+        "http_bytes": 0,
+        "kind": "groups",
+        "mode": "compiled",
+        "phase_seconds": {
+          "capture_catalog_batch": 0.012454686,
+          "capture_finalize": 0.002353211,
+          "capture_register": 0.002257991
+        },
+        "phases": {
+          "capture_catalog_batch": 1,
+          "capture_finalize": 1,
+          "capture_register": 1
+        },
+        "proof": "efd4def18c5c87c42a1a69e464f728b4c728af17c8d6c99a1a3946b07410768c",
+        "repetition": 2,
+        "seconds": 0.54822582,
+        "trino_physical_bytes": 16978057,
+        "work": {
+          "duckdb_http": null,
+          "trino_statements": [
+            {
+              "planningTime": "70.21ms",
+              "analysisTime": "56.24ms",
+              "physicalInputPositions": 90112,
+              "physicalInputDataSize": "16978057B",
+              "peakUserMemoryReservation": "9628312B",
+              "spilledDataSize": "0B",
+              "totalCpuTime": "245.00ms",
+              "totalTasks": 24,
+              "totalDrivers": 126
+            }
+          ]
+        }
+      },
+      {
+        "accounting_complete": true,
+        "complete": true,
+        "copies": 8192,
+        "engine": "trino",
+        "error": "",
+        "exact": true,
+        "files": 48,
+        "http_bytes": 0,
+        "kind": "field_selective",
+        "mode": "native",
+        "phase_seconds": {},
+        "phases": {},
+        "proof": "efd4def18c5c87c42a1a69e464f728b4c728af17c8d6c99a1a3946b07410768c",
+        "repetition": 2,
+        "seconds": 0.269065427,
+        "trino_physical_bytes": 16978057,
+        "work": {
+          "duckdb_http": null,
+          "trino_statements": [
+            {
+              "planningTime": "31.64ms",
+              "analysisTime": "21.15ms",
+              "physicalInputPositions": 90112,
+              "physicalInputDataSize": "16978057B",
+              "peakUserMemoryReservation": "2098200B",
+              "spilledDataSize": "0B",
+              "totalCpuTime": "105.00ms",
+              "totalTasks": 9,
+              "totalDrivers": 73
+            }
+          ]
+        }
+      },
+      {
+        "accounting_complete": true,
+        "complete": true,
+        "copies": 8192,
+        "engine": "trino",
+        "error": "",
+        "exact": true,
+        "files": 48,
+        "http_bytes": 349492,
+        "kind": "field_selective",
+        "mode": "compiled",
+        "phase_seconds": {
+          "capture_catalog_batch": 0.015207621,
+          "capture_finalize": 0.002458226,
+          "capture_register": 0.002732886,
+          "engine_queue": 0.000001375,
+          "posting_join_literal": 1.25e-7,
+          "posting_join_lookup": 0.052043671,
+          "posting_join_selection_admitted": 7.09e-7,
+          "posting_lookup": 0.106405342,
+          "posting_selection_admitted": 6.25e-7
+        },
+        "phases": {
+          "capture_catalog_batch": 1,
+          "capture_finalize": 1,
+          "capture_register": 1,
+          "engine_queue": 2,
+          "posting_join_literal": 1,
+          "posting_join_lookup": 2,
+          "posting_join_selection_admitted": 2,
+          "posting_lookup": 1,
+          "posting_selection_admitted": 1
+        },
+        "proof": "efd4def18c5c87c42a1a69e464f728b4c728af17c8d6c99a1a3946b07410768c",
+        "repetition": 2,
+        "seconds": 0.542409839,
+        "trino_physical_bytes": 2590708,
+        "work": {
+          "duckdb_http": {
+            "posting_join": {
+              "connections": 1,
+              "get": 31,
+              "parquet_get": 23,
+              "manifest_get": 6,
+              "metadata_json_get": 2,
+              "other_get": 0,
+              "head": 3,
+              "response_body_bytes": 224040,
+              "parquet_body_bytes": 189762,
+              "metadata_body_bytes": 34278,
+              "other_body_bytes": 0
+            },
+            "posting_seed": {
+              "connections": 1,
+              "get": 12,
+              "parquet_get": 8,
+              "manifest_get": 3,
+              "metadata_json_get": 1,
+              "other_get": 0,
+              "head": 1,
+              "response_body_bytes": 125452,
+              "parquet_body_bytes": 108275,
+              "metadata_body_bytes": 17177,
+              "other_body_bytes": 0
+            }
+          },
+          "trino_statements": [
+            {
+              "planningTime": "98.24ms",
+              "analysisTime": "57.80ms",
+              "physicalInputPositions": 14808,
+              "physicalInputDataSize": "2590708B",
+              "peakUserMemoryReservation": "297072B",
+              "spilledDataSize": "0B",
+              "totalCpuTime": "27.00ms",
+              "totalTasks": 15,
+              "totalDrivers": 69
+            }
+          ]
+        }
+      },
+      {
+        "accounting_complete": true,
+        "complete": true,
+        "copies": 32768,
+        "engine": "trino",
+        "error": "",
+        "exact": true,
+        "files": 48,
+        "http_bytes": 0,
+        "kind": "sum",
+        "mode": "compiled",
+        "phase_seconds": {
+          "capture_catalog_batch": 0.012696378,
+          "capture_finalize": 0.001861572,
+          "capture_register": 0.002181447
+        },
+        "phases": {
+          "capture_catalog_batch": 1,
+          "capture_finalize": 1,
+          "capture_register": 1
+        },
+        "proof": "1266b4e0a240bfef643d2c284a66c69bd5b6a01385bb27e1709a4c2397c89644",
+        "repetition": 0,
+        "seconds": 1.045869791,
+        "trino_physical_bytes": 100193096,
+        "work": {
+          "duckdb_http": null,
+          "trino_statements": [
+            {
+              "planningTime": "47.38ms",
+              "analysisTime": "20.44ms",
+              "physicalInputPositions": 360448,
+              "physicalInputDataSize": "100193096B",
+              "peakUserMemoryReservation": "21027064B",
+              "spilledDataSize": "0B",
+              "totalCpuTime": "672.00ms",
+              "totalTasks": 19,
+              "totalDrivers": 127
+            }
+          ]
+        }
+      },
+      {
+        "accounting_complete": true,
+        "complete": true,
+        "copies": 32768,
+        "engine": "trino",
+        "error": "",
+        "exact": true,
+        "files": 48,
+        "http_bytes": 0,
+        "kind": "sum",
+        "mode": "native",
+        "phase_seconds": {},
+        "phases": {},
+        "proof": "1266b4e0a240bfef643d2c284a66c69bd5b6a01385bb27e1709a4c2397c89644",
+        "repetition": 0,
+        "seconds": 0.766508704,
+        "trino_physical_bytes": 100193096,
+        "work": {
+          "duckdb_http": null,
+          "trino_statements": [
+            {
+              "planningTime": "82.83ms",
+              "analysisTime": "19.98ms",
+              "physicalInputPositions": 360448,
+              "physicalInputDataSize": "100193096B",
+              "peakUserMemoryReservation": "22081320B",
+              "spilledDataSize": "0B",
+              "totalCpuTime": "460.00ms",
+              "totalTasks": 9,
+              "totalDrivers": 89
+            }
+          ]
+        }
+      },
+      {
+        "accounting_complete": true,
+        "complete": true,
+        "copies": 32768,
+        "engine": "trino",
+        "error": "",
+        "exact": true,
+        "files": 48,
+        "http_bytes": 0,
+        "kind": "groups",
+        "mode": "compiled",
+        "phase_seconds": {
+          "capture_catalog_batch": 0.012684798,
+          "capture_finalize": 0.001925997,
+          "capture_register": 0.001799399
+        },
+        "phases": {
+          "capture_catalog_batch": 1,
+          "capture_finalize": 1,
+          "capture_register": 1
+        },
+        "proof": "1266b4e0a240bfef643d2c284a66c69bd5b6a01385bb27e1709a4c2397c89644",
+        "repetition": 0,
+        "seconds": 1.500799673,
+        "trino_physical_bytes": 100193096,
+        "work": {
+          "duckdb_http": null,
+          "trino_statements": [
+            {
+              "planningTime": "76.51ms",
+              "analysisTime": "30.71ms",
+              "physicalInputPositions": 360448,
+              "physicalInputDataSize": "100193096B",
+              "peakUserMemoryReservation": "31235232B",
+              "spilledDataSize": "0B",
+              "totalCpuTime": "784.00ms",
+              "totalTasks": 24,
+              "totalDrivers": 142
+            }
+          ]
+        }
+      },
+      {
+        "accounting_complete": true,
+        "complete": true,
+        "copies": 32768,
+        "engine": "trino",
+        "error": "",
+        "exact": true,
+        "files": 48,
+        "http_bytes": 0,
+        "kind": "groups",
+        "mode": "native",
+        "phase_seconds": {},
+        "phases": {},
+        "proof": "1266b4e0a240bfef643d2c284a66c69bd5b6a01385bb27e1709a4c2397c89644",
+        "repetition": 0,
+        "seconds": 0.813196478,
+        "trino_physical_bytes": 100193096,
+        "work": {
+          "duckdb_http": null,
+          "trino_statements": [
+            {
+              "planningTime": "34.39ms",
+              "analysisTime": "21.29ms",
+              "physicalInputPositions": 360448,
+              "physicalInputDataSize": "100193096B",
+              "peakUserMemoryReservation": "25659160B",
+              "spilledDataSize": "0B",
+              "totalCpuTime": "482.00ms",
+              "totalTasks": 13,
+              "totalDrivers": 99
+            }
+          ]
+        }
+      },
+      {
+        "accounting_complete": true,
+        "complete": true,
+        "copies": 32768,
+        "engine": "trino",
+        "error": "",
+        "exact": true,
+        "files": 48,
+        "http_bytes": 701419,
+        "kind": "field_selective",
+        "mode": "compiled",
+        "phase_seconds": {
+          "capture_catalog_batch": 0.013373322,
+          "capture_finalize": 0.002797613,
+          "capture_register": 0.002065435,
+          "engine_queue": 0.000001083,
+          "posting_join_literal": 8.4e-8,
+          "posting_join_lookup": 0.066488102,
+          "posting_join_selection_admitted": 0.000001125,
+          "posting_lookup": 0.099012831,
+          "posting_selection_admitted": 5.84e-7
+        },
+        "phases": {
+          "capture_catalog_batch": 1,
+          "capture_finalize": 1,
+          "capture_register": 1,
+          "engine_queue": 2,
+          "posting_join_literal": 1,
+          "posting_join_lookup": 2,
+          "posting_join_selection_admitted": 2,
+          "posting_lookup": 1,
+          "posting_selection_admitted": 1
+        },
+        "proof": "1266b4e0a240bfef643d2c284a66c69bd5b6a01385bb27e1709a4c2397c89644",
+        "repetition": 0,
+        "seconds": 0.562670482,
+        "trino_physical_bytes": 18186561,
+        "work": {
+          "duckdb_http": {
+            "posting_join": {
+              "connections": 1,
+              "get": 28,
+              "parquet_get": 24,
+              "manifest_get": 3,
+              "metadata_json_get": 1,
+              "other_get": 0,
+              "head": 3,
+              "response_body_bytes": 639975,
+              "parquet_body_bytes": 620990,
+              "metadata_body_bytes": 18985,
+              "other_body_bytes": 0
+            },
+            "posting_seed": {
+              "connections": 1,
+              "get": 12,
+              "parquet_get": 8,
+              "manifest_get": 3,
+              "metadata_json_get": 1,
+              "other_get": 0,
+              "head": 1,
+              "response_body_bytes": 61444,
+              "parquet_body_bytes": 44210,
+              "metadata_body_bytes": 17234,
+              "other_body_bytes": 0
+            }
+          },
+          "trino_statements": [
+            {
+              "planningTime": "119.26ms",
+              "analysisTime": "22.89ms",
+              "physicalInputPositions": 42778,
+              "physicalInputDataSize": "18186561B",
+              "peakUserMemoryReservation": "301152B",
+              "spilledDataSize": "0B",
+              "totalCpuTime": "51.00ms",
+              "totalTasks": 15,
+              "totalDrivers": 73
+            }
+          ]
+        }
+      },
+      {
+        "accounting_complete": true,
+        "complete": true,
+        "copies": 32768,
+        "engine": "trino",
+        "error": "",
+        "exact": true,
+        "files": 48,
+        "http_bytes": 0,
+        "kind": "field_selective",
+        "mode": "native",
+        "phase_seconds": {},
+        "phases": {},
+        "proof": "1266b4e0a240bfef643d2c284a66c69bd5b6a01385bb27e1709a4c2397c89644",
+        "repetition": 0,
+        "seconds": 0.589801966,
+        "trino_physical_bytes": 100193096,
+        "work": {
+          "duckdb_http": null,
+          "trino_statements": [
+            {
+              "planningTime": "45.80ms",
+              "analysisTime": "20.30ms",
+              "physicalInputPositions": 360448,
+              "physicalInputDataSize": "100193096B",
+              "peakUserMemoryReservation": "3871232B",
+              "spilledDataSize": "0B",
+              "totalCpuTime": "279.00ms",
+              "totalTasks": 9,
+              "totalDrivers": 89
+            }
+          ]
+        }
+      },
+      {
+        "accounting_complete": true,
+        "complete": true,
+        "copies": 32768,
+        "engine": "duckdb",
+        "error": "",
+        "exact": true,
+        "files": 48,
+        "http_bytes": 30854254,
+        "kind": "sum",
+        "mode": "compiled",
+        "phase_seconds": {
+          "acquire": 0.06006621,
+          "capture_catalog_batch": 0.013506054,
+          "capture_finalize": 0.002297341,
+          "capture_register": 0.002475031,
+          "engine_queue": 5e-7,
+          "matching": 0.636072026,
+          "projection_probe": 0.00003863
+        },
+        "phases": {
+          "acquire": 1,
+          "capture_catalog_batch": 1,
+          "capture_finalize": 1,
+          "capture_register": 1,
+          "engine_queue": 1,
+          "matching": 1,
+          "projection_probe": 1
+        },
+        "proof": "1266b4e0a240bfef643d2c284a66c69bd5b6a01385bb27e1709a4c2397c89644",
+        "repetition": 0,
+        "seconds": 0.764407067,
+        "trino_physical_bytes": 0,
+        "work": {
+          "duckdb_http": {
+            "execution": {
+              "connections": 1,
+              "get": 451,
+              "parquet_get": 451,
+              "manifest_get": 0,
+              "metadata_json_get": 0,
+              "other_get": 0,
+              "head": 51,
+              "response_body_bytes": 30854254,
+              "parquet_body_bytes": 30854254,
+              "metadata_body_bytes": 0,
+              "other_body_bytes": 0
+            }
+          }
+        }
+      },
+      {
+        "accounting_complete": true,
+        "complete": true,
+        "copies": 32768,
+        "engine": "duckdb",
+        "error": "",
+        "exact": true,
+        "files": 48,
+        "http_bytes": 24266590,
+        "kind": "sum",
+        "mode": "native",
+        "phase_seconds": {},
+        "phases": {},
+        "proof": "1266b4e0a240bfef643d2c284a66c69bd5b6a01385bb27e1709a4c2397c89644",
+        "repetition": 0,
+        "seconds": 1.504314809,
+        "trino_physical_bytes": 0,
+        "work": {
+          "duckdb_http": {
+            "native": {
+              "connections": 1,
+              "get": 400,
+              "parquet_get": 400,
+              "manifest_get": 0,
+              "metadata_json_get": 0,
+              "other_get": 0,
+              "head": 48,
+              "response_body_bytes": 24266590,
+              "parquet_body_bytes": 24266590,
+              "metadata_body_bytes": 0,
+              "other_body_bytes": 0
+            }
+          }
+        }
+      },
+      {
+        "accounting_complete": true,
+        "complete": true,
+        "copies": 32768,
+        "engine": "duckdb",
+        "error": "",
+        "exact": true,
+        "files": 48,
+        "http_bytes": 29997592,
+        "kind": "groups",
+        "mode": "compiled",
+        "phase_seconds": {
+          "acquire": 0.057578434,
+          "capture_catalog_batch": 0.012006534,
+          "capture_finalize": 0.002573629,
+          "capture_register": 0.002060687,
+          "engine_queue": 4.16e-7,
+          "matching": 0.644852629,
+          "projection_probe": 0.000030796
+        },
+        "phases": {
+          "acquire": 1,
+          "capture_catalog_batch": 1,
+          "capture_finalize": 1,
+          "capture_register": 1,
+          "engine_queue": 1,
+          "matching": 1,
+          "projection_probe": 1
+        },
+        "proof": "1266b4e0a240bfef643d2c284a66c69bd5b6a01385bb27e1709a4c2397c89644",
+        "repetition": 0,
+        "seconds": 0.786496235,
+        "trino_physical_bytes": 0,
+        "work": {
+          "duckdb_http": {
+            "execution": {
+              "connections": 1,
+              "get": 451,
+              "parquet_get": 451,
+              "manifest_get": 0,
+              "metadata_json_get": 0,
+              "other_get": 0,
+              "head": 51,
+              "response_body_bytes": 29997592,
+              "parquet_body_bytes": 29997592,
+              "metadata_body_bytes": 0,
+              "other_body_bytes": 0
+            }
+          }
+        }
+      },
+      {
+        "accounting_complete": true,
+        "complete": true,
+        "copies": 32768,
+        "engine": "duckdb",
+        "error": "",
+        "exact": true,
+        "files": 48,
+        "http_bytes": 24266590,
+        "kind": "groups",
+        "mode": "native",
+        "phase_seconds": {},
+        "phases": {},
+        "proof": "1266b4e0a240bfef643d2c284a66c69bd5b6a01385bb27e1709a4c2397c89644",
+        "repetition": 0,
+        "seconds": 1.511856579,
+        "trino_physical_bytes": 0,
+        "work": {
+          "duckdb_http": {
+            "native": {
+              "connections": 1,
+              "get": 400,
+              "parquet_get": 400,
+              "manifest_get": 0,
+              "metadata_json_get": 0,
+              "other_get": 0,
+              "head": 48,
+              "response_body_bytes": 24266590,
+              "parquet_body_bytes": 24266590,
+              "metadata_body_bytes": 0,
+              "other_body_bytes": 0
+            }
+          }
+        }
+      },
+      {
+        "accounting_complete": true,
+        "complete": true,
+        "copies": 32768,
+        "engine": "duckdb",
+        "error": "",
+        "exact": true,
+        "files": 48,
+        "http_bytes": 4097122,
+        "kind": "field_selective",
+        "mode": "compiled",
+        "phase_seconds": {
+          "acquire": 0.000395802,
+          "capture_catalog_batch": 0.012812197,
+          "capture_finalize": 0.002353603,
+          "capture_register": 0.002199833,
+          "engine_queue": 0.0000016259999999999998,
+          "matching": 0.050231197,
+          "posting_join_literal": 8.3e-8,
+          "posting_join_lookup": 0.058206255,
+          "posting_join_selection_admitted": 8.33e-7,
+          "posting_lookup": 0.080997691,
+          "posting_selection_admitted": 7.92e-7,
+          "projection_probe": 0.000019711
+        },
+        "phases": {
+          "acquire": 1,
+          "capture_catalog_batch": 1,
+          "capture_finalize": 1,
+          "capture_register": 1,
+          "engine_queue": 3,
+          "matching": 1,
+          "posting_join_literal": 1,
+          "posting_join_lookup": 2,
+          "posting_join_selection_admitted": 2,
+          "posting_lookup": 1,
+          "posting_selection_admitted": 1,
+          "projection_probe": 1
+        },
+        "proof": "1266b4e0a240bfef643d2c284a66c69bd5b6a01385bb27e1709a4c2397c89644",
+        "repetition": 0,
+        "seconds": 0.227827146,
+        "trino_physical_bytes": 0,
+        "work": {
+          "duckdb_http": {
+            "execution": {
+              "connections": 1,
+              "get": 38,
+              "parquet_get": 38,
+              "manifest_get": 0,
+              "metadata_json_get": 0,
+              "other_get": 0,
+              "head": 6,
+              "response_body_bytes": 3395703,
+              "parquet_body_bytes": 3395703,
+              "metadata_body_bytes": 0,
+              "other_body_bytes": 0
+            },
+            "posting_join": {
+              "connections": 1,
+              "get": 28,
+              "parquet_get": 24,
+              "manifest_get": 3,
+              "metadata_json_get": 1,
+              "other_get": 0,
+              "head": 3,
+              "response_body_bytes": 639975,
+              "parquet_body_bytes": 620990,
+              "metadata_body_bytes": 18985,
+              "other_body_bytes": 0
+            },
+            "posting_seed": {
+              "connections": 1,
+              "get": 12,
+              "parquet_get": 8,
+              "manifest_get": 3,
+              "metadata_json_get": 1,
+              "other_get": 0,
+              "head": 1,
+              "response_body_bytes": 61444,
+              "parquet_body_bytes": 44210,
+              "metadata_body_bytes": 17234,
+              "other_body_bytes": 0
+            }
+          }
+        }
+      },
+      {
+        "accounting_complete": true,
+        "complete": true,
+        "copies": 32768,
+        "engine": "duckdb",
+        "error": "",
+        "exact": true,
+        "files": 48,
+        "http_bytes": 20764020,
+        "kind": "field_selective",
+        "mode": "native",
+        "phase_seconds": {},
+        "phases": {},
+        "proof": "1266b4e0a240bfef643d2c284a66c69bd5b6a01385bb27e1709a4c2397c89644",
+        "repetition": 0,
+        "seconds": 1.113606766,
+        "trino_physical_bytes": 0,
+        "work": {
+          "duckdb_http": {
+            "native": {
+              "connections": 1,
+              "get": 325,
+              "parquet_get": 325,
+              "manifest_get": 0,
+              "metadata_json_get": 0,
+              "other_get": 0,
+              "head": 48,
+              "response_body_bytes": 20764020,
+              "parquet_body_bytes": 20764020,
+              "metadata_body_bytes": 0,
+              "other_body_bytes": 0
+            }
+          }
+        }
+      },
+      {
+        "accounting_complete": true,
+        "complete": true,
+        "copies": 32768,
+        "engine": "duckdb",
+        "error": "",
+        "exact": true,
+        "files": 48,
+        "http_bytes": 24266590,
+        "kind": "sum",
+        "mode": "native",
+        "phase_seconds": {},
+        "phases": {},
+        "proof": "1266b4e0a240bfef643d2c284a66c69bd5b6a01385bb27e1709a4c2397c89644",
+        "repetition": 1,
+        "seconds": 1.479361746,
+        "trino_physical_bytes": 0,
+        "work": {
+          "duckdb_http": {
+            "native": {
+              "connections": 1,
+              "get": 400,
+              "parquet_get": 400,
+              "manifest_get": 0,
+              "metadata_json_get": 0,
+              "other_get": 0,
+              "head": 48,
+              "response_body_bytes": 24266590,
+              "parquet_body_bytes": 24266590,
+              "metadata_body_bytes": 0,
+              "other_body_bytes": 0
+            }
+          }
+        }
+      },
+      {
+        "accounting_complete": true,
+        "complete": true,
+        "copies": 32768,
+        "engine": "duckdb",
+        "error": "",
+        "exact": true,
+        "files": 48,
+        "http_bytes": 30566826,
+        "kind": "sum",
+        "mode": "compiled",
+        "phase_seconds": {
+          "acquire": 0.057548921,
+          "capture_catalog_batch": 0.012093445,
+          "capture_finalize": 0.001813325,
+          "capture_register": 0.002616807,
+          "engine_queue": 3.33e-7,
+          "matching": 0.637131829,
+          "projection_probe": 0.000045464
+        },
+        "phases": {
+          "acquire": 1,
+          "capture_catalog_batch": 1,
+          "capture_finalize": 1,
+          "capture_register": 1,
+          "engine_queue": 1,
+          "matching": 1,
+          "projection_probe": 1
+        },
+        "proof": "1266b4e0a240bfef643d2c284a66c69bd5b6a01385bb27e1709a4c2397c89644",
+        "repetition": 1,
+        "seconds": 0.761057402,
+        "trino_physical_bytes": 0,
+        "work": {
+          "duckdb_http": {
+            "execution": {
+              "connections": 1,
+              "get": 451,
+              "parquet_get": 451,
+              "manifest_get": 0,
+              "metadata_json_get": 0,
+              "other_get": 0,
+              "head": 51,
+              "response_body_bytes": 30566826,
+              "parquet_body_bytes": 30566826,
+              "metadata_body_bytes": 0,
+              "other_body_bytes": 0
+            }
+          }
+        }
+      },
+      {
+        "accounting_complete": true,
+        "complete": true,
+        "copies": 32768,
+        "engine": "duckdb",
+        "error": "",
+        "exact": true,
+        "files": 48,
+        "http_bytes": 24266590,
+        "kind": "groups",
+        "mode": "native",
+        "phase_seconds": {},
+        "phases": {},
+        "proof": "1266b4e0a240bfef643d2c284a66c69bd5b6a01385bb27e1709a4c2397c89644",
+        "repetition": 1,
+        "seconds": 1.437718888,
+        "trino_physical_bytes": 0,
+        "work": {
+          "duckdb_http": {
+            "native": {
+              "connections": 1,
+              "get": 400,
+              "parquet_get": 400,
+              "manifest_get": 0,
+              "metadata_json_get": 0,
+              "other_get": 0,
+              "head": 48,
+              "response_body_bytes": 24266590,
+              "parquet_body_bytes": 24266590,
+              "metadata_body_bytes": 0,
+              "other_body_bytes": 0
+            }
+          }
+        }
+      },
+      {
+        "accounting_complete": true,
+        "complete": true,
+        "copies": 32768,
+        "engine": "duckdb",
+        "error": "",
+        "exact": true,
+        "files": 48,
+        "http_bytes": 31152064,
+        "kind": "groups",
+        "mode": "compiled",
+        "phase_seconds": {
+          "acquire": 0.050753113,
+          "capture_catalog_batch": 0.012047744,
+          "capture_finalize": 0.002129912,
+          "capture_register": 0.003501345,
+          "engine_queue": 5.42e-7,
+          "matching": 0.731808364,
+          "projection_probe": 0.000041214
+        },
+        "phases": {
+          "acquire": 1,
+          "capture_catalog_batch": 1,
+          "capture_finalize": 1,
+          "capture_register": 1,
+          "engine_queue": 1,
+          "matching": 1,
+          "projection_probe": 1
+        },
+        "proof": "1266b4e0a240bfef643d2c284a66c69bd5b6a01385bb27e1709a4c2397c89644",
+        "repetition": 1,
+        "seconds": 0.851375685,
+        "trino_physical_bytes": 0,
+        "work": {
+          "duckdb_http": {
+            "execution": {
+              "connections": 1,
+              "get": 451,
+              "parquet_get": 451,
+              "manifest_get": 0,
+              "metadata_json_get": 0,
+              "other_get": 0,
+              "head": 51,
+              "response_body_bytes": 31152064,
+              "parquet_body_bytes": 31152064,
+              "metadata_body_bytes": 0,
+              "other_body_bytes": 0
+            }
+          }
+        }
+      },
+      {
+        "accounting_complete": true,
+        "complete": true,
+        "copies": 32768,
+        "engine": "duckdb",
+        "error": "",
+        "exact": true,
+        "files": 48,
+        "http_bytes": 20764020,
+        "kind": "field_selective",
+        "mode": "native",
+        "phase_seconds": {},
+        "phases": {},
+        "proof": "1266b4e0a240bfef643d2c284a66c69bd5b6a01385bb27e1709a4c2397c89644",
+        "repetition": 1,
+        "seconds": 1.100966115,
+        "trino_physical_bytes": 0,
+        "work": {
+          "duckdb_http": {
+            "native": {
+              "connections": 1,
+              "get": 325,
+              "parquet_get": 325,
+              "manifest_get": 0,
+              "metadata_json_get": 0,
+              "other_get": 0,
+              "head": 48,
+              "response_body_bytes": 20764020,
+              "parquet_body_bytes": 20764020,
+              "metadata_body_bytes": 0,
+              "other_body_bytes": 0
+            }
+          }
+        }
+      },
+      {
+        "accounting_complete": true,
+        "complete": true,
+        "copies": 32768,
+        "engine": "duckdb",
+        "error": "",
+        "exact": true,
+        "files": 48,
+        "http_bytes": 3808701,
+        "kind": "field_selective",
+        "mode": "compiled",
+        "phase_seconds": {
+          "acquire": 0.000366216,
+          "capture_catalog_batch": 0.01173046,
+          "capture_finalize": 0.002322355,
+          "capture_register": 0.00219313,
+          "engine_queue": 0.000001292,
+          "matching": 0.044337117,
+          "posting_join_literal": 8.4e-8,
+          "posting_join_lookup": 0.058209575,
+          "posting_join_selection_admitted": 8.34e-7,
+          "posting_lookup": 0.079332346,
+          "posting_selection_admitted": 8.33e-7,
+          "projection_probe": 0.000017252
+        },
+        "phases": {
+          "acquire": 1,
+          "capture_catalog_batch": 1,
+          "capture_finalize": 1,
+          "capture_register": 1,
+          "engine_queue": 3,
+          "matching": 1,
+          "posting_join_literal": 1,
+          "posting_join_lookup": 2,
+          "posting_join_selection_admitted": 2,
+          "posting_lookup": 1,
+          "posting_selection_admitted": 1,
+          "projection_probe": 1
+        },
+        "proof": "1266b4e0a240bfef643d2c284a66c69bd5b6a01385bb27e1709a4c2397c89644",
+        "repetition": 1,
+        "seconds": 0.21903635,
+        "trino_physical_bytes": 0,
+        "work": {
+          "duckdb_http": {
+            "execution": {
+              "connections": 1,
+              "get": 38,
+              "parquet_get": 38,
+              "manifest_get": 0,
+              "metadata_json_get": 0,
+              "other_get": 0,
+              "head": 6,
+              "response_body_bytes": 3107282,
+              "parquet_body_bytes": 3107282,
+              "metadata_body_bytes": 0,
+              "other_body_bytes": 0
+            },
+            "posting_join": {
+              "connections": 1,
+              "get": 28,
+              "parquet_get": 24,
+              "manifest_get": 3,
+              "metadata_json_get": 1,
+              "other_get": 0,
+              "head": 3,
+              "response_body_bytes": 639975,
+              "parquet_body_bytes": 620990,
+              "metadata_body_bytes": 18985,
+              "other_body_bytes": 0
+            },
+            "posting_seed": {
+              "connections": 1,
+              "get": 12,
+              "parquet_get": 8,
+              "manifest_get": 3,
+              "metadata_json_get": 1,
+              "other_get": 0,
+              "head": 1,
+              "response_body_bytes": 61444,
+              "parquet_body_bytes": 44210,
+              "metadata_body_bytes": 17234,
+              "other_body_bytes": 0
+            }
+          }
+        }
+      },
+      {
+        "accounting_complete": true,
+        "complete": true,
+        "copies": 32768,
+        "engine": "trino",
+        "error": "",
+        "exact": true,
+        "files": 48,
+        "http_bytes": 0,
+        "kind": "sum",
+        "mode": "native",
+        "phase_seconds": {},
+        "phases": {},
+        "proof": "1266b4e0a240bfef643d2c284a66c69bd5b6a01385bb27e1709a4c2397c89644",
+        "repetition": 1,
+        "seconds": 0.637363879,
+        "trino_physical_bytes": 100193096,
+        "work": {
+          "duckdb_http": null,
+          "trino_statements": [
+            {
+              "planningTime": "36.25ms",
+              "analysisTime": "22.93ms",
+              "physicalInputPositions": 360448,
+              "physicalInputDataSize": "100193096B",
+              "peakUserMemoryReservation": "5467936B",
+              "spilledDataSize": "0B",
+              "totalCpuTime": "452.00ms",
+              "totalTasks": 9,
+              "totalDrivers": 89
+            }
+          ]
+        }
+      },
+      {
+        "accounting_complete": true,
+        "complete": true,
+        "copies": 32768,
+        "engine": "trino",
+        "error": "",
+        "exact": true,
+        "files": 48,
+        "http_bytes": 0,
+        "kind": "sum",
+        "mode": "compiled",
+        "phase_seconds": {
+          "capture_catalog_batch": 0.013758026,
+          "capture_finalize": 0.002186796,
+          "capture_register": 0.002931563
+        },
+        "phases": {
+          "capture_catalog_batch": 1,
+          "capture_finalize": 1,
+          "capture_register": 1
+        },
+        "proof": "1266b4e0a240bfef643d2c284a66c69bd5b6a01385bb27e1709a4c2397c89644",
+        "repetition": 1,
+        "seconds": 1.155068275,
+        "trino_physical_bytes": 100193096,
+        "work": {
+          "duckdb_http": null,
+          "trino_statements": [
+            {
+              "planningTime": "60.78ms",
+              "analysisTime": "22.07ms",
+              "physicalInputPositions": 360448,
+              "physicalInputDataSize": "100193096B",
+              "peakUserMemoryReservation": "37186408B",
+              "spilledDataSize": "0B",
+              "totalCpuTime": "701.00ms",
+              "totalTasks": 19,
+              "totalDrivers": 127
+            }
+          ]
+        }
+      },
+      {
+        "accounting_complete": true,
+        "complete": true,
+        "copies": 32768,
+        "engine": "trino",
+        "error": "",
+        "exact": true,
+        "files": 48,
+        "http_bytes": 0,
+        "kind": "groups",
+        "mode": "native",
+        "phase_seconds": {},
+        "phases": {},
+        "proof": "1266b4e0a240bfef643d2c284a66c69bd5b6a01385bb27e1709a4c2397c89644",
+        "repetition": 1,
+        "seconds": 0.736599681,
+        "trino_physical_bytes": 100193096,
+        "work": {
+          "duckdb_http": null,
+          "trino_statements": [
+            {
+              "planningTime": "35.59ms",
+              "analysisTime": "21.12ms",
+              "physicalInputPositions": 360448,
+              "physicalInputDataSize": "100193096B",
+              "peakUserMemoryReservation": "12825776B",
+              "spilledDataSize": "0B",
+              "totalCpuTime": "464.00ms",
+              "totalTasks": 13,
+              "totalDrivers": 99
+            }
+          ]
+        }
+      },
+      {
+        "accounting_complete": true,
+        "complete": true,
+        "copies": 32768,
+        "engine": "trino",
+        "error": "",
+        "exact": true,
+        "files": 48,
+        "http_bytes": 0,
+        "kind": "groups",
+        "mode": "compiled",
+        "phase_seconds": {
+          "capture_catalog_batch": 0.012801364,
+          "capture_finalize": 0.001882631,
+          "capture_register": 0.001897091
+        },
+        "phases": {
+          "capture_catalog_batch": 1,
+          "capture_finalize": 1,
+          "capture_register": 1
+        },
+        "proof": "1266b4e0a240bfef643d2c284a66c69bd5b6a01385bb27e1709a4c2397c89644",
+        "repetition": 1,
+        "seconds": 1.731111753,
+        "trino_physical_bytes": 100193096,
+        "work": {
+          "duckdb_http": null,
+          "trino_statements": [
+            {
+              "planningTime": "75.80ms",
+              "analysisTime": "43.74ms",
+              "physicalInputPositions": 360448,
+              "physicalInputDataSize": "100193096B",
+              "peakUserMemoryReservation": "30761664B",
+              "spilledDataSize": "0B",
+              "totalCpuTime": "1.08s",
+              "totalTasks": 24,
+              "totalDrivers": 142
+            }
+          ]
+        }
+      },
+      {
+        "accounting_complete": true,
+        "complete": true,
+        "copies": 32768,
+        "engine": "trino",
+        "error": "",
+        "exact": true,
+        "files": 48,
+        "http_bytes": 0,
+        "kind": "field_selective",
+        "mode": "native",
+        "phase_seconds": {},
+        "phases": {},
+        "proof": "1266b4e0a240bfef643d2c284a66c69bd5b6a01385bb27e1709a4c2397c89644",
+        "repetition": 1,
+        "seconds": 0.601598469,
+        "trino_physical_bytes": 100193096,
+        "work": {
+          "duckdb_http": null,
+          "trino_statements": [
+            {
+              "planningTime": "33.25ms",
+              "analysisTime": "20.40ms",
+              "physicalInputPositions": 360448,
+              "physicalInputDataSize": "100193096B",
+              "peakUserMemoryReservation": "3740160B",
+              "spilledDataSize": "0B",
+              "totalCpuTime": "316.00ms",
+              "totalTasks": 9,
+              "totalDrivers": 89
+            }
+          ]
+        }
+      },
+      {
+        "accounting_complete": true,
+        "complete": true,
+        "copies": 32768,
+        "engine": "trino",
+        "error": "",
+        "exact": true,
+        "files": 48,
+        "http_bytes": 701419,
+        "kind": "field_selective",
+        "mode": "compiled",
+        "phase_seconds": {
+          "capture_catalog_batch": 0.01316501,
+          "capture_finalize": 0.002117374,
+          "capture_register": 0.002678241,
+          "engine_queue": 0.000002791,
+          "posting_join_literal": 1.25e-7,
+          "posting_join_lookup": 0.057967889999999994,
+          "posting_join_selection_admitted": 8.75e-7,
+          "posting_lookup": 0.084906536,
+          "posting_selection_admitted": 7.92e-7
+        },
+        "phases": {
+          "capture_catalog_batch": 1,
+          "capture_finalize": 1,
+          "capture_register": 1,
+          "engine_queue": 2,
+          "posting_join_literal": 1,
+          "posting_join_lookup": 2,
+          "posting_join_selection_admitted": 2,
+          "posting_lookup": 1,
+          "posting_selection_admitted": 1
+        },
+        "proof": "1266b4e0a240bfef643d2c284a66c69bd5b6a01385bb27e1709a4c2397c89644",
+        "repetition": 1,
+        "seconds": 0.620581923,
+        "trino_physical_bytes": 18186561,
+        "work": {
+          "duckdb_http": {
+            "posting_join": {
+              "connections": 1,
+              "get": 28,
+              "parquet_get": 24,
+              "manifest_get": 3,
+              "metadata_json_get": 1,
+              "other_get": 0,
+              "head": 3,
+              "response_body_bytes": 639975,
+              "parquet_body_bytes": 620990,
+              "metadata_body_bytes": 18985,
+              "other_body_bytes": 0
+            },
+            "posting_seed": {
+              "connections": 1,
+              "get": 12,
+              "parquet_get": 8,
+              "manifest_get": 3,
+              "metadata_json_get": 1,
+              "other_get": 0,
+              "head": 1,
+              "response_body_bytes": 61444,
+              "parquet_body_bytes": 44210,
+              "metadata_body_bytes": 17234,
+              "other_body_bytes": 0
+            }
+          },
+          "trino_statements": [
+            {
+              "planningTime": "137.93ms",
+              "analysisTime": "23.95ms",
+              "physicalInputPositions": 42778,
+              "physicalInputDataSize": "18186561B",
+              "peakUserMemoryReservation": "2401160B",
+              "spilledDataSize": "0B",
+              "totalCpuTime": "75.00ms",
+              "totalTasks": 15,
+              "totalDrivers": 73
+            }
+          ]
+        }
+      },
+      {
+        "accounting_complete": true,
+        "complete": true,
+        "copies": 32768,
+        "engine": "trino",
+        "error": "",
+        "exact": true,
+        "files": 48,
+        "http_bytes": 0,
+        "kind": "sum",
+        "mode": "compiled",
+        "phase_seconds": {
+          "capture_catalog_batch": 0.011853247,
+          "capture_finalize": 0.002264643,
+          "capture_register": 0.001745614
+        },
+        "phases": {
+          "capture_catalog_batch": 1,
+          "capture_finalize": 1,
+          "capture_register": 1
+        },
+        "proof": "1266b4e0a240bfef643d2c284a66c69bd5b6a01385bb27e1709a4c2397c89644",
+        "repetition": 2,
+        "seconds": 1.209391156,
+        "trino_physical_bytes": 100193096,
+        "work": {
+          "duckdb_http": null,
+          "trino_statements": [
+            {
+              "planningTime": "105.11ms",
+              "analysisTime": "45.43ms",
+              "physicalInputPositions": 360448,
+              "physicalInputDataSize": "100193096B",
+              "peakUserMemoryReservation": "21028472B",
+              "spilledDataSize": "0B",
+              "totalCpuTime": "695.00ms",
+              "totalTasks": 19,
+              "totalDrivers": 127
+            }
+          ]
+        }
+      },
+      {
+        "accounting_complete": true,
+        "complete": true,
+        "copies": 32768,
+        "engine": "trino",
+        "error": "",
+        "exact": true,
+        "files": 48,
+        "http_bytes": 0,
+        "kind": "sum",
+        "mode": "native",
+        "phase_seconds": {},
+        "phases": {},
+        "proof": "1266b4e0a240bfef643d2c284a66c69bd5b6a01385bb27e1709a4c2397c89644",
+        "repetition": 2,
+        "seconds": 0.686456132,
+        "trino_physical_bytes": 100193096,
+        "work": {
+          "duckdb_http": null,
+          "trino_statements": [
+            {
+              "planningTime": "34.40ms",
+              "analysisTime": "20.80ms",
+              "physicalInputPositions": 360448,
+              "physicalInputDataSize": "100193096B",
+              "peakUserMemoryReservation": "10074416B",
+              "spilledDataSize": "0B",
+              "totalCpuTime": "434.00ms",
+              "totalTasks": 9,
+              "totalDrivers": 89
+            }
+          ]
+        }
+      },
+      {
+        "accounting_complete": true,
+        "complete": true,
+        "copies": 32768,
+        "engine": "trino",
+        "error": "",
+        "exact": true,
+        "files": 48,
+        "http_bytes": 0,
+        "kind": "groups",
+        "mode": "compiled",
+        "phase_seconds": {
+          "capture_catalog_batch": 0.012696079,
+          "capture_finalize": 0.002778798,
+          "capture_register": 0.002291523
+        },
+        "phases": {
+          "capture_catalog_batch": 1,
+          "capture_finalize": 1,
+          "capture_register": 1
+        },
+        "proof": "1266b4e0a240bfef643d2c284a66c69bd5b6a01385bb27e1709a4c2397c89644",
+        "repetition": 2,
+        "seconds": 1.9203678,
+        "trino_physical_bytes": 100193096,
+        "work": {
+          "duckdb_http": null,
+          "trino_statements": [
+            {
+              "planningTime": "121.35ms",
+              "analysisTime": "30.40ms",
+              "physicalInputPositions": 360448,
+              "physicalInputDataSize": "100193096B",
+              "peakUserMemoryReservation": "29436568B",
+              "spilledDataSize": "0B",
+              "totalCpuTime": "989.00ms",
+              "totalTasks": 24,
+              "totalDrivers": 142
+            }
+          ]
+        }
+      },
+      {
+        "accounting_complete": true,
+        "complete": true,
+        "copies": 32768,
+        "engine": "trino",
+        "error": "",
+        "exact": true,
+        "files": 48,
+        "http_bytes": 0,
+        "kind": "groups",
+        "mode": "native",
+        "phase_seconds": {},
+        "phases": {},
+        "proof": "1266b4e0a240bfef643d2c284a66c69bd5b6a01385bb27e1709a4c2397c89644",
+        "repetition": 2,
+        "seconds": 0.77565817,
+        "trino_physical_bytes": 100193096,
+        "work": {
+          "duckdb_http": null,
+          "trino_statements": [
+            {
+              "planningTime": "40.03ms",
+              "analysisTime": "23.24ms",
+              "physicalInputPositions": 360448,
+              "physicalInputDataSize": "100193096B",
+              "peakUserMemoryReservation": "9993616B",
+              "spilledDataSize": "0B",
+              "totalCpuTime": "502.00ms",
+              "totalTasks": 13,
+              "totalDrivers": 99
+            }
+          ]
+        }
+      },
+      {
+        "accounting_complete": true,
+        "complete": true,
+        "copies": 32768,
+        "engine": "trino",
+        "error": "",
+        "exact": true,
+        "files": 48,
+        "http_bytes": 701419,
+        "kind": "field_selective",
+        "mode": "compiled",
+        "phase_seconds": {
+          "capture_catalog_batch": 0.012841153,
+          "capture_finalize": 0.001930142,
+          "capture_register": 0.002526141,
+          "engine_queue": 0.0000013739999999999999,
+          "posting_join_literal": 1.25e-7,
+          "posting_join_lookup": 0.05960233300000001,
+          "posting_join_selection_admitted": 9.170000000000001e-7,
+          "posting_lookup": 0.091866258,
+          "posting_selection_admitted": 6.25e-7
+        },
+        "phases": {
+          "capture_catalog_batch": 1,
+          "capture_finalize": 1,
+          "capture_register": 1,
+          "engine_queue": 2,
+          "posting_join_literal": 1,
+          "posting_join_lookup": 2,
+          "posting_join_selection_admitted": 2,
+          "posting_lookup": 1,
+          "posting_selection_admitted": 1
+        },
+        "proof": "1266b4e0a240bfef643d2c284a66c69bd5b6a01385bb27e1709a4c2397c89644",
+        "repetition": 2,
+        "seconds": 0.528966495,
+        "trino_physical_bytes": 18186561,
+        "work": {
+          "duckdb_http": {
+            "posting_join": {
+              "connections": 1,
+              "get": 28,
+              "parquet_get": 24,
+              "manifest_get": 3,
+              "metadata_json_get": 1,
+              "other_get": 0,
+              "head": 3,
+              "response_body_bytes": 639975,
+              "parquet_body_bytes": 620990,
+              "metadata_body_bytes": 18985,
+              "other_body_bytes": 0
+            },
+            "posting_seed": {
+              "connections": 1,
+              "get": 12,
+              "parquet_get": 8,
+              "manifest_get": 3,
+              "metadata_json_get": 1,
+              "other_get": 0,
+              "head": 1,
+              "response_body_bytes": 61444,
+              "parquet_body_bytes": 44210,
+              "metadata_body_bytes": 17234,
+              "other_body_bytes": 0
+            }
+          },
+          "trino_statements": [
+            {
+              "planningTime": "104.06ms",
+              "analysisTime": "23.75ms",
+              "physicalInputPositions": 42778,
+              "physicalInputDataSize": "18186561B",
+              "peakUserMemoryReservation": "2253752B",
+              "spilledDataSize": "0B",
+              "totalCpuTime": "55.00ms",
+              "totalTasks": 15,
+              "totalDrivers": 73
+            }
+          ]
+        }
+      },
+      {
+        "accounting_complete": true,
+        "complete": true,
+        "copies": 32768,
+        "engine": "trino",
+        "error": "",
+        "exact": true,
+        "files": 48,
+        "http_bytes": 0,
+        "kind": "field_selective",
+        "mode": "native",
+        "phase_seconds": {},
+        "phases": {},
+        "proof": "1266b4e0a240bfef643d2c284a66c69bd5b6a01385bb27e1709a4c2397c89644",
+        "repetition": 2,
+        "seconds": 0.631663796,
+        "trino_physical_bytes": 100193096,
+        "work": {
+          "duckdb_http": null,
+          "trino_statements": [
+            {
+              "planningTime": "34.70ms",
+              "analysisTime": "21.56ms",
+              "physicalInputPositions": 360448,
+              "physicalInputDataSize": "100193096B",
+              "peakUserMemoryReservation": "3741568B",
+              "spilledDataSize": "0B",
+              "totalCpuTime": "296.00ms",
+              "totalTasks": 9,
+              "totalDrivers": 89
+            }
+          ]
+        }
+      },
+      {
+        "accounting_complete": true,
+        "complete": true,
+        "copies": 32768,
+        "engine": "duckdb",
+        "error": "",
+        "exact": true,
+        "files": 48,
+        "http_bytes": 31432822,
+        "kind": "sum",
+        "mode": "compiled",
+        "phase_seconds": {
+          "acquire": 0.061541121,
+          "capture_catalog_batch": 0.013316972,
+          "capture_finalize": 0.001982734,
+          "capture_register": 0.002628198,
+          "engine_queue": 3.75e-7,
+          "matching": 0.639252454,
+          "projection_probe": 0.000028254
+        },
+        "phases": {
+          "acquire": 1,
+          "capture_catalog_batch": 1,
+          "capture_finalize": 1,
+          "capture_register": 1,
+          "engine_queue": 1,
+          "matching": 1,
+          "projection_probe": 1
+        },
+        "proof": "1266b4e0a240bfef643d2c284a66c69bd5b6a01385bb27e1709a4c2397c89644",
+        "repetition": 2,
+        "seconds": 0.76592291,
+        "trino_physical_bytes": 0,
+        "work": {
+          "duckdb_http": {
+            "execution": {
+              "connections": 1,
+              "get": 451,
+              "parquet_get": 451,
+              "manifest_get": 0,
+              "metadata_json_get": 0,
+              "other_get": 0,
+              "head": 51,
+              "response_body_bytes": 31432822,
+              "parquet_body_bytes": 31432822,
+              "metadata_body_bytes": 0,
+              "other_body_bytes": 0
+            }
+          }
+        }
+      },
+      {
+        "accounting_complete": true,
+        "complete": true,
+        "copies": 32768,
+        "engine": "duckdb",
+        "error": "",
+        "exact": true,
+        "files": 48,
+        "http_bytes": 24266590,
+        "kind": "sum",
+        "mode": "native",
+        "phase_seconds": {},
+        "phases": {},
+        "proof": "1266b4e0a240bfef643d2c284a66c69bd5b6a01385bb27e1709a4c2397c89644",
+        "repetition": 2,
+        "seconds": 1.44997532,
+        "trino_physical_bytes": 0,
+        "work": {
+          "duckdb_http": {
+            "native": {
+              "connections": 1,
+              "get": 400,
+              "parquet_get": 400,
+              "manifest_get": 0,
+              "metadata_json_get": 0,
+              "other_get": 0,
+              "head": 48,
+              "response_body_bytes": 24266590,
+              "parquet_body_bytes": 24266590,
+              "metadata_body_bytes": 0,
+              "other_body_bytes": 0
+            }
+          }
+        }
+      },
+      {
+        "accounting_complete": true,
+        "complete": true,
+        "copies": 32768,
+        "engine": "duckdb",
+        "error": "",
+        "exact": true,
+        "files": 48,
+        "http_bytes": 31149763,
+        "kind": "groups",
+        "mode": "compiled",
+        "phase_seconds": {
+          "acquire": 0.050576728,
+          "capture_catalog_batch": 0.012415858,
+          "capture_finalize": 0.001853675,
+          "capture_register": 0.003037174,
+          "engine_queue": 3.75e-7,
+          "matching": 0.66769242,
+          "projection_probe": 0.000028629
+        },
+        "phases": {
+          "acquire": 1,
+          "capture_catalog_batch": 1,
+          "capture_finalize": 1,
+          "capture_register": 1,
+          "engine_queue": 1,
+          "matching": 1,
+          "projection_probe": 1
+        },
+        "proof": "1266b4e0a240bfef643d2c284a66c69bd5b6a01385bb27e1709a4c2397c89644",
+        "repetition": 2,
+        "seconds": 0.783415825,
+        "trino_physical_bytes": 0,
+        "work": {
+          "duckdb_http": {
+            "execution": {
+              "connections": 1,
+              "get": 451,
+              "parquet_get": 451,
+              "manifest_get": 0,
+              "metadata_json_get": 0,
+              "other_get": 0,
+              "head": 51,
+              "response_body_bytes": 31149763,
+              "parquet_body_bytes": 31149763,
+              "metadata_body_bytes": 0,
+              "other_body_bytes": 0
+            }
+          }
+        }
+      },
+      {
+        "accounting_complete": true,
+        "complete": true,
+        "copies": 32768,
+        "engine": "duckdb",
+        "error": "",
+        "exact": true,
+        "files": 48,
+        "http_bytes": 24266590,
+        "kind": "groups",
+        "mode": "native",
+        "phase_seconds": {},
+        "phases": {},
+        "proof": "1266b4e0a240bfef643d2c284a66c69bd5b6a01385bb27e1709a4c2397c89644",
+        "repetition": 2,
+        "seconds": 1.491811816,
+        "trino_physical_bytes": 0,
+        "work": {
+          "duckdb_http": {
+            "native": {
+              "connections": 1,
+              "get": 400,
+              "parquet_get": 400,
+              "manifest_get": 0,
+              "metadata_json_get": 0,
+              "other_get": 0,
+              "head": 48,
+              "response_body_bytes": 24266590,
+              "parquet_body_bytes": 24266590,
+              "metadata_body_bytes": 0,
+              "other_body_bytes": 0
+            }
+          }
+        }
+      },
+      {
+        "accounting_complete": true,
+        "complete": true,
+        "copies": 32768,
+        "engine": "duckdb",
+        "error": "",
+        "exact": true,
+        "files": 48,
+        "http_bytes": 3808701,
+        "kind": "field_selective",
+        "mode": "compiled",
+        "phase_seconds": {
+          "acquire": 0.000419892,
+          "capture_catalog_batch": 0.011992181,
+          "capture_finalize": 0.002160803,
+          "capture_register": 0.002071915,
+          "engine_queue": 0.0000015419999999999998,
+          "matching": 0.046377292,
+          "posting_join_literal": 8.3e-8,
+          "posting_join_lookup": 0.057516271,
+          "posting_join_selection_admitted": 8.34e-7,
+          "posting_lookup": 0.077873707,
+          "posting_selection_admitted": 5.41e-7,
+          "projection_probe": 0.000019128
+        },
+        "phases": {
+          "acquire": 1,
+          "capture_catalog_batch": 1,
+          "capture_finalize": 1,
+          "capture_register": 1,
+          "engine_queue": 3,
+          "matching": 1,
+          "posting_join_literal": 1,
+          "posting_join_lookup": 2,
+          "posting_join_selection_admitted": 2,
+          "posting_lookup": 1,
+          "posting_selection_admitted": 1,
+          "projection_probe": 1
+        },
+        "proof": "1266b4e0a240bfef643d2c284a66c69bd5b6a01385bb27e1709a4c2397c89644",
+        "repetition": 2,
+        "seconds": 0.219352495,
+        "trino_physical_bytes": 0,
+        "work": {
+          "duckdb_http": {
+            "execution": {
+              "connections": 1,
+              "get": 38,
+              "parquet_get": 38,
+              "manifest_get": 0,
+              "metadata_json_get": 0,
+              "other_get": 0,
+              "head": 6,
+              "response_body_bytes": 3107282,
+              "parquet_body_bytes": 3107282,
+              "metadata_body_bytes": 0,
+              "other_body_bytes": 0
+            },
+            "posting_join": {
+              "connections": 1,
+              "get": 28,
+              "parquet_get": 24,
+              "manifest_get": 3,
+              "metadata_json_get": 1,
+              "other_get": 0,
+              "head": 3,
+              "response_body_bytes": 639975,
+              "parquet_body_bytes": 620990,
+              "metadata_body_bytes": 18985,
+              "other_body_bytes": 0
+            },
+            "posting_seed": {
+              "connections": 1,
+              "get": 12,
+              "parquet_get": 8,
+              "manifest_get": 3,
+              "metadata_json_get": 1,
+              "other_get": 0,
+              "head": 1,
+              "response_body_bytes": 61444,
+              "parquet_body_bytes": 44210,
+              "metadata_body_bytes": 17234,
+              "other_body_bytes": 0
+            }
+          }
+        }
+      },
+      {
+        "accounting_complete": true,
+        "complete": true,
+        "copies": 32768,
+        "engine": "duckdb",
+        "error": "",
+        "exact": true,
+        "files": 48,
+        "http_bytes": 20764020,
+        "kind": "field_selective",
+        "mode": "native",
+        "phase_seconds": {},
+        "phases": {},
+        "proof": "1266b4e0a240bfef643d2c284a66c69bd5b6a01385bb27e1709a4c2397c89644",
+        "repetition": 2,
+        "seconds": 1.097968805,
+        "trino_physical_bytes": 0,
+        "work": {
+          "duckdb_http": {
+            "native": {
+              "connections": 1,
+              "get": 325,
+              "parquet_get": 325,
+              "manifest_get": 0,
+              "metadata_json_get": 0,
+              "other_get": 0,
+              "head": 48,
+              "response_body_bytes": 20764020,
+              "parquet_body_bytes": 20764020,
+              "metadata_body_bytes": 0,
+              "other_body_bytes": 0
+            }
+          }
+        }
+      },
+      {
+        "accounting_complete": true,
+        "complete": true,
+        "copies": 131072,
+        "engine": "duckdb",
+        "error": "",
+        "exact": true,
+        "files": 48,
+        "http_bytes": 88739707,
+        "kind": "sum",
+        "mode": "native",
+        "phase_seconds": {},
+        "phases": {},
+        "proof": "6dc0c09d6bb7a8fad5cc107eac8de7b37823301240534da2ea57fd8ae992f847",
+        "repetition": 0,
+        "seconds": 5.336805414,
+        "trino_physical_bytes": 0,
+        "work": {
+          "duckdb_http": {
+            "native": {
+              "connections": 1,
+              "get": 1021,
+              "parquet_get": 1021,
+              "manifest_get": 0,
+              "metadata_json_get": 0,
+              "other_get": 0,
+              "head": 48,
+              "response_body_bytes": 88739707,
+              "parquet_body_bytes": 88739707,
+              "metadata_body_bytes": 0,
+              "other_body_bytes": 0
+            }
+          }
+        }
+      },
+      {
+        "accounting_complete": true,
+        "complete": true,
+        "copies": 131072,
+        "engine": "duckdb",
+        "error": "",
+        "exact": true,
+        "files": 48,
+        "http_bytes": 115426398,
+        "kind": "sum",
+        "mode": "compiled",
+        "phase_seconds": {
+          "acquire": 0.06061868,
+          "capture_catalog_batch": 0.012084106,
+          "capture_finalize": 0.001925025,
+          "capture_register": 0.002003954,
+          "engine_queue": 5e-7,
+          "matching": 2.060103848,
+          "projection_probe": 0.000027171
+        },
+        "phases": {
+          "acquire": 1,
+          "capture_catalog_batch": 1,
+          "capture_finalize": 1,
+          "capture_register": 1,
+          "engine_queue": 1,
+          "matching": 1,
+          "projection_probe": 1
+        },
+        "proof": "6dc0c09d6bb7a8fad5cc107eac8de7b37823301240534da2ea57fd8ae992f847",
+        "repetition": 0,
+        "seconds": 2.221443269,
+        "trino_physical_bytes": 0,
+        "work": {
+          "duckdb_http": {
+            "execution": {
+              "connections": 1,
+              "get": 1364,
+              "parquet_get": 1364,
+              "manifest_get": 0,
+              "metadata_json_get": 0,
+              "other_get": 0,
+              "head": 51,
+              "response_body_bytes": 115426398,
+              "parquet_body_bytes": 115426398,
+              "metadata_body_bytes": 0,
+              "other_body_bytes": 0
+            }
+          }
+        }
+      },
+      {
+        "accounting_complete": true,
+        "complete": true,
+        "copies": 131072,
+        "engine": "duckdb",
+        "error": "",
+        "exact": true,
+        "files": 48,
+        "http_bytes": 88739707,
+        "kind": "groups",
+        "mode": "native",
+        "phase_seconds": {},
+        "phases": {},
+        "proof": "6dc0c09d6bb7a8fad5cc107eac8de7b37823301240534da2ea57fd8ae992f847",
+        "repetition": 0,
+        "seconds": 5.663389076,
+        "trino_physical_bytes": 0,
+        "work": {
+          "duckdb_http": {
+            "native": {
+              "connections": 1,
+              "get": 1021,
+              "parquet_get": 1021,
+              "manifest_get": 0,
+              "metadata_json_get": 0,
+              "other_get": 0,
+              "head": 48,
+              "response_body_bytes": 88739707,
+              "parquet_body_bytes": 88739707,
+              "metadata_body_bytes": 0,
+              "other_body_bytes": 0
+            }
+          }
+        }
+      },
+      {
+        "accounting_complete": true,
+        "complete": true,
+        "copies": 131072,
+        "engine": "duckdb",
+        "error": "",
+        "exact": true,
+        "files": 48,
+        "http_bytes": 117176539,
+        "kind": "groups",
+        "mode": "compiled",
+        "phase_seconds": {
+          "acquire": 0.05462429,
+          "capture_catalog_batch": 0.012253192,
+          "capture_finalize": 0.001961909,
+          "capture_register": 0.002649342,
+          "engine_queue": 3.75e-7,
+          "matching": 2.053451944,
+          "projection_probe": 0.000028754
+        },
+        "phases": {
+          "acquire": 1,
+          "capture_catalog_batch": 1,
+          "capture_finalize": 1,
+          "capture_register": 1,
+          "engine_queue": 1,
+          "matching": 1,
+          "projection_probe": 1
+        },
+        "proof": "6dc0c09d6bb7a8fad5cc107eac8de7b37823301240534da2ea57fd8ae992f847",
+        "repetition": 0,
+        "seconds": 2.207827253,
+        "trino_physical_bytes": 0,
+        "work": {
+          "duckdb_http": {
+            "execution": {
+              "connections": 1,
+              "get": 1365,
+              "parquet_get": 1365,
+              "manifest_get": 0,
+              "metadata_json_get": 0,
+              "other_get": 0,
+              "head": 51,
+              "response_body_bytes": 117176539,
+              "parquet_body_bytes": 117176539,
+              "metadata_body_bytes": 0,
+              "other_body_bytes": 0
+            }
+          }
+        }
+      },
+      {
+        "accounting_complete": true,
+        "complete": true,
+        "copies": 131072,
+        "engine": "duckdb",
+        "error": "",
+        "exact": true,
+        "files": 48,
+        "http_bytes": 70095723,
+        "kind": "field_selective",
+        "mode": "native",
+        "phase_seconds": {},
+        "phases": {},
+        "proof": "6dc0c09d6bb7a8fad5cc107eac8de7b37823301240534da2ea57fd8ae992f847",
+        "repetition": 0,
+        "seconds": 3.491625517,
+        "trino_physical_bytes": 0,
+        "work": {
+          "duckdb_http": {
+            "native": {
+              "connections": 1,
+              "get": 601,
+              "parquet_get": 601,
+              "manifest_get": 0,
+              "metadata_json_get": 0,
+              "other_get": 0,
+              "head": 48,
+              "response_body_bytes": 70095723,
+              "parquet_body_bytes": 70095723,
+              "metadata_body_bytes": 0,
+              "other_body_bytes": 0
+            }
+          }
+        }
+      },
+      {
+        "accounting_complete": true,
+        "complete": true,
+        "copies": 131072,
+        "engine": "duckdb",
+        "error": "",
+        "exact": true,
+        "files": 48,
+        "http_bytes": 5270978,
+        "kind": "field_selective",
+        "mode": "compiled",
+        "phase_seconds": {
+          "acquire": 0.000696477,
+          "capture_catalog_batch": 0.011982625,
+          "capture_finalize": 0.002238285,
+          "capture_register": 0.002197571,
+          "engine_queue": 0.0000019579999999999997,
+          "matching": 0.134853322,
+          "posting_join_literal": 8.3e-8,
+          "posting_join_lookup": 0.11000565200000001,
+          "posting_join_selection_admitted": 0.0000012080000000000001,
+          "posting_lookup": 0.112359161,
+          "posting_selection_admitted": 7.5e-7,
+          "projection_probe": 0.000021545
+        },
+        "phases": {
+          "acquire": 1,
+          "capture_catalog_batch": 1,
+          "capture_finalize": 1,
+          "capture_register": 1,
+          "engine_queue": 3,
+          "matching": 1,
+          "posting_join_literal": 1,
+          "posting_join_lookup": 2,
+          "posting_join_selection_admitted": 2,
+          "posting_lookup": 1,
+          "posting_selection_admitted": 1,
+          "projection_probe": 1
+        },
+        "proof": "6dc0c09d6bb7a8fad5cc107eac8de7b37823301240534da2ea57fd8ae992f847",
+        "repetition": 0,
+        "seconds": 0.40019837,
+        "trino_physical_bytes": 0,
+        "work": {
+          "duckdb_http": {
+            "execution": {
+              "connections": 1,
+              "get": 92,
+              "parquet_get": 92,
+              "manifest_get": 0,
+              "metadata_json_get": 0,
+              "other_get": 0,
+              "head": 6,
+              "response_body_bytes": 4125629,
+              "parquet_body_bytes": 4125629,
+              "metadata_body_bytes": 0,
+              "other_body_bytes": 0
+            },
+            "posting_join": {
+              "connections": 1,
+              "get": 69,
+              "parquet_get": 61,
+              "manifest_get": 6,
+              "metadata_json_get": 2,
+              "other_get": 0,
+              "head": 3,
+              "response_body_bytes": 947247,
+              "parquet_body_bytes": 912858,
+              "metadata_body_bytes": 34389,
+              "other_body_bytes": 0
+            },
+            "posting_seed": {
+              "connections": 1,
+              "get": 98,
+              "parquet_get": 94,
+              "manifest_get": 3,
+              "metadata_json_get": 1,
+              "other_get": 0,
+              "head": 1,
+              "response_body_bytes": 198102,
+              "parquet_body_bytes": 180840,
+              "metadata_body_bytes": 17262,
+              "other_body_bytes": 0
+            }
+          }
+        }
+      },
+      {
+        "accounting_complete": true,
+        "complete": true,
+        "copies": 131072,
+        "engine": "trino",
+        "error": "",
+        "exact": true,
+        "files": 48,
+        "http_bytes": 0,
+        "kind": "sum",
+        "mode": "native",
+        "phase_seconds": {},
+        "phases": {},
+        "proof": "6dc0c09d6bb7a8fad5cc107eac8de7b37823301240534da2ea57fd8ae992f847",
+        "repetition": 0,
+        "seconds": 1.737194602,
+        "trino_physical_bytes": 174264627,
+        "work": {
+          "duckdb_http": null,
+          "trino_statements": [
+            {
+              "planningTime": "48.53ms",
+              "analysisTime": "21.66ms",
+              "physicalInputPositions": 1187779,
+              "physicalInputDataSize": "174264627B",
+              "peakUserMemoryReservation": "107359768B",
+              "spilledDataSize": "0B",
+              "totalCpuTime": "1.43s",
+              "totalTasks": 9,
+              "totalDrivers": 226
+            }
+          ]
+        }
+      },
+      {
+        "accounting_complete": true,
+        "complete": true,
+        "copies": 131072,
+        "engine": "trino",
+        "error": "",
+        "exact": true,
+        "files": 48,
+        "http_bytes": 0,
+        "kind": "sum",
+        "mode": "compiled",
+        "phase_seconds": {
+          "capture_catalog_batch": 0.01382865,
+          "capture_finalize": 0.002783657,
+          "capture_register": 0.002491656
+        },
+        "phases": {
+          "capture_catalog_batch": 1,
+          "capture_finalize": 1,
+          "capture_register": 1
+        },
+        "proof": "6dc0c09d6bb7a8fad5cc107eac8de7b37823301240534da2ea57fd8ae992f847",
+        "repetition": 0,
+        "seconds": 4.110947136,
+        "trino_physical_bytes": 190357023,
+        "work": {
+          "duckdb_http": null,
+          "trino_statements": [
+            {
+              "planningTime": "44.29ms",
+              "analysisTime": "22.02ms",
+              "physicalInputPositions": 1270003,
+              "physicalInputDataSize": "190357023B",
+              "peakUserMemoryReservation": "216434960B",
+              "spilledDataSize": "0B",
+              "totalCpuTime": "2.68s",
+              "totalTasks": 19,
+              "totalDrivers": 264
+            }
+          ]
+        }
+      },
+      {
+        "accounting_complete": true,
+        "complete": true,
+        "copies": 131072,
+        "engine": "trino",
+        "error": "",
+        "exact": true,
+        "files": 48,
+        "http_bytes": 0,
+        "kind": "groups",
+        "mode": "native",
+        "phase_seconds": {},
+        "phases": {},
+        "proof": "6dc0c09d6bb7a8fad5cc107eac8de7b37823301240534da2ea57fd8ae992f847",
+        "repetition": 0,
+        "seconds": 1.6294218950000001,
+        "trino_physical_bytes": 174264627,
+        "work": {
+          "duckdb_http": null,
+          "trino_statements": [
+            {
+              "planningTime": "34.25ms",
+              "analysisTime": "22.30ms",
+              "physicalInputPositions": 1187779,
+              "physicalInputDataSize": "174264627B",
+              "peakUserMemoryReservation": "97768032B",
+              "spilledDataSize": "0B",
+              "totalCpuTime": "1.37s",
+              "totalTasks": 13,
+              "totalDrivers": 236
+            }
+          ]
+        }
+      },
+      {
+        "accounting_complete": true,
+        "complete": true,
+        "copies": 131072,
+        "engine": "trino",
+        "error": "",
+        "exact": true,
+        "files": 48,
+        "http_bytes": 0,
+        "kind": "groups",
+        "mode": "compiled",
+        "phase_seconds": {
+          "capture_catalog_batch": 0.012625014,
+          "capture_finalize": 0.002426676,
+          "capture_register": 0.002213695
+        },
+        "phases": {
+          "capture_catalog_batch": 1,
+          "capture_finalize": 1,
+          "capture_register": 1
+        },
+        "proof": "6dc0c09d6bb7a8fad5cc107eac8de7b37823301240534da2ea57fd8ae992f847",
+        "repetition": 0,
+        "seconds": 4.647514589,
+        "trino_physical_bytes": 206308262,
+        "work": {
+          "duckdb_http": null,
+          "trino_statements": [
+            {
+              "planningTime": "73.44ms",
+              "analysisTime": "68.71ms",
+              "physicalInputPositions": 1351488,
+              "physicalInputDataSize": "206308262B",
+              "peakUserMemoryReservation": "190079488B",
+              "spilledDataSize": "0B",
+              "totalCpuTime": "3.09s",
+              "totalTasks": 24,
+              "totalDrivers": 279
+            }
+          ]
+        }
+      },
+      {
+        "accounting_complete": true,
+        "complete": true,
+        "copies": 131072,
+        "engine": "trino",
+        "error": "",
+        "exact": true,
+        "files": 48,
+        "http_bytes": 0,
+        "kind": "field_selective",
+        "mode": "native",
+        "phase_seconds": {},
+        "phases": {},
+        "proof": "6dc0c09d6bb7a8fad5cc107eac8de7b37823301240534da2ea57fd8ae992f847",
+        "repetition": 0,
+        "seconds": 0.819452332,
+        "trino_physical_bytes": 159813973,
+        "work": {
+          "duckdb_http": null,
+          "trino_statements": [
+            {
+              "planningTime": "32.94ms",
+              "analysisTime": "22.68ms",
+              "physicalInputPositions": 1114051,
+              "physicalInputDataSize": "159813973B",
+              "peakUserMemoryReservation": "17178048B",
+              "spilledDataSize": "0B",
+              "totalCpuTime": "755.00ms",
+              "totalTasks": 9,
+              "totalDrivers": 226
+            }
+          ]
+        }
+      },
+      {
+        "accounting_complete": true,
+        "complete": true,
+        "copies": 131072,
+        "engine": "trino",
+        "error": "",
+        "exact": true,
+        "files": 48,
+        "http_bytes": 1145349,
+        "kind": "field_selective",
+        "mode": "compiled",
+        "phase_seconds": {
+          "capture_catalog_batch": 0.013025872,
+          "capture_finalize": 0.001809432,
+          "capture_register": 0.002140658,
+          "engine_queue": 0.000001624,
+          "posting_join_literal": 8.4e-8,
+          "posting_join_lookup": 0.121459012,
+          "posting_join_selection_admitted": 0.000001,
+          "posting_lookup": 0.106993301,
+          "posting_selection_admitted": 8.75e-7
+        },
+        "phases": {
+          "capture_catalog_batch": 1,
+          "capture_finalize": 1,
+          "capture_register": 1,
+          "engine_queue": 2,
+          "posting_join_literal": 1,
+          "posting_join_lookup": 2,
+          "posting_join_selection_admitted": 2,
+          "posting_lookup": 1,
+          "posting_selection_admitted": 1
+        },
+        "proof": "6dc0c09d6bb7a8fad5cc107eac8de7b37823301240534da2ea57fd8ae992f847",
+        "repetition": 0,
+        "seconds": 0.695982581,
+        "trino_physical_bytes": 9355298,
+        "work": {
+          "duckdb_http": {
+            "posting_join": {
+              "connections": 1,
+              "get": 69,
+              "parquet_get": 61,
+              "manifest_get": 6,
+              "metadata_json_get": 2,
+              "other_get": 0,
+              "head": 3,
+              "response_body_bytes": 947247,
+              "parquet_body_bytes": 912858,
+              "metadata_body_bytes": 34389,
+              "other_body_bytes": 0
+            },
+            "posting_seed": {
+              "connections": 1,
+              "get": 98,
+              "parquet_get": 94,
+              "manifest_get": 3,
+              "metadata_json_get": 1,
+              "other_get": 0,
+              "head": 1,
+              "response_body_bytes": 198102,
+              "parquet_body_bytes": 180840,
+              "metadata_body_bytes": 17262,
+              "other_body_bytes": 0
+            }
+          },
+          "trino_statements": [
+            {
+              "planningTime": "130.62ms",
+              "analysisTime": "23.88ms",
+              "physicalInputPositions": 57344,
+              "physicalInputDataSize": "9355298B",
+              "peakUserMemoryReservation": "5532584B",
+              "spilledDataSize": "0B",
+              "totalCpuTime": "97.00ms",
+              "totalTasks": 17,
+              "totalDrivers": 94
+            }
+          ]
+        }
+      },
+      {
+        "accounting_complete": true,
+        "complete": true,
+        "copies": 131072,
+        "engine": "trino",
+        "error": "",
+        "exact": true,
+        "files": 48,
+        "http_bytes": 0,
+        "kind": "sum",
+        "mode": "compiled",
+        "phase_seconds": {
+          "capture_catalog_batch": 0.011899417,
+          "capture_finalize": 0.001949742,
+          "capture_register": 0.001818185
+        },
+        "phases": {
+          "capture_catalog_batch": 1,
+          "capture_finalize": 1,
+          "capture_register": 1
+        },
+        "proof": "6dc0c09d6bb7a8fad5cc107eac8de7b37823301240534da2ea57fd8ae992f847",
+        "repetition": 1,
+        "seconds": 2.89114536,
+        "trino_physical_bytes": 206324176,
+        "work": {
+          "duckdb_http": null,
+          "trino_statements": [
+            {
+              "planningTime": "46.96ms",
+              "analysisTime": "21.47ms",
+              "physicalInputPositions": 1351552,
+              "physicalInputDataSize": "206324176B",
+              "peakUserMemoryReservation": "201002984B",
+              "spilledDataSize": "0B",
+              "totalCpuTime": "2.36s",
+              "totalTasks": 19,
+              "totalDrivers": 264
+            }
+          ]
+        }
+      },
+      {
+        "accounting_complete": true,
+        "complete": true,
+        "copies": 131072,
+        "engine": "trino",
+        "error": "",
+        "exact": true,
+        "files": 48,
+        "http_bytes": 0,
+        "kind": "sum",
+        "mode": "native",
+        "phase_seconds": {},
+        "phases": {},
+        "proof": "6dc0c09d6bb7a8fad5cc107eac8de7b37823301240534da2ea57fd8ae992f847",
+        "repetition": 1,
+        "seconds": 1.412808869,
+        "trino_physical_bytes": 174264627,
+        "work": {
+          "duckdb_http": null,
+          "trino_statements": [
+            {
+              "planningTime": "33.13ms",
+              "analysisTime": "21.58ms",
+              "physicalInputPositions": 1187779,
+              "physicalInputDataSize": "174264627B",
+              "peakUserMemoryReservation": "106370432B",
+              "spilledDataSize": "0B",
+              "totalCpuTime": "1.37s",
+              "totalTasks": 9,
+              "totalDrivers": 226
+            }
+          ]
+        }
+      },
+      {
+        "accounting_complete": true,
+        "complete": true,
+        "copies": 131072,
+        "engine": "trino",
+        "error": "",
+        "exact": true,
+        "files": 48,
+        "http_bytes": 0,
+        "kind": "groups",
+        "mode": "compiled",
+        "phase_seconds": {
+          "capture_catalog_batch": 0.012478466,
+          "capture_finalize": 0.002294739,
+          "capture_register": 0.00225083
+        },
+        "phases": {
+          "capture_catalog_batch": 1,
+          "capture_finalize": 1,
+          "capture_register": 1
+        },
+        "proof": "6dc0c09d6bb7a8fad5cc107eac8de7b37823301240534da2ea57fd8ae992f847",
+        "repetition": 1,
+        "seconds": 3.706551589,
+        "trino_physical_bytes": 204740581,
+        "work": {
+          "duckdb_http": null,
+          "trino_statements": [
+            {
+              "planningTime": "81.03ms",
+              "analysisTime": "31.45ms",
+              "physicalInputPositions": 1343471,
+              "physicalInputDataSize": "204740581B",
+              "peakUserMemoryReservation": "181242216B",
+              "spilledDataSize": "0B",
+              "totalCpuTime": "2.72s",
+              "totalTasks": 24,
+              "totalDrivers": 279
+            }
+          ]
+        }
+      },
+      {
+        "accounting_complete": true,
+        "complete": true,
+        "copies": 131072,
+        "engine": "trino",
+        "error": "",
+        "exact": true,
+        "files": 48,
+        "http_bytes": 0,
+        "kind": "groups",
+        "mode": "native",
+        "phase_seconds": {},
+        "phases": {},
+        "proof": "6dc0c09d6bb7a8fad5cc107eac8de7b37823301240534da2ea57fd8ae992f847",
+        "repetition": 1,
+        "seconds": 1.3110052460000001,
+        "trino_physical_bytes": 174264627,
+        "work": {
+          "duckdb_http": null,
+          "trino_statements": [
+            {
+              "planningTime": "35.52ms",
+              "analysisTime": "22.02ms",
+              "physicalInputPositions": 1187779,
+              "physicalInputDataSize": "174264627B",
+              "peakUserMemoryReservation": "106598888B",
+              "spilledDataSize": "0B",
+              "totalCpuTime": "1.37s",
+              "totalTasks": 13,
+              "totalDrivers": 236
+            }
+          ]
+        }
+      },
+      {
+        "accounting_complete": true,
+        "complete": true,
+        "copies": 131072,
+        "engine": "trino",
+        "error": "",
+        "exact": true,
+        "files": 48,
+        "http_bytes": 1145349,
+        "kind": "field_selective",
+        "mode": "compiled",
+        "phase_seconds": {
+          "capture_catalog_batch": 0.013402742,
+          "capture_finalize": 0.002005233,
+          "capture_register": 0.002607045,
+          "engine_queue": 0.000002999,
+          "posting_join_literal": 8.4e-8,
+          "posting_join_lookup": 0.075692157,
+          "posting_join_selection_admitted": 9.170000000000001e-7,
+          "posting_lookup": 0.110827912,
+          "posting_selection_admitted": 5.41e-7
+        },
+        "phases": {
+          "capture_catalog_batch": 1,
+          "capture_finalize": 1,
+          "capture_register": 1,
+          "engine_queue": 2,
+          "posting_join_literal": 1,
+          "posting_join_lookup": 2,
+          "posting_join_selection_admitted": 2,
+          "posting_lookup": 1,
+          "posting_selection_admitted": 1
+        },
+        "proof": "6dc0c09d6bb7a8fad5cc107eac8de7b37823301240534da2ea57fd8ae992f847",
+        "repetition": 1,
+        "seconds": 0.614887951,
+        "trino_physical_bytes": 9355298,
+        "work": {
+          "duckdb_http": {
+            "posting_join": {
+              "connections": 1,
+              "get": 69,
+              "parquet_get": 61,
+              "manifest_get": 6,
+              "metadata_json_get": 2,
+              "other_get": 0,
+              "head": 3,
+              "response_body_bytes": 947247,
+              "parquet_body_bytes": 912858,
+              "metadata_body_bytes": 34389,
+              "other_body_bytes": 0
+            },
+            "posting_seed": {
+              "connections": 1,
+              "get": 98,
+              "parquet_get": 94,
+              "manifest_get": 3,
+              "metadata_json_get": 1,
+              "other_get": 0,
+              "head": 1,
+              "response_body_bytes": 198102,
+              "parquet_body_bytes": 180840,
+              "metadata_body_bytes": 17262,
+              "other_body_bytes": 0
+            }
+          },
+          "trino_statements": [
+            {
+              "planningTime": "86.21ms",
+              "analysisTime": "28.46ms",
+              "physicalInputPositions": 57344,
+              "physicalInputDataSize": "9355298B",
+              "peakUserMemoryReservation": "4488736B",
+              "spilledDataSize": "0B",
+              "totalCpuTime": "80.00ms",
+              "totalTasks": 17,
+              "totalDrivers": 94
+            }
+          ]
+        }
+      },
+      {
+        "accounting_complete": true,
+        "complete": true,
+        "copies": 131072,
+        "engine": "trino",
+        "error": "",
+        "exact": true,
+        "files": 48,
+        "http_bytes": 0,
+        "kind": "field_selective",
+        "mode": "native",
+        "phase_seconds": {},
+        "phases": {},
+        "proof": "6dc0c09d6bb7a8fad5cc107eac8de7b37823301240534da2ea57fd8ae992f847",
+        "repetition": 1,
+        "seconds": 0.839670055,
+        "trino_physical_bytes": 159813973,
+        "work": {
+          "duckdb_http": null,
+          "trino_statements": [
+            {
+              "planningTime": "33.00ms",
+              "analysisTime": "21.37ms",
+              "physicalInputPositions": 1114051,
+              "physicalInputDataSize": "159813973B",
+              "peakUserMemoryReservation": "18226624B",
+              "spilledDataSize": "0B",
+              "totalCpuTime": "760.00ms",
+              "totalTasks": 9,
+              "totalDrivers": 226
+            }
+          ]
+        }
+      },
+      {
+        "accounting_complete": true,
+        "complete": true,
+        "copies": 131072,
+        "engine": "duckdb",
+        "error": "",
+        "exact": true,
+        "files": 48,
+        "http_bytes": 117833878,
+        "kind": "sum",
+        "mode": "compiled",
+        "phase_seconds": {
+          "acquire": 0.056783296,
+          "capture_catalog_batch": 0.012394016,
+          "capture_finalize": 0.00246358,
+          "capture_register": 0.00229336,
+          "engine_queue": 4.58e-7,
+          "matching": 2.223865383,
+          "projection_probe": 0.000036994
+        },
+        "phases": {
+          "acquire": 1,
+          "capture_catalog_batch": 1,
+          "capture_finalize": 1,
+          "capture_register": 1,
+          "engine_queue": 1,
+          "matching": 1,
+          "projection_probe": 1
+        },
+        "proof": "6dc0c09d6bb7a8fad5cc107eac8de7b37823301240534da2ea57fd8ae992f847",
+        "repetition": 1,
+        "seconds": 2.384356466,
+        "trino_physical_bytes": 0,
+        "work": {
+          "duckdb_http": {
+            "execution": {
+              "connections": 1,
+              "get": 1402,
+              "parquet_get": 1402,
+              "manifest_get": 0,
+              "metadata_json_get": 0,
+              "other_get": 0,
+              "head": 51,
+              "response_body_bytes": 117833878,
+              "parquet_body_bytes": 117833878,
+              "metadata_body_bytes": 0,
+              "other_body_bytes": 0
+            }
+          }
+        }
+      },
+      {
+        "accounting_complete": true,
+        "complete": true,
+        "copies": 131072,
+        "engine": "duckdb",
+        "error": "",
+        "exact": true,
+        "files": 48,
+        "http_bytes": 88739707,
+        "kind": "sum",
+        "mode": "native",
+        "phase_seconds": {},
+        "phases": {},
+        "proof": "6dc0c09d6bb7a8fad5cc107eac8de7b37823301240534da2ea57fd8ae992f847",
+        "repetition": 1,
+        "seconds": 5.38554103,
+        "trino_physical_bytes": 0,
+        "work": {
+          "duckdb_http": {
+            "native": {
+              "connections": 1,
+              "get": 1021,
+              "parquet_get": 1021,
+              "manifest_get": 0,
+              "metadata_json_get": 0,
+              "other_get": 0,
+              "head": 48,
+              "response_body_bytes": 88739707,
+              "parquet_body_bytes": 88739707,
+              "metadata_body_bytes": 0,
+              "other_body_bytes": 0
+            }
+          }
+        }
+      },
+      {
+        "accounting_complete": true,
+        "complete": true,
+        "copies": 131072,
+        "engine": "duckdb",
+        "error": "",
+        "exact": true,
+        "files": 48,
+        "http_bytes": 123076982,
+        "kind": "groups",
+        "mode": "compiled",
+        "phase_seconds": {
+          "acquire": 0.063660571,
+          "capture_catalog_batch": 0.011777493,
+          "capture_finalize": 0.001993362,
+          "capture_register": 0.002016109,
+          "engine_queue": 4.58e-7,
+          "matching": 2.24994504,
+          "projection_probe": 0.000033203
+        },
+        "phases": {
+          "acquire": 1,
+          "capture_catalog_batch": 1,
+          "capture_finalize": 1,
+          "capture_register": 1,
+          "engine_queue": 1,
+          "matching": 1,
+          "projection_probe": 1
+        },
+        "proof": "6dc0c09d6bb7a8fad5cc107eac8de7b37823301240534da2ea57fd8ae992f847",
+        "repetition": 1,
+        "seconds": 2.421915439,
+        "trino_physical_bytes": 0,
+        "work": {
+          "duckdb_http": {
+            "execution": {
+              "connections": 1,
+              "get": 1631,
+              "parquet_get": 1631,
+              "manifest_get": 0,
+              "metadata_json_get": 0,
+              "other_get": 0,
+              "head": 51,
+              "response_body_bytes": 123076982,
+              "parquet_body_bytes": 123076982,
+              "metadata_body_bytes": 0,
+              "other_body_bytes": 0
+            }
+          }
+        }
+      },
+      {
+        "accounting_complete": true,
+        "complete": true,
+        "copies": 131072,
+        "engine": "duckdb",
+        "error": "",
+        "exact": true,
+        "files": 48,
+        "http_bytes": 88739707,
+        "kind": "groups",
+        "mode": "native",
+        "phase_seconds": {},
+        "phases": {},
+        "proof": "6dc0c09d6bb7a8fad5cc107eac8de7b37823301240534da2ea57fd8ae992f847",
+        "repetition": 1,
+        "seconds": 5.626397621,
+        "trino_physical_bytes": 0,
+        "work": {
+          "duckdb_http": {
+            "native": {
+              "connections": 1,
+              "get": 1021,
+              "parquet_get": 1021,
+              "manifest_get": 0,
+              "metadata_json_get": 0,
+              "other_get": 0,
+              "head": 48,
+              "response_body_bytes": 88739707,
+              "parquet_body_bytes": 88739707,
+              "metadata_body_bytes": 0,
+              "other_body_bytes": 0
+            }
+          }
+        }
+      },
+      {
+        "accounting_complete": true,
+        "complete": true,
+        "copies": 131072,
+        "engine": "duckdb",
+        "error": "",
+        "exact": true,
+        "files": 48,
+        "http_bytes": 5270978,
+        "kind": "field_selective",
+        "mode": "compiled",
+        "phase_seconds": {
+          "acquire": 0.000350036,
+          "capture_catalog_batch": 0.01192725,
+          "capture_finalize": 0.001887618,
+          "capture_register": 0.002223322,
+          "engine_queue": 0.000001666,
+          "matching": 0.122961658,
+          "posting_join_literal": 8.4e-8,
+          "posting_join_lookup": 0.076752874,
+          "posting_join_selection_admitted": 7.92e-7,
+          "posting_lookup": 0.139296557,
+          "posting_selection_admitted": 4.59e-7,
+          "projection_probe": 0.000016123
+        },
+        "phases": {
+          "acquire": 1,
+          "capture_catalog_batch": 1,
+          "capture_finalize": 1,
+          "capture_register": 1,
+          "engine_queue": 3,
+          "matching": 1,
+          "posting_join_literal": 1,
+          "posting_join_lookup": 2,
+          "posting_join_selection_admitted": 2,
+          "posting_lookup": 1,
+          "posting_selection_admitted": 1,
+          "projection_probe": 1
+        },
+        "proof": "6dc0c09d6bb7a8fad5cc107eac8de7b37823301240534da2ea57fd8ae992f847",
+        "repetition": 1,
+        "seconds": 0.37960618,
+        "trino_physical_bytes": 0,
+        "work": {
+          "duckdb_http": {
+            "execution": {
+              "connections": 1,
+              "get": 92,
+              "parquet_get": 92,
+              "manifest_get": 0,
+              "metadata_json_get": 0,
+              "other_get": 0,
+              "head": 6,
+              "response_body_bytes": 4125629,
+              "parquet_body_bytes": 4125629,
+              "metadata_body_bytes": 0,
+              "other_body_bytes": 0
+            },
+            "posting_join": {
+              "connections": 1,
+              "get": 69,
+              "parquet_get": 61,
+              "manifest_get": 6,
+              "metadata_json_get": 2,
+              "other_get": 0,
+              "head": 3,
+              "response_body_bytes": 947247,
+              "parquet_body_bytes": 912858,
+              "metadata_body_bytes": 34389,
+              "other_body_bytes": 0
+            },
+            "posting_seed": {
+              "connections": 1,
+              "get": 98,
+              "parquet_get": 94,
+              "manifest_get": 3,
+              "metadata_json_get": 1,
+              "other_get": 0,
+              "head": 1,
+              "response_body_bytes": 198102,
+              "parquet_body_bytes": 180840,
+              "metadata_body_bytes": 17262,
+              "other_body_bytes": 0
+            }
+          }
+        }
+      },
+      {
+        "accounting_complete": true,
+        "complete": true,
+        "copies": 131072,
+        "engine": "duckdb",
+        "error": "",
+        "exact": true,
+        "files": 48,
+        "http_bytes": 70095723,
+        "kind": "field_selective",
+        "mode": "native",
+        "phase_seconds": {},
+        "phases": {},
+        "proof": "6dc0c09d6bb7a8fad5cc107eac8de7b37823301240534da2ea57fd8ae992f847",
+        "repetition": 1,
+        "seconds": 3.547942305,
+        "trino_physical_bytes": 0,
+        "work": {
+          "duckdb_http": {
+            "native": {
+              "connections": 1,
+              "get": 601,
+              "parquet_get": 601,
+              "manifest_get": 0,
+              "metadata_json_get": 0,
+              "other_get": 0,
+              "head": 48,
+              "response_body_bytes": 70095723,
+              "parquet_body_bytes": 70095723,
+              "metadata_body_bytes": 0,
+              "other_body_bytes": 0
+            }
+          }
+        }
+      },
+      {
+        "accounting_complete": true,
+        "complete": true,
+        "copies": 131072,
+        "engine": "duckdb",
+        "error": "",
+        "exact": true,
+        "files": 48,
+        "http_bytes": 88739707,
+        "kind": "sum",
+        "mode": "native",
+        "phase_seconds": {},
+        "phases": {},
+        "proof": "6dc0c09d6bb7a8fad5cc107eac8de7b37823301240534da2ea57fd8ae992f847",
+        "repetition": 2,
+        "seconds": 5.426422459,
+        "trino_physical_bytes": 0,
+        "work": {
+          "duckdb_http": {
+            "native": {
+              "connections": 1,
+              "get": 1021,
+              "parquet_get": 1021,
+              "manifest_get": 0,
+              "metadata_json_get": 0,
+              "other_get": 0,
+              "head": 48,
+              "response_body_bytes": 88739707,
+              "parquet_body_bytes": 88739707,
+              "metadata_body_bytes": 0,
+              "other_body_bytes": 0
+            }
+          }
+        }
+      },
+      {
+        "accounting_complete": true,
+        "complete": true,
+        "copies": 131072,
+        "engine": "duckdb",
+        "error": "",
+        "exact": true,
+        "files": 48,
+        "http_bytes": 114273674,
+        "kind": "sum",
+        "mode": "compiled",
+        "phase_seconds": {
+          "acquire": 0.050877903,
+          "capture_catalog_batch": 0.012754107,
+          "capture_finalize": 0.002636686,
+          "capture_register": 0.002442418,
+          "engine_queue": 3.75e-7,
+          "matching": 2.044606019,
+          "projection_probe": 0.000029871
+        },
+        "phases": {
+          "acquire": 1,
+          "capture_catalog_batch": 1,
+          "capture_finalize": 1,
+          "capture_register": 1,
+          "engine_queue": 1,
+          "matching": 1,
+          "projection_probe": 1
+        },
+        "proof": "6dc0c09d6bb7a8fad5cc107eac8de7b37823301240534da2ea57fd8ae992f847",
+        "repetition": 2,
+        "seconds": 2.197077758,
+        "trino_physical_bytes": 0,
+        "work": {
+          "duckdb_http": {
+            "execution": {
+              "connections": 1,
+              "get": 1366,
+              "parquet_get": 1366,
+              "manifest_get": 0,
+              "metadata_json_get": 0,
+              "other_get": 0,
+              "head": 51,
+              "response_body_bytes": 114273674,
+              "parquet_body_bytes": 114273674,
+              "metadata_body_bytes": 0,
+              "other_body_bytes": 0
+            }
+          }
+        }
+      },
+      {
+        "accounting_complete": true,
+        "complete": true,
+        "copies": 131072,
+        "engine": "duckdb",
+        "error": "",
+        "exact": true,
+        "files": 48,
+        "http_bytes": 88739707,
+        "kind": "groups",
+        "mode": "native",
+        "phase_seconds": {},
+        "phases": {},
+        "proof": "6dc0c09d6bb7a8fad5cc107eac8de7b37823301240534da2ea57fd8ae992f847",
+        "repetition": 2,
+        "seconds": 5.664357477,
+        "trino_physical_bytes": 0,
+        "work": {
+          "duckdb_http": {
+            "native": {
+              "connections": 1,
+              "get": 1021,
+              "parquet_get": 1021,
+              "manifest_get": 0,
+              "metadata_json_get": 0,
+              "other_get": 0,
+              "head": 48,
+              "response_body_bytes": 88739707,
+              "parquet_body_bytes": 88739707,
+              "metadata_body_bytes": 0,
+              "other_body_bytes": 0
+            }
+          }
+        }
+      },
+      {
+        "accounting_complete": true,
+        "complete": true,
+        "copies": 131072,
+        "engine": "duckdb",
+        "error": "",
+        "exact": true,
+        "files": 48,
+        "http_bytes": 117754723,
+        "kind": "groups",
+        "mode": "compiled",
+        "phase_seconds": {
+          "acquire": 0.055643801,
+          "capture_catalog_batch": 0.011892964,
+          "capture_finalize": 0.001944047,
+          "capture_register": 0.002459243,
+          "engine_queue": 3.33e-7,
+          "matching": 2.058843138,
+          "projection_probe": 0.000055744
+        },
+        "phases": {
+          "acquire": 1,
+          "capture_catalog_batch": 1,
+          "capture_finalize": 1,
+          "capture_register": 1,
+          "engine_queue": 1,
+          "matching": 1,
+          "projection_probe": 1
+        },
+        "proof": "6dc0c09d6bb7a8fad5cc107eac8de7b37823301240534da2ea57fd8ae992f847",
+        "repetition": 2,
+        "seconds": 2.218550915,
+        "trino_physical_bytes": 0,
+        "work": {
+          "duckdb_http": {
+            "execution": {
+              "connections": 1,
+              "get": 1364,
+              "parquet_get": 1364,
+              "manifest_get": 0,
+              "metadata_json_get": 0,
+              "other_get": 0,
+              "head": 51,
+              "response_body_bytes": 117754723,
+              "parquet_body_bytes": 117754723,
+              "metadata_body_bytes": 0,
+              "other_body_bytes": 0
+            }
+          }
+        }
+      },
+      {
+        "accounting_complete": true,
+        "complete": true,
+        "copies": 131072,
+        "engine": "duckdb",
+        "error": "",
+        "exact": true,
+        "files": 48,
+        "http_bytes": 70095723,
+        "kind": "field_selective",
+        "mode": "native",
+        "phase_seconds": {},
+        "phases": {},
+        "proof": "6dc0c09d6bb7a8fad5cc107eac8de7b37823301240534da2ea57fd8ae992f847",
+        "repetition": 2,
+        "seconds": 3.540735928,
+        "trino_physical_bytes": 0,
+        "work": {
+          "duckdb_http": {
+            "native": {
+              "connections": 1,
+              "get": 601,
+              "parquet_get": 601,
+              "manifest_get": 0,
+              "metadata_json_get": 0,
+              "other_get": 0,
+              "head": 48,
+              "response_body_bytes": 70095723,
+              "parquet_body_bytes": 70095723,
+              "metadata_body_bytes": 0,
+              "other_body_bytes": 0
+            }
+          }
+        }
+      },
+      {
+        "accounting_complete": true,
+        "complete": true,
+        "copies": 131072,
+        "engine": "duckdb",
+        "error": "",
+        "exact": true,
+        "files": 48,
+        "http_bytes": 5270978,
+        "kind": "field_selective",
+        "mode": "compiled",
+        "phase_seconds": {
+          "acquire": 0.000411503,
+          "capture_catalog_batch": 0.011931956,
+          "capture_finalize": 0.001813204,
+          "capture_register": 0.002535469,
+          "engine_queue": 0.000001292,
+          "matching": 0.078705857,
+          "posting_join_literal": 8.3e-8,
+          "posting_join_lookup": 0.122741571,
+          "posting_join_selection_admitted": 0.000001167,
+          "posting_lookup": 0.117323292,
+          "posting_selection_admitted": 5e-7,
+          "projection_probe": 0.000018582
+        },
+        "phases": {
+          "acquire": 1,
+          "capture_catalog_batch": 1,
+          "capture_finalize": 1,
+          "capture_register": 1,
+          "engine_queue": 3,
+          "matching": 1,
+          "posting_join_literal": 1,
+          "posting_join_lookup": 2,
+          "posting_join_selection_admitted": 2,
+          "posting_lookup": 1,
+          "posting_selection_admitted": 1,
+          "projection_probe": 1
+        },
+        "proof": "6dc0c09d6bb7a8fad5cc107eac8de7b37823301240534da2ea57fd8ae992f847",
+        "repetition": 2,
+        "seconds": 0.360697093,
+        "trino_physical_bytes": 0,
+        "work": {
+          "duckdb_http": {
+            "execution": {
+              "connections": 1,
+              "get": 92,
+              "parquet_get": 92,
+              "manifest_get": 0,
+              "metadata_json_get": 0,
+              "other_get": 0,
+              "head": 6,
+              "response_body_bytes": 4125629,
+              "parquet_body_bytes": 4125629,
+              "metadata_body_bytes": 0,
+              "other_body_bytes": 0
+            },
+            "posting_join": {
+              "connections": 1,
+              "get": 69,
+              "parquet_get": 61,
+              "manifest_get": 6,
+              "metadata_json_get": 2,
+              "other_get": 0,
+              "head": 3,
+              "response_body_bytes": 947247,
+              "parquet_body_bytes": 912858,
+              "metadata_body_bytes": 34389,
+              "other_body_bytes": 0
+            },
+            "posting_seed": {
+              "connections": 1,
+              "get": 98,
+              "parquet_get": 94,
+              "manifest_get": 3,
+              "metadata_json_get": 1,
+              "other_get": 0,
+              "head": 1,
+              "response_body_bytes": 198102,
+              "parquet_body_bytes": 180840,
+              "metadata_body_bytes": 17262,
+              "other_body_bytes": 0
+            }
+          }
+        }
+      },
+      {
+        "accounting_complete": true,
+        "complete": true,
+        "copies": 131072,
+        "engine": "trino",
+        "error": "",
+        "exact": true,
+        "files": 48,
+        "http_bytes": 0,
+        "kind": "sum",
+        "mode": "native",
+        "phase_seconds": {},
+        "phases": {},
+        "proof": "6dc0c09d6bb7a8fad5cc107eac8de7b37823301240534da2ea57fd8ae992f847",
+        "repetition": 2,
+        "seconds": 1.505602531,
+        "trino_physical_bytes": 174264627,
+        "work": {
+          "duckdb_http": null,
+          "trino_statements": [
+            {
+              "planningTime": "64.68ms",
+              "analysisTime": "23.44ms",
+              "physicalInputPositions": 1187779,
+              "physicalInputDataSize": "174264627B",
+              "peakUserMemoryReservation": "101725448B",
+              "spilledDataSize": "0B",
+              "totalCpuTime": "1.38s",
+              "totalTasks": 9,
+              "totalDrivers": 226
+            }
+          ]
+        }
+      },
+      {
+        "accounting_complete": true,
+        "complete": true,
+        "copies": 131072,
+        "engine": "trino",
+        "error": "",
+        "exact": true,
+        "files": 48,
+        "http_bytes": 0,
+        "kind": "sum",
+        "mode": "compiled",
+        "phase_seconds": {
+          "capture_catalog_batch": 0.012379579,
+          "capture_finalize": 0.002276084,
+          "capture_register": 0.002546351
+        },
+        "phases": {
+          "capture_catalog_batch": 1,
+          "capture_finalize": 1,
+          "capture_register": 1
+        },
+        "proof": "6dc0c09d6bb7a8fad5cc107eac8de7b37823301240534da2ea57fd8ae992f847",
+        "repetition": 2,
+        "seconds": 2.644756494,
+        "trino_physical_bytes": 174271440,
+        "work": {
+          "duckdb_http": null,
+          "trino_statements": [
+            {
+              "planningTime": "44.95ms",
+              "analysisTime": "49.74ms",
+              "physicalInputPositions": 1187827,
+              "physicalInputDataSize": "174271440B",
+              "peakUserMemoryReservation": "173408656B",
+              "spilledDataSize": "0B",
+              "totalCpuTime": "2.11s",
+              "totalTasks": 19,
+              "totalDrivers": 264
+            }
+          ]
+        }
+      },
+      {
+        "accounting_complete": true,
+        "complete": true,
+        "copies": 131072,
+        "engine": "trino",
+        "error": "",
+        "exact": true,
+        "files": 48,
+        "http_bytes": 0,
+        "kind": "groups",
+        "mode": "native",
+        "phase_seconds": {},
+        "phases": {},
+        "proof": "6dc0c09d6bb7a8fad5cc107eac8de7b37823301240534da2ea57fd8ae992f847",
+        "repetition": 2,
+        "seconds": 1.396371493,
+        "trino_physical_bytes": 174264627,
+        "work": {
+          "duckdb_http": null,
+          "trino_statements": [
+            {
+              "planningTime": "32.82ms",
+              "analysisTime": "23.07ms",
+              "physicalInputPositions": 1187779,
+              "physicalInputDataSize": "174264627B",
+              "peakUserMemoryReservation": "100618632B",
+              "spilledDataSize": "0B",
+              "totalCpuTime": "1.39s",
+              "totalTasks": 13,
+              "totalDrivers": 236
+            }
+          ]
+        }
+      },
+      {
+        "accounting_complete": true,
+        "complete": true,
+        "copies": 131072,
+        "engine": "trino",
+        "error": "",
+        "exact": true,
+        "files": 48,
+        "http_bytes": 0,
+        "kind": "groups",
+        "mode": "compiled",
+        "phase_seconds": {
+          "capture_catalog_batch": 0.012380117,
+          "capture_finalize": 0.002343051,
+          "capture_register": 0.001987748
+        },
+        "phases": {
+          "capture_catalog_batch": 1,
+          "capture_finalize": 1,
+          "capture_register": 1
+        },
+        "proof": "6dc0c09d6bb7a8fad5cc107eac8de7b37823301240534da2ea57fd8ae992f847",
+        "repetition": 2,
+        "seconds": 3.62374203,
+        "trino_physical_bytes": 207950401,
+        "work": {
+          "duckdb_http": null,
+          "trino_statements": [
+            {
+              "planningTime": "72.02ms",
+              "analysisTime": "28.79ms",
+              "physicalInputPositions": 1359859,
+              "physicalInputDataSize": "207950401B",
+              "peakUserMemoryReservation": "225498873B",
+              "spilledDataSize": "0B",
+              "totalCpuTime": "2.68s",
+              "totalTasks": 24,
+              "totalDrivers": 279
+            }
+          ]
+        }
+      },
+      {
+        "accounting_complete": true,
+        "complete": true,
+        "copies": 131072,
+        "engine": "trino",
+        "error": "",
+        "exact": true,
+        "files": 48,
+        "http_bytes": 0,
+        "kind": "field_selective",
+        "mode": "native",
+        "phase_seconds": {},
+        "phases": {},
+        "proof": "6dc0c09d6bb7a8fad5cc107eac8de7b37823301240534da2ea57fd8ae992f847",
+        "repetition": 2,
+        "seconds": 0.922560667,
+        "trino_physical_bytes": 159813973,
+        "work": {
+          "duckdb_http": null,
+          "trino_statements": [
+            {
+              "planningTime": "74.87ms",
+              "analysisTime": "22.15ms",
+              "physicalInputPositions": 1114051,
+              "physicalInputDataSize": "159813973B",
+              "peakUserMemoryReservation": "19275200B",
+              "spilledDataSize": "0B",
+              "totalCpuTime": "765.00ms",
+              "totalTasks": 9,
+              "totalDrivers": 226
+            }
+          ]
+        }
+      },
+      {
+        "accounting_complete": true,
+        "complete": true,
+        "copies": 131072,
+        "engine": "trino",
+        "error": "",
+        "exact": true,
+        "files": 48,
+        "http_bytes": 1145349,
+        "kind": "field_selective",
+        "mode": "compiled",
+        "phase_seconds": {
+          "capture_catalog_batch": 0.011911732,
+          "capture_finalize": 0.001939972,
+          "capture_register": 0.002180704,
+          "engine_queue": 0.000001166,
+          "posting_join_literal": 8.3e-8,
+          "posting_join_lookup": 0.07674188300000001,
+          "posting_join_selection_admitted": 0.000001249,
+          "posting_lookup": 0.113553629,
+          "posting_selection_admitted": 6.67e-7
+        },
+        "phases": {
+          "capture_catalog_batch": 1,
+          "capture_finalize": 1,
+          "capture_register": 1,
+          "engine_queue": 2,
+          "posting_join_literal": 1,
+          "posting_join_lookup": 2,
+          "posting_join_selection_admitted": 2,
+          "posting_lookup": 1,
+          "posting_selection_admitted": 1
+        },
+        "proof": "6dc0c09d6bb7a8fad5cc107eac8de7b37823301240534da2ea57fd8ae992f847",
+        "repetition": 2,
+        "seconds": 0.597411519,
+        "trino_physical_bytes": 9355298,
+        "work": {
+          "duckdb_http": {
+            "posting_join": {
+              "connections": 1,
+              "get": 69,
+              "parquet_get": 61,
+              "manifest_get": 6,
+              "metadata_json_get": 2,
+              "other_get": 0,
+              "head": 3,
+              "response_body_bytes": 947247,
+              "parquet_body_bytes": 912858,
+              "metadata_body_bytes": 34389,
+              "other_body_bytes": 0
+            },
+            "posting_seed": {
+              "connections": 1,
+              "get": 98,
+              "parquet_get": 94,
+              "manifest_get": 3,
+              "metadata_json_get": 1,
+              "other_get": 0,
+              "head": 1,
+              "response_body_bytes": 198102,
+              "parquet_body_bytes": 180840,
+              "metadata_body_bytes": 17262,
+              "other_body_bytes": 0
+            }
+          },
+          "trino_statements": [
+            {
+              "planningTime": "91.64ms",
+              "analysisTime": "29.78ms",
+              "physicalInputPositions": 57344,
+              "physicalInputDataSize": "9355298B",
+              "peakUserMemoryReservation": "4353608B",
+              "spilledDataSize": "0B",
+              "totalCpuTime": "79.00ms",
+              "totalTasks": 17,
+              "totalDrivers": 94
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "accounting": {
+    "valid": true,
+    "elapsed_seconds": 159.009760875,
+    "bucket_observation_seconds": 159.039036583,
+    "samples": 81,
+    "sample_interval_seconds": 2,
+    "max_sample_gap_seconds": 2.004664458,
+    "sampling_wall_seconds": 0.34750579200000004,
+    "whole_stack_cpu_seconds": 375.599597,
+    "whole_stack_sampled_peak_bytes_including_cache": 6356324352,
+    "containers": {
+      "catalog-1": {
+        "container_id": "7a454baf029f84e27d76d79ff4d3700e79f5bb9b7d21b93a5241ae9faf940e83",
+        "image": "quay.io/lakekeeper/catalog:v0.14.0@sha256:de87eaca929f208ec0ea4594706d3d70cec50620b62fea07c17e18fdb1a4c592",
+        "cpu_limit": 0.5,
+        "memory_limit_bytes": 805306368,
+        "cpu_seconds": 4.211361,
+        "throttled_seconds": 0,
+        "sampled_peak_bytes_including_cache": 43544576
+      },
+      "collections-trino-1": {
+        "container_id": "9951e1af83a28be0805a412a513a66e70c8d415332b035abf6bd8f414b6584e6",
+        "image": "json-storage-query-decision:local",
+        "cpu_limit": 3,
+        "memory_limit_bytes": 6442450944,
+        "cpu_seconds": 174.174006,
+        "throttled_seconds": 2.572911,
+        "sampled_peak_bytes_including_cache": 971976704,
+        "runtime_settings": {
+          "GOMAXPROCS": "2"
+        }
+      },
+      "control-1": {
+        "container_id": "8cde6ee738796e85c6d8c96c9dc0cd5271fba5289544cfb5227189cf9881dd06",
+        "image": "count-capacity-postgres:local",
+        "cpu_limit": 0.5,
+        "memory_limit_bytes": 536870912,
+        "cpu_seconds": 14.563835,
+        "throttled_seconds": 2.561591,
+        "sampled_peak_bytes_including_cache": 506585088
+      },
+      "objects-1": {
+        "container_id": "3265c38b7f0695326544a9e4a09acca49fdeab08359823535ff79c71d851ae6b",
+        "image": "minio/minio:RELEASE.2025-04-22T22-12-26Z",
+        "cpu_limit": 1,
+        "memory_limit_bytes": 536870912,
+        "cpu_seconds": 60.749306,
+        "throttled_seconds": 60.568902,
+        "sampled_peak_bytes_including_cache": 536858624,
+        "runtime_settings": {
+          "MINIO_MEMLIMIT": "384MiB"
+        }
+      },
+      "trino-1": {
+        "container_id": "c1b9c50b70d4279d41e78aee0206f9db24873f8a0c793fa869ed812384d1c606",
+        "image": "json-storage-trino-capacity-coordinator:483",
+        "cpu_limit": 1,
+        "memory_limit_bytes": 2147483648,
+        "cpu_seconds": 21.168689,
+        "throttled_seconds": 4.100671,
+        "sampled_peak_bytes_including_cache": 1633300480
+      },
+      "trino-worker-1": {
+        "container_id": "353d20f81027d963e614776cba1ce15f5c4d0af58879a77b8778dce641a2b328",
+        "image": "json-storage-trino-capacity-worker:483",
+        "cpu_limit": 1,
+        "memory_limit_bytes": 2147483648,
+        "cpu_seconds": 49.612625,
+        "throttled_seconds": 63.149997,
+        "sampled_peak_bytes_including_cache": 1342177280
+      },
+      "trino-worker-2": {
+        "container_id": "75a7f59a656cf061b63e632b2fd854ff1518dbe61c9049bd08d170806eca516e",
+        "image": "json-storage-trino-capacity-worker:483",
+        "cpu_limit": 1,
+        "memory_limit_bytes": 2147483648,
+        "cpu_seconds": 51.119775,
+        "throttled_seconds": 72.307676,
+        "sampled_peak_bytes_including_cache": 1355829248
+      }
+    },
+    "minio_s3_counter_deltas": {
+      "minio_api_requests_total{name=\"DeleteMultipleObjects\",server=\"127.0.0.1:9000\",type=\"s3\"}": 0,
+      "minio_api_requests_total{name=\"DeleteObject\",server=\"127.0.0.1:9000\",type=\"s3\"}": 0,
+      "minio_api_requests_total{name=\"GetObject\",server=\"127.0.0.1:9000\",type=\"s3\"}": 38411,
+      "minio_api_requests_total{name=\"HeadBucket\",server=\"127.0.0.1:9000\",type=\"s3\"}": 0,
+      "minio_api_requests_total{name=\"HeadObject\",server=\"127.0.0.1:9000\",type=\"s3\"}": 2952,
+      "minio_api_requests_total{name=\"ListObjectVersions\",server=\"127.0.0.1:9000\",type=\"s3\"}": 96,
+      "minio_api_requests_total{name=\"ListObjectsV2\",server=\"127.0.0.1:9000\",type=\"s3\"}": 18,
+      "minio_api_requests_total{name=\"PutBucket\",server=\"127.0.0.1:9000\",type=\"s3\"}": 0,
+      "minio_api_requests_total{name=\"PutObject\",server=\"127.0.0.1:9000\",type=\"s3\"}": 54,
+      "minio_api_requests_traffic_received_bytes{server=\"127.0.0.1:9000\",type=\"s3\"}": 214277,
+      "minio_api_requests_traffic_sent_bytes{server=\"127.0.0.1:9000\",type=\"s3\"}": 6833067257
+    }
+  },
+  "clock": "    file_count_test.go:238: prepared_cost_clock max_wall_monotonic_drift_seconds=0.001847",
+  "interpretation": "The combined current compiler and measured layout now pass read-growth targets across 16x data. The earlier narrow matched aggregate PASS did not reproduce for groups in this broader run: native median improved to 1.396s while compiled median is 3.707s (bound 3.293s). This is retained as a valid failure, not invalidated by timing variance. DuckDB broad queries are also slower in absolute terms than the earlier default-layout run; those cross-run timings are not a new controlled A/B. Smaller blocks trade extra requests/metadata for selective access.",
+  "disposition": {
+    "writer": "restored record-id-sorted-default-hash-summary-v1 / engine-default row groups",
+    "compiler": "existing file-local and direct-UNNEST fixes retained",
+    "runtime": "unchanged application; prior query test executable restored",
+    "cleanup": "Removed stopped isolated builder and /tmp/bounded-host.test. Candidate host binaries/logs retained for reproduction; durable bucket/control data untouched.",
+    "services": "all seven healthy",
+    "free_disk_kib": 1707948,
+    "app_sha256": "a807daa81eeae2f69eac3261d17bd3ce1bd53ca5a83de2e37c411615e3217348",
+    "restored_query_test_sha256": "9d97c9e732ebfb5bfda1bc5c2328860ca6e9a8c6941598b81b456ae5529f1e18"
+  },
+  "axes": [
+    {
+      "axis": "unrelated data growth",
+      "result": "PASS measured physical-data prerequisite",
+      "detail": "All byte and selective-latency targets pass. Catalog distractors/end-to-end natural-language axis not part of this screen."
+    },
+    {
+      "axis": "relevant data growth",
+      "result": "FAIL grouped overhead; out-of-core NOT RUN",
+      "detail": "All exact broad answers within 20s, Trino group median exceeds matched bound. Dataset does not exceed reader memory."
+    },
+    {
+      "axis": "added capacity",
+      "result": "NOT RUN"
+    },
+    {
+      "axis": "sustained reads and writes",
+      "result": "HTTP lifecycle prerequisite PASS; sustained load NOT RUN"
+    },
+    {
+      "axis": "intelligence and accuracy",
+      "result": "Scripted execution PASS; live model NOT RUN"
+    }
+  ],
+  "next_decision": "No more layout tuning or unchanged benchmark retries. The remaining failed numerical condition is Trino grouped compiler overhead (0.414s above bound); any follow-on must isolate that residual work on the retained paired files before another candidate comparison. Full architecture acceptance still needs out-of-core, added-capacity, sustained mixed-workload and real-model axes."
+}

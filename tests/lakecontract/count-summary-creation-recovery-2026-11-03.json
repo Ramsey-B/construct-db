@@ -1,0 +1,83 @@
+{
+  "date": "2026-11-03",
+  "gate": "P4.V structural correction step 3: reconcile successfully created generation tables after a lost UUID acknowledgement",
+  "status": "pass_control_and_native_creation_recovery",
+  "scope": "Local disposable PostgreSQL/MinIO/Lakekeeper, actual Iceberg catalog properties and a kernel-bounded native retirement child. No AWS or model calls, resource-limit increases, prefix sweeps or physical metadata deletion.",
+  "implementation": {
+    "ownership": "New generation progress contains a random SHA-256 creation token. Each table's CreateStarted intent commits with its non-expiring invocation before external creation IO. One table is created and acknowledged per coordinator turn.",
+    "native_property": "CREATE TABLE supplies jsonstorage.count-generation.owner as a native Iceberg property. IF NOT EXISTS never alters/adopts an existing table. The trusted loader must return the matching property and an empty table before its UUID can be recorded.",
+    "loader_contract": "TableSnapshot.GenerationOwner supports backend-independent trusted loaders. RESTSnapshotLoader reads the native property. The field is excluded from JSON serialization and caller JSON cannot fabricate it.",
+    "abandonment": "Read/reconcile attempted unknown creates only; do not call Ensure after abandonment. The scheduler and final durable transition reject unresolved attempted creates. Never-attempted tables need no lookup or drop; permanent retirement name fences still cover both tables.",
+    "compatibility": "Previously recorded legacy UUIDs remain usable. Unknown legacy creates without ownership tokens are not silently adopted. A 404 after an uncertain creation remains unresolved because request/process completion does not establish that a late server operation cannot commit.",
+    "boundary": "This proves table identity for existing fenced catalog retirement. It does not establish object-level ownership of metadata/manifests or authorize deleting table-directory contents. Catalog drop remains nonpurging. Existing exclusive managed-writer assumption remains."
+  },
+  "controls": {
+    "whole_generation_suite": {"result": "PASS under race", "package_seconds": 22.314, "descriptors": 4097, "max_registration_frame": 128, "commits": 34, "lost_ack_replays": 1, "history_calls": 35},
+    "durable_transition_and_lifecycle_repeat": {"result": "PASS under race, two repetitions", "package_seconds": 7.262},
+    "final_creation_and_json_isolation": {"result": "PASS under race, two repetitions", "package_seconds": 4.995},
+    "checks": [
+      "Durable creation intent and token exist before the catalog call; live invocation protects cancellation/source release.",
+      "Lost successful creation reply reconciles exact UUID without a second create. Retirement drops only the attempted table.",
+      "Never-attempted generation can abandon/retire without any catalog mutation.",
+      "Missing, unowned, wrong-token, unexpectedly nonempty and legacy unknown tables reject recovery and remain unresolved.",
+      "Direct final abandonment cannot bypass the unresolved-creation invariant.",
+      "Catalog-only owner evidence survives trusted loading but is neither emitted nor accepted through snapshot JSON.",
+      "Existing unknown commit replay, in-flight pruning/registration, current and expired-but-active reader protection, table-scoped locks and retirement lost-reply handling pass."
+    ]
+  },
+  "native_creation": {
+    "test": "TestCountSummaryGenerationCreationIceberg",
+    "result": "PASS under race",
+    "test_seconds": 0.55,
+    "package_seconds": 1.609,
+    "actual_table_creates": 1,
+    "catalog_property_verified": true,
+    "lost_uuid_ack_reconciled": true,
+    "never_attempted_table_not_created": true,
+    "exact_table_retired": true,
+    "metadata_object_preserved": true,
+    "retirement_child_peak_bytes": 26066944,
+    "limits": {"host_memory_bytes": 4294967296, "host_cpus": 2, "child_memory_bytes": 402653184, "child_swap_bytes": 0, "child_pids": 128, "child_timeout_seconds": 30, "duckdb_memory": "128MB", "duckdb_threads": 1},
+    "measurement_boundary": "Actual bucket/catalog creation, property recovery and bounded catalog retirement. Export inputs are control-only fixtures; this component does not qualify data ingestion, payload reduction or model answers. Cold-cache compilation is not included in test duration."
+  },
+  "native_full_pipeline_regression": {
+    "test": "TestCountSummaryGenerationRetirementIcebergProcess",
+    "result": "PASS under race",
+    "test_seconds": 176.57,
+    "package_seconds": 177.622,
+    "inventory_turns": 32,
+    "data_files": 3,
+    "delete_files": 4,
+    "map_tasks": 9,
+    "exact_memberships": 125,
+    "exact_values": 59,
+    "exact_parent_groups": 60,
+    "exact_field_measures": [125,264,59,59,3,60,3],
+    "reduction": {"turns":233,"attempts":38,"budget_subdivisions":6,"final_ranges":6,"healthy_peak_bytes":130658304},
+    "regroup": {"turns":381,"attempts":78,"budget_subdivisions":8,"healthy_peak_bytes":148029440},
+    "export": {"accepted_parts":5,"attempts":6,"healthy_peak_bytes":41443328},
+    "publication": {"registration_calls":6,"exact_old_new_overlap":59,"coordinator_restarted_each_turn":true,"pre_and_post_commit_loss_recovered":true,"old_pinned_read_exact":true},
+    "retirement": {"tables_removed":2,"accepted_exports_preserved_by_catalog_drop":5,"accepted_exports_then_reclaimed_by_exact_version":5,"map_output_versions_reclaimed":20,"active_reader_protected":true,"lost_delete_reply_replayed":true,"replacement_exact":true,"registrar_and_retirer_peak_bytes":25808896},
+    "limits": {"host_memory_bytes":4294967296,"host_cpus":2,"child_memory_bytes":402653184,"child_swap_bytes":0,"child_pids":128},
+    "boundary": "Existing full native exactness/lifecycle gate after creation protocol changes, including post-upload OOM faults and bounded retries. Not an added-worker throughput test. Native metadata/manifest objects remain intentionally unreclaimed."
+  },
+  "retained_failures": [
+    "The first disposable Linux worker inherited the cached image's lake-test entrypoint instead of idling; unrelated fixture-path tests ran and the container exited. Recreated only that disposable worker with an explicit sleep entrypoint.",
+    "The first targeted native recovery run verified the Iceberg token and reconciled its UUID, then correctly failed before child execution because memory/pid controllers were enabled at the private root but not its tasks subtree. Enabled controllers in the disposable tasks subtree and reran with unchanged limits. No production boundary was relaxed.",
+    "The cached image had an older registrar binary without generation commands. Rebuilt the existing maintenance source using cached dependencies before successful native retirement."
+  ],
+  "regression": {"root": "go test ./... PASS; lakerecords 60.725 seconds. External opt-in gates are reported separately.", "static": "go vet ./internal/lakerecords PASS; changed Go files gofmt-clean", "documentation": "183 Markdown files; 3344 local destinations; zero broken paths. Evidence JSON parses. Anchors and remote URLs not checked."},
+  "reproduction": {
+    "fixture": "tests/lakecontract/compose.count-summary-tasks.yaml --profile inventory; disposable local services with fixture-only credentials.",
+    "control": "COUNT_TASK_CONTROL_TEST=1 LAKE_POSTGRES_DSN=<PostgreSQL> go test -race ./internal/lakerecords -run '^TestCountSummaryGeneration' -count=1 -v -timeout 2m",
+    "native": "Use isolated MinIO/catalog/PostgreSQL, qualified DuckDB extensions, rebuilt COUNT_TASK_REGISTER_BINARY and a private COUNT_TASK_CGROUP_TEST subtree with controllers enabled. Bootstrap catalog once. go test -race ./internal/lakerecords -run '^TestCountSummaryGenerationCreationIceberg$' -count=1 -v -timeout 3m",
+    "pipeline": "Same native fixture, bootstrap disabled after initialization: go test -race ./internal/lakerecords -run '^TestCountSummaryGenerationRetirementIcebergProcess$' -count=1 -v -timeout 6m. Fixture internal deadline stays 5 minutes."
+  },
+  "fixture_cleanup": "Removed count-creation-qualification and the disposable compose qualification services/network. Reproducible tmpfs test data was discarded; application containers and volumes were untouched.",
+  "remaining": [
+    "Native metadata/manifest object-level ownership, failed-commit orphan reconciliation and exact-version cleanup.",
+    "Physical metadata/control-history retention and live-manifest-list growth under fixed limits.",
+    "Inherited source-vector and empty-generation policies; service activation remains gated.",
+    "Fixed-per-worker 1/2/4-worker and doubled-data capacity experiment."
+  ]
+}

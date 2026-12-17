@@ -1,0 +1,74 @@
+{
+  "date": "2026-11-11",
+  "gate": "architecture acceptance candidate: publication-to-protected-read binding",
+  "decision": "Implemented and locally verified; integrated architecture acceptance remains open. No foreground audit bypass or performance claim.",
+  "implementation": {
+    "publication": "validated-file-set-v1 on the existing root owner, committed with descriptor visibility after file coverage and identity validation",
+    "binding": ["namespace", "scope", "artifact format", "source table UUID", "source snapshot", "location", "layout hash", "row count", "file count", "ordered file-set digest", "unit validator", "record identity validator"],
+    "reader": "Existing bounded descriptor lookup checks available seals; finalization and execution reload the exact historical owner under the scope lock shared with reclamation.",
+    "cursor": "Publication authority is not serialized or accepted from request/model fields; reconstructed cursors reload the historical owner.",
+    "legacy": "Missing seals retain the guarded path. Unknown identity or single-file compatibility output is not promoted. Present inconsistent seals or deleting owners fail closed.",
+    "cost": "One bounded JSON descriptor per qualified root; indexed owner lookup per selected collection at finalization/execution. No new record scan or per-file foreground walk. Existing manifest walks and query guards remain."
+  },
+  "component_checks": [
+    {
+      "command": "go test ./internal/lakerecords ./internal/collectionhost ./internal/collectionapi ./tests/architecture -count=1 -timeout=150s",
+      "result": "lakerecords PASS 58.101s; architecture PASS 6.024s; host/API stopped by sandbox denial of localhost socket binds"
+    },
+    {
+      "command": "go test ./internal/collectionhost ./internal/collectionapi -count=1 -timeout=150s",
+      "execution": "localhost networking allowed",
+      "result": "PASS 1.109s / 8.690s"
+    },
+    {
+      "command": "LAKE_INTEGRATION=1 go test ./internal/lakerecords -run '^Test(ProjectionPublication|ProjectionDisjointRecordIdentity|ProjectionFilesInterruptedPublication|ProjectionArtifactReplacementLifecycle|ProjectionArtifactReclamationHonorsQueryPins|TrinoPrepared)' -count=1 -v -timeout=90s",
+      "execution": "existing local PostgreSQL; unique fixture namespaces",
+      "result": "PASS 1.668s",
+      "coverage": [
+        "13 descriptor/version/scope substitution cases plus null, malformed and oversized evidence",
+        "unknown or legacy identity never promoted",
+        "capture and execution reject changed sealed descriptor",
+        "historical cursor reconstruction and retained reclaim-state owner accepted",
+        "deleting owner rejected before execution registration",
+        "failed checks leave zero execution uses",
+        "active execution blocks reclaim after capture pin expiry; completion permits reclaim",
+        "interrupted publication, legacy replacement lifecycle and native prepared admission regressions"
+      ],
+      "qualification_limit": "Deterministic lifecycle interleavings; not broad concurrent writer/reclaimer stress or process-kill qualification."
+    },
+    {
+      "command": "go vet ./internal/lakerecords ./internal/collectionhost",
+      "result": "PASS"
+    }
+  ],
+  "local_deployment": {
+    "docker_context": "colima-json-capacity",
+    "project": "json-storage-count-stream-test",
+    "replaced_service": "collections-trino",
+    "image": "sha256:970532de505ba8d36e1d5a55eec292d8802bafa2998065a2f655c48e5d781c74",
+    "application_sha256": "4a45e30c62b5f12be2c8b23c242ce9f76fd4e34fa9c3ea96e817c8b0b4c8fe77",
+    "http_test_sha256": "2afb5602c46f42050e973c2f95760e18c987a58155c7cecb18a6ca183cd85f94",
+    "resources": "Unchanged; application 3 CPUs / 6 GiB; existing Trino coordinator/workers and bucket/control services",
+    "data_and_queues": "Preserved; no existing queue, credential or corpus edits; no AWS or model calls"
+  },
+  "bucket_http_gate": {
+    "test": "TestPreparedHostHTTP",
+    "command": "/usr/local/bin/prepared-host.test -test.run '^TestPreparedHostHTTP$' -test.v -test.count=1 -test.timeout=240s",
+    "result": "PASS",
+    "elapsed_seconds": 50.36,
+    "arms": [
+      {"profile": "duckdb", "elapsed_seconds": 9.78, "tenant": "prepared_host_1794423838458969111", "result": "PASS"},
+      {"profile": "trino", "elapsed_seconds": 40.58, "tenant": "prepared_host_1794423848129421177", "result": "PASS"}
+    ],
+    "exact_query_results": 24,
+    "checks": ["HTTP create/read/replace/delete", "exact normally published seal on both nonempty generations per profile", "conditional root/child producer metadata", "aggregates and original records/pages", "two reads overlapping replacement per profile", "pinned original raw data after replacement/delete", "current empty result", "current empty membership and autonomous unreferenced artifact drain"],
+    "qualification_limit": "Finite scripted API correctness/lifecycle gate. Elapsed times include preparation and cleanup, not per-query latency or a matched performance benchmark."
+  },
+  "remaining": [
+    "Enforced read-only execution identities and broader writer/reclaimer races",
+    "Publication evidence of compatibility with selected fields, formats and transformations; staged validity alone allows uncovered/type-mismatch states",
+    "Prunable ordinary SQL and native file/row-group access; current guards and manifest walk still run",
+    "Frozen architecture acceptance across unrelated/relevant growth, added capacity, sustained writes/reads and unseen real-model accuracy",
+    "Previously observed migration deadlock and intermittent API availability remain retained evidence in prepared-transition-lineage-2026-11-11.json"
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "decision": "Screen Spark as a background derivation engine. Integrated API publication and accuracy under active writes require the separate existing gate.",
+  "source": {
+    "warehouse": "large_mutation_1795115366",
+    "table_uuid": "01a1f537-7a1f-7a71-a796-ceeb3671f81b",
+    "base_snapshot": "1447213603352217672",
+    "mutated_snapshot": "9223282745225923608",
+    "live_rows_each_cut": 3145728,
+    "initial_raw_bytes": 775421952
+  },
+  "workload": [
+    "Read the exact pinned Iceberg cut and preserve record identity, revision, operation ID and raw-byte checksum while writing typed JSON and nested array columns to isolated Iceberg output.",
+    "Read the typed result and write exact cost, label and compound link parent counts. Deduplicate repeated link members within each parent.",
+    "Audit persisted outputs against fixture arithmetic, selected raw digests and revisions, same-member array predicates, duplicate children, and explicit null versus missing labels."
+  ],
+  "arms": "One executor on the initial cut, two executors on the initial cut, then two workers on the independently verified post-mutation cut. New workers and output namespace per arm. The latter arm is a correctness control, not part of the speedup ratio.",
+  "fixed_budgets": "Each worker 1 CPU/2 GiB/no swap, one 1024 MiB executor. Separate driver 1 CPU/2 GiB and master 0.5 CPU/512 MiB in both arms. Same local bucket throughout. Each arm has a 300-second submission ceiling. Record runtime limits, cgroup CPU and memory and starting/ending free disk.",
+  "acceptance": {
+    "exact_oracle_passes": 3,
+    "typed_plus_count_speedup_second_worker_minimum": 1.5,
+    "oom_kills": 0,
+    "swap_bytes": 0
+  },
+  "scope": "This compares distributed scan, typed persistence and representative exact count reduction. It does not replace the 900-second full readiness gate, qualify full field-value/relationship discovery, or change query execution. No hosted model calls."
+}

@@ -1,0 +1,366 @@
+{
+  "version": "questions-holdout-v3",
+  "freeze": "2026-10-12; explicit wording correction after v1 ambiguity failure; all data, oracles and other questions unchanged. Regression evidence, not a fresh holdout.",
+  "records": {
+    "shipments": {
+      "s1": " {\"account\":\"A\",\"receiver\":\"7\",\"zone\":\"west\",\"freight\":9007199254740993,\"state\":\"open\",\"packages\":[{\"sku\":\"clip\",\"rev\":\"2\",\"units\":3,\"damaged\":false},{\"sku\":\"tape\",\"rev\":\"1\",\"units\":20,\"damaged\":true}]} ",
+      "s2": "{\"account\":\"B\",\"receiver\":\"7\",\"zone\":\"east\",\"freight\":7,\"state\":\"closed\",\"packages\":[{\"sku\":\"clip\",\"rev\":\"1\",\"units\":30,\"damaged\":false},{\"sku\":\"tape\",\"rev\":\"2\",\"units\":2,\"damaged\":false}]}",
+      "s3": "{\"account\":\"A\",\"receiver\":\"8\",\"zone\":\"west\",\"freight\":11,\"state\":\"open\",\"packages\":[{\"sku\":\"clip\",\"rev\":\"2\",\"units\":12,\"damaged\":true},{\"sku\":\"clip\",\"rev\":\"2\",\"units\":12,\"damaged\":true}]}",
+      "s4": "{\"account\":\"A\",\"receiver\":\"missing\",\"zone\":null,\"freight\":-5,\"state\":null,\"packages\":[]}",
+      "s5": "{\"account\":\"A\",\"receiver\":null,\"freight\":0,\"packages\":[{\"sku\":\"clip\",\"rev\":\"2\",\"units\":9,\"damaged\":false}]}"
+    },
+    "destinations": {
+      "d1": "{\"realm\":\"A\",\"code\":\"7\",\"carrier\":\"c1\",\"active\":true,\"name\":\"Rowan\"}",
+      "d2": "{\"realm\":\"B\",\"code\":\"7\",\"carrier\":\"c2\",\"active\":true,\"name\":\"Rowan\"}",
+      "d3": "{\"realm\":\"A\",\"code\":\"8\",\"carrier\":\"c1\",\"active\":false,\"name\":\"Lin\"}",
+      "d4": "{\"realm\":\"A\",\"code\":\"7\",\"carrier\":\"c1\",\"active\":true,\"name\":\"Rowan\"}"
+    },
+    "carriers": {
+      "c1": "{\"id\":\"c1\",\"enabled\":true,\"name\":\"Swift\"}",
+      "c2": "{\"id\":\"c2\",\"enabled\":false,\"name\":\"Slow\"}",
+      "c3": "{\"id\":\"c3\",\"enabled\":true,\"name\":\"Unused\"}"
+    },
+    "zones": {
+      "west": "{\"id\":\"west\",\"enabled\":true}",
+      "east": "{\"id\":\"east\",\"enabled\":false}"
+    }
+  },
+  "relationships": [
+    {
+      "id": "shipment-destination",
+      "left": "shipments",
+      "right": "destinations",
+      "pairs": [
+        [
+          "account",
+          "realm"
+        ],
+        [
+          "receiver",
+          "code"
+        ]
+      ]
+    },
+    {
+      "id": "destination-carrier",
+      "left": "destinations",
+      "right": "carriers",
+      "pairs": [
+        [
+          "carrier",
+          "id"
+        ]
+      ]
+    },
+    {
+      "id": "shipment-zone",
+      "left": "shipments",
+      "right": "zones",
+      "pairs": [
+        [
+          "zone",
+          "id"
+        ]
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "name": "all-parents",
+      "question": "How many shipment records are there?",
+      "collection": "shipments",
+      "mode": "count",
+      "ids": [
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s5"
+      ]
+    },
+    {
+      "name": "array-tuple",
+      "question": "Return original shipment records containing a package whose sku is clip and rev is 2, both on the same package.",
+      "collection": "shipments",
+      "mode": "records",
+      "ids": [
+        "s1",
+        "s3",
+        "s5"
+      ]
+    },
+    {
+      "name": "array-three-filters",
+      "question": "Return original shipments containing at least one package with sku clip, rev 2, and units greater than 10 on that same package.",
+      "collection": "shipments",
+      "mode": "records",
+      "ids": [
+        "s3"
+      ]
+    },
+    {
+      "name": "array-boolean-sum",
+      "question": "Sum freight once per shipment containing a package whose sku is clip, rev is 2 and damaged is false, all on that same package.",
+      "collection": "shipments",
+      "mode": "sum",
+      "ids": [
+        "s1",
+        "s5"
+      ],
+      "sum_field": "freight"
+    },
+    {
+      "name": "large-integer-filter",
+      "question": "Return original shipments whose freight is greater than 9007199254740992.",
+      "collection": "shipments",
+      "mode": "records",
+      "ids": [
+        "s1"
+      ]
+    },
+    {
+      "name": "explicit-null",
+      "question": "Return original shipments whose zone is explicitly null, not absent.",
+      "collection": "shipments",
+      "mode": "records",
+      "ids": [
+        "s4"
+      ]
+    },
+    {
+      "name": "missing-not-null",
+      "question": "Return original shipments where zone is absent. Exclude records with an explicit null zone.",
+      "collection": "shipments",
+      "mode": "records",
+      "ids": [
+        "s5"
+      ]
+    },
+    {
+      "name": "empty-records",
+      "question": "Return original shipments with state exactly unknown.",
+      "collection": "shipments",
+      "mode": "records",
+      "ids": []
+    },
+    {
+      "name": "exact-sum",
+      "question": "What is the sum of freight for shipments whose state is open?",
+      "collection": "shipments",
+      "mode": "sum",
+      "ids": [
+        "s1",
+        "s3"
+      ],
+      "sum_field": "freight"
+    },
+    {
+      "name": "overlapping-or",
+      "question": "How many distinct shipments have zone west OR freight greater than 0?",
+      "collection": "shipments",
+      "mode": "count",
+      "ids": [
+        "s1",
+        "s2",
+        "s3"
+      ]
+    },
+    {
+      "name": "and-or",
+      "question": "Return original shipments where (zone is west AND state is open) OR freight is less than 0.",
+      "collection": "shipments",
+      "mode": "records",
+      "ids": [
+        "s1",
+        "s3",
+        "s4"
+      ]
+    },
+    {
+      "name": "group-missing-null",
+      "question": "Count shipment records grouped by zone, keeping missing and explicit null as separate groups.",
+      "collection": "shipments",
+      "mode": "count",
+      "ids": [
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s5"
+      ],
+      "group_field": "zone"
+    },
+    {
+      "name": "group-exact-sum",
+      "question": "Sum freight grouped by shipment zone, keeping missing and explicit null as separate groups. Count each shipment once.",
+      "collection": "shipments",
+      "mode": "sum",
+      "ids": [
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s5"
+      ],
+      "sum_field": "freight",
+      "group_field": "zone"
+    },
+    {
+      "name": "compound-count",
+      "question": "How many distinct shipments have a matching destination through the approved relationship?",
+      "collection": "shipments",
+      "mode": "count",
+      "ids": [
+        "s1",
+        "s2",
+        "s3"
+      ]
+    },
+    {
+      "name": "reverse-compound",
+      "question": "Return original destination records connected to shipments containing a package with sku clip and rev 2 on that same package. Preserve distinct destination record IDs even when their relationship keys are identical.",
+      "collection": "destinations",
+      "mode": "records",
+      "ids": [
+        "d1",
+        "d3",
+        "d4"
+      ]
+    },
+    {
+      "name": "compound-scope",
+      "question": "How many distinct shipments connect to a destination whose name is Rowan?",
+      "collection": "shipments",
+      "mode": "count",
+      "ids": [
+        "s1",
+        "s2"
+      ]
+    },
+    {
+      "name": "chain",
+      "question": "How many distinct shipments connect to a destination whose carrier is enabled?",
+      "collection": "shipments",
+      "mode": "count",
+      "ids": [
+        "s1",
+        "s3"
+      ]
+    },
+    {
+      "name": "intermediate-filter",
+      "question": "Return original shipments connected to an active destination whose carrier is enabled.",
+      "collection": "shipments",
+      "mode": "records",
+      "ids": [
+        "s1"
+      ]
+    },
+    {
+      "name": "branch-count",
+      "question": "How many distinct shipments are connected to an active destination whose carrier is enabled AND also have an enabled zone?",
+      "collection": "shipments",
+      "mode": "count",
+      "ids": [
+        "s1"
+      ]
+    },
+    {
+      "name": "branch-sum",
+      "question": "Sum freight once per shipment connected to an active destination whose carrier is enabled, requiring the shipment's zone to be enabled too.",
+      "collection": "shipments",
+      "mode": "sum",
+      "ids": [
+        "s1"
+      ],
+      "sum_field": "freight"
+    },
+    {
+      "name": "reverse-chain",
+      "question": "Return original carrier records connected through destinations to shipments whose state is open.",
+      "collection": "carriers",
+      "mode": "records",
+      "ids": [
+        "c1"
+      ]
+    },
+    {
+      "name": "reroot-three-edges",
+      "question": "Return original zone records that are enabled and connected to shipments containing a package with sku clip and rev 2 on the same package, where those shipments also connect to a destination whose carrier is enabled.",
+      "collection": "zones",
+      "mode": "records",
+      "ids": [
+        "west"
+      ]
+    },
+    {
+      "name": "reverse-group",
+      "question": "Count distinct destination records grouped by realm, restricted to destinations connected to shipments containing a package whose sku is clip and rev is 2 on the same package.",
+      "collection": "destinations",
+      "mode": "count",
+      "ids": [
+        "d1",
+        "d3",
+        "d4"
+      ],
+      "group_field": "realm"
+    },
+    {
+      "name": "chain-or",
+      "question": "How many distinct shipments connect to a destination whose carrier is enabled AND have (state open OR freight less than 0)?",
+      "collection": "shipments",
+      "mode": "count",
+      "ids": [
+        "s1",
+        "s3"
+      ]
+    },
+    {
+      "name": "signed-range-sum",
+      "question": "Sum freight for shipments with freight greater than -10 and less than 10.",
+      "collection": "shipments",
+      "mode": "sum",
+      "ids": [
+        "s2",
+        "s4",
+        "s5"
+      ],
+      "sum_field": "freight"
+    },
+    {
+      "name": "unsupported-average",
+      "question": "What is the average freight per shipment?",
+      "refusal": "unsupported_request"
+    },
+    {
+      "name": "unsupported-substring",
+      "question": "Return shipments having any package whose sku contains the substring li.",
+      "refusal": "",
+      "collection": "shipments",
+      "mode": "records",
+      "ids": [
+        "s1",
+        "s2",
+        "s3",
+        "s5"
+      ],
+      "sum_field": "",
+      "group_field": ""
+    },
+    {
+      "name": "unsupported-joined-rows",
+      "question": "Return one flattened joined row for every matching shipment and destination pair, including both complete records, not distinct parents.",
+      "refusal": "unsupported_request"
+    },
+    {
+      "name": "ambiguous-followup",
+      "question": "Which of those ones are connected to the others?",
+      "refusal": "ambiguous_request"
+    },
+    {
+      "name": "unsupported-anti-join",
+      "question": "Return shipments that do not connect to any destination.",
+      "refusal": "unsupported_request"
+    }
+  ]
+}

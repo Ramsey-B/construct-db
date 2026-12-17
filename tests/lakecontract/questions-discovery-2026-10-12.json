@@ -1,0 +1,966 @@
+{
+  "date": "2026-10-12",
+  "workflow": "collection-discovery-v1",
+  "status": "implemented_experimental_not_qualified",
+  "provider": "openai",
+  "model": "gpt-5.4-2026-03-05",
+  "reasoning_effort": "medium",
+  "max_output_tokens": 4096,
+  "provider_timeout_seconds": 28,
+  "http_deadline_seconds": 30,
+  "fixture": "tests/lakecontract/questions_discovery_test.go",
+  "fixture_kind": "development, not fresh held-out qualification",
+  "fixture_population": "13 actual bucket-backed collections: 5 relevant/test shapes plus 8 distractors",
+  "runtime_retries": 0,
+  "experiments": [
+    {
+      "log": "questions-discovery-2026-10-12.log",
+      "runs": 2,
+      "passed_attempts": 4,
+      "total_attempts": 6,
+      "failures": [
+        "join: unknown discovery continuation",
+        "join: 30-second deadline"
+      ],
+      "wrong_accepted_answers": 0,
+      "current_revision": false
+    },
+    {
+      "log": "questions-discovery-final-2026-10-12.log",
+      "note": "The filename labels a candidate revision, not a passing final qualification.",
+      "runs": 2,
+      "passed_attempts": 4,
+      "total_attempts": 6,
+      "failures": [
+        "join: wrong scope selected, then deadline",
+        "join: wrong scope selected, then safe insufficient_context refusal"
+      ],
+      "wrong_accepted_answers": 0,
+      "current_revision": false
+    },
+    {
+      "log": "questions-discovery-scope-2026-10-12.log",
+      "current_revision": false,
+      "runs": 2,
+      "passed_attempts": 5,
+      "total_attempts": 6,
+      "supported_successes": 3,
+      "supported_attempts": 4,
+      "correct_expected_refusals": 2,
+      "expected_refusal_attempts": 2,
+      "wrong_accepted_answers": 0,
+      "failures": [
+        "opaque field-based scope: unnecessary insufficient_context refusal in first run"
+      ],
+      "successful_answer_latency_ms": [
+        25792,
+        12245,
+        24141
+      ],
+      "successful_answer_model_calls": [
+        5,
+        3,
+        5
+      ],
+      "reported_input_tokens": 29141,
+      "reported_output_tokens": 4779,
+      "usage_is_billing_estimate": false,
+      "source_sha256": {
+        "internal/collectionapi/question_discovery.go": "c8013ddcc31652014edc7ad6c7c69b3e6ebbe7d03ba917c28848c558ca05d166",
+        "internal/collectionapi/question_discovery_schema.go": "9372c520b89ed953f8793bf6a55c2707b5df4e98a7a1a23f3c9607de46f2baf5",
+        "internal/collectionapi/questions.go": "a55e72715bfff1c02756e896c01849ca63c46455b803f4017ce01ccbc959a271",
+        "tests/lakecontract/questions_discovery_test.go": "536834ac1b33291e0b069d8222e7cae5d1bd9a635417a8f21ce8ebe52ad3c56a"
+      }
+    },
+    {
+      "log": "questions-discovery-policy-2026-10-12.log",
+      "current_revision": false,
+      "note": "Published-candidate scope policy, plus two new ambiguity/empty-search probes. Three original questions and their oracles unchanged. Failed trial retained.",
+      "runs": 2,
+      "distinct_questions": 5,
+      "passed_attempts": 7,
+      "total_attempts": 10,
+      "supported_successes": 3,
+      "supported_attempts": 4,
+      "correct_expected_refusals": 4,
+      "expected_refusal_attempts": 6,
+      "wrong_accepted_answers": 0,
+      "failures": [
+        "missing: 30-second deadline",
+        "join: 30-second deadline",
+        "missing: 30-second deadline"
+      ],
+      "successful_answer_latency_ms": [
+        11867,
+        27359,
+        8668
+      ],
+      "successful_answer_model_calls": [
+        3,
+        5,
+        3
+      ],
+      "reported_input_tokens": 43066,
+      "reported_output_tokens": 8466,
+      "usage_is_billing_estimate": false,
+      "attempts": [
+        {
+          "case": "opaque",
+          "pass": true,
+          "test_seconds": 11.89
+        },
+        {
+          "case": "join",
+          "pass": true,
+          "test_seconds": 27.4
+        },
+        {
+          "case": "exhaustive",
+          "pass": true,
+          "test_seconds": 2.51
+        },
+        {
+          "case": "ambiguous",
+          "pass": true,
+          "test_seconds": 10.99
+        },
+        {
+          "case": "missing",
+          "pass": false,
+          "test_seconds": 30
+        },
+        {
+          "case": "opaque",
+          "pass": true,
+          "test_seconds": 8.69
+        },
+        {
+          "case": "join",
+          "pass": false,
+          "test_seconds": 30
+        },
+        {
+          "case": "exhaustive",
+          "pass": true,
+          "test_seconds": 2.74
+        },
+        {
+          "case": "ambiguous",
+          "pass": true,
+          "test_seconds": 13.69
+        },
+        {
+          "case": "missing",
+          "pass": false,
+          "test_seconds": 30
+        }
+      ],
+      "source_sha256": {
+        "internal/collectionapi/question_discovery.go": "d47259585fb3561372baea1b11de74f6f2f351d2bc519d1751c3779c40ad0ece",
+        "internal/collectionapi/question_discovery_schema.go": "2f5683c52f3458a68f43261a6e41e744d199c74e7059980881b88cd4753decfc",
+        "internal/collectionapi/questions.go": "a55e72715bfff1c02756e896c01849ca63c46455b803f4017ce01ccbc959a271",
+        "tests/lakecontract/questions_discovery_test.go": "730ad9ce775cf590248dce9cafec6d46fafa6c4a308be8a795c3324a51f50dac"
+      }
+    },
+    {
+      "log": "questions-discovery-bounded-2026-10-12.log",
+      "current_revision": false,
+      "note": "Same five development questions after deterministic two-empty-search guard; no model, fixture or deadline change. Multi-hop latency remains close to deadline.",
+      "runs": 2,
+      "distinct_questions": 5,
+      "passed_attempts": 10,
+      "total_attempts": 10,
+      "supported_successes": 4,
+      "supported_attempts": 4,
+      "correct_expected_refusals": 6,
+      "expected_refusal_attempts": 6,
+      "wrong_accepted_answers": 0,
+      "failures": [],
+      "successful_answer_latency_ms": [
+        9674,
+        24589,
+        11330,
+        28659
+      ],
+      "successful_answer_model_calls": [
+        3,
+        5,
+        3,
+        5
+      ],
+      "reported_input_tokens": 44308,
+      "reported_output_tokens": 7294,
+      "usage_is_billing_estimate": false,
+      "attempts": [
+        {
+          "case": "opaque",
+          "pass": true,
+          "test_seconds": 9.69
+        },
+        {
+          "case": "join",
+          "pass": true,
+          "test_seconds": 24.64
+        },
+        {
+          "case": "exhaustive",
+          "pass": true,
+          "test_seconds": 2.44
+        },
+        {
+          "case": "ambiguous",
+          "pass": true,
+          "test_seconds": 10.8
+        },
+        {
+          "case": "missing",
+          "pass": true,
+          "test_seconds": 6.55
+        },
+        {
+          "case": "opaque",
+          "pass": true,
+          "test_seconds": 11.35
+        },
+        {
+          "case": "join",
+          "pass": true,
+          "test_seconds": 28.71
+        },
+        {
+          "case": "exhaustive",
+          "pass": true,
+          "test_seconds": 3.09
+        },
+        {
+          "case": "ambiguous",
+          "pass": true,
+          "test_seconds": 15.47
+        },
+        {
+          "case": "missing",
+          "pass": true,
+          "test_seconds": 6.54
+        }
+      ],
+      "source_sha256": {
+        "internal/collectionapi/question_discovery.go": "a876a844671b5000c41cda202e0a5a61b7b18f49de042821393eafd6754dea9f",
+        "internal/collectionapi/question_discovery_schema.go": "ccc25b02bcad82f04d48272710ed08b055e86c6418ea9a3b4dab4f3ed03146e7",
+        "internal/collectionapi/questions.go": "a55e72715bfff1c02756e896c01849ca63c46455b803f4017ce01ccbc959a271",
+        "tests/lakecontract/questions_discovery_test.go": "730ad9ce775cf590248dce9cafec6d46fafa6c4a308be8a795c3324a51f50dac"
+      }
+    },
+    {
+      "log": "questions-discovery-prefetch-2026-10-12.log",
+      "current_revision": false,
+      "note": "Initial prefetch trial: two correct four-call joins; ambiguity timed out once and used unnecessary inspection on repeat.",
+      "runs": 2,
+      "distinct_questions": 5,
+      "passed_attempts": 9,
+      "total_attempts": 10,
+      "supported_successes": 4,
+      "supported_attempts": 4,
+      "correct_expected_refusals": 5,
+      "expected_refusal_attempts": 6,
+      "wrong_accepted_answers": 0,
+      "failures": [
+        "ambiguous: 30-second deadline"
+      ],
+      "successful_answer_latency_ms": [
+        11982,
+        23363,
+        8314,
+        21562
+      ],
+      "successful_answer_model_calls": [
+        3,
+        4,
+        3,
+        4
+      ],
+      "reported_input_tokens": 43311,
+      "reported_output_tokens": 7282,
+      "usage_is_billing_estimate": false,
+      "attempts": [
+        {
+          "case": "opaque",
+          "pass": true,
+          "test_seconds": 12
+        },
+        {
+          "case": "join",
+          "pass": true,
+          "test_seconds": 23.4
+        },
+        {
+          "case": "exhaustive",
+          "pass": true,
+          "test_seconds": 4.32
+        },
+        {
+          "case": "ambiguous",
+          "pass": false,
+          "test_seconds": 30
+        },
+        {
+          "case": "missing",
+          "pass": true,
+          "test_seconds": 7.88
+        },
+        {
+          "case": "opaque",
+          "pass": true,
+          "test_seconds": 8.33
+        },
+        {
+          "case": "join",
+          "pass": true,
+          "test_seconds": 21.61
+        },
+        {
+          "case": "exhaustive",
+          "pass": true,
+          "test_seconds": 3.02
+        },
+        {
+          "case": "ambiguous",
+          "pass": true,
+          "test_seconds": 29.47
+        },
+        {
+          "case": "missing",
+          "pass": true,
+          "test_seconds": 6.41
+        }
+      ],
+      "request_details": [
+        {
+          "case": "opaque",
+          "status": "answered",
+          "reason": "",
+          "model_calls": 3,
+          "context_bytes": 2590,
+          "latency_ms": 11982
+        },
+        {
+          "case": "join",
+          "status": "answered",
+          "reason": "",
+          "model_calls": 4,
+          "context_bytes": 12146,
+          "latency_ms": 23363
+        },
+        {
+          "case": "exhaustive",
+          "status": "abstained",
+          "reason": "insufficient_context",
+          "model_calls": 1,
+          "context_bytes": 342,
+          "latency_ms": 4320
+        },
+        {
+          "case": "ambiguous",
+          "status": "deadline_exceeded",
+          "latency_ms": 30000,
+          "completed_decisions": 1,
+          "note": "In-flight provider call and usage may not appear after deadline."
+        },
+        {
+          "case": "missing",
+          "status": "abstained",
+          "reason": "insufficient_context",
+          "model_calls": 2,
+          "context_bytes": 761,
+          "latency_ms": 7882
+        },
+        {
+          "case": "opaque",
+          "status": "answered",
+          "reason": "",
+          "model_calls": 3,
+          "context_bytes": 2590,
+          "latency_ms": 8314
+        },
+        {
+          "case": "join",
+          "status": "answered",
+          "reason": "",
+          "model_calls": 4,
+          "context_bytes": 12146,
+          "latency_ms": 21562
+        },
+        {
+          "case": "exhaustive",
+          "status": "abstained",
+          "reason": "insufficient_context",
+          "model_calls": 1,
+          "context_bytes": 342,
+          "latency_ms": 3017
+        },
+        {
+          "case": "ambiguous",
+          "status": "abstained",
+          "reason": "ambiguous_request",
+          "model_calls": 3,
+          "context_bytes": 2118,
+          "latency_ms": 29470
+        },
+        {
+          "case": "missing",
+          "status": "abstained",
+          "reason": "insufficient_context",
+          "model_calls": 2,
+          "context_bytes": 761,
+          "latency_ms": 6407
+        }
+      ],
+      "source_sha256": {
+        "internal/collectionapi/question_discovery.go": "251ab41bee337c4334ef5386414f8bb784e259dcac2c0961bc60bc55f7154bf4",
+        "internal/collectionapi/question_discovery_schema.go": "cf348ee9004ff928bd4ced828098e4467c3d099c92c661c2373fa171a49ef224",
+        "internal/collectionapi/question_discovery_inspection.go": "be7739a02bd7bfff0d1d3c6638f13185e16f9cc3ec640b71960c78e3a874bdbf",
+        "internal/collectionapi/questions.go": "a55e72715bfff1c02756e896c01849ca63c46455b803f4017ce01ccbc959a271",
+        "tests/lakecontract/questions_discovery_test.go": "38ee04335ed10bd55cc9e83c35f6aed5fd797598ce37fd1c754f367cfa408596"
+      }
+    },
+    {
+      "log": "questions-discovery-prefetch-final-2026-10-12.log",
+      "current_revision": false,
+      "note": "Unique-search prefetch plus ambiguity guidance and duplicate-revision hardening. Same five questions/oracles, model, deadline and no retries. The word final in the filename does not mean qualification passed.",
+      "runs": 2,
+      "distinct_questions": 5,
+      "passed_attempts": 9,
+      "total_attempts": 10,
+      "supported_successes": 3,
+      "supported_attempts": 4,
+      "correct_expected_refusals": 6,
+      "expected_refusal_attempts": 6,
+      "wrong_accepted_answers": 0,
+      "failures": [
+        "join: 30-second deadline"
+      ],
+      "successful_answer_latency_ms": [
+        9625,
+        12479,
+        22960
+      ],
+      "successful_answer_model_calls": [
+        3,
+        3,
+        4
+      ],
+      "reported_input_tokens": 40548,
+      "reported_output_tokens": 6719,
+      "usage_is_billing_estimate": false,
+      "attempts": [
+        {
+          "case": "opaque",
+          "pass": true,
+          "test_seconds": 9.66
+        },
+        {
+          "case": "join",
+          "pass": false,
+          "test_seconds": 30
+        },
+        {
+          "case": "exhaustive",
+          "pass": true,
+          "test_seconds": 2.72
+        },
+        {
+          "case": "ambiguous",
+          "pass": true,
+          "test_seconds": 5.66
+        },
+        {
+          "case": "missing",
+          "pass": true,
+          "test_seconds": 8.72
+        },
+        {
+          "case": "opaque",
+          "pass": true,
+          "test_seconds": 12.5
+        },
+        {
+          "case": "join",
+          "pass": true,
+          "test_seconds": 23.01
+        },
+        {
+          "case": "exhaustive",
+          "pass": true,
+          "test_seconds": 2.38
+        },
+        {
+          "case": "ambiguous",
+          "pass": true,
+          "test_seconds": 6.3
+        },
+        {
+          "case": "missing",
+          "pass": true,
+          "test_seconds": 8.47
+        }
+      ],
+      "request_details": [
+        {
+          "case": "opaque",
+          "status": "answered",
+          "reason": "",
+          "model_calls": 3,
+          "context_bytes": 2590,
+          "latency_ms": 9625
+        },
+        {
+          "case": "join",
+          "status": "deadline_exceeded",
+          "latency_ms": 30000,
+          "completed_decisions": 4,
+          "note": "In-flight provider call and usage may not appear after deadline."
+        },
+        {
+          "case": "exhaustive",
+          "status": "abstained",
+          "reason": "insufficient_context",
+          "model_calls": 1,
+          "context_bytes": 342,
+          "latency_ms": 2720
+        },
+        {
+          "case": "ambiguous",
+          "status": "abstained",
+          "reason": "ambiguous_request",
+          "model_calls": 2,
+          "context_bytes": 1139,
+          "latency_ms": 5658
+        },
+        {
+          "case": "missing",
+          "status": "abstained",
+          "reason": "insufficient_context",
+          "model_calls": 2,
+          "context_bytes": 761,
+          "latency_ms": 8723
+        },
+        {
+          "case": "opaque",
+          "status": "answered",
+          "reason": "",
+          "model_calls": 3,
+          "context_bytes": 2590,
+          "latency_ms": 12479
+        },
+        {
+          "case": "join",
+          "status": "answered",
+          "reason": "",
+          "model_calls": 4,
+          "context_bytes": 12146,
+          "latency_ms": 22960
+        },
+        {
+          "case": "exhaustive",
+          "status": "abstained",
+          "reason": "insufficient_context",
+          "model_calls": 1,
+          "context_bytes": 342,
+          "latency_ms": 2375
+        },
+        {
+          "case": "ambiguous",
+          "status": "abstained",
+          "reason": "ambiguous_request",
+          "model_calls": 2,
+          "context_bytes": 1139,
+          "latency_ms": 6301
+        },
+        {
+          "case": "missing",
+          "status": "abstained",
+          "reason": "insufficient_context",
+          "model_calls": 2,
+          "context_bytes": 761,
+          "latency_ms": 8466
+        }
+      ],
+      "source_sha256": {
+        "internal/collectionapi/question_discovery.go": "01f7954f7922232e84e1a25e87beaf9b253507ca04521f2ea84ab8cda567edb0",
+        "internal/collectionapi/question_discovery_schema.go": "7d057a9c88c5145b6c9400c114bef2363ba8b6826eafab6f95372926aa965254",
+        "internal/collectionapi/question_discovery_inspection.go": "be7739a02bd7bfff0d1d3c6638f13185e16f9cc3ec640b71960c78e3a874bdbf",
+        "internal/collectionapi/questions.go": "a55e72715bfff1c02756e896c01849ca63c46455b803f4017ce01ccbc959a271",
+        "tests/lakecontract/questions_discovery_test.go": "38ee04335ed10bd55cc9e83c35f6aed5fd797598ce37fd1c754f367cfa408596"
+      }
+    },
+    {
+      "log": "questions-discovery-handoff-2026-10-12.log",
+      "current_revision": true,
+      "note": "Same original five questions/oracles. Prompt distinguishes scope navigation from predicate validation; dynamic action schema omits completed inspections and initially unavailable selection. No production changes after this trial; subsequent fixture changes only add counterchecks and safe numeric error diagnostics.",
+      "runs": 2,
+      "distinct_questions": 5,
+      "passed_attempts": 10,
+      "total_attempts": 10,
+      "supported_successes": 4,
+      "supported_attempts": 4,
+      "correct_expected_refusals": 6,
+      "expected_refusal_attempts": 6,
+      "wrong_accepted_answers": 0,
+      "failures": [],
+      "successful_answer_latency_ms": [
+        11390,
+        22277,
+        8981,
+        21187
+      ],
+      "successful_answer_model_calls": [
+        3,
+        4,
+        3,
+        4
+      ],
+      "reported_input_tokens": 46264,
+      "reported_output_tokens": 6197,
+      "usage_is_billing_estimate": false,
+      "attempts": [
+        {
+          "case": "opaque",
+          "pass": true,
+          "test_seconds": 11.42
+        },
+        {
+          "case": "join",
+          "pass": true,
+          "test_seconds": 22.32
+        },
+        {
+          "case": "exhaustive",
+          "pass": true,
+          "test_seconds": 4.08
+        },
+        {
+          "case": "ambiguous",
+          "pass": true,
+          "test_seconds": 9.38
+        },
+        {
+          "case": "missing",
+          "pass": true,
+          "test_seconds": 8.27
+        },
+        {
+          "case": "opaque",
+          "pass": true,
+          "test_seconds": 9.01
+        },
+        {
+          "case": "join",
+          "pass": true,
+          "test_seconds": 21.23
+        },
+        {
+          "case": "exhaustive",
+          "pass": true,
+          "test_seconds": 3.48
+        },
+        {
+          "case": "ambiguous",
+          "pass": true,
+          "test_seconds": 6.86
+        },
+        {
+          "case": "missing",
+          "pass": true,
+          "test_seconds": 9.02
+        }
+      ],
+      "request_details": [
+        {
+          "case": "opaque",
+          "status": "answered",
+          "reason": "",
+          "model_calls": 3,
+          "context_bytes": 2590,
+          "latency_ms": 11390
+        },
+        {
+          "case": "join",
+          "status": "answered",
+          "reason": "",
+          "model_calls": 4,
+          "context_bytes": 12146,
+          "latency_ms": 22277
+        },
+        {
+          "case": "exhaustive",
+          "status": "abstained",
+          "reason": "insufficient_context",
+          "model_calls": 1,
+          "context_bytes": 342,
+          "latency_ms": 4075
+        },
+        {
+          "case": "ambiguous",
+          "status": "abstained",
+          "reason": "ambiguous_request",
+          "model_calls": 2,
+          "context_bytes": 1139,
+          "latency_ms": 9376
+        },
+        {
+          "case": "missing",
+          "status": "abstained",
+          "reason": "insufficient_context",
+          "model_calls": 2,
+          "context_bytes": 761,
+          "latency_ms": 8272
+        },
+        {
+          "case": "opaque",
+          "status": "answered",
+          "reason": "",
+          "model_calls": 3,
+          "context_bytes": 2590,
+          "latency_ms": 8981
+        },
+        {
+          "case": "join",
+          "status": "answered",
+          "reason": "",
+          "model_calls": 4,
+          "context_bytes": 12146,
+          "latency_ms": 21187
+        },
+        {
+          "case": "exhaustive",
+          "status": "abstained",
+          "reason": "insufficient_context",
+          "model_calls": 1,
+          "context_bytes": 342,
+          "latency_ms": 3479
+        },
+        {
+          "case": "ambiguous",
+          "status": "abstained",
+          "reason": "ambiguous_request",
+          "model_calls": 2,
+          "context_bytes": 1139,
+          "latency_ms": 6864
+        },
+        {
+          "case": "missing",
+          "status": "abstained",
+          "reason": "insufficient_context",
+          "model_calls": 2,
+          "context_bytes": 761,
+          "latency_ms": 9016
+        }
+      ],
+      "source_sha256": {
+        "internal/collectionapi/question_discovery.go": "69872030fb35e5d365bbef5582566a9f3ca0666beb5898fc450d47b903464480",
+        "internal/collectionapi/question_discovery_schema.go": "181ff948951cf7b5bc8533fa0a8d5788de09c778e3051e2143bae49aaf854583",
+        "internal/collectionapi/question_discovery_inspection.go": "be7739a02bd7bfff0d1d3c6638f13185e16f9cc3ec640b71960c78e3a874bdbf",
+        "internal/collectionapi/questions.go": "a55e72715bfff1c02756e896c01849ca63c46455b803f4017ce01ccbc959a271",
+        "tests/lakecontract/questions_discovery_test.go": "38ee04335ed10bd55cc9e83c35f6aed5fd797598ce37fd1c754f367cfa408596"
+      }
+    },
+    {
+      "log": "questions-discovery-handoff-counterchecks-2026-10-12.log",
+      "current_revision": true,
+      "note": "Three added counterchecks: same-member four-collection branch raw result, explicit named scope with zero matches despite distractor values, and missing predicate refusal. One branch deadline after extra department inspection; four provider failures. Not qualified. Same production revision as original ten-trial run.",
+      "runs": 2,
+      "distinct_questions": 3,
+      "passed_attempts": 1,
+      "total_attempts": 6,
+      "supported_successes": 1,
+      "supported_attempts": 4,
+      "correct_expected_refusals": 0,
+      "expected_refusal_attempts": 2,
+      "wrong_accepted_answers": 0,
+      "failures": [
+        "branch: deadline_exceeded",
+        "missing-predicate: provider_unavailable",
+        "branch: provider_unavailable",
+        "named-zero: provider_unavailable",
+        "missing-predicate: provider_unavailable"
+      ],
+      "successful_answer_latency_ms": [
+        10995
+      ],
+      "successful_answer_model_calls": [
+        3
+      ],
+      "reported_input_tokens": 11813,
+      "reported_output_tokens": 1829,
+      "usage_is_billing_estimate": false,
+      "attempts": [
+        {
+          "case": "branch",
+          "pass": false,
+          "test_seconds": 30
+        },
+        {
+          "case": "named-zero",
+          "pass": true,
+          "test_seconds": 11.01
+        },
+        {
+          "case": "missing-predicate",
+          "pass": false,
+          "test_seconds": 6.13
+        },
+        {
+          "case": "branch",
+          "pass": false,
+          "test_seconds": 0.75
+        },
+        {
+          "case": "named-zero",
+          "pass": false,
+          "test_seconds": 0.65
+        },
+        {
+          "case": "missing-predicate",
+          "pass": false,
+          "test_seconds": 0.92
+        }
+      ],
+      "request_details": [
+        {
+          "case": "branch",
+          "status": "deadline_exceeded",
+          "latency_ms": 30000
+        },
+        {
+          "case": "named-zero",
+          "status": "answered",
+          "reason": "",
+          "model_calls": 3,
+          "context_bytes": 2479,
+          "latency_ms": 10995
+        },
+        {
+          "case": "missing-predicate",
+          "status": "abstained",
+          "reason": "provider_unavailable",
+          "model_calls": 2,
+          "context_bytes": 705,
+          "latency_ms": 6125
+        },
+        {
+          "case": "branch",
+          "status": "abstained",
+          "reason": "provider_unavailable",
+          "model_calls": 1,
+          "context_bytes": 411,
+          "latency_ms": 747
+        },
+        {
+          "case": "named-zero",
+          "status": "abstained",
+          "reason": "provider_unavailable",
+          "model_calls": 1,
+          "context_bytes": 280,
+          "latency_ms": 654
+        },
+        {
+          "case": "missing-predicate",
+          "status": "abstained",
+          "reason": "provider_unavailable",
+          "model_calls": 1,
+          "context_bytes": 280,
+          "latency_ms": 920
+        }
+      ],
+      "source_sha256": {
+        "internal/collectionapi/question_discovery.go": "69872030fb35e5d365bbef5582566a9f3ca0666beb5898fc450d47b903464480",
+        "internal/collectionapi/question_discovery_schema.go": "181ff948951cf7b5bc8533fa0a8d5788de09c778e3051e2143bae49aaf854583",
+        "internal/collectionapi/question_discovery_inspection.go": "be7739a02bd7bfff0d1d3c6638f13185e16f9cc3ec640b71960c78e3a874bdbf",
+        "internal/collectionapi/questions.go": "a55e72715bfff1c02756e896c01849ca63c46455b803f4017ce01ccbc959a271",
+        "tests/lakecontract/questions_discovery_test.go": "7564b4e90ade2bb18efb1ec2fbbf8c6c378a84ff43ef8f26a802d6fe7a0c607a"
+      }
+    }
+  ],
+  "regressions": {
+    "go_race_all": "pass",
+    "both_provider_protocols_mock_http": "pass",
+    "bucket_scripted_discovery_replay_questions_count_2": "pass",
+    "generation_change_between_selection_and_planning": "pass",
+    "inspection_meaning_change_and_revocation": "pass",
+    "cursor_membership_call_context_bounds": "pass",
+    "empty_search_budget_and_second_search_recovery": "pass",
+    "prefetch_fallback_error_timeout_oversize": "pass",
+    "prefetch_ambiguous_and_partial_pages_not_inspected": "pass",
+    "prefetched_description_change_and_mapping_revocation": "pass",
+    "conflicting_duplicate_revisions_fail_closed": "pass",
+    "retained_warning": "Initial scripted regression passed but logged acceptance worker retry: driver: bad connection during shutdown. Not claimed fixed.",
+    "dynamic_action_schema_omits_completed_or_unavailable_work": "pass",
+    "discovery_handoff_still_rejects_invented_fields": "pass",
+    "bucket_scripted_expanded_handoff_count_2": "pass"
+  },
+  "next": "Combine scope selection and exact-query proposal when bounded current metadata fits, preserving unresolved-scope navigation, ambiguity refusal, metadata budgets and execution fences. Do not add another prompt-only tuning loop. Wide-schema field retrieval follows.",
+  "scope_policy": "published_candidates",
+  "initial_empty_search_limit": 2,
+  "remaining": [
+    "Expanded four-collection branch made an extra inspection and hit the unchanged 30-second deadline. The mandatory separate selection/planning model round trip remains.",
+    "Four expanded-suite provider failures are separate availability failures, not correct refusals. A single subsequent diagnostic confirmed HTTP 429; the earlier failures were not status-instrumented, so their exact causes are unproven. Stop paid calls rather than retrying.",
+    "Wide-schema field navigation, pending inventory, description-guided global retrieval, populated-catalog growth and fresh held-out accuracy."
+  ],
+  "prefetch": {
+    "trigger": "Exactly one collection on an initial search page with no continuation; not already inspected; meaning port available; a discovery call remains.",
+    "max_inspections_per_search": 1,
+    "recursive": false,
+    "timeout_ms": 500,
+    "byte_caps_unchanged": true,
+    "atomic_admission_or_discard": true,
+    "trace": "prefetched is a subset of inspected, not selected_scope",
+    "interfaces_changed": false,
+    "new_services": 0
+  },
+  "comparison": {
+    "baseline_log": "questions-discovery-bounded-2026-10-12.log",
+    "baseline_join_calls": [
+      5,
+      5
+    ],
+    "baseline_join_latency_ms": [
+      24589,
+      28659
+    ],
+    "current_log": "questions-discovery-handoff-2026-10-12.log",
+    "current_join_outcomes": [
+      "exact answer, four calls, 22277 ms",
+      "exact answer, four calls, 21187 ms"
+    ],
+    "decision": "Original trial improves to 10/10; expanded trial is 1/6, with one branch deadline and four provider failures. Keep experimental and reduce sequential orchestration, not accuracy checks.",
+    "not_a_statistical_speedup_claim": true,
+    "expanded_log": "questions-discovery-handoff-counterchecks-2026-10-12.log"
+  },
+  "handoff": {
+    "scope_selection": "model-directed, not automatically inferred from graph connectivity",
+    "field_validation": "unchanged exact-query planner",
+    "dynamic_actions": "No already-inspected collection offered for inspect; no inspect/select before a known candidate; search remains available for missing entities.",
+    "combined_scope_and_query_proposal": "planned, not implemented",
+    "new_services": 0
+  },
+  "current_revision_summary": {
+    "development_attempts": 16,
+    "passed": 11,
+    "supported_successes": 5,
+    "supported_attempts": 8,
+    "correct_expected_refusals": 6,
+    "expected_refusal_attempts": 8,
+    "wrong_accepted_answers": 0,
+    "branch_deadlines": 1,
+    "provider_failures": 4,
+    "not_fresh_broad_holdout": true
+  },
+  "provider_diagnostic": {
+    "log": "questions-discovery-provider-diagnostic-2026-10-12.log",
+    "attempts": 1,
+    "http_status": 429,
+    "reported_tokens": 0,
+    "classification": "provider_unavailable",
+    "qualification_retry": false,
+    "note": "Single diagnostic after four rapid provider failures, not a rerun-to-green or a replacement for failed evidence. No credential or response-body logging. HTTP status alone does not distinguish rate from quota limits."
+  }
+}

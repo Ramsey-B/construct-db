@@ -1,0 +1,64 @@
+{
+  "gate": "P4.V structural correction step 3: persistent adaptive membership-reduction frontier",
+  "status": "local_bucket_restart_and_coverage_pass_captured_iceberg_process_integration_open",
+  "date": "2026-11-03",
+  "scope": "Disposable local tmpfs PostgreSQL/MinIO, host Go/DuckDB workers and a deliberately killed subprocess. Real bucket payloads and position deletes, but registered physical inventory rather than automatic captured-Iceberg discovery. No AWS or paid model usage.",
+  "implementation": {
+    "planner": "internal/lakerecords/count_summary_reduce_frontier.go",
+    "tests": ["internal/lakerecords/count_summary_reduce_frontier_test.go", "internal/lakerecords/count_summary_reduce_jobs_test.go"],
+    "durable_state": "Versioned frontier, deterministic interval/prefix nodes, dependency edges and immutable accepted producer references. One bounded graph transition per coordinator turn; completion and needs_split wake subscribed nodes atomically.",
+    "adaptive_work": "Adjacent two-input merges; oversized merges become binary key-range branches; differently subdivided intervals align through reusable split outputs. No whole-membership coordinator download or sort.",
+    "coverage": "Root readiness requires both adjacent interval halves and both prefix children. Only ready leaves covering the entire source interval are paged as final references, including empty ranges. Independent test folds sibling prefixes back to the root and compares every full-key count/noise extremum to the source-minus-deletes oracle.",
+    "concurrency": "Brief per-build metadata transactions serialize coordinator transitions against competing planners and worker completion. Bucket IO and worker execution occur outside the lock. Coordinator throughput at volume scale is not qualified.",
+    "blocked_work": "An indivisible split input records a durable blocked reason, hides final results and stops further worker claims. It does not silently raise limits or loop indefinitely.",
+    "activation": "Library coordinator/worker integration only; not activated as a service or published as a final query generation."
+  },
+  "fixture": {
+    "source_rows": 64,
+    "position_deleted_rows": 23,
+    "live_rows": 41,
+    "map_tasks": 4,
+    "empty_map_tasks": 1,
+    "exact_memberships": 8,
+    "worker_row_caps": [12, 8],
+    "worker_byte_cap": 1048576,
+    "batch_rows": 16,
+    "duckdb_memory_mib": 128,
+    "duckdb_spill_mib": 256,
+    "duckdb_threads": 1,
+    "process_rss_cap": "Not enforced in this local gate; process-contained integration is next.",
+    "cases": ["repeated and nested array occurrences", "wide parent", "common values", "differently named fields", "position deletes", "empty map task", "uneven hash ranges", "noise extrema"],
+    "restart": "Admission and coordinator recreated on every turn; seed page size varies from one to three. A split worker is killed after verified bucket upload and before receipt completion. Its lease is expired by the test; replacement succeeds and the old completion is rejected.",
+    "result_guards": "Unfinished/blocked/canceled graphs cannot expose final results. One-result pagination agrees with a 128-result page. Changed policy rejects; ready graph is stable; explicit abandonment hides results."
+  },
+  "validation": {
+    "final_frontier_command": "COUNT_TASK_CONTROL_TEST=1 LAKE_POSTGRES_DSN=<isolated DSN> COUNT_TASK_MINIO_ENDPOINT=<isolated endpoint> go test ./internal/lakerecords -run '^TestCountSummaryReductionFrontier' -count=3 -v",
+    "final_frontier": "PASS, 25.555s: three repetitions of control, indivisible-input and both bucket-backed variants. All six bucket runs preserve eight exact memberships and recover from worker loss.",
+    "twelve_row_runs": [
+      {"turns": 56, "attempts": 10, "budget_subdivisions": 1, "final_ranges": 2},
+      {"turns": 56, "attempts": 10, "budget_subdivisions": 1, "final_ranges": 2},
+      {"turns": 56, "attempts": 10, "budget_subdivisions": 1, "final_ranges": 2}
+    ],
+    "eight_row_runs": [
+      {"turns": 56, "attempts": 10, "budget_subdivisions": 1, "final_ranges": 2},
+      {"turns": 99, "attempts": 16, "budget_subdivisions": 2, "final_ranges": 3},
+      {"turns": 131, "attempts": 22, "budget_subdivisions": 3, "final_ranges": 4}
+    ],
+    "control_only": "Zero, one and seventeen task inventories with two concurrent coordinators/workers pass. These use a fake executor and qualify metadata control, not bucket payload accuracy. Indivisible-input control also uses a fake executor.",
+    "race_command": "COUNT_TASK_CONTROL_TEST=1 LAKE_POSTGRES_DSN=<isolated DSN> COUNT_TASK_MINIO_ENDPOINT=<isolated endpoint> go test -race ./internal/lakerecords -run '^TestCountSummary(Reduction|DurableTaskControl|TaskAttemptFencing|TaskSourceUseAndGeneration|TaskWorker)' -count=1 -v",
+    "final_race": "PASS, 19.163s: frontier, manual reduction recovery and existing task/lease/source-use/heartbeat guards together. No race findings; native macOS linker emitted an LC_DYSYMTAB warning.",
+    "repository": "PASS: go test ./... (final repeat cached). Earlier uncached repository run also passed, lakerecords 58.217s. Opt-in bucket tests run separately.",
+    "vet_and_format": "PASS: go vet ./internal/lakerecords; gofmt -l empty for the six touched Go files."
+  },
+  "failed_evidence": [
+    "Initial zero-task control fixture used an existing nonempty-inventory enrollment helper and failed its assertion. Changed the fixture to Begin and Seal a genuinely empty map inventory; no production behavior changed to bypass the assertion.",
+    "An earlier broad race run passed the new frontier/reduction gates but failed existing TestCountSummaryTaskWorkerHeartbeatAndRetry at its first RunNext: executor error hidden false <nil>. The final broad race rerun passed. Cause remains unproven; this intermittent task-control issue is not claimed fixed."
+  ],
+  "remaining": [
+    "Automatic captured-Iceberg discovery through this frontier and process-contained reduction execution",
+    "Worker-loss/source-coverage checks under unchanged process memory and scratch limits",
+    "Distributed value/parent regroupings, bounded generation publication and attempt-object reclamation",
+    "Per-build coordinator throughput and added-capacity qualification on uneven large collections",
+    "End-to-end query/real-model accuracy qualification after activation"
+  ]
+}

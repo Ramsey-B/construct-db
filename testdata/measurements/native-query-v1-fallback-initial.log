@@ -1,0 +1,13 @@
+2026-09-25 local qualification, retained initial fallback failure.
+Command: DORIS_QUERY=1 go test -race -count=1 -run '^(TestNativeQuery.*|TestQueryProjectionClassification)$' -v .
+Database: not printed by the failed run before returning.
+20 fixed-state exact cases passed, including numeric fallback and no float-to-integer matches.
+FAILED TestNativeQuery at query_test.go:305:
+  parser false zero {true 0 <nil> []} <nil>
+The test assumed JSON_PARSE_ERROR_TO_NULL would reject 1e10000. The engine accepted
+the document, so the absent-owner predicate returned a complete zero. This is not
+evidence that the absent-owner result was wrong; it invalidated the assumed parser
+failure boundary. The revised ingestion classifier explicitly excludes out-of-range
+numeric conversions, independently of engine acceptance. Full-document structural
+validation and a versioned numeric fallback marker were added before qualifying it.
+Concurrency test was not reached in this failed run. No capacity claim.

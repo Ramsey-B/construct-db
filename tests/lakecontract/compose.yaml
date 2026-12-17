@@ -1,0 +1,99 @@
+name: json-storage-lake-preflight
+
+# Synthetic, isolated qualification only. No host ports or existing volumes.
+x-catalog-env: &catalog-env
+  LAKEKEEPER__PG_DATABASE_URL_READ: postgresql://lake:lake-local-test@postgres:5432/lake
+  LAKEKEEPER__PG_DATABASE_URL_WRITE: postgresql://lake:lake-local-test@postgres:5432/lake
+  LAKEKEEPER__PG_ENCRYPTION_KEY: isolated-preflight-not-a-production-key
+  LAKEKEEPER__AUTHZ_BACKEND: allowall
+  RUST_LOG: warn
+
+services:
+  postgres:
+    image: postgres:16-alpine@sha256:721873c34ceb9f8d8fc265984940dc982404c105f19ad51be9fdc5970a6080ea
+    environment:
+      POSTGRES_USER: lake
+      POSTGRES_PASSWORD: lake-local-test
+      POSTGRES_DB: lake
+    volumes: ["catalog-data:/var/lib/postgresql/data"]
+    cpus: 0.5
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lake -d lake"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+  minio:
+    image: ${LAKE_MINIO_IMAGE:-minio/minio:RELEASE.2025-04-22T22-12-26Z@sha256:a1ea29fa28355559ef137d71fc570e508a214ec84ff8083e39bc5428980b015e}
+    # This pinned release calls debug.SetMemoryLimit during startup. GOMEMLIMIT
+    # alone is overwritten; pass the same target through MinIO's own flag.
+    command: ["server", "--memlimit", "${LAKE_TEST_MINIO_GOMEMLIMIT:-320MiB}", "/data"]
+    environment:
+      MINIO_ROOT_USER: lake-local
+      MINIO_ROOT_PASSWORD: lake-local-test-password
+      # Leave room for bucket page cache/kernel memory inside the configured
+      # cgroup. Go's soft target is not a total-process hard memory limit.
+      GOMEMLIMIT: ${LAKE_TEST_MINIO_GOMEMLIMIT:-320MiB}
+    volumes: ["bucket-data:/data"]
+    cpus: ${LAKE_TEST_MINIO_CPUS:-0.5}
+    mem_limit: ${LAKE_TEST_MINIO_MEMORY:-512m}
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+  bucket-init:
+    # Reuse the pinned server image, which already contains `mc`. The former
+    # Docker Hub mc-only artifact is no longer pullable in a clean environment.
+    image: ${LAKE_MINIO_IMAGE:-minio/minio:RELEASE.2025-04-22T22-12-26Z@sha256:a1ea29fa28355559ef137d71fc570e508a214ec84ff8083e39bc5428980b015e}
+    depends_on:
+      minio: {condition: service_healthy}
+    entrypoint: ["/bin/sh", "-ec"]
+    command: ["mc alias set fixture http://minio:9000 lake-local lake-local-test-password && mc mb --ignore-existing fixture/lake-preflight && mc version enable fixture/lake-preflight"]
+  migrate:
+    image: quay.io/lakekeeper/catalog:v0.14.0@sha256:de87eaca929f208ec0ea4594706d3d70cec50620b62fea07c17e18fdb1a4c592
+    command: ["migrate"]
+    environment: *catalog-env
+    depends_on:
+      postgres: {condition: service_healthy}
+  catalog:
+    image: quay.io/lakekeeper/catalog:v0.14.0@sha256:de87eaca929f208ec0ea4594706d3d70cec50620b62fea07c17e18fdb1a4c592
+    command: ["serve"]
+    environment: *catalog-env
+    cpus: 1
+    mem_limit: 768m
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+      bucket-init: {condition: service_completed_successfully}
+    healthcheck:
+      test: ["CMD", "/home/nonroot/lakekeeper", "healthcheck"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+  preflight:
+    profiles: ["test"]
+    build:
+      context: ../..
+      dockerfile: tests/lakecontract/Dockerfile
+    environment:
+      LAKE_INTEGRATION: "1"
+      LAKE_EXTENSION_DIRECTORY: /opt/duckdb/extensions
+      PLANNER_PROVIDER: ${PLANNER_PROVIDER:-disabled}
+      PLANNER_MODEL: ${PLANNER_MODEL:-}
+      PLANNER_BASE_URL: ${PLANNER_BASE_URL:-}
+      PLANNER_API_KEY: ${PLANNER_API_KEY:-}
+      PLANNER_ALLOW_REMOTE: ${PLANNER_ALLOW_REMOTE:-false}
+      PLANNER_MAX_OUTPUT_TOKENS: ${PLANNER_MAX_OUTPUT_TOKENS:-4096}
+      PLANNER_REASONING_EFFORT: ${PLANNER_REASONING_EFFORT:-}
+      PLANNER_REQUEST_TIMEOUT_SECONDS: ${PLANNER_REQUEST_TIMEOUT_SECONDS:-28}
+      PLANNER_MAX_CONCURRENCY: ${PLANNER_MAX_CONCURRENCY:-2}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_BASE_URL: ${OPENAI_BASE_URL:-https://api.openai.com/v1}
+    cpus: ${LAKE_TEST_PREFLIGHT_CPUS:-2}
+    mem_limit: ${LAKE_TEST_PREFLIGHT_MEMORY:-2g}
+    depends_on:
+      catalog: {condition: service_healthy}
+
+volumes:
+  catalog-data:
+  bucket-data:

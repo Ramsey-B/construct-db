@@ -1,0 +1,71 @@
+{
+  "gate": "P3.S3/S4 retained changed-query raw pagination",
+  "date": "2026-10-15",
+  "protocol": "snapshot-pages-protocol-2026-10-15.json",
+  "result": "pass",
+  "implementation": {
+    "port": "collectionapi.SnapshotRecordPager (optional; existing executor interfaces unchanged)",
+    "start": "POST /v2/collections/{original_snapshot_collection}/queries/snapshots/page",
+    "continue_close": "Existing queries/pages/continue and queries/pages/close",
+    "storage": "Existing PostgreSQL record_cursors; child references parent and shares its protected Iceberg vector, schema generations and fixed expiry. No new pin renewal, model call, service or engine.",
+    "quotas": "Existing 128 cursors/tenant, 1024/namespace, 256 KiB/state; parent and children each consume state slots. Five-minute original lifetime never slides."
+  },
+  "environment": {
+    "docker_context": "colima-json-qualification",
+    "runner": "lake-maintenance-handoff",
+    "runner_cpus": 2,
+    "runner_memory_gib": 2,
+    "duckdb_memory_mb": 256,
+    "gomaxprocs": 2,
+    "path": "Go HTTP API + PostgreSQL metadata + MinIO/Iceberg + DuckDB",
+    "model": "scripted proposals; no live inference"
+  },
+  "attempts": [
+    {
+      "warehouse": "preflight_1792071848103868949",
+      "elapsed_seconds": 3.48,
+      "result": "test request failed",
+      "cause": "Second question serialized a zero-valued Limits struct, sending invalid explicit zeros instead of omitting optional limits. HTTP correctly returned 400. Initial historical paging, restart/replay and related output had passed.",
+      "correction": "Use an omitted limits member for deployment defaults; no product validation or budget change."
+    },
+    {
+      "warehouse": "preflight_1792071938141996361",
+      "elapsed_seconds": 3.65,
+      "result": "pass"
+    },
+    {
+      "warehouse": "preflight_1792072212857341715",
+      "elapsed_seconds": 4.22,
+      "result": "pass",
+      "reason_for_final_run": "Added an explicit restart-triggered child-cleanup assertion to the lifecycle test; not another throughput/accuracy trial or acceptance relaxation."
+    }
+  ],
+  "acceptance": [
+    "Raw historical answer exceeds one-row response; fallback uses same query with one scripted model call total.",
+    "a1 and a3 original bytes returned exactly once across pages despite replacement/type change/deletion; same cursor replays identical final page after reader/API restart.",
+    "Rerooted related output returns p1 and deleted-current p2 from the same retained vector.",
+    "Follow-up from a paged answer counts both matching assets, not just its displayed record, and retains previous_snapshot policy.",
+    "Additional historical cost filter works despite current field-type change; dropping inherited predicates and non-record page modes reject.",
+    "Wrong tenant/route, tampered token, parent expiry/close and relationship revocation reject; no current-data fallback.",
+    "Child close and automatic cleanup reclaim only its state; sibling page and parent queries remain usable.",
+    "Original snapshot reference, route, exact executed query and fixed expiry are returned on every historical page."
+  ],
+  "regressions": {
+    "TestLakeRecordPages": "pass; raw and projected, 7.28s",
+    "TestLakeQuerySnapshotRetentionBounds": "pass; 1.99s",
+    "TestLakeQuestionSnapshot": "pass; five scripted historical/current answers, 3.39s",
+    "TestLakeRecordCursor": "pass; raw and projected, 8.83s; includes pre/post revocation and expiry cleanup",
+    "TestLakeRecordCursorCapacity": "pass; 128-session admission/rejection/recovery, 3.73s",
+    "go_test_race": "collectionapi pass 15.909s; lakerecords pass 6.994s (then cached). First sandboxed API attempt could not bind its mock-provider loopback listener; same suite passed with local listener permission.",
+    "go_vet": "pass: internal/collectionapi, internal/lakerecords, tests/lakecontract",
+    "focused_host_tests": "pass: Snapshot/RecordCursor tests; opt-in lake tests skipped on host and run separately in Compose",
+    "openapi": "YAML parse and new route presence checked; not full OpenAPI semantic validation"
+  },
+  "reproduce": "Compile go test -c -o /tmp/snapshot-pages.test ./tests/lakecontract in the isolated runner. In /src/tests/lakecontract with LAKE_INTEGRATION=1 LAKE_EXTENSION_DIRECTORY=/opt/duckdb/extensions GOMAXPROCS=2, run /tmp/snapshot-pages.test -test.run '^TestLakeSnapshotPages$' -test.v -test.timeout=180s.",
+  "remaining": [
+    "Initial retain_snapshot output overflow is not paged; create a fitting retained count/selection before requesting historical raw pages.",
+    "Grouped pagination, page/group-specific antecedents and new unpinned source expansion remain separate contracts.",
+    "No new live-model accuracy or loaded/volume performance claim. Page joins and coverage may rescan data.",
+    "Parent close invalidates children immediately; their state can remain until fixed expiry unless explicitly closed. Existing bounded cleanup and state quotas apply."
+  ]
+}

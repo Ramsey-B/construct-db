@@ -1,0 +1,28 @@
+{
+  "protocol": "constructdb-count-summary-v1-independent-occurrence-oracle-v1",
+  "status": "pass",
+  "scope": "production_parquet_reducer_against_independent_go_occurrence_oracle",
+  "fixture": {
+    "source_generations": 2,
+    "collections_per_generation": 6,
+    "typed_fields_per_collection": 8,
+    "records_per_collection": [96, 107],
+    "summary_fields_compared": 96,
+    "eligible_pair_answers_compared": 390,
+    "partial_repeated_pairs_declined": 30,
+    "value_rows": [1569, 1642]
+  },
+  "coverage": [
+    "scalar and nested repeated fields",
+    "string integer wide-integer decimal boolean and explicit-null types",
+    "sparse fields and missing parents",
+    "low-cardinality skew and fixed known-noise strings",
+    "multiple occurrence counts and duplicate physical rows per parent/value",
+    "changed source generation with additions removals and value changes"
+  ],
+  "oracle_independence": "Expected field totals, typed digest populations, parent memberships, occurrence counts, noise counts, intersections, join pairs and matched parents are reduced directly from generated occurrence structs without summary-builder SQL or BuildCountSummary.",
+  "command": "go test ./internal/lakerecords -run '^TestCountSummaryGeneratedCorpusMatchesIndependentOccurrenceOracle$' -count=1 -v",
+  "not_yet_proven": [
+    "retained 120584573-occurrence pair deadline"
+  ]
+}

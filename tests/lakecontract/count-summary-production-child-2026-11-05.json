@@ -1,0 +1,115 @@
+{
+  "date": "2026-11-05",
+  "gate": "P4.V step 5: non-test bounded child integration (autonomous host remains open)",
+  "outcome": "passed child slice; application default unchanged",
+  "hypothesis": "The capacity-qualified map, reduction/regroup/export and repair kernels can run as a non-test executable without changing source/receipt fencing, exact answers or process limits.",
+  "implementation": {
+    "command": "cmd/count-summary-worker",
+    "assembly": "internal/countworker",
+    "modes": [
+      "map",
+      "reduce",
+      "repair"
+    ],
+    "wire_protocols": "unchanged",
+    "control_plane_credentials_in_children": false,
+    "duckdb_extensions_required_by_children": false,
+    "host_resource_enforcement": "existing taskprocess.Runner, successful exit and empty cgroup required",
+    "kernel_changes": false,
+    "default_host_changed": false
+  },
+  "limits": {
+    "worker_container_bytes": 4294967296,
+    "child_memory_bytes": 402653184,
+    "child_swap_bytes": 0,
+    "child_pids": 128,
+    "child_seconds": 20,
+    "engine_memory_mib": 128,
+    "engine_spill_mib": 256,
+    "engine_threads": 1,
+    "map_read_bytes": 8388608,
+    "map_delete_rows": 1000,
+    "map_footer_bytes": 1048576,
+    "map_output_bytes": 8388608,
+    "reduction_rows": 4096,
+    "reduction_bytes": 8388608,
+    "repair_rows": 8192,
+    "repair_read_bytes": 33554432,
+    "repair_decoded_bytes": 16777216,
+    "repair_output_bytes": 8388608,
+    "repair_footer_bytes": 1048576
+  },
+  "qualification": {
+    "platform": "local Linux ARM64, isolated json-capacity Colima, disposable PostgreSQL/MinIO/Lakekeeper",
+    "test": "TestCountSummaryProductionChildren",
+    "oracle": {
+      "memberships": 125,
+      "occurrences": 264,
+      "distinct_values": 59,
+      "parent_count": 60,
+      "fields": 1,
+      "overlap": 59
+    },
+    "controls": [
+      "captured complete Iceberg source and position deletes",
+      "newer catalog head does not replace captured cut",
+      "coordinator reconstruction each turn",
+      "map/reduction/regroup/export post-upload OOM receipts rejected, then real production executable retries",
+      "repair post-upload OOM receipt rejected, real production executable reuses verified upload",
+      "pre/post catalog commit lost acknowledgment recovery",
+      "complete generation publication and old pinned read",
+      "source released only after publication",
+      "original source unchanged after repair and artifact reclamation"
+    ],
+    "fault_children": "Test-only OOM injection remains in test entrypoints; every healthy map/reduction/regroup/export/repair child in this gate uses the rebuilt production executable.",
+    "oracle_instrumentation": "fixture-only orchestration; not a new autonomous production host",
+    "final_nonrace_seconds": 10.52,
+    "race_seconds": 27.1,
+    "no_child_cgroups_remaining": true,
+    "race_exit_sleep": "GORACE=atexit_sleep_ms=0; race detection and failure exit unchanged"
+  },
+  "build_sha256": {
+    "production_child": "e6505b640198338ac748f4b4bfffec7a05005196b978ad4cc3e9b76efb417289",
+    "race_child": "80128902550008773fc215efc62d688021406cbace8586466c0a000c99aac01e",
+    "final_parent": "958c0a379ab44e5be78519b5b4a06dafc67ddb076fc423fddfeed15a90d6ff09",
+    "race_parent": "b9b44e1e461e15f634fadca800bfe25826ddf0e22bfc172df7e123b179f0d515"
+  },
+  "source_sha256": {
+    "internal/countworker/worker.go": "96ddb74f672af0bd2c64ff327ede305dfd9121edd7b8f8761e12a146f34937b8",
+    "cmd/count-summary-worker/main.go": "713fc7693ccec1ffeffb20043a61fa823f7c2b4c5fbcc515daf515c60470289d",
+    "internal/lakerecords/count_summary_production_child_test.go": "782e2ccf1adbcfa5f0bf819a93e1879549eb060725cdfd2fdfa802d4e4ca9398"
+  },
+  "regressions": {
+    "worker_config_and_protocol_tests": "PASS native and race",
+    "lakerecords_package": "PASS 64.787 seconds (opt-in integration tests skipped by default)",
+    "all_repository_go_packages": "compile PASS: go test ./... -run '^$'",
+    "vet": "PASS internal/countworker, cmd/count-summary-worker, internal/lakerecords"
+  },
+  "preflight_failures": [
+    "Default local Go cache was not writable in sandbox; used /tmp/json-storage-go-cache.",
+    "Full package test initially failed opening an httptest loopback listener in the sandbox; rerun with loopback permitted passed.",
+    "Stopped Colima context recreated by starting its existing VM; retained worker lacked /src/cmd and login shell omitted Go from PATH. Created command directory and used normal shell. No measured gate failure."
+  ],
+  "remaining": [
+    "reusable autonomous production host with shared slots and durable discovery",
+    "actual host foreground read/write and restart integration",
+    "retained-volume readiness and exact pair gate",
+    "frozen 17-question oracle/replay exit before default activation"
+  ],
+  "cost": {
+    "aws_resources_started": 0,
+    "hosted_model_calls": 0
+  },
+  "cleanup": {
+    "qualification_services": "stopped",
+    "qualification_worker": "stopped",
+    "json_capacity_vm": "stopped after both final gates",
+    "application_ui_stack": "untouched",
+    "docker_default_context": "desktop-linux unchanged"
+  },
+  "runs": {
+    "first": "=== RUN   TestCountSummaryProductionChildren\n    count_summary_task_process_test.go:141: bounded_task mode=oom-after-upload memory_peak=402653184 oom_kills=2 failed=true\n    count_summary_task_process_test.go:141: bounded_task mode=bucket memory_peak=19009536 oom_kills=0 failed=false\n    count_summary_task_process_test.go:141: bounded_task mode=bucket memory_peak=19030016 oom_kills=0 failed=false\n    count_summary_task_process_test.go:141: bounded_task mode=bucket memory_peak=18079744 oom_kills=0 failed=false\n    count_summary_task_process_test.go:141: bounded_task mode=bucket memory_peak=17670144 oom_kills=0 failed=false\n    count_summary_task_process_test.go:141: bounded_task mode=bucket memory_peak=16883712 oom_kills=0 failed=false\n    count_summary_task_process_test.go:141: bounded_task mode=bucket memory_peak=18853888 oom_kills=0 failed=false\n    count_summary_task_process_test.go:141: bounded_task mode=bucket memory_peak=18116608 oom_kills=0 failed=false\n    count_summary_task_process_test.go:141: bounded_task mode=bucket memory_peak=19316736 oom_kills=0 failed=false\n    count_summary_task_process_test.go:141: bounded_task mode=bucket memory_peak=18624512 oom_kills=0 failed=false\n    count_summary_inventory_test.go:673: automatic_inventory=true turns=32 files=3 delete_files=4 links=4 tasks=9 exact_memberships=125 coordinator_recreated_every_turn=true newer_catalog_head_ignored=true\n    count_summary_reduce_process_test.go:184: bounded_reduction memory_peak=402653184 oom_kills=2 rejected=true\n    count_summary_inventory_test.go:675: automatic_iceberg_reduction=true turns=128 map_tasks=9 worker_attempts=40 budget_subdivisions=6 final_ranges=6 exact_memberships=125 healthy_peak=17666048 memory_cap=402653184 retry=1 restarted_every_turn=true\n    count_summary_inventory_test.go:678: durable_regroup=true turns=200 attempts=78 budgets=8 values=59 parents=60 fields=1 field_measures=[125 264 59 59 3 60 3] healthy_peak=19922944 memory_cap=402653184 post_upload_oom=true restarted_every_turn=true\n    count_summary_inventory_test.go:681: bucket_export=true parts=5 attempts=6 values=59 fields=1 exact_field_measures=[125 264 59 59 3 60 3] healthy_peak=14061568 memory_cap=402653184 post_upload_oom=true source_retained=true\n    count_summary_inventory_test.go:684: generation_publication=true registration_calls=6 exact_values=59 exact_field_measures=[125 264 59] overlap=59 restart_every_turn=true pre_and_post_commit_loss=true old_pinned_read=true source_release_after_publication=true registrar_peak=86171648\n=== RUN   TestCountSummaryProductionChildren/repair-retry\n    count_summary_repair_process_test.go:183: mode=oom-after-receipt peak=402653184 oom_kills=2 failed=true\n    count_summary_repair_process_test.go:183: mode=healthy peak=46002176 oom_kills=0 failed=false\n    count_summary_repair_process_test.go:217: private_artifact_versions_reclaimed=2 cleanup_turns=4\n--- PASS: TestCountSummaryProductionChildren (11.21s)\n    --- PASS: TestCountSummaryProductionChildren/repair-retry (0.26s)\nPASS\n",
+    "race": "=== RUN   TestCountSummaryProductionChildren\n    count_summary_task_process_test.go:141: bounded_task mode=oom-after-upload memory_peak=402653184 oom_kills=2 failed=true\n    count_summary_task_process_test.go:141: bounded_task mode=bucket memory_peak=75644928 oom_kills=0 failed=false\n    count_summary_task_process_test.go:141: bounded_task mode=bucket memory_peak=100712448 oom_kills=0 failed=false\n    count_summary_task_process_test.go:141: bounded_task mode=bucket memory_peak=100794368 oom_kills=0 failed=false\n    count_summary_task_process_test.go:141: bounded_task mode=bucket memory_peak=106160128 oom_kills=0 failed=false\n    count_summary_task_process_test.go:141: bounded_task mode=bucket memory_peak=106389504 oom_kills=0 failed=false\n    count_summary_task_process_test.go:141: bounded_task mode=bucket memory_peak=100147200 oom_kills=0 failed=false\n    count_summary_task_process_test.go:141: bounded_task mode=bucket memory_peak=75878400 oom_kills=0 failed=false\n    count_summary_task_process_test.go:141: bounded_task mode=bucket memory_peak=97439744 oom_kills=0 failed=false\n    count_summary_task_process_test.go:141: bounded_task mode=bucket memory_peak=107241472 oom_kills=0 failed=false\n    count_summary_inventory_test.go:673: automatic_inventory=true turns=32 files=3 delete_files=4 links=4 tasks=9 exact_memberships=125 coordinator_recreated_every_turn=true newer_catalog_head_ignored=true\n    count_summary_reduce_process_test.go:184: bounded_reduction memory_peak=402653184 oom_kills=2 rejected=true\n    count_summary_inventory_test.go:675: automatic_iceberg_reduction=true turns=128 map_tasks=9 worker_attempts=40 budget_subdivisions=6 final_ranges=6 exact_memberships=125 healthy_peak=168759296 memory_cap=402653184 retry=1 restarted_every_turn=true\n    count_summary_inventory_test.go:678: durable_regroup=true turns=182 attempts=72 budgets=7 values=59 parents=60 fields=1 field_measures=[125 264 59 59 3 60 3] healthy_peak=152088576 memory_cap=402653184 post_upload_oom=true restarted_every_turn=true\n    count_summary_inventory_test.go:681: bucket_export=true parts=4 attempts=5 values=59 fields=1 exact_field_measures=[125 264 59 59 3 60 3] healthy_peak=41336832 memory_cap=402653184 post_upload_oom=true source_retained=true\n    count_summary_inventory_test.go:684: generation_publication=true registration_calls=5 exact_values=59 exact_field_measures=[125 264 59] overlap=59 restart_every_turn=true pre_and_post_commit_loss=true old_pinned_read=true source_release_after_publication=true registrar_peak=21970944\n=== RUN   TestCountSummaryProductionChildren/repair-retry\n    count_summary_repair_process_test.go:183: mode=oom-after-receipt peak=402653184 oom_kills=2 failed=true\n    count_summary_repair_process_test.go:183: mode=healthy peak=159571968 oom_kills=0 failed=false\n    count_summary_repair_process_test.go:217: private_artifact_versions_reclaimed=2 cleanup_turns=4\n--- PASS: TestCountSummaryProductionChildren (27.10s)\n    --- PASS: TestCountSummaryProductionChildren/repair-retry (2.25s)\nPASS\n",
+    "final": "=== RUN   TestCountSummaryProductionChildren\n    count_summary_task_process_test.go:141: bounded_task mode=oom-after-upload memory_peak=402653184 oom_kills=2 failed=true\n    count_summary_task_process_test.go:141: bounded_task mode=bucket memory_peak=17793024 oom_kills=0 failed=false\n    count_summary_task_process_test.go:141: bounded_task mode=bucket memory_peak=17428480 oom_kills=0 failed=false\n    count_summary_task_process_test.go:141: bounded_task mode=bucket memory_peak=17907712 oom_kills=0 failed=false\n    count_summary_task_process_test.go:141: bounded_task mode=bucket memory_peak=17547264 oom_kills=0 failed=false\n    count_summary_task_process_test.go:141: bounded_task mode=bucket memory_peak=18436096 oom_kills=0 failed=false\n    count_summary_task_process_test.go:141: bounded_task mode=bucket memory_peak=18247680 oom_kills=0 failed=false\n    count_summary_task_process_test.go:141: bounded_task mode=bucket memory_peak=18513920 oom_kills=0 failed=false\n    count_summary_task_process_test.go:141: bounded_task mode=bucket memory_peak=18735104 oom_kills=0 failed=false\n    count_summary_task_process_test.go:141: bounded_task mode=bucket memory_peak=18644992 oom_kills=0 failed=false\n    count_summary_inventory_test.go:673: automatic_inventory=true turns=32 files=3 delete_files=4 links=4 tasks=9 exact_memberships=125 coordinator_recreated_every_turn=true newer_catalog_head_ignored=true\n    count_summary_reduce_process_test.go:184: bounded_reduction memory_peak=402653184 oom_kills=2 rejected=true\n    count_summary_inventory_test.go:675: automatic_iceberg_reduction=true turns=116 map_tasks=9 worker_attempts=36 budget_subdivisions=5 final_ranges=5 exact_memberships=125 healthy_peak=18485248 memory_cap=402653184 retry=1 restarted_every_turn=true\n    count_summary_inventory_test.go:678: durable_regroup=true turns=213 attempts=78 budgets=7 values=59 parents=60 fields=1 field_measures=[125 264 59 59 3 60 3] healthy_peak=20262912 memory_cap=402653184 post_upload_oom=true restarted_every_turn=true\n    count_summary_inventory_test.go:681: bucket_export=true parts=6 attempts=7 values=59 fields=1 exact_field_measures=[125 264 59 59 3 60 3] healthy_peak=14159872 memory_cap=402653184 post_upload_oom=true source_retained=true\n    count_summary_inventory_test.go:684: generation_publication=true registration_calls=6 exact_values=59 exact_field_measures=[125 264 59] overlap=59 restart_every_turn=true pre_and_post_commit_loss=true old_pinned_read=true source_release_after_publication=true registrar_peak=21508096\n=== RUN   TestCountSummaryProductionChildren/repair-retry\n    count_summary_repair_process_test.go:183: mode=oom-after-receipt peak=402653184 oom_kills=2 failed=true\n    count_summary_repair_process_test.go:183: mode=healthy peak=45932544 oom_kills=0 failed=false\n    count_summary_repair_process_test.go:217: private_artifact_versions_reclaimed=2 cleanup_turns=4\n--- PASS: TestCountSummaryProductionChildren (10.52s)\n    --- PASS: TestCountSummaryProductionChildren/repair-retry (0.28s)\nPASS\n"
+  }
+}

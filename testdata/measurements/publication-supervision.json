@@ -1,0 +1,61 @@
+{
+  "date": "2026-09-09",
+  "kind": "isolated-publication-supervision-qualification-not-scale-benchmark",
+  "image": "sha256:57824ba4554452c29c68d92a95096c7b3de37086729b51926d641c91c207c4d4",
+  "authority_schema_version": 2,
+  "environment": "Docker Desktop linux/arm64; isolated PostgreSQL and MinIO named volumes",
+  "duckdb_version": "v1.4.5",
+  "extension_versions": {
+    "ducklake": "41255d47",
+    "httpfs": "8f21bb4",
+    "postgres_scanner": "b9fce43"
+  },
+  "single_run_exit_code": 0,
+  "single_run_log": "publication-supervision.log",
+  "repeat_count": 3,
+  "repeat_log": "publication-supervision-repeat.log",
+  "new_passing_tests": [
+    "TestAuthoritySupervisorFairDiscovery",
+    "TestAuthoritySupervisorDurableBackoff",
+    "TestAuthoritySupervisorStandbyAndLeaseLoss",
+    "TestAuthoritySupervisorMigration",
+    "TestAuthoritySupervisorFailsClosed"
+  ],
+  "regression": "Full Test(LakeProcessIsolation|Authority) suite, including all seven signal-kill boundaries per run.",
+  "defaults": {
+    "page_size": 64,
+    "poll_ms": 250,
+    "work_timeout_ms": 30000,
+    "retry_min_ms": 1000,
+    "retry_max_ms": 60000
+  },
+  "integration_test_config": {
+    "page_size": 1,
+    "poll_ms": 5,
+    "retry_min_ms": 1000,
+    "retry_max_ms": 1000
+  },
+  "host_checks": [
+    "go test -race ./... passed; final modified packages rechecked with -count=1",
+    "go test -race ./internal/authority ./tests/architecture -count=1 passed",
+    "go vet ./internal/authority ./tests/architecture passed",
+    "docker compose -f tests/architecture/compose.yaml config --quiet passed"
+  ],
+  "corrected_failure": {
+    "image": "sha256:d8afd86324e4e6a961da8e7f32f547c527c3c3ee44d6ee83c31bfc9e22a7ab6b",
+    "test": "TestAuthoritySupervisorDurableBackoff",
+    "log": "publication-supervision-shutdown-failure.log",
+    "cause": "Canceling a PostgreSQL operation during shutdown could return driver.ErrBadConn instead of context.Canceled.",
+    "fix": "Normalize the returned error to ctx.Err() when supervisor context has ended; preserve diagnostic failure behavior while context is live."
+  },
+  "limits": [
+    "No sustained load, global storage quota, capacity envelope, 50-TB or host-loss HA qualification.",
+    "No HTTP cutover, inferred catalog port, deployed worker command/health endpoint or production GC.",
+    "Host race tests skip external integration; Docker integration binary is not race-instrumented.",
+    "One active publisher per domain; fairness is per batch rather than equal compute time.",
+    "Outbox quotas remain per tenant; retry rate is capped but total attempts are not.",
+    "No snapshot, replay-marker, receipt or identity expiration; schema v1 upgrade requires stopping old writers/publishers.",
+    "Extensions are frozen in the tested image; uncached rebuilds require requalification."
+  ],
+  "repeat_exit_code": 0
+}

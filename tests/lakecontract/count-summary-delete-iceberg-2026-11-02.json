@@ -1,0 +1,106 @@
+{
+  "date": "2026-11-02",
+  "gate": "P4.V/V1 captured-Iceberg oversized deletion repair through bounded map and membership reduction",
+  "result": "passed twice on disposable local MinIO/PostgreSQL/Lakekeeper under Linux -race",
+  "test": "TestCountSummaryDeleteRepairIcebergEndToEnd",
+  "fixture": {
+    "format": "standard Iceberg v2 metadata, Avro manifests/lists, field-ID-bearing Parquet data and sorted position deletes",
+    "format_reference": "https://iceberg.apache.org/spec/",
+    "physical_inventory_seeded": false,
+    "catalog": "register snapshot 22 with REST catalog, then commit snapshot 23 after cut capture",
+    "initial_snapshot": 21,
+    "captured_snapshot": 22,
+    "new_catalog_snapshot": 23,
+    "historical_readable_rows": 24608,
+    "historical_retired_file_rows": 24576,
+    "live_data_files": 2,
+    "original_rows_in_live_files": 32,
+    "captured_position_delete_files": 1,
+    "captured_delete_rows": 24584,
+    "current_target_delete_rows_including_duplicates": 8,
+    "current_unique_deleted_positions": 4,
+    "layout": "one unindexed indivisible scalar page exceeding the ordinary 16-MiB decoded ceiling; long keys use MinIO-compatible components and remain below S3's key-length bound",
+    "purpose": "exercise repair with mixed historical/current targets, duplicate and boundary deletes, source-cut isolation and cross-file memberships; not a representative workload distribution"
+  },
+  "execution": {
+    "coordinator_recreated_every_turn": true,
+    "coordinator_turns": 119,
+    "premature_worker_claims_rejected": true,
+    "repaired_links": 2,
+    "both_links_share_same_repair_reference": true,
+    "original_delete_window_offset": 24576,
+    "data_tasks": 4,
+    "rows_per_data_task": 8,
+    "live_rows": 28,
+    "local_memberships_before_cross_task_merge": 28,
+    "exact_reduced_memberships": 14,
+    "reduction_levels": 2,
+    "reducer": "MergeCountSummaryMembershipRuns with fan-in 2, 8-MiB/1000-row input budgets, verified membership files and disjoint task coverage",
+    "oracles": ["independent generated row/count oracle", "unchanged iceberg_scan of captured snapshot 22"],
+    "newer_catalog_head_changes_answers_but_not_captured_result": true,
+    "historical_snapshot_21_readable": true
+  },
+  "limits": {
+    "normal_delete_decoded_bytes": 16777216,
+    "normal_delete_compressed_bytes": 16777216,
+    "worker_max_candidate_delete_rows": 1000,
+    "worker_read_budget_bytes": 8388608,
+    "repair_process_memory_bytes": 402653184,
+    "worker_process_memory_bytes": 402653184,
+    "process_timeout_seconds": 20,
+    "test_repair_class": {
+      "name": "delete-iceberg-v1",
+      "rows": 32768,
+      "read_bytes": 67108864,
+      "decoded_bytes": 67108864,
+      "output_bytes": 16777216,
+      "footer_bytes": 1048576,
+      "note": "fixed test-host-selected row class for this 24,584-row physical group; the preceding component class admits 16,384. All repair byte and process-memory ceilings, and all ordinary worker ceilings, are unchanged. Request input cannot widen the child profile."
+    },
+    "whole_experiment_deadline_seconds": 180,
+    "deadline_note": "finite fixture-generation, 119-turn inventory, process fault injection and oracle allowance; not a change to query or worker deadlines"
+  },
+  "runs": [
+    {
+      "test_seconds": 51.56,
+      "package_seconds": 52.633,
+      "repair_charged_peak_bytes": 287907840,
+      "repair_oom_kills": 0,
+      "worker_oom_peak_bytes": 402653184,
+      "injected_worker_oom_kills": 2,
+      "rejected_post_upload_receipt": true,
+      "retried_tasks": 1,
+      "healthy_worker_peak_bytes": [74575872, 86622208, 94535680, 84901888]
+    },
+    {
+      "test_seconds": 49.78,
+      "package_seconds": 50.848,
+      "repair_charged_peak_bytes": 321449984,
+      "repair_oom_kills": 0,
+      "worker_oom_peak_bytes": 402653184,
+      "injected_worker_oom_kills": 2,
+      "rejected_post_upload_receipt": true,
+      "retried_tasks": 1,
+      "healthy_worker_peak_bytes": [91197440, 100089856, 76087296, 81518592],
+      "additional_checks": ["historical snapshot row count", "cross-task duplicate membership reduction required", "final artifact row count equals exact oracle"]
+    }
+  ],
+  "scope": {
+    "production_behavior_changes": "none required by this acceptance gate; existing repair/discovery/worker/reducer implementations passed",
+    "test_changes": "independent standard-format fixture writer, real catalog cut/head lifecycle, exact full-path gate and fixed bounded child test profile",
+    "not_claimed": ["distributed reduction scheduling/publication", "mixed-collection map reuse", "throughput improvement", "production service activation", "live-model accuracy"],
+    "next": "measure and remove repeated mixed-collection map execution while preserving separate collection/source proofs; then distributed reduction/publication"
+  },
+  "failed_fixture_setup_attempts": [
+    "MinIO rejected an 850-byte single path component. Split the same long key into 170-byte components; workload and normal limits unchanged.",
+    "The one-row newer-head deletion fixture used a 128-row batch. Changed that test writer to min(128, rows); no production limit changed."
+  ],
+  "regressions": {
+    "full_suite": "go test ./... -count=1 -timeout=8m passed",
+    "lakerecords_seconds": 48.150,
+    "records_seconds": 116.234,
+    "vet": "go vet ./internal/lakerecords passed",
+    "documentation": {"markdown_files": 183, "local_destinations": 3202, "broken_paths": 0}
+  },
+  "spend": {"aws": 0, "model": 0}
+}

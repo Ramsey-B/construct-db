@@ -1,0 +1,91 @@
+{
+  "gate": "P3.S3",
+  "date": "2026-10-16",
+  "result": "PASS: bounded compact-subtree representation experiment. Design proposed; no durable format or production execution changes. Retained 2-GiB concurrency gate remains 3/9 exact and six timeouts.",
+  "hypothesis": "Preserve selected values and array ancestry in one compact JSON subtree, then store it in optional same-row UTF-8 Parquet/Iceberg columns with original-record-bound evidence. Avoid repeated unrelated raw-byte scans without changing query semantics.",
+  "authority": "ROADMAP current array-aware projection design gate. Durable publication/backfill awaits additive-contract approval; no bucket writes, provider calls, container changes or retained-fixture load run.",
+  "candidate_comparison": {
+    "recommended": "Compact subtree groups: ordinary string column plus state/proof in the existing record row; raw bytes remain authoritative.",
+    "typed_nested": "Potentially stronger native leaf pruning, but requires additional missing/null/type and ancestry state encoding and explicit Aurora foreign-column mapping. Not implemented or benchmarked here.",
+    "flattened": "Not selected: per-leaf arrays lose correlation unless ordinal ancestry is preserved; side tables add commit/retention coordination.",
+    "scope": "Recommendation is an additive representation, not a different storage backend or public query contract."
+  },
+  "experiment": {
+    "environment": "Local Go/DuckDB component tests using temporary Parquet; 256-MB engine, two threads, 512-MB spill budget. No Docker resources changed.",
+    "code": "internal/lakerecords/query_subtree_candidate_test.go",
+    "semantics": {
+      "cases": 12,
+      "result": "PASS",
+      "oracle": "Hard-coded independent parent memberships and exact sums; both original and compact test records must agree.",
+      "coverage": [
+        "same-array-element predicates",
+        "nested parent/child correlation",
+        "split-witness negative cases",
+        "duplicate matches deduplicated before parent sums",
+        "missing/null/empty arrays",
+        "null/empty elements retained",
+        "signed int64 boundaries and sums beyond JavaScript safe integer"
+      ],
+      "limits": "Compact documents are independent test records with their own raw hash/profile, NOT a trusted projected read of original records. Original-result hydration, mixed-generation proof handling, joins across projected collections and bucket-backed concurrency remain separate integration gates."
+    },
+    "shape_and_drift": {
+      "cases": 10,
+      "result": "PASS",
+      "checks": "Exact expected compact JSON; original and compact documents have the same contract-validity result, including invalid ancestor/member types and non-integer/overflow numeric literals.",
+      "duplicate_counterexample": "Selected duplicate keys are lost by the existing mask. This is explicitly tested; original duplicate-path evidence must precede projection publication. Reprofiling the compact document cannot substitute for it."
+    },
+    "column_bytes": {
+      "threshold": "At least 10x smaller selected-document compressed column chunks in each fixture; not a timing or total-I/O claim.",
+      "rows_per_fixture": 256,
+      "unselected_payload_bytes_per_record": 65536,
+      "compression": "Parquet ZSTD",
+      "repeated_values": {
+        "raw_json_bytes": 16794368,
+        "compact_json_bytes": 13824,
+        "original_column_bytes": 8736185,
+        "compact_column_bytes": 119,
+        "ratio": 73413.32
+      },
+      "distinct_values": {
+        "raw_json_bytes": 16809984,
+        "compact_json_bytes": 29440,
+        "original_column_bytes": 8746640,
+        "compact_column_bytes": 8997,
+        "ratio": 972.17
+      },
+      "interpretation": "Repeated values gain extreme dictionary compression. The separately declared distinct-string contrast also passes. Both are synthetic representation measurements and exclude identity/proof/profile columns, footers, raw fallback/hydration and publication/backfill costs. No measured HTTP query I/O or speedup is claimed."
+    }
+  },
+  "migration_findings": [
+    "batch.go MERGE assigns only known scalar projection columns; old binaries cannot safely maintain newly added groups. Upgrade/drain table writers before activation; upgraded capability fences cannot constrain an old binary retroactively.",
+    "ApplyBatch always advances ExpectedRevision+1. Automatic physical backfill requires a coordinated derived-only maintenance action, not synthetic user PUTs/revisions/receipts.",
+    "Same-row projection backfill may rewrite raw-containing Parquet files and increase retained-snapshot storage. Measure bounded-batch amplification and headroom before touching the retained 32780-record fixture.",
+    "Existing raw fallback must remain available for missing/oversized/unsafe coverage; invalid proofs fail closed before filters. Backfill races must never overwrite a newer replacement or resurrect a deleted record."
+  ],
+  "validation": {
+    "initial_focused": "PASS: TestSubtreeCandidate* without race, 1.454s before distinct-value extension.",
+    "race_original": "PASS: TestSubtreeCandidate*, TestQueryNarrow*, TestQueryStageOriginalChecks; 5.770s. Includes 23 original-data guard cases. Saved log predates the distinct-value wrapper, with unchanged semantic and repeated-value bodies.",
+    "race_distinct": "PASS: TestSubtreeCandidateColumnBytes/distinct=true; 4.027s after extension.",
+    "package": "PASS: go test ./internal/lakerecords -count=1 -timeout 90s; 20.771s on final source.",
+    "vet": "PASS: go vet ./internal/lakerecords on final source.",
+    "linker_note": "Race builds emit the existing nonfatal macOS LC_DYSYMTAB warning.",
+    "production_code_changed": false,
+    "live_model_calls": 0,
+    "retained_data_changed": false
+  },
+  "references": [
+    {
+      "url": "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-analytics-type-mapping.html",
+      "claim": "Iceberg strings map to text; nested types require explicit JSON/text declarations. No Aurora adapter/pushdown qualification is inferred."
+    },
+    {
+      "url": "https://iceberg.apache.org/docs/latest/evolution/",
+      "claim": "Iceberg uses field IDs and supports additive schema evolution; application writer compatibility is a separate obligation."
+    }
+  ],
+  "sha256": {
+    "internal/lakerecords/query_subtree_candidate_test.go": "a3f3dcedce105060d4405174e5f29a7d7bf6cc5692503d0df71a70ab815b8837",
+    "tests/lakecontract/query-subtree-candidate-race-2026-10-16.log": "30fb0c9c6a59eb6a17d161cc19aca7bbf3372a03fb066ddcf59e1c537363d9dc",
+    "tests/lakecontract/query-subtree-candidate-distinct-race-2026-10-16.log": "699fcf8971f98ff399486beada2fa31d60bc6626d870a6e1a8766e953a09752a"
+  }
+}

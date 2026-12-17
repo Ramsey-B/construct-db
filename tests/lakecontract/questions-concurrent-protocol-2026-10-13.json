@@ -1,0 +1,25 @@
+{
+  "gate": "P3.S3 finite live-model mutation/freshness qualification",
+  "freeze": "2026-10-13 before any concurrency hosted calls; no production changes from breadth baseline",
+  "question": "Return original changing_samples records whose score is greater than 9.",
+  "initial_records": {"r1": "score 1", "r2": "score 20"},
+  "phases": [
+    {"mutation": "insert r3 with score 30", "inflight_expected_http": 409, "fresh_expected_ids": ["r2", "r3"]},
+    {"mutation": "replace r2 with score 2", "inflight_expected_http": 409, "fresh_expected_ids": ["r3"]},
+    {"mutation": "delete r3", "inflight_expected_http": 409, "fresh_expected_ids": []},
+    {"mutation": "replace other_stream/w while planning changing_samples", "inflight_expected_http": 200, "expected_ids": []},
+    {"action": "restart API/readers/workers using retained control and bucket state", "expected_http": 200, "expected_ids": []}
+  ],
+  "requests": 8,
+  "expected_conflicts": 3,
+  "expected_exact_answers": 5,
+  "overlap_control": "Test-only barrier starts at provider entry, then publishes and waits for automatic schema readiness through public APIs before allowing the model response back to the planner. Real model request runs concurrently with publication. No production source, schema, clock or generation checks are bypassed.",
+  "oracle": "No data/queries may escape a 409. Fresh and unaffected answers must contain exact original bytes for hand-labelled IDs and replay exactly. Every conflict is reported separately, not counted as an answered supported question.",
+  "model": "gpt-5.4-2026-03-05",
+  "reasoning": "medium",
+  "output_tokens": 4096,
+  "provider_deadline_seconds": 28,
+  "api_deadline_seconds": 30,
+  "attempt_policy": "One deliberately stale request then one explicit current request after each target mutation; no automatic model retries",
+  "limits": "Single collection filter, one writer and one question at a time, controlled overlap, API/worker lifecycle restart rather than VM crash. Does not establish sustained concurrent-load availability or multi-collection mutation accuracy."
+}

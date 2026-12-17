@@ -1,0 +1,112 @@
+{
+  "date": "2026-11-05",
+  "gate": "P4.V step 5: reusable autonomous pipeline host",
+  "outcome": "PASS local host integration; retained-volume runner binding remains next",
+  "implementation": {
+    "entry": "lakerecords.NewCountSummaryPipelineHost",
+    "default_application_changed": false,
+    "work_discovery": "Durable PG inventory/repair/task/reduction queues and sealed generation rows, no fixture build lists in the host",
+    "source_enrollment": "External trusted captured-build and complete paged source-set admission remains required",
+    "lanes": "Two worker lanes plus one coordinator lane in this fixture; all use the same two-slot execution budget",
+    "failure_behavior": "Required error reporter, per-stage backoff, durable worker retries; cancellation joins all lanes and child/source-use cleanup",
+    "new_index": "count_summary_generation_runnable(namespace,id) for building/abandoning generations",
+    "visibility": "Only complete existing generation publication; unsealed source sets skipped, abandonment allowed, terminal empty skipped without authoritative empty answer"
+  },
+  "acceptance": {
+    "tests": [
+      "TestCountSummaryAutonomousHost",
+      "TestCountSummaryAutonomousRepairHost",
+      "TestCountPipelineHostConfiguration",
+      "TestCountPipelineLoopFairnessAndBackoff",
+      "TestCountPipelineLoopBudgetAndShutdown",
+      "TestCountPipelineGenerationDiscovery",
+      "TestCountPipelineEmptyDiscovery"
+    ],
+    "bucket_path": "real MinIO, PostgreSQL and Lakekeeper/Iceberg; production count-summary-worker map/reduce/repair children",
+    "oracle": {
+      "memberships": 125,
+      "occurrences": 264,
+      "distinct_values": 59,
+      "exact_overlap": 59
+    },
+    "controls": [
+      "whole host stopped after durable inventory progress and reconstructed from queues",
+      "foreground Iceberg append and snapshot-bound read during background work",
+      "autonomous map completion, reduction, regroup and export",
+      "oversized arm executes two real independently dispatched repair children",
+      "automatic recovery from injected pre-commit and post-commit lost acknowledgments",
+      "atomic descriptor visibility checked in repeatable-read observer",
+      "existing old-generation pinned-read and exact query controls retained",
+      "no child cgroups after shutdown",
+      "unsealed/abandoning/terminal generation discovery",
+      "bounded shared slots, fairness despite failing stage, joined cancellation"
+    ],
+    "native": {
+      "normal_seconds": 7.95,
+      "repair_seconds": 9.72,
+      "normal_peak_child_bytes": 27209728,
+      "repair_peak_child_bytes": 30564352,
+      "peak_children": 2
+    },
+    "race": {
+      "normal_seconds": 17.22,
+      "repair_seconds": 20.14,
+      "normal_peak_child_bytes": 206921728,
+      "repair_peak_child_bytes": 182767616,
+      "peak_children": 2
+    },
+    "limits": {
+      "work_slots": 2,
+      "child_memory_bytes": 402653184,
+      "child_swap_bytes": 0,
+      "child_pids": 128,
+      "child_seconds": 20,
+      "publication_registrar_seconds": 30,
+      "host_memory_bytes": 4294967296
+    },
+    "timing_class": "finite correctness/recovery regression, not capacity comparison",
+    "foreground_scope": "Physical Iceberg read/write overlap, not an end-to-end HTTP ingestion/LLM load qualification"
+  },
+  "regressions": {
+    "full_lakerecords_package": "PASS 56.086 seconds on final source; opt-in gates separately run above",
+    "all_go_packages_compile": "PASS go test ./... -run '^$'",
+    "vet": "PASS internal/lakerecords",
+    "focused_native_race": "PASS configuration, fairness, budget/shutdown",
+    "doc_paths": "PASS"
+  },
+  "hashes": {
+    "normal_host_test": "a6251f8e78ec9c1a5cdbaf67e3731d43d27c6afd5fee42e405fd7045b0fd8f68",
+    "race_host_test": "ae6c03359b52d02ebdd485874a1f29a1b7e4a08d48c11f035e792447d4db5ffb",
+    "normal_child": "e6505b640198338ac748f4b4bfffec7a05005196b978ad4cc3e9b76efb417289",
+    "race_child": "80128902550008773fc215efc62d688021406cbace8586466c0a000c99aac01e",
+    "host_source": "f97a05b7983e553502984b05cc12e70d67e1b78dda621399642da3e264b1d0ef",
+    "unit_source": "6c05c5e14473d5dfe65b4bde67c6d18b7ce931b6c5ec515fe997ce3dfaec234b",
+    "integration_source": "06841e9ed8ccff337797df88a79c15ef9bcbc22f6e1eba03663aae94064df522"
+  },
+  "notes": [
+    "The preliminary first run reused an existing generation log label restart_every_turn=true; final logs correct it to false for autonomous publication. The host is restarted during inventory; publication then retries autonomously without reconstructing its coordinator every turn.",
+    "The repair assertion was added before final native/race runs to prove the oversized arm actually dispatched repair work.",
+    "Frozen capacity evidence and child binaries were not replaced or reclassified."
+  ],
+  "remaining": [
+    "Bind captured-source/build/paged-generation enrollment into the retained-volume qualification runner using this host",
+    "Retained-volume readiness and exact-pair acceptance",
+    "Frozen 17-question/oracle/replay exit before default activation"
+  ],
+  "cost": {
+    "aws_resources_started": 0,
+    "model_calls": 0
+  },
+  "cleanup": {
+    "child_cgroups_remaining": 0,
+    "qualification_services_and_worker": "stopped",
+    "json_capacity_vm": "stopped",
+    "application_ui_stack": "untouched"
+  },
+  "runs": {
+    "first": "=== RUN   TestCountSummaryAutonomousHost\n    count_summary_inventory_test.go:475: autonomous_inventory_map_reduce_regroup_export=true host_restarted=true foreground_iceberg_write=true pinned_source_occurrences=264 peak_children=2 peak_child_bytes=57868288\n    count_summary_inventory_test.go:476: autonomous_paged_publication=true pre_and_post_commit_loss_recovered=true\n    count_summary_inventory_test.go:476: generation_publication=true registration_calls=6 exact_values=59 exact_field_measures=[125 264 59] overlap=59 restart_every_turn=true pre_and_post_commit_loss=true old_pinned_read=true source_release_after_publication=true registrar_peak=85766144\n--- PASS: TestCountSummaryAutonomousHost (9.33s)\n=== RUN   TestCountPipelineGenerationDiscovery\n--- PASS: TestCountPipelineGenerationDiscovery (0.02s)\nPASS\n",
+    "pre_repair_assertion": "=== RUN   TestCountPipelineInventoryLanes\n--- PASS: TestCountPipelineInventoryLanes (0.00s)\n=== RUN   TestCountPipelineInventoryLanesFailureJoins\n--- PASS: TestCountPipelineInventoryLanesFailureJoins (0.00s)\n=== RUN   TestCountPipelineCoordinators\n=== RUN   TestCountPipelineCoordinators/1\n=== RUN   TestCountPipelineCoordinators/2\n=== RUN   TestCountPipelineCoordinators/error_racing_completion\n--- PASS: TestCountPipelineCoordinators (0.00s)\n    --- PASS: TestCountPipelineCoordinators/1 (0.00s)\n    --- PASS: TestCountPipelineCoordinators/2 (0.00s)\n    --- PASS: TestCountPipelineCoordinators/error_racing_completion (0.00s)\n=== RUN   TestCountSummaryAutonomousHost\n    count_summary_inventory_test.go:475: autonomous_inventory_map_reduce_regroup_export=true host_restarted=true foreground_iceberg_write=true pinned_source_occurrences=264 peak_children=2 peak_child_bytes=33583104\n    count_summary_inventory_test.go:476: autonomous_paged_publication=true pre_and_post_commit_loss_recovered=true\n    count_summary_inventory_test.go:476: generation_publication=true registration_calls=6 exact_values=59 exact_field_measures=[125 264 59] overlap=59 restart_every_turn=false pre_and_post_commit_loss=true old_pinned_read=true source_release_after_publication=true registrar_peak=25251840\n--- PASS: TestCountSummaryAutonomousHost (11.74s)\n=== RUN   TestCountSummaryAutonomousRepairHost\n    count_summary_inventory_test.go:475: autonomous_inventory_map_reduce_regroup_export=true host_restarted=true foreground_iceberg_write=true pinned_source_occurrences=264 peak_children=2 peak_child_bytes=28344320\n    count_summary_inventory_test.go:476: autonomous_paged_publication=true pre_and_post_commit_loss_recovered=true\n    count_summary_inventory_test.go:476: generation_publication=true registration_calls=6 exact_values=59 exact_field_measures=[125 264 59] overlap=59 restart_every_turn=false pre_and_post_commit_loss=true old_pinned_read=true source_release_after_publication=true registrar_peak=21000192\n--- PASS: TestCountSummaryAutonomousRepairHost (13.87s)\n=== RUN   TestCountPipelineHostConfiguration\n--- PASS: TestCountPipelineHostConfiguration (0.00s)\n=== RUN   TestCountPipelineLoopFairnessAndBackoff\n--- PASS: TestCountPipelineLoopFairnessAndBackoff (0.00s)\n=== RUN   TestCountPipelineLoopBudgetAndShutdown\n--- PASS: TestCountPipelineLoopBudgetAndShutdown (0.00s)\n=== RUN   TestCountPipelineGenerationDiscovery\n--- PASS: TestCountPipelineGenerationDiscovery (0.02s)\n=== RUN   TestCountPipelineEmptyDiscovery\n--- PASS: TestCountPipelineEmptyDiscovery (0.04s)\n=== RUN   TestCountPipelineTimelineBounds\n--- PASS: TestCountPipelineTimelineBounds (0.00s)\nPASS\n",
+    "final": "=== RUN   TestCountSummaryAutonomousHost\n    count_summary_inventory_test.go:475: autonomous_inventory_map_reduce_regroup_export=true host_restarted=true foreground_iceberg_write=true pinned_source_occurrences=264 peak_children=2 peak_child_bytes=27209728 repair_children=0\n    count_summary_inventory_test.go:476: autonomous_paged_publication=true pre_and_post_commit_loss_recovered=true\n    count_summary_inventory_test.go:476: generation_publication=true registration_calls=6 exact_values=59 exact_field_measures=[125 264 59] overlap=59 restart_every_turn=false pre_and_post_commit_loss=true old_pinned_read=true source_release_after_publication=true registrar_peak=21848064\n--- PASS: TestCountSummaryAutonomousHost (7.95s)\n=== RUN   TestCountSummaryAutonomousRepairHost\n    count_summary_inventory_test.go:475: autonomous_inventory_map_reduce_regroup_export=true host_restarted=true foreground_iceberg_write=true pinned_source_occurrences=264 peak_children=2 peak_child_bytes=30564352 repair_children=2\n    count_summary_inventory_test.go:476: autonomous_paged_publication=true pre_and_post_commit_loss_recovered=true\n    count_summary_inventory_test.go:476: generation_publication=true registration_calls=6 exact_values=59 exact_field_measures=[125 264 59] overlap=59 restart_every_turn=false pre_and_post_commit_loss=true old_pinned_read=true source_release_after_publication=true registrar_peak=20910080\n--- PASS: TestCountSummaryAutonomousRepairHost (9.72s)\n=== RUN   TestCountPipelineHostConfiguration\n--- PASS: TestCountPipelineHostConfiguration (0.00s)\n=== RUN   TestCountPipelineLoopFairnessAndBackoff\n--- PASS: TestCountPipelineLoopFairnessAndBackoff (0.00s)\n=== RUN   TestCountPipelineLoopBudgetAndShutdown\n--- PASS: TestCountPipelineLoopBudgetAndShutdown (0.00s)\n=== RUN   TestCountPipelineGenerationDiscovery\n--- PASS: TestCountPipelineGenerationDiscovery (0.02s)\n=== RUN   TestCountPipelineEmptyDiscovery\n--- PASS: TestCountPipelineEmptyDiscovery (0.04s)\nPASS\n",
+    "race": "=== RUN   TestCountSummaryAutonomousHost\n    count_summary_inventory_test.go:475: autonomous_inventory_map_reduce_regroup_export=true host_restarted=true foreground_iceberg_write=true pinned_source_occurrences=264 peak_children=2 peak_child_bytes=206921728 repair_children=0\n    count_summary_inventory_test.go:476: autonomous_paged_publication=true pre_and_post_commit_loss_recovered=true\n    count_summary_inventory_test.go:476: generation_publication=true registration_calls=6 exact_values=59 exact_field_measures=[125 264 59] overlap=59 restart_every_turn=false pre_and_post_commit_loss=true old_pinned_read=true source_release_after_publication=true registrar_peak=20463616\n--- PASS: TestCountSummaryAutonomousHost (17.22s)\n=== RUN   TestCountSummaryAutonomousRepairHost\n    count_summary_inventory_test.go:475: autonomous_inventory_map_reduce_regroup_export=true host_restarted=true foreground_iceberg_write=true pinned_source_occurrences=264 peak_children=2 peak_child_bytes=182767616 repair_children=2\n    count_summary_inventory_test.go:476: autonomous_paged_publication=true pre_and_post_commit_loss_recovered=true\n    count_summary_inventory_test.go:476: generation_publication=true registration_calls=6 exact_values=59 exact_field_measures=[125 264 59] overlap=59 restart_every_turn=false pre_and_post_commit_loss=true old_pinned_read=true source_release_after_publication=true registrar_peak=22085632\n--- PASS: TestCountSummaryAutonomousRepairHost (20.14s)\n=== RUN   TestCountPipelineHostConfiguration\n--- PASS: TestCountPipelineHostConfiguration (0.00s)\n=== RUN   TestCountPipelineLoopFairnessAndBackoff\n--- PASS: TestCountPipelineLoopFairnessAndBackoff (0.00s)\n=== RUN   TestCountPipelineLoopBudgetAndShutdown\n--- PASS: TestCountPipelineLoopBudgetAndShutdown (0.00s)\n=== RUN   TestCountPipelineGenerationDiscovery\n--- PASS: TestCountPipelineGenerationDiscovery (0.03s)\n=== RUN   TestCountPipelineEmptyDiscovery\n--- PASS: TestCountPipelineEmptyDiscovery (0.06s)\nPASS\n"
+  }
+}

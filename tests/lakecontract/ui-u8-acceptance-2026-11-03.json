@@ -1,0 +1,72 @@
+{
+  "schema": "constructdb-ui-u8-acceptance-v1",
+  "date": "2026-11-03",
+  "result": "pass",
+  "gate": "U8 — graph and chat at catalog size",
+  "budget_contract": "tests/lakecontract/ui-u8-budgets-v1.json",
+  "implementation": {
+    "catalog": [
+      "100-summary server pages with URL-addressable text and tag filters",
+      "selected-aware 48-node graph window",
+      "automatic exact-or-first-result search focus",
+      "deterministic primary-tag cluster layout"
+    ],
+    "relationships": [
+      "visible incident searches hydrate progressively in eight-node batches with concurrency two",
+      "selected collection keeps its separate authoritative incident search",
+      "confirmed/unconfirmed display changes do not trigger a tenant-wide relationship read"
+    ],
+    "chat": [
+      "UiContext visible_node_ids and in_view.visible_collection_ids contain only the selected-aware graph window",
+      "selected collection is retained when a chat UI command changes the edge filter"
+    ]
+  },
+  "frozen_budgets": {
+    "browser_profile": "Playwright desktop Chromium, 1440x1000 viewport",
+    "fixture_collections": 1000,
+    "first_graph_paint_ms": 2000,
+    "cluster_toggle_ms": 250,
+    "search_to_focus_ms": 500,
+    "javascript_heap_used_mib": 128,
+    "visible_context_nodes": 48,
+    "edge_fetch_batch_nodes": 8
+  },
+  "measurements": {
+    "first_graph_paint_ms": 1229.5,
+    "cluster_toggle_ms": 8.299999237060547,
+    "search_to_focus_ms": 12.30000114440918,
+    "javascript_heap_used_mib": 24.382137298583984,
+    "relationship_search_requests_whole_run": 98,
+    "relationship_search_requests_after_chat_filter": 48,
+    "chat_context_nodes": 1
+  },
+  "checks": {
+    "go": {"packages": "./...", "result": "pass"},
+    "frontend": {
+      "vitest": {"files": 7, "tests": 25, "failed": 0},
+      "eslint": "pass with zero warnings",
+      "production_build": "pass",
+      "mocked_playwright": {"total": 48, "passed": 17, "failed": 0, "profile_or_live_only_skipped": 31},
+      "focused_scale_fixture": {"passed": 1, "failed": 0, "project": "desktop Chromium at 1440x1000"}
+    }
+  },
+  "initial_failure_and_correction": [
+    {
+      "observed": "the first interaction timer included Playwright command transport and reported 313.9 ms against a click-to-commit budget",
+      "correction": "interaction clocks now start at the browser click or submit and stop at the observed DOM commit, matching the frozen measurement definition"
+    },
+    {
+      "observed": "the wider graph toolbar allowed the SVG hit area to spill over the details grid column and intercept editor clicks",
+      "correction": "the graph stage is clipped at its grid boundary and the details pane has an explicit foreground stacking context"
+    },
+    {
+      "observed": "the hydration label briefly reported completion between progressive relationship batches",
+      "correction": "loading state now remains continuous while either a request or a next edge batch is pending"
+    }
+  ],
+  "limits": [
+    "the 1,000-collection fixture is scripted browser qualification, not hosted-model accuracy",
+    "the run qualifies browser paint, interaction, heap and request bounding; it is not live-estate throughput or concurrency evidence",
+    "U9 still owns the combined U0-U8 release qualification"
+  ]
+}

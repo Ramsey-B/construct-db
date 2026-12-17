@@ -1,0 +1,115 @@
+{
+  "date": "2026-11-07",
+  "gate": "T1 bounded private batch assembly; serving publication remains next",
+  "result": "pass",
+  "environment": {
+    "profile": "local PostgreSQL / Trino 483 / Iceberg REST / MinIO",
+    "docker_context": "colima-json-capacity",
+    "trino_container_cpu_limit": 2,
+    "trino_container_memory_gib": 2,
+    "aws_or_model_calls": 0
+  },
+  "implementation": {
+    "admission": "One already-completed batch at the exact assembly cursor. Sources and counts derive from six durable count receipts plus catalog verification. Concurrent enrollment returns one immutable job; failed COMMIT cannot leak an executable job.",
+    "execution": "First batch uses two private CTAS operations. Later batches use two INSERT SELECT operations from pinned batch snapshots. Each derived row is copied once; no Go row transfer, tenant-sized SQL or repeated prefix rewrite.",
+    "recovery": "A lost INSERT reply requires the durable query ID, exact parent snapshot, output UUID, owner/schema, added/total rows and no deletes. Unknown outcomes never authorize repeat submission. Completed historical receipts replay without adopting the current head.",
+    "checkpoint": "Both reconciled output receipts and exact cumulative cut/collection coverage checkpoint atomically. A failed COMMIT leaves the same step available. Only complete coverage marks assembly complete; this is not serving publication or source-use release.",
+    "tradeoff": "One extra copy of derived summary rows, not zero-copy registration. Computation batches remain independent; assembly commits serialize per generation. Snapshot-history maintenance remains required before capacity cutover.",
+    "upstream_query_id_reference": "https://github.com/trinodb/trino/blob/483/plugin/trino-iceberg/src/main/java/io/trino/plugin/iceberg/IcebergUtil.java#L1179-L1183"
+  },
+  "real_bucket_gate": {
+    "test": "TestTrinoSummaryScopeBeyondInlineBudget",
+    "namespace": "task_control_1794069003671812000",
+    "sources": 513,
+    "admission_bytes": 4514604,
+    "scope_reference_bytes": 660,
+    "physical_cuts": 2,
+    "batches": 2,
+    "populated_collections": 2,
+    "empty_collections_on_populated_cuts": 511,
+    "final_value_rows": 4,
+    "final_field_rows": 2,
+    "assembly_ctas_submissions": 2,
+    "assembly_insert_submissions": 2,
+    "duplicate_write_submissions": 0,
+    "source_holds_retained": 513,
+    "maximum_assembly_definition_assertion_bytes": 4096,
+    "bidirectional_output_difference_rows": 0,
+    "previous_parquet_files_retained": true,
+    "source_advanced_after_capture": true,
+    "checks": [
+      "Skipped assembly prefix rejects",
+      "Concurrent enrollment returns one identical job",
+      "Deferred enrollment COMMIT failure leaves no executable job",
+      "Unexecuted or half-written pairs cannot checkpoint",
+      "Lost successful CREATE and INSERT replies recover after fenced worker takeover",
+      "Stale worker cannot append",
+      "Deferred checkpoint COMMIT failure leaves previous cursor and incomplete state",
+      "Fresh admission object replays the same pending step after failed checkpoint",
+      "Completed historical step replays after output head advancement without writes",
+      "Both complete output tables match batch union by EXCEPT ALL in both directions",
+      "Assembly does not publish a serving projection or release source holds"
+    ],
+    "elapsed_seconds": 68.72,
+    "timing_scope": "Whole metadata capture, index, count, assembly and fault fixture; not throughput qualification. Full non-external package suite ran concurrently."
+  },
+  "component_checks": [
+    "Constant SQL shape as logical cut range grows",
+    "Explicit columns and exact snapshot integers above 2^53",
+    "Reject aliasing, invalid identifiers/UUIDs, invalid range and row-count overflow",
+    "Reject wrong query ID, parent, UUID, repeated snapshot, total/added counts and delete/overwrite evidence",
+    "Real PostgreSQL journal: unresolved INSERT is never resubmitted after worker takeover",
+    "Existing single-snapshot REST recovery contract remains strict"
+  ],
+  "verification": [
+    {
+      "command": "go test -race ./internal/lakerecords -run '^TestTrinoSummary(Plan|Batch|Scope|Recovery)' -count=1 -v -timeout=180s",
+      "result": "pass with local control/catalog/Trino environment",
+      "package_seconds": 82.979,
+      "includes": "257 scripted-cut control planning; real scope/assembly; existing single-source and four-source shared publication regressions"
+    },
+    {
+      "command": "go test -race ./internal/execution/trino -count=1 -timeout=90s",
+      "result": "pass including real PostgreSQL journal tests",
+      "package_seconds": 1.908
+    },
+    {
+      "command": "go test ./internal/lakerecords -count=1 -timeout=180s",
+      "result": "pass; external opt-in integrations exercised separately above",
+      "package_seconds": 92.225
+    },
+    {
+      "command": "go vet ./internal/execution/trino ./internal/lakerecords",
+      "result": "pass"
+    }
+  ],
+  "remaining": [
+    "Versioned scope-ordered paged serving publication/readback with complete-generation and retention checks",
+    "Safe bounded release of execution-owned source holds",
+    "Empty batches and all-empty generations",
+    "Autonomous host routing/heartbeat, process-kill qualification, terminal unknown-write and scratch/orphan cleanup",
+    "Native snapshot-history maintenance: REST metadata retains its 8-MiB safety budget",
+    "Count runtime retirement after replacement publication/lifecycle gates, query adapter and distributed capacity/product qualification"
+  ],
+  "limits": [
+    "Two real physical cuts with small occurrence volume; 513-source metadata scale is not bulk volume qualification",
+    "Faults are controlled reply loss and deferred COMMIT failures, not operating-system process kills",
+    "No new paged serving projection or application cutover",
+    "Private outputs and holds remain retained pending the terminal publication lifecycle"
+  ],
+  "source_sha256": {
+    "internal/execution/trino/summary_assembly.go": "d9214b51a3cc361be3ca47e2cc77e9693797f43de25339f50752c0c629a6650b",
+    "internal/execution/trino/summary_assembly_test.go": "702f29639d568257753a25e27474462acbc38621f266f99309c4a0fccbb8882a",
+    "internal/execution/trino/summary_recovery.go": "9c72ba4c4f0250d01be11747e307a5c18b1b120245d4b437b5a602e064892d36",
+    "internal/execution/trino/summary_journal.go": "3b1bbd068837aedcc3a934af1efe0604f1706e2053074c7de0fccd78c82d7349",
+    "internal/lakerecords/count_summary_trino.go": "c63bd49133641c72bae459d0e0ad17b3d80e3b64cb8bd9c2288786950a99f109",
+    "internal/lakerecords/count_summary_trino_assembly.go": "8237174cc6af2cdabddaecb5b825eb4f2d37210c9029e6bdc9c859fb3b44f751",
+    "internal/lakerecords/count_summary_trino_assembly_test.go": "6860fc8b32f5e7b7259cac670f3d088158384b81337aa8979ad51cef63c58e70",
+    "internal/lakerecords/count_summary_trino_scope_test.go": "a4f249e70a606ed353ff4eb2e6d1c0412526dead7da9c0e787b7bbfbea57b495"
+  },
+  "cleanup": {
+    "local_containers": "Four isolated test services stopped after verification",
+    "volumes_and_fixture_evidence": "retained",
+    "external_resources_created": false
+  }
+}

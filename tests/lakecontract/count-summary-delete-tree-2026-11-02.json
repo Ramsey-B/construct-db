@@ -1,0 +1,77 @@
+{
+  "gate": "P4.V bounded deletion range routing and footer reuse",
+  "status": "local_bucket_and_actual_iceberg_correctness_pass",
+  "scope": "Qualification-only count-task path; no service activation, AWS spending, model calls or new authoritative storage format. Raw positions remain in original snapshot-bound Parquet.",
+  "implementation": {
+    "tree": "internal/lakerecords/count_summary_delete_tree.go",
+    "builder": "internal/lakerecords/count_summary_delete_index.go",
+    "footer_cache": "internal/lakerecords/count_summary_footer_cache.go",
+    "tests": ["internal/lakerecords/count_summary_delete_index_test.go", "internal/lakerecords/count_summary_delete_tree_test.go", "internal/lakerecords/count_summary_footer_cache_test.go", "internal/lakerecords/count_summary_inventory_test.go"],
+    "ordering": "Exact minimum position plus 192-bit path/delete-file/group digest suffix in the existing 64-character control key. Complete per-file descriptor root is still verified before binding.",
+    "bounds": "Leaves at most 128 descriptors/60 KiB; content-addressed parent nodes commit to child counts, inclusive bounds and height. Equal-height merge frontier at most 63 references within the existing 64-KiB durable checkpoint. Nonintersecting branches are skipped using hash-bound exact bounds, not statistical hints.",
+    "restart": "Upload-before-CAS retries produce identical roots. Each fixture reloads durable inventory every turn. Five leaf-binding turns exercise a non-power-of-two tree.",
+    "cache": "Optional host-owned LRU with independent byte and entry bounds, keyed by URI, ETag, version ID and length. Retains successfully decoded raw footer bytes only; Arrow metadata is decoded independently per reader. Cold/evicted entries preserve answers. Conditional payload reads, cancellation, current footer limits and shared read budgets remain enforced.",
+    "compatibility": "New count-inventory-v3 checkpoints require a fresh build generation for unfinished v1/v2 inventories. Legacy inline inputs and linked-chain task receipts remain readable; production only builds trees. Bucket data is unchanged. No service/backend added."
+  },
+  "range_routing": {
+    "physical_groups": 160,
+    "rows_per_group": 16,
+    "delete_rows": 2560,
+    "index_links": 160,
+    "binding_turns": 5,
+    "discovery_and_units_turns": 164,
+    "discovery_read_bytes_with_footer_reuse": 68633,
+    "narrow_task_exact_positions": 16,
+    "legacy_chain_index_read_bytes": 288888,
+    "tree_index_read_bytes": 65997,
+    "legacy_chain_total_worker_read_bytes": 346852,
+    "tree_total_worker_read_bytes": 123961,
+    "index_reduction": 4.38,
+    "total_reduction": 2.80,
+    "measurement": "Real local MinIO GET payload bytes, including index and Parquet footer/payload reads. Both worker arms cold. The legacy chain is reconstructed in test code from the identical exact descriptors. Long valid segmented paths force byte-bounded index pages. Setup uploads/verification and HEAD requests are not counted in these byte figures.",
+    "full_scan_read_bytes": 68633,
+    "qualification": "The tiny compressed full-scan baseline is cheaper than either indexed lookup in this fixture. This proves reduced index amplification, not a universal speedup versus scanning or a wall-clock scalability claim."
+  },
+  "footer_reuse": {
+    "selected_groups": 16,
+    "exact_positions": 128,
+    "uncached_total_worker_read_bytes": 592446,
+    "cached_total_worker_read_bytes": 161451,
+    "reduction": 3.67,
+    "retained_footer_bytes": 28725,
+    "configured_max_bytes": 2097152,
+    "configured_max_entries": 16,
+    "measurement": "Same range-tree input and payloads, cache starts empty and reuses the immutable source footer across selected groups. All returned positions exactly match uncached execution."
+  },
+  "regressions": {
+    "missing_statistics": {"source_rows": 131072, "exact_positions": 781, "baseline_read_bytes": 311999, "tree_read_bytes": 22377},
+    "forty_files": {"exact_positions": 1280, "binding_turns": 2, "baseline_read_bytes": 25059, "tree_read_bytes": 98973},
+    "many_targets": {"source_targets": 192, "inventory_turns": 5, "exact_positions": 2, "baseline_read_bytes": 976, "tree_read_bytes": 1568},
+    "interpretation": "Tiny-file index overhead remains explicit. Source compression can shift byte counts slightly across runs. No accuracy/budget guards were relaxed."
+  },
+  "validation": {
+    "tree_guards": "PASS under -race: untouched irrelevant child confirmed by per-object reads; overlapping wide bounds remain candidates; missing child, incorrect count/bounds/height, source/target mismatch, mixed leaf/internal node and unsorted children reject. Negative bounds, arithmetic overflow, excessive depth, empty nodes and duplicate leaf keys reject.",
+    "cache_guards": "PASS under -race: byte/entry eviction, full identity key, cancellation, stricter per-caller footer limit, concurrent eviction and overlay seek/cross-boundary reads. Warm-cache payload/index read-budget exhaustion rejects. Deliberate source replacement through local MinIO PutObject is not hidden by a resident original footer.",
+    "final_expanded_fixture": "TestCountSummaryDeleteIndexBucket/range-tree PASS under -race in 11.09s (package 13.069s), 160 groups/five binding turns, all oracle/restart/budget/overwrite checks pass.",
+    "final_combined_gate": "All tests in the repeat command PASS together under -race in 32.355s. Index fixture 20.06s, final range-tree arm 11.13s, actual Iceberg 2.60s, crash recovery 2.53s. No skipped integration gates.",
+    "actual_iceberg": "TestCountSummaryAutomaticIcebergInventory PASS under -race with shared 2-MiB/16-entry footer cache: 26 turns, three data files, four delete files, four links, three tasks, 40 exact memberships; later catalog head ignored; coordinator recreated each turn. Inventory omission/premature-seal guards pass.",
+    "crash_and_pruning": "TestCountSummaryBucketExecutionAndCrashRecovery PASS under -race: eight tasks, one empty, 45 exact memberships, fenced retry after upload/crash. TestCountSummaryDeletePruningBucket PASS under -race: 781 positions and unchanged 326971-to-23866 byte result.",
+    "root_suite": "go test ./... -count=1 -timeout=8m PASS (lakerecords 45.053s, records 141.769s, architecture 8.022s). Final fixture expansion/fault setup checked separately afterward; production implementation unchanged.",
+    "vet": "go vet ./internal/lakerecords PASS. Evidence JSON parses; 183 Markdown files / 3157 local destinations / zero broken local paths.",
+    "fixture_correction": "The first deliberate-overwrite fault attempted PutVerified, which correctly refused to replace an immutable artifact. The test now simulates an external mutation with local MinIO PutObject; the cached original source then fails conditional payload reads. No production immutability rule changed.",
+    "warning": "Existing macOS race-linker LC_DYSYMTAB warning; no race reports."
+  },
+  "repeat": {
+    "compose": "docker compose --env-file /dev/null -f tests/lakecontract/compose.count-summary-tasks.yaml --profile inventory up -d --wait --wait-timeout 45",
+    "environment": "COUNT_TASK_CONTROL_TEST=1; COUNT_TASK_MINIO_ENDPOINT=http://127.0.0.1:<objects-port>; COUNT_TASK_CATALOG_ENDPOINT=http://127.0.0.1:<catalog-port>; LAKE_POSTGRES_DSN=postgres://lake:count-task-local-test@127.0.0.1:<control-port>/lake_control?sslmode=disable; LAKE_EXTENSION_DIRECTORY=<signed DuckDB 1.5.5 extension directory>. Bootstrap catalog only on first fresh integration run.",
+    "command": "go test -race ./internal/lakerecords -run '^TestCountSummary(DeleteIndexBucket|DeleteIndexGroupGuards|DeleteTreeRoutingAndGuards|FooterCache.*|AutomaticIcebergInventory|BucketExecutionAndCrashRecovery|DeletePruningBucket|InventoryGuards)$' -count=1 -timeout=3m -v",
+    "runtime": "Local colima-json-qualification; isolated PostgreSQL/MinIO/Lakekeeper fixture; no AWS or LLM resources."
+  },
+  "remaining": [
+    "Reuse physical inventory across collection builds sharing a captured occurrence snapshot; preserve source identity, per-collection exactness and restart recovery",
+    "Discovery still rereads groups with multiple target descriptor pages; cold processes still fetch/decode footers",
+    "Broad/overlapping bounds can require every tree branch and many candidate groups",
+    "Retained cache limits exclude active-reader references, decoded metadata, map overhead and process RSS; existing concurrency/process controls still apply",
+    "Oversized-work subdivision, safe reclamation, distributed reductions/bounded publication and fixed-resource added-worker throughput remain required before service activation"
+  ]
+}

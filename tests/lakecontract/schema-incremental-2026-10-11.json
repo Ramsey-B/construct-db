@@ -1,0 +1,74 @@
+{
+  "date": "2026-10-11 America/Boise",
+  "gate": "P3.S1 checkpointed partition profiling and reuse; source inventory and physical I/O scaling remain open",
+  "implementation": {
+    "contracts": "Engine-independent PartitionSnapshot and Checkpoints; protected lake adapter and existing PostgreSQL persistence",
+    "routing": "16 logical SHA256(record ID) prefix partitions, not physical Iceberg partition claims",
+    "reuse_proof": "Ordered live record identity/revision/content-digest population at a pinned cut; complete inventory count and digest must match the accumulated raw pages. Changed membership, evidence version or limits cannot resume an old prefix.",
+    "checkpoint": "Private evidence, ordered cursor, hash state and EOF flag advance in one revision CAS; one current checkpoint per partition. No pending checkpoint is query authority.",
+    "bounds": "At most 128 records / 4 MiB raw per page and four pages per turn; existing global record/field/metadata budgets unchanged",
+    "publication": "All partition contributions merge before catalog publication. Replacements/deletes rebuild affected contributions rather than subtracting sketches. Retired indexed fields delete; unchanged field rows retain their PostgreSQL row version.",
+    "compatibility": "Unpartitioned source/repository implementations retain the bounded full-rebuild path. Incomplete inventory or aggregate budget exhaustion retains explicit incomplete profiling behavior. Initialization adds a checkpoint table; old ready catalogs bootstrap checkpoints on their next refresh."
+  },
+  "final_race_enabled_integration_runs": [
+    {
+      "test": "TestLakeIncrementalSchema",
+      "seconds": [2.68, 2.61],
+      "warehouses": ["preflight_1791731672764924764", "preflight_1791731682378487759"],
+      "initial_live_records": 137,
+      "initial_partition_populations": [129, 8],
+      "measurements": {
+        "first_checkpoint_records": 128,
+        "total_initial_records_delivered_to_profiler_across_lost_reply_and_restart": 137,
+        "replacement_records_reprofiled": 129,
+        "deletion_records_reprofiled": 7,
+        "unchanged_cut_records_reprofiled": 0,
+        "unchanged_cut_inventory_scans": 0,
+        "total_inventory_scans": 8,
+        "retained_checkpoint_rows": 16,
+        "final_exact_query_count": 136
+      },
+      "assertions": [
+        "A client-side failure injected after checkpoint commit does not expose a partial catalog",
+        "Fresh repository, service and protected reader resume without profiling the saved 128-record prefix again",
+        "Every completed generation matches a full raw-data profile rebuild",
+        "Replacement/delete retire obsolete evidence and reprofile only the affected logical partition",
+        "A field with unchanged metadata keeps the same PostgreSQL xmin across publication",
+        "Final inferred bucket query returns the independent expected live-record count"
+      ],
+      "measurement_boundary": "Record counts are raw records returned by the adapter for profiling, not physical Parquet/bucket bytes. SQL may scan other row groups or read ahead. Inventory scan counts are reported separately. Restart recreates Go components, not an arbitrary process-kill or network-fault test."
+    },
+    {"test": "TestLakeCollectionHTTPWorkflow", "seconds": [3.29, 3.24], "numeric_subtest_seconds": [0.87, 0.79], "result": "pass twice: automatic HTTP writes/schema/query, numeric precision, grouped sums, arrays, stale refusal, replacement/delete, isolation and restart"},
+    {"test": "TestLakeSchemaIndexedCatalog", "seconds": [0.37, 0.38], "result": "pass twice: 605-field oracle navigation, long paths, rollback, migration, concurrent and mid-read publication"},
+    {"test": "TestLakeAutomaticSchemaQuery", "seconds": [2.42, 2.51], "result": "pass twice: automatic inference, exact raw, legacy stored-row compatibility, arrays, mutation and restart"},
+    {"test": "TestLakeSchemaIncompleteRefuses", "seconds": [0.89, 0.94], "result": "pass twice: incomplete catalog never authorizes a count; changed limits recover with nested/literal-path queries"}
+  ],
+  "initial_integration_run": {
+    "incremental_seconds": 2.57,
+    "http_seconds": 3.46,
+    "indexed_catalog_seconds": 0.39,
+    "automatic_schema_seconds": 2.48,
+    "incomplete_refusal_seconds": 0.90,
+    "result": "all pass; final runs additionally include evidence-codec binding and shared page-byte enforcement"
+  },
+  "component_checks": {
+    "race": "jsonprofile, schemacatalog, schemapg, collectionapi and lakerecords pass",
+    "new_cases": "245-record loss/resume oracle; unaffected partition reuse; replacement/delete/empty-partition retirement; bounded checkpoint population; stale checkpoint CAS; skipped-page refusal; changed partially processed partition restarts; changed sketch policy rebuilds",
+    "vet": "Affected packages and lakecontract pass",
+    "root_compile": "go test ./... -run '^$' passes; compile-only, not full-root test execution",
+    "openapi": "YAML parses; existing endpoint semantics preserved and pending inference documented"
+  },
+  "remaining_scaling_work": [
+    "The lake Inventory operation still scans/sorts live record ID/revision/digest columns on every active worker turn; it is not itself resumable",
+    "Fixed 16-way logical routing is not an unbounded scaling design; finer/adaptive units and snapshot-native change discovery are next",
+    "Changes in a partially processed partition invalidate its prefix; sustained hot-partition writes can cause restart starvation",
+    "Measure actual bucket/Parquet I/O and inventory cost independently of reduced JSON profiling work",
+    "Full-profile worker materialization and bounded aggregate schema remain; no capacity limits were raised",
+    "No live model or discovered relationship exercised; opt-in serving deployment and remaining schema acceptance stay open"
+  ],
+  "environment": {
+    "stack": "Existing isolated PostgreSQL/MinIO/Lakekeeper containers; cached runner recompiled with race detection; no clean image rebuild, new service or raw-corpus replica",
+    "docker_free_space_at_start": "Approximately 118 MiB",
+    "cleanup": "No data, fixture or volume deletion. The four test containers were returned to their originally stopped state; unrelated containers untouched."
+  }
+}

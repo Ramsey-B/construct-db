@@ -1,0 +1,22 @@
+Retained outcome/excerpt of the first post-fault race regression, not a full log.
+Command: DORIS_SQL_ADDR=127.0.0.1:19430 DORIS_LOAD_URL=http://127.0.0.1:18443 DORIS_PIPELINE=1 DORIS_NATIVE_LAYOUT=1 DORIS_AUTHORITY=1 go test -race . -run '^TestNative(Authority|Bounded.*|LayoutDefinition)$' -count=1 -v -timeout=10m
+
+PASS TestNativeAuthority (4.55s), all eight checks; final_pending_intents=0 in its own namespace nativejson_authority_dlr0brrq6ofs.
+FAIL TestNativeBoundedFieldCatalog (3.93s):
+  field_catalog_test.go:128: write {false 1 0} record has an unfinished admitted write
+  namespace nativejson_fields_dlr0btuwjr74
+  The 64/65/256/257-field observations passed; population of the 10,000-field case did not finish.
+PASS TestNativeLayoutDefinition
+PASS TestNativeBoundedLifecycle (0.63s)
+PASS TestNativeBoundedEvaluation (2.03s)
+PASS TestNativeBoundedChallenge (2.44s)
+Overall FAIL jsonstorage/tests/nativejson 13.900s
+
+Subsequent read-only diagnostics (no replay performed):
+  pending collection=entities_10000, record_id=27, revision=1, previous_revision=0
+  authority head revision=0, payload_revision=0
+  wire size=19550 bytes; token empty
+  ready_at=2026-09-28 14:08:47.022125+00
+  native record 27 absent; previous rows 0 through 26 present
+  no entry found by exact intent digest in inspected FE/BE3 INFO logs or SHOW STREAM LOAD
+The original generic ErrPending does not identify the failed boundary. These observations do not prove clock skew, a native lost write, or lease expiration. Subsequent code distinguishes unavailable synchronous claims from receipts without exact visibility and includes queue timestamps on field-test failures. This original failure is not retried into a pass.

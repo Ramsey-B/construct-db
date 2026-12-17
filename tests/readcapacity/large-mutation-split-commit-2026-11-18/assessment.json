@@ -1,0 +1,114 @@
+{
+  "scope": "Local DuckDB and native MinIO/Iceberg with PostgreSQL control. The frozen 3,145,728-record mutation and readiness protocol applies unchanged.",
+  "protocol": "../large-mutation-protocol.json",
+  "cold": {
+    "outcome": "Reject at setup. Initial exact query and all four CRUD bursts were unrun.",
+    "seed_seconds": 74.09,
+    "setup_seconds": 900.07,
+    "whole_stack_cpu_seconds": 1746.765869,
+    "schema_ready": true,
+    "typed_ranges_sealed": 245,
+    "typed_rows_sealed": 1873853,
+    "field_value_records_staged": 1964114,
+    "field_value_coverage_published": false,
+    "count_and_membership": "Waiting for the first complete field-value source.",
+    "accounting_valid": true,
+    "writer_and_reader_oom_events": 0,
+    "writer_and_reader_swap_bytes": 0,
+    "disk_intervention": "Reclaimed 906.6 MB of generated Docker context caches during setup. No resource cap, raw data, exported image, or acceptance deadline changed.",
+    "evidence": [
+      "seed.log",
+      "api.log",
+      "publisher.log",
+      "final-progress.txt",
+      "build-receipt.txt",
+      "disk.log"
+    ]
+  },
+  "postgresql_and_wire_controls": {
+    "outcome": "Pass.",
+    "checks": [
+      "The write claim is available during compaction preparation and excluded during the commit turn.",
+      "Uncertain commit retains its ownership until the verified native base is superseded.",
+      "Field-value and schema jobs resume with their exact live population receipt.",
+      "Nested array, type, and calendar validation agrees with the original contract."
+    ],
+    "evidence": [
+      "controls.log"
+    ]
+  },
+  "native_http_controls": {
+    "outcome": "Pass.",
+    "compaction": "Three real native raw compactions preserve verified coverage and exact HTTP query results.",
+    "enrollment": "At six records, the integer field has no field-value coverage. At eight records both old and new fields have exact coverage. Current sum is 36 and the original pinned sum stays 21.",
+    "compaction_control_seconds": 34.34,
+    "enrollment_control_seconds": 11.61,
+    "evidence": [
+      "native-controls/host.log",
+      "native-controls/binaries.sha256",
+      "native-controls/build-receipt.txt"
+    ]
+  },
+  "typed_calendar_comparison": {
+    "scope": "Identical 8,192 rows from the same retained 49,248-row raw Parquet file, under the same 1 CPU, 1 GiB container and 256 MB engine limits.",
+    "source_file_digest": "5418df8878c2d742cfa3f86ae4b42ebc633dec951e9aadf7084323c223f90e21",
+    "control_seconds": [
+      2.56,
+      2.77
+    ],
+    "candidate_seconds": [
+      2.1,
+      1.6
+    ],
+    "control_peak_bytes": [
+      391790592,
+      492359680
+    ],
+    "candidate_peak_bytes": [
+      378445824,
+      383610880
+    ],
+    "oom_events_and_swap_bytes": 0,
+    "outcome": "Four exact passes. The candidate evaluates both calendar formats in one traversal, reducing mean preparation time from 2.665 to 1.85 seconds.",
+    "evidence": "typed-calendar-comparison"
+  },
+  "resumed": {
+    "scope": "Same immutable seed as the cold arm, resumed with exact public schema reuse, one-pass calendar checks and bound population receipts. Retains already sealed output.",
+    "outcome": "Reject at setup. Count summary was the only pending lane after 364.5 seconds. The writer container was OOM-killed, exit 137. The test was stopped and the original APIs restored.",
+    "all_seed_records_covered_by_field_values": 3145728,
+    "schema_typed_field_value_and_membership_ready": true,
+    "count_summary_ready": false,
+    "accounting": "The writer exited before setup completed. No complete setup resource ledger.",
+    "evidence": [
+      "resumed-current/build-receipt.txt",
+      "resumed-current/api.log",
+      "resumed-current/container-outcome.txt",
+      "resumed-current/publisher.log"
+    ]
+  },
+  "reads_during_count_catchup": {
+    "scope": "Same prepared fork and resumed build. Only the retained diagnostic permits outstanding count work at baseline. Write, current and pinned read deadlines are unchanged.",
+    "outcome": "The first burst published on time. Current aggregate reached the reader but expired at the deadline. Later bursts and drain were unrun.",
+    "baseline_setup_and_exact_read_seconds": 15.037,
+    "baseline_count": 3145728,
+    "first_burst_operations": 3,
+    "first_burst_visibility_seconds": 10.369,
+    "current_request_seconds_after_measurement_start": 26.323,
+    "current_status": 503,
+    "current_trace_sequence": 20,
+    "bucket_visibility_seconds": 1.389039,
+    "current_engine_queue_seconds_after_visibility": 1.621751,
+    "current_matching_seconds_before_cancellation": 0.878014,
+    "current_read_deadline_seconds": 30,
+    "exact_pinned_replays": 30,
+    "pinned_p95_seconds": 3.018,
+    "pinned_max_seconds": 12.901,
+    "accounting_valid": true,
+    "writer_and_reader_oom_events_and_swap_bytes": 0,
+    "evidence": [
+      "reads-during-count-catchup/api.log",
+      "reads-during-count-catchup/reader.log",
+      "reads-during-count-catchup/publisher.log"
+    ]
+  }
+}

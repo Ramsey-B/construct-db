@@ -1,0 +1,82 @@
+{
+  "date": "2026-11-09",
+  "gate": "P4.V bounded typed-data replacement step 4: native metadata cleanup and local append crash fencing",
+  "status": "pass_local_cleanup_process_failure_and_small_http_overlap; remaining_remote_boundaries_before_cost_comparison",
+  "implementation": {
+    "metadata_ownership": "New roots reserve constructdb-prepared-<artifact-hash> as a sibling of the raw table, not nested inside it. Native UUID, marker, table location and canonical immediate metadata location must match.",
+    "cleanup": "After local-owner quiescence and qualified unregister/catalog absence, list only the exclusive metadata directory, validate at most 128 versions/delete markers, delete those exact versions and recheck absence. Retry uses the same root and remaining directory page, without payload traversal or a new queue.",
+    "native_append_hold": "Before native append IO, the root stores append_owner referencing the existing query/process owner. The normal supervised host's native child inherits its kernel guard. Remote journal closure alone cannot authorize retry/retirement while that owner remains alive.",
+    "completion": "Synchronous native return clears only the same execution/owner hold. Guard recovery can retire a killed host only after all inherited native holders exit. Unsupervised direct callers keep unknown holds on process loss.",
+    "compatibility": "Legacy bindings without exclusive metadata ownership refuse cleanup. Mixed-version cleaner rollout is not qualified. DuckDB remains default; no engine, format, service, queue or dependency change.",
+    "aws_permissions": "The next AWS deployment must add scoped s3:ListBucketVersions alongside existing s3:DeleteObjectVersion. No AWS policy changes or AWS calls were made here."
+  },
+  "environment": {
+    "docker_context": "colima-json-capacity",
+    "services": "Existing local PostgreSQL/MinIO/REST catalog; disposable Trino 483 coordinator and Go/native runner",
+    "runner_cpus": 2,
+    "runner_memory_bytes": 3221225472,
+    "coordinator_cpus": 2,
+    "coordinator_memory_bytes": 2147483648,
+    "cloud_or_model_calls": 0,
+    "cleanup": "Removed only this turn's two disposable containers and temporary catalog config; restored the three existing fixture services to stopped. Volumes, images, retained fixtures and sentinel objects were preserved. Retired synthetic metadata versions/old unshared fixture artifacts removed by the tests are not recoverable from those buckets."
+  },
+  "final_lifecycle_race_run": {
+    "command": "go test -race -p 1 ./internal/lakerecords -run '^Test(ProjectionRegistrationLifecycle|ProjectionMetadataCleanup|ProjectionMetadataVersionedBucket|ProjectionNativeLocation|ProjectionOwnedNativeMetadata|TrinoPreparedAdmission|ProjectionRegistrationManifestPages)$' -count=1 -v -timeout=150s",
+    "schema": "registration_1794269167191054895",
+    "lifecycle_seconds": 9.42,
+    "package_seconds": 10.943,
+    "exact_answers": 8,
+    "retired_native_metadata_objects": 5,
+    "checks": [
+      "Actual CREATE caller SIGKILL after remote completion but before UUID/control checkpoint; recovery blocks a successor until the existing remote journal is retired",
+      "Actual native registrar pauses at its REST catalog commit while its supervisor is SIGKILLed; surviving child retains the inherited guard and blocks successor preparation and the retirement guard",
+      "Release the catalog proxy: surviving native child commits after supervisor death; only after child exit does original guard recovery permit exact-receipt replay",
+      "Late creator/append/unregister checkpoints reject; native registration reuses saved receipts without another HEAD page",
+      "Actual unregister caller SIGKILL after remote completion but before retirement checkpoint; ordinary collector reconciles authoritative catalog absence",
+      "Eight production-reader historical/current count/sum answers remain exact; raw native source table intentionally absent, preventing silent raw fallback from passing this component oracle",
+      "Old manifest and unique child physically deleted only after unregister/metadata cleanup; shared/current children and current native metadata remain readable",
+      "128+1 manifest paging, invalid membership before HEAD, ready-binding negatives, owned-location/path negatives, invalid cleanup paths, partial-delete errors and reply-loss retry pass"
+    ]
+  },
+  "versioned_bucket": {
+    "bucket": "prepared-metadata-1794269166862055948",
+    "seconds": 0.32,
+    "versions": 129,
+    "delete_markers": 1,
+    "cleanup_pages": 2,
+    "result": "Both pages and idempotent recheck pass; raw artifact, sibling-prefix and data-directory sentinels preserved. These synthetic metadata versions were permanently deleted, not merely hidden by another delete marker."
+  },
+  "final_application_http_race_run": {
+    "command": "PREPARED_HOST_TEST=1 go test -race -p 1 ./internal/collectionhost -run '^TestPreparedHostHTTP$' -count=1 -v -timeout=180s",
+    "tenant": "prepared_host_1794269123733368584",
+    "seconds": 9.56,
+    "package_seconds": 10.595,
+    "exact_prepared_raw_answers": 4,
+    "concurrent_complete_answers": 2,
+    "writes": 2,
+    "checks": [
+      "Full Config.Open, ordinary workers, HTTP-only data mutations, inferred schema and automatic native registration",
+      "Exact sums 7 then 11 and byte-preserving raw-record fallback; completed prepared-table queries observed on the coordinator",
+      "Two HTTP readers start before replacement with automatic workers running; each returns HTTP 200, complete count 1 and one of the committed sums 7/11. No reader pause/failpoint remains in the final HTTP test.",
+      "The final natural-overlap fixture passes twice: 12.40 seconds (tenant prepared_host_1794268937661636039) and 9.56 seconds on final path validation"
+    ]
+  },
+  "regression": {
+    "affected_packages": "queryspec, execution/trino, lakerecords, collectionhost and tests/architecture pass; latest broad lakerecords run 40.922s. Final additional path-validation tests pass separately and in the final integrated race run.",
+    "vet": "go vet ./internal/lakerecords ./internal/collectionhost ./internal/execution/trino: pass on final code",
+    "root_compile": "go test -p 2 ./... -run '^$' -timeout=90s: pass on final code (compile only)",
+    "reference_check": "Old creator-only crash helper names removed; both production and integration registrar constructors supply metadata cleanup. No module/build-tag/backend changes."
+  },
+  "failed_evidence_and_correction": [
+    "The first full HTTP gate failed readiness after 51.14s. The catalog reported TABLE_ALREADY_EXISTS because the proposed native location was inside the raw table's directory. The component fixture had no real raw catalog table and therefore did not catch that overlap.",
+    "Moved native metadata to an exclusive sibling of the raw table, added a non-overlap regression and reran both component and application gates without increasing resource limits or weakening answer oracles.",
+    "Initial local broad regression was denied localhost listener access by the sandbox; rerun with localhost permission passed. No product workaround."
+  ],
+  "limits_and_next": [
+    "The late-commit crash test keeps the native child alive. It does not cover catalog-side request execution surviving native-client death; possible late orphan metadata needs a separate fault/retention gate.",
+    "CREATE/unregister callers are killed after the remote statement completes. Unregister interruption before remote completion and wider concurrent callbacks remain open.",
+    "Two readers, one collection and replacement are a small correctness gate, not sustained multi-replica qualification or a throughput/capacity comparison.",
+    "Legacy roots/old cleaner mixes, AWS execution and injected prepared-coverage raw retry remain unqualified.",
+    "After the remaining remote fault boundary, rerun the frozen same-data engine comparison including preparation and cleanup costs. No new performance, live-model or scale result is claimed here."
+  ]
+}

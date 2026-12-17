@@ -1,0 +1,68 @@
+{
+  "date": "2026-10-11 America/Boise",
+  "gate": "P3.S1 durable snapshot inventory; native cross-snapshot change discovery remains next",
+  "implementation": {
+    "ports": "Engine-independent InventorySnapshot and Inventories; existing PostgreSQL and protected Iceberg reader adapters",
+    "checkpoint": "One checksummed CAS row per namespace/collection, <=64 KiB; source, algorithm, record limit, cursor, EOF and 16 count/hash states advance atomically",
+    "metadata_page": "At most 4096 identities and 1 MiB of ID/version bytes per turn; the fixture deliberately caps calls at 128 identities to exercise boundaries",
+    "reuse": "Completed inventory is reused during subsequent profile turns for the same data snapshot. Source, algorithm or coverage-limit changes reset discovery; raw-profile partition reuse still requires exact membership digests.",
+    "source_identity": "Versioned table UUID + snapshot ID identity. A metadata-only property commit changes metadata address without invalidating raw-content schema authority. Reader protection still uses real metadata addresses.",
+    "upgrade": "Init adds json_schema.inventories. Source identity encoding v2 forces one catalog refresh; unchanged profile partitions may be reused. Stop old schema writers during upgrade. No raw record rewrite or new service."
+  },
+  "final_race_enabled_integration_runs": [
+    {
+      "test": "TestLakeIncrementalSchema",
+      "seconds": [2.73, 2.69],
+      "warehouses": ["preflight_1791752619241591812", "preflight_1791752628878078217"],
+      "metadata_identities_delivered": {"initial": 137, "replacement": 137, "deletion": 136, "total": 410},
+      "metadata_pages_total": 6,
+      "legacy_full_inventory_calls": 0,
+      "inventory_rows": 1,
+      "inventory_state_bytes": 3042,
+      "raw_records_delivered_to_profiler": {"initial_across_recovery": 137, "replacement": 129, "deletion": 7, "unchanged": 0},
+      "profile_checkpoint_rows": 16,
+      "final_exact_query_count": 136,
+      "assertions": [
+        "Inventory reply loss after a successful PostgreSQL commit resumes after the saved 128 identities with a fresh repository/service",
+        "Raw-profile checkpoint reply loss followed by a fresh protected reader/repository/service does not replay saved raw records",
+        "No incomplete inventory or profile publishes a query-authorizing catalog",
+        "Every completed generation equals the independent full raw-data profile rebuild",
+        "A real Iceberg table-property commit changes metadata location, preserves snapshot ID and preserves catalog revision with no discovery/profiling reads",
+        "Replacement/delete retire prior contributions; stable field metadata retains PostgreSQL xmin",
+        "Stale inventory CAS, altered checksum and cross-tenant/namespace access refuse",
+        "One current inventory row remains after replacement and deletion"
+      ]
+    },
+    {"test": "TestLakeCollectionHTTPWorkflow", "seconds": [3.33, 3.18], "numeric_subtest_seconds": [0.82, 0.81], "result": "pass twice"},
+    {"test": "TestLakeSchemaIndexedCatalog", "seconds": [0.37, 0.40], "result": "pass twice, including concurrent/mid-read publication"},
+    {"test": "TestLakeAutomaticSchemaQuery", "seconds": [2.48, 2.43], "result": "pass twice"},
+    {"test": "TestLakeSchemaIncompleteRefuses", "seconds": [0.87, 0.86], "result": "pass twice"}
+  ],
+  "initial_integration_runs_before_metadata_only_commit_assertion": {
+    "incremental_seconds": [2.73, 2.60],
+    "http_seconds": [3.73, 3.40],
+    "indexed_seconds": [0.40, 0.39],
+    "automatic_seconds": [2.62, 2.54],
+    "incomplete_seconds": [0.96, 0.96],
+    "result": "all pass"
+  },
+  "component_checks": {
+    "race": "jsonprofile, schemacatalog, schemapg, collectionapi and lakerecords pass",
+    "new_unit_cases": "275-record paged inventory equals full-scan digest oracle; reply loss; completed inventory reuse; new snapshot resets discovery while reusing raw evidence; mutation during discovery restarts; coverage limit reduction refuses incomplete answers; malformed order/ID/version/count/byte budget/digest/cursor/partition set refuses; native snapshot identity isolates table and tenant",
+    "vet": "Affected packages and lakecontract pass",
+    "root_compile": "go test ./... -run '^$' passes; compile check only"
+  },
+  "measurement_boundaries": [
+    "Counts measure returned metadata identities and raw records, not bucket GETs or physical bytes; SQL may scan other row groups and read ahead",
+    "There is still one live-ID traversal per new data snapshot; this is not native manifest/file diffing",
+    "Keyset pages can rescan data physically and may cost more than a single streaming scan; bucket-byte scaling must be measured before making I/O claims",
+    "Fixed 16-way profile routing, hot-write restart starvation and full-profile worker representation remain open; no schema capacity limit was raised",
+    "Restart tests recreate Go components with durable PostgreSQL state; no arbitrary OS crash or real network partition is simulated",
+    "No live model or relationship-discovery qualification in this slice"
+  ],
+  "environment": {
+    "stack": "Existing isolated PostgreSQL/MinIO/Lakekeeper and cached race-enabled Go test runner; no image rebuild or new dependency",
+    "docker_free_space_at_start": "69 MiB",
+    "cleanup": "Only the generated test executable was removed/rebuilt. Its previous version was copied to /private/tmp/json-storage-inventory-test-backup.xacSnf/lake-schema-test and SHA256 verified. No fixtures, buckets or volumes deleted."
+  }
+}

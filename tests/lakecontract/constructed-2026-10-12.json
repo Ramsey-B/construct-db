@@ -1,0 +1,69 @@
+{
+  "date": "2026-10-12",
+  "gate": "P3.S2 registered constructed keys and bounded declaration navigation",
+  "implemented": "join_segments_v1 typed deterministic construction on either relationship side; operator/configuration/input bindings included in approval; paged declaration navigation; explicit host approval followed by automatic current-binding validation. No new service, model provider call, corpus embedding or automatic statistical approval.",
+  "operator_contract": {
+    "operator": "join_segments_v1",
+    "inputs": "One to four distinct scalar string fields; output string; no input reused on the same side of the declaration",
+    "separators": [":", "/", "|"],
+    "prefix_suffix_max_utf8_bytes_each": 128,
+    "input_max_utf8_bytes_each": 4096,
+    "normalization": "None: exact case and Unicode; no escaping, wildcard expansion, SQL or scripting",
+    "missing_null": "Non-matching result; empty strings remain values",
+    "invalid_present_input": "Separator occurrence, NUL or byte-limit violation rejects the entire query, including filter-excluded rows and rows with another missing component",
+    "collision_rule": "Fixed parameters/field count plus separator-free segments preserve tuple distinction",
+    "cpe_boundary": "Tests construct CPE-shaped literal identifiers, not full CPE syntax/escaping/normalization or wildcard semantics"
+  },
+  "bucket_acceptance": {
+    "test": "TestLakeConstructedRelationships",
+    "result": "PASS initial run plus expanded repeated pair",
+    "seconds": [5.05, 5.89, 5.86],
+    "warehouses": ["preflight_1791822240903789254", "preflight_1791822353864790805", "preflight_1791822380275972769"],
+    "oracle": "Explicit independent raw record set, selected-side parent counts and exact integer total for CPE-shaped and non-IT inventory identifiers",
+    "checks": ["automatic schema from HTTP writes", "draft cannot execute", "registered construction plus account tuple", "left and right construction cases", "exact raw retrieval", "duplicate right matches do not multiply left count or sum", "grouped integer sum", "missing and null input non-matches", "case sensitivity", "prefix containing quote/comment characters stays literal", "unknown operator version rejected", "delimiter collision before filters refuses", "NUL and oversized UTF-8 inputs refuse in expanded runs", "type drift refuses", "delete/replace restores compatible execution", "revocation refuses", "bounded navigation through either endpoint", "other-tenant navigation is empty"]
+  },
+  "projected_acceptance": {
+    "test": "TestLakeConstructedProjected",
+    "seconds": [3.76, 3.73],
+    "warehouses": ["preflight_1791822359755229494", "preflight_1791822386131671605"],
+    "result": "PASS twice with scalar projections enabled and the same mutation/refusal/exact-result fixture"
+  },
+  "operator_conformance": {
+    "test": "TestSegmentKeySQLConformance",
+    "cases": 384,
+    "seconds": 0.74,
+    "result": "PASS: raw and projected DuckDB expressions match the shared Go reference contract for three separators, null, empty, Unicode, delimiter, NUL and byte-limit combinations"
+  },
+  "navigation": {
+    "test": "TestLakeRelationNavigation",
+    "declarations": 205,
+    "page_size": 7,
+    "expected_draft_ids": 103,
+    "seconds": [0.11, 0.11],
+    "result": "PASS twice: exact cursor membership, state filtering, explicit cursor, 100-result cap and tenant/namespace isolation",
+    "semantics": "Live keyset pages, not a multi-page snapshot; approved results still require current execution validation"
+  },
+  "standalone_compose": {
+    "warehouse": "collections_serving_20261012",
+    "initial_image_manifest": "sha256:4f9a1d6ad35ff3e329bbb322bbb05ead6c888386cb7517a2c869cfbc237d8f58",
+    "final_image_manifest": "sha256:25df73d5000781f785ed9cd9e57610231418c547ca058c4966c20654f08fce1f",
+    "test": "TestLakeConstructedServing",
+    "prefixes": ["constructed_a", "constructed_b"],
+    "seconds": [2.06, 2.85],
+    "result": "PASS both images; final image additionally rejects an injected unknown sql member in the nested transform before dispatch",
+    "restart_test": "TestLakeConstructedServingRestart",
+    "restart_seconds": 0.13,
+    "restart_result": "PASS final image; persisted operator/parameters/all input bindings and exact raw record verified without reseeding"
+  },
+  "regressions": {
+    "TestLakeDeclaredRelationships": {"seconds": [3.63, 3.37, 3.35], "result": "PASS including scalar/compound queries, scoped descriptions and in-flight revocation"},
+    "TestLakeQueryShapes": {"seconds": [13.28, 13.26], "result": "PASS twice: 14 grouped/nested oracle plans over raw/typed paths and held/fresh cuts"},
+    "root_race": "go test -race ./... -timeout 120s; PASS before and after nested-pointer envelope hardening; unchanged packages cached and external gates run separately",
+    "affected_vet": "PASS",
+    "openapi": "YAML parses; all 77 internal references resolve",
+    "documentation": "180 Markdown files, 2360 local destinations, zero broken paths; anchors and remote URLs not checked"
+  },
+  "review_correction": "Strict envelope checking originally did not recurse through optional pointer objects. Added pointer recursion and negative tests for nested unknown/case-folded members and invalid shapes; verified forged sql member refusal through the final Compose image. No arbitrary SQL execution path existed or was added.",
+  "deployment": "Existing local stack only; retained warehouses and volumes. No data deletion, image pruning or cloud provisioning.",
+  "remaining": ["Exact candidate evidence validation: multiplicity, current coverage/freshness and semantic ambiguity", "Host-controlled automatic-usability policy beyond per-mapping approval; overlap never proves intent", "Explicit qualified array-valued join semantics", "Provider/model-agnostic natural-language integration"]
+}

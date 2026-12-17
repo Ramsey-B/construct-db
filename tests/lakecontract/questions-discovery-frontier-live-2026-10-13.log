@@ -1,0 +1,174 @@
+sha256 6c007afe38007e6f95a53f521738779964f6e0e481779f7188355f5a82d69e4b internal/collectionapi/question_discovery.go
+sha256 181ff948951cf7b5bc8533fa0a8d5788de09c778e3051e2143bae49aaf854583 internal/collectionapi/question_discovery_schema.go
+sha256 be7739a02bd7bfff0d1d3c6638f13185e16f9cc3ec640b71960c78e3a874bdbf internal/collectionapi/question_discovery_inspection.go
+sha256 b6d47e60947905ba1fdb2e60c088be548e82514e4dd2e36aa26f7fd6f73f28fd internal/collectionapi/question_discovery_query.go
+sha256 e771b61eb99b0c4a4208455300599329959fb0ff84837f960990c47ff3c69274 internal/collectionapi/questions.go
+sha256 ad657857dae327dd5edcf6e510b02391e07e1d8f3cae6773627a6a3572ca06a9 internal/collectionapi/question_schema.go
+sha256 daa0975910ebec92e3725c3c14eabd7e68e2b649990fc31e48bfbb0e0c2ffddc tests/lakecontract/questions_discovery_test.go
+=== RUN   TestLakeQuestionDiscoveryLive
+    questions_discovery_test.go:41: retained warehouse=preflight_1791910404382066217 id=01a1362e-e11e-7af3-9da4-f18b346906cb
+    questions_discovery_test.go:56: provider=openai model=gpt-5.4-2026-03-05 discovery=collection-discovery-v1
+=== RUN   TestLakeQuestionDiscoveryLive/opaque
+=== NAME  TestLakeQuestionDiscoveryLive
+    questions_discovery_test.go:153: model_timing case=opaque call=1 elapsed_ms=5566 deadline_remaining_ms=29999 instructions_bytes=5964 context_bytes=315 schema_bytes=899 proposal_bytes=147 combined_available=false input_tokens=1281 output_tokens=325 failed=false
+    questions_discovery_test.go:157: synthetic decision: {"decision":{"action":"search","search":{"after_collection":"","field_text":"parcelTag","limit":20,"text":""}},"version":"collection-discovery-v1"}
+    questions_discovery_test.go:153: model_timing case=opaque call=2 elapsed_ms=10331 deadline_remaining_ms=24417 instructions_bytes=9636 context_bytes=2293 schema_bytes=3288 proposal_bytes=383 combined_available=true input_tokens=3412 output_tokens=259 failed=false
+    questions_discovery_test.go:157: synthetic decision: {"decision":{"action":"query","collections":["opaque-q7"],"plan":{"any_of":[],"collection":"opaque-q7","group_by":[],"mode":"records","output":"opaque-q7","predicates":[{"field":"257493b7305b60c6531595c33f9390499ebe6c0fe05e3a5c2e6f253ea7d0da28","op":"eq","side":"opaque-q7","value":"P-2"}],"relations":[],"sum_field":"","version":"join_tree_v1"}},"version":"collection-discovery-v1"}
+=== NAME  TestLakeQuestionDiscoveryLive/opaque
+    questions_discovery_test.go:239: status=answered reason= attempts=2 context_bytes=2608 latency_ms=15956
+=== RUN   TestLakeQuestionDiscoveryLive/join
+=== NAME  TestLakeQuestionDiscoveryLive
+    questions_discovery_test.go:153: model_timing case=join call=1 elapsed_ms=8127 deadline_remaining_ms=29999 instructions_bytes=5964 context_bytes=307 schema_bytes=899 proposal_bytes=143 combined_available=false input_tokens=1279 output_tokens=437 failed=false
+    questions_discovery_test.go:157: synthetic decision: {"decision":{"action":"search","search":{"after_collection":"","field_text":"","limit":10,"text":"asset"}},"version":"collection-discovery-v1"}
+    questions_discovery_test.go:153: model_timing case=join call=2 elapsed_ms=5696 deadline_remaining_ms=21826 instructions_bytes=9636 context_bytes=12552 schema_bytes=6439 proposal_bytes=400 combined_available=true input_tokens=8276 output_tokens=370 failed=false
+    questions_discovery_test.go:157: synthetic decision: {"decision":{"action":"query","collections":["assets","people","teams"],"plan":{"any_of":[],"collection":"assets","group_by":[],"mode":"count","output":"assets","predicates":[{"field":"4eeba5a85142a198cb4e222de79ca8cb36fd5572c1b1849f9d40e9e9b2f216e5","op":"eq","side":"teams","value":true}],"relations":["owners","teams"],"sum_field":"","version":"join_tree_v1"}},"version":"collection-discovery-v1"}
+=== NAME  TestLakeQuestionDiscoveryLive/join
+    questions_discovery_test.go:239: status=answered reason= attempts=2 context_bytes=12859 latency_ms=14026
+=== RUN   TestLakeQuestionDiscoveryLive/exhaustive
+=== NAME  TestLakeQuestionDiscoveryLive
+    questions_discovery_test.go:153: model_timing case=exhaustive call=1 elapsed_ms=3487 deadline_remaining_ms=29999 instructions_bytes=5964 context_bytes=342 schema_bytes=899 proposal_bytes=430 combined_available=false input_tokens=1282 output_tokens=227 failed=false
+    questions_discovery_test.go:157: synthetic decision: {"decision":{"action":"abstained","clarification":"I can’t scope an exhaustive tenant-wide count here. The request requires every collection, including unpublished schemas, but discovery is limited to published schema metadata and non-exhaustive coverage. Please provide an explicit collection scope, or narrow the request to specific published collections.","reason":"insufficient_context"},"version":"collection-discovery-v1"}
+=== NAME  TestLakeQuestionDiscoveryLive/exhaustive
+    questions_discovery_test.go:239: status=abstained reason=insufficient_context attempts=1 context_bytes=342 latency_ms=3489
+=== RUN   TestLakeQuestionDiscoveryLive/ambiguous
+=== NAME  TestLakeQuestionDiscoveryLive
+    questions_discovery_test.go:153: model_timing case=ambiguous call=1 elapsed_ms=4509 deadline_remaining_ms=29999 instructions_bytes=5964 context_bytes=302 schema_bytes=899 proposal_bytes=146 combined_available=false input_tokens=1277 output_tokens=306 failed=false
+    questions_discovery_test.go:157: synthetic decision: {"decision":{"action":"search","search":{"after_collection":"","field_text":"quantity","limit":20,"text":""}},"version":"collection-discovery-v1"}
+    questions_discovery_test.go:153: model_timing case=ambiguous call=2 elapsed_ms=6023 deadline_remaining_ms=25487 instructions_bytes=5964 context_bytes=837 schema_bytes=1581 proposal_bytes=276 combined_available=false input_tokens=1557 output_tokens=208 failed=false
+    questions_discovery_test.go:157: synthetic decision: {"decision":{"action":"abstained","clarification":"Multiple published collections have a quantity field, and the request does not identify which collection is intended. Please specify the collection to query.","reason":"ambiguous_request"},"version":"collection-discovery-v1"}
+=== NAME  TestLakeQuestionDiscoveryLive/ambiguous
+    questions_discovery_test.go:239: status=abstained reason=ambiguous_request attempts=2 context_bytes=1139 latency_ms=10537
+=== RUN   TestLakeQuestionDiscoveryLive/missing
+=== NAME  TestLakeQuestionDiscoveryLive
+    questions_discovery_test.go:153: model_timing case=missing call=1 elapsed_ms=2284 deadline_remaining_ms=29999 instructions_bytes=5964 context_bytes=308 schema_bytes=899 proposal_bytes=157 combined_available=false input_tokens=1281 output_tokens=131 failed=false
+    questions_discovery_test.go:157: synthetic decision: {"decision":{"action":"search","search":{"after_collection":"","field_text":"absenttelemetrycode","limit":20,"text":""}},"version":"collection-discovery-v1"}
+    questions_discovery_test.go:153: model_timing case=missing call=2 elapsed_ms=5099 deadline_remaining_ms=27713 instructions_bytes=5964 context_bytes=453 schema_bytes=899 proposal_bytes=147 combined_available=false input_tokens=1315 output_tokens=366 failed=false
+    questions_discovery_test.go:157: synthetic decision: {"decision":{"action":"search","search":{"after_collection":"","field_text":"telemetry","limit":20,"text":""}},"version":"collection-discovery-v1"}
+=== NAME  TestLakeQuestionDiscoveryLive/missing
+    questions_discovery_test.go:239: status=abstained reason=insufficient_context attempts=2 context_bytes=761 latency_ms=7388
+=== NAME  TestLakeQuestionDiscoveryLive
+    questions_discovery_test.go:55: usage input_tokens=20960 output_tokens=2629
+--- PASS: TestLakeQuestionDiscoveryLive (56.76s)
+    --- PASS: TestLakeQuestionDiscoveryLive/opaque (15.98s)
+    --- PASS: TestLakeQuestionDiscoveryLive/join (14.08s)
+    --- PASS: TestLakeQuestionDiscoveryLive/exhaustive (3.49s)
+    --- PASS: TestLakeQuestionDiscoveryLive/ambiguous (10.54s)
+    --- PASS: TestLakeQuestionDiscoveryLive/missing (7.39s)
+=== RUN   TestLakeQuestionDiscoveryHandoffLive
+    questions_discovery_test.go:41: retained warehouse=preflight_1791910460676120077 id=01a1362f-bd04-70e0-903d-c8c42ac09062
+    questions_discovery_test.go:56: provider=openai model=gpt-5.4-2026-03-05 discovery=collection-discovery-v1
+=== RUN   TestLakeQuestionDiscoveryHandoffLive/branch
+=== NAME  TestLakeQuestionDiscoveryHandoffLive
+    questions_discovery_test.go:153: model_timing case=branch call=1 elapsed_ms=5087 deadline_remaining_ms=29999 instructions_bytes=5964 context_bytes=411 schema_bytes=899 proposal_bytes=143 combined_available=false input_tokens=1295 output_tokens=359 failed=false
+    questions_discovery_test.go:157: synthetic decision: {"decision":{"action":"search","search":{"after_collection":"","field_text":"","limit":10,"text":"asset"}},"version":"collection-discovery-v1"}
+    questions_discovery_test.go:153: model_timing case=branch call=2 elapsed_ms=10379 deadline_remaining_ms=24851 instructions_bytes=9636 context_bytes=12760 schema_bytes=6439 proposal_bytes=667 combined_available=true input_tokens=8308 output_tokens=651 failed=false
+    questions_discovery_test.go:157: synthetic decision: {"decision":{"action":"query","collections":["assets","departments","people","teams"],"plan":{"any_of":[],"collection":"assets","group_by":[],"mode":"records","output":"assets","predicates":[{"field":"fcf89b724d22e8195ce1045629484a6da9de2b1cf41c3437aaea3372e292c7d8","op":"eq","side":"assets","value":true},{"field":"55d5e8644987d69f0961c89cb48e9f2a0fcb7b664bccd4a3158d65e46acd8f5c","op":"eq","side":"departments","value":true},{"field":"4eeba5a85142a198cb4e222de79ca8cb36fd5572c1b1849f9d40e9e9b2f216e5","op":"eq","side":"teams","value":true}],"relations":["owners","departments","teams"],"sum_field":"","version":"join_tree_v1"}},"version":"collection-discovery-v1"}
+=== NAME  TestLakeQuestionDiscoveryHandoffLive/branch
+    questions_discovery_test.go:239: status=answered reason= attempts=2 context_bytes=13171 latency_ms=15725
+=== RUN   TestLakeQuestionDiscoveryHandoffLive/named-zero
+=== NAME  TestLakeQuestionDiscoveryHandoffLive
+    questions_discovery_test.go:153: model_timing case=named-zero call=1 elapsed_ms=4220 deadline_remaining_ms=29999 instructions_bytes=5964 context_bytes=280 schema_bytes=899 proposal_bytes=147 combined_available=false input_tokens=1277 output_tokens=262 failed=false
+    questions_discovery_test.go:157: synthetic decision: {"decision":{"action":"search","search":{"after_collection":"","field_text":"","limit":10,"text":"opaque-q7"}},"version":"collection-discovery-v1"}
+    questions_discovery_test.go:153: model_timing case=named-zero call=2 elapsed_ms=3479 deadline_remaining_ms=25760 instructions_bytes=9636 context_bytes=2217 schema_bytes=3288 proposal_bytes=378 combined_available=true input_tokens=3404 output_tokens=220 failed=false
+    questions_discovery_test.go:157: synthetic decision: {"decision":{"action":"query","collections":["opaque-q7"],"plan":{"any_of":[],"collection":"opaque-q7","group_by":[],"mode":"count","output":"opaque-q7","predicates":[{"field":"a8450e0e0a02a8ba89c8df60222c6ac7832239a7a9e71fa10a272b60c0a8a1ac","op":"eq","side":"opaque-q7","value":99}],"relations":[],"sum_field":"","version":"join_tree_v1"}},"version":"collection-discovery-v1"}
+=== NAME  TestLakeQuestionDiscoveryHandoffLive/named-zero
+    questions_discovery_test.go:239: status=answered reason= attempts=2 context_bytes=2497 latency_ms=7833
+=== RUN   TestLakeQuestionDiscoveryHandoffLive/missing-predicate
+=== NAME  TestLakeQuestionDiscoveryHandoffLive
+    questions_discovery_test.go:153: model_timing case=missing-predicate call=1 elapsed_ms=6346 deadline_remaining_ms=29999 instructions_bytes=5964 context_bytes=280 schema_bytes=899 proposal_bytes=162 combined_available=false input_tokens=1277 output_tokens=480 failed=false
+    questions_discovery_test.go:157: synthetic decision: {"decision":{"action":"search","search":{"after_collection":"","field_text":"absentTelemetryCode","limit":10,"text":"asset"}},"version":"collection-discovery-v1"}
+    questions_discovery_test.go:153: model_timing case=missing-predicate call=2 elapsed_ms=5949 deadline_remaining_ms=23650 instructions_bytes=5964 context_bytes=440 schema_bytes=899 proposal_bytes=157 combined_available=false input_tokens=1314 output_tokens=440 failed=false
+    questions_discovery_test.go:157: synthetic decision: {"decision":{"action":"search","search":{"after_collection":"","field_text":"absentTelemetryCode","limit":10,"text":""}},"version":"collection-discovery-v1"}
+=== NAME  TestLakeQuestionDiscoveryHandoffLive/missing-predicate
+    questions_discovery_test.go:239: status=abstained reason=insufficient_context attempts=2 context_bytes=720 latency_ms=12302
+=== NAME  TestLakeQuestionDiscoveryHandoffLive
+    questions_discovery_test.go:55: usage input_tokens=16875 output_tokens=2412
+--- PASS: TestLakeQuestionDiscoveryHandoffLive (40.76s)
+    --- PASS: TestLakeQuestionDiscoveryHandoffLive/branch (15.79s)
+    --- PASS: TestLakeQuestionDiscoveryHandoffLive/named-zero (7.86s)
+    --- PASS: TestLakeQuestionDiscoveryHandoffLive/missing-predicate (12.30s)
+=== RUN   TestLakeQuestionDiscoveryLive
+    questions_discovery_test.go:41: retained warehouse=preflight_1791910501175663106 id=01a13630-5b37-7bc0-ad61-0d78d4cf2162
+    questions_discovery_test.go:56: provider=openai model=gpt-5.4-2026-03-05 discovery=collection-discovery-v1
+=== RUN   TestLakeQuestionDiscoveryLive/opaque
+=== NAME  TestLakeQuestionDiscoveryLive
+    questions_discovery_test.go:153: model_timing case=opaque call=1 elapsed_ms=3635 deadline_remaining_ms=29999 instructions_bytes=5964 context_bytes=315 schema_bytes=899 proposal_bytes=147 combined_available=false input_tokens=1281 output_tokens=210 failed=false
+    questions_discovery_test.go:157: synthetic decision: {"decision":{"action":"search","search":{"after_collection":"","field_text":"parcelTag","limit":10,"text":""}},"version":"collection-discovery-v1"}
+    questions_discovery_test.go:153: model_timing case=opaque call=2 elapsed_ms=3928 deadline_remaining_ms=26349 instructions_bytes=9636 context_bytes=2293 schema_bytes=3288 proposal_bytes=383 combined_available=true input_tokens=3412 output_tokens=293 failed=false
+    questions_discovery_test.go:157: synthetic decision: {"decision":{"action":"query","collections":["opaque-q7"],"plan":{"any_of":[],"collection":"opaque-q7","group_by":[],"mode":"records","output":"opaque-q7","predicates":[{"field":"257493b7305b60c6531595c33f9390499ebe6c0fe05e3a5c2e6f253ea7d0da28","op":"eq","side":"opaque-q7","value":"P-2"}],"relations":[],"sum_field":"","version":"join_tree_v1"}},"version":"collection-discovery-v1"}
+=== NAME  TestLakeQuestionDiscoveryLive/opaque
+    questions_discovery_test.go:239: status=answered reason= attempts=2 context_bytes=2608 latency_ms=7619
+=== RUN   TestLakeQuestionDiscoveryLive/join
+=== NAME  TestLakeQuestionDiscoveryLive
+    questions_discovery_test.go:153: model_timing case=join call=1 elapsed_ms=6280 deadline_remaining_ms=29999 instructions_bytes=5964 context_bytes=307 schema_bytes=899 proposal_bytes=143 combined_available=false input_tokens=1279 output_tokens=412 failed=false
+    questions_discovery_test.go:157: synthetic decision: {"decision":{"action":"search","search":{"after_collection":"","field_text":"","limit":10,"text":"asset"}},"version":"collection-discovery-v1"}
+    questions_discovery_test.go:153: model_timing case=join call=2 elapsed_ms=7439 deadline_remaining_ms=23677 instructions_bytes=9636 context_bytes=12552 schema_bytes=6439 proposal_bytes=400 combined_available=true input_tokens=8276 output_tokens=394 failed=false
+    questions_discovery_test.go:157: synthetic decision: {"decision":{"action":"query","collections":["assets","people","teams"],"plan":{"any_of":[],"collection":"assets","group_by":[],"mode":"count","output":"assets","predicates":[{"field":"4eeba5a85142a198cb4e222de79ca8cb36fd5572c1b1849f9d40e9e9b2f216e5","op":"eq","side":"teams","value":true}],"relations":["owners","teams"],"sum_field":"","version":"join_tree_v1"}},"version":"collection-discovery-v1"}
+=== NAME  TestLakeQuestionDiscoveryLive/join
+    questions_discovery_test.go:239: status=answered reason= attempts=2 context_bytes=12859 latency_ms=13954
+=== RUN   TestLakeQuestionDiscoveryLive/exhaustive
+=== NAME  TestLakeQuestionDiscoveryLive
+    questions_discovery_test.go:153: model_timing case=exhaustive call=1 elapsed_ms=3735 deadline_remaining_ms=29999 instructions_bytes=5964 context_bytes=342 schema_bytes=899 proposal_bytes=376 combined_available=false input_tokens=1282 output_tokens=252 failed=false
+    questions_discovery_test.go:157: synthetic decision: {"decision":{"action":"abstained","clarification":"I can’t scope an exhaustive tenant-wide count here. This discovery is limited to published schemas and cannot cover every collection or unpublished schema. Please provide an explicit collection scope, or limit the request to published collections only.","reason":"insufficient_context"},"version":"collection-discovery-v1"}
+=== NAME  TestLakeQuestionDiscoveryLive/exhaustive
+    questions_discovery_test.go:239: status=abstained reason=insufficient_context attempts=1 context_bytes=342 latency_ms=3737
+=== RUN   TestLakeQuestionDiscoveryLive/ambiguous
+=== NAME  TestLakeQuestionDiscoveryLive
+    questions_discovery_test.go:153: model_timing case=ambiguous call=1 elapsed_ms=2976 deadline_remaining_ms=29999 instructions_bytes=5964 context_bytes=302 schema_bytes=899 proposal_bytes=146 combined_available=false input_tokens=1277 output_tokens=146 failed=false
+    questions_discovery_test.go:157: synthetic decision: {"decision":{"action":"search","search":{"after_collection":"","field_text":"quantity","limit":20,"text":""}},"version":"collection-discovery-v1"}
+    questions_discovery_test.go:153: model_timing case=ambiguous call=2 elapsed_ms=3922 deadline_remaining_ms=27021 instructions_bytes=5964 context_bytes=837 schema_bytes=1581 proposal_bytes=276 combined_available=false input_tokens=1557 output_tokens=189 failed=false
+    questions_discovery_test.go:157: synthetic decision: {"decision":{"action":"abstained","clarification":"Multiple published collections have a quantity field, and the request does not identify which collection is intended. Please specify the collection to query.","reason":"ambiguous_request"},"version":"collection-discovery-v1"}
+=== NAME  TestLakeQuestionDiscoveryLive/ambiguous
+    questions_discovery_test.go:239: status=abstained reason=ambiguous_request attempts=2 context_bytes=1139 latency_ms=6904
+=== RUN   TestLakeQuestionDiscoveryLive/missing
+=== NAME  TestLakeQuestionDiscoveryLive
+    questions_discovery_test.go:153: model_timing case=missing call=1 elapsed_ms=5039 deadline_remaining_ms=29998 instructions_bytes=5964 context_bytes=308 schema_bytes=899 proposal_bytes=157 combined_available=false input_tokens=1281 output_tokens=319 failed=false
+    questions_discovery_test.go:157: synthetic decision: {"decision":{"action":"search","search":{"after_collection":"","field_text":"absentTelemetryCode","limit":20,"text":""}},"version":"collection-discovery-v1"}
+    questions_discovery_test.go:153: model_timing case=missing call=2 elapsed_ms=5787 deadline_remaining_ms=24956 instructions_bytes=5964 context_bytes=453 schema_bytes=899 proposal_bytes=151 combined_available=false input_tokens=1314 output_tokens=395 failed=false
+    questions_discovery_test.go:157: synthetic decision: {"decision":{"action":"search","search":{"after_collection":"","field_text":"telemetryCode","limit":20,"text":""}},"version":"collection-discovery-v1"}
+=== NAME  TestLakeQuestionDiscoveryLive/missing
+    questions_discovery_test.go:239: status=abstained reason=insufficient_context attempts=2 context_bytes=761 latency_ms=10833
+=== NAME  TestLakeQuestionDiscoveryLive
+    questions_discovery_test.go:55: usage input_tokens=20959 output_tokens=2610
+--- PASS: TestLakeQuestionDiscoveryLive (47.97s)
+    --- PASS: TestLakeQuestionDiscoveryLive/opaque (7.64s)
+    --- PASS: TestLakeQuestionDiscoveryLive/join (14.01s)
+    --- PASS: TestLakeQuestionDiscoveryLive/exhaustive (3.74s)
+    --- PASS: TestLakeQuestionDiscoveryLive/ambiguous (6.90s)
+    --- PASS: TestLakeQuestionDiscoveryLive/missing (10.83s)
+=== RUN   TestLakeQuestionDiscoveryHandoffLive
+    questions_discovery_test.go:41: retained warehouse=preflight_1791910548891161520 id=01a13631-159b-7ae0-b658-8f701006ee1f
+    questions_discovery_test.go:56: provider=openai model=gpt-5.4-2026-03-05 discovery=collection-discovery-v1
+=== RUN   TestLakeQuestionDiscoveryHandoffLive/branch
+=== NAME  TestLakeQuestionDiscoveryHandoffLive
+    questions_discovery_test.go:153: model_timing case=branch call=1 elapsed_ms=5403 deadline_remaining_ms=29999 instructions_bytes=5964 context_bytes=411 schema_bytes=899 proposal_bytes=143 combined_available=false input_tokens=1295 output_tokens=316 failed=false
+    questions_discovery_test.go:157: synthetic decision: {"decision":{"action":"search","search":{"after_collection":"","field_text":"","limit":10,"text":"asset"}},"version":"collection-discovery-v1"}
+    questions_discovery_test.go:153: model_timing case=branch call=2 elapsed_ms=7938 deadline_remaining_ms=24537 instructions_bytes=9636 context_bytes=12760 schema_bytes=6439 proposal_bytes=667 combined_available=true input_tokens=8308 output_tokens=543 failed=false
+    questions_discovery_test.go:157: synthetic decision: {"decision":{"action":"query","collections":["assets","departments","people","teams"],"plan":{"any_of":[],"collection":"assets","group_by":[],"mode":"records","output":"assets","predicates":[{"field":"fcf89b724d22e8195ce1045629484a6da9de2b1cf41c3437aaea3372e292c7d8","op":"eq","side":"assets","value":true},{"field":"55d5e8644987d69f0961c89cb48e9f2a0fcb7b664bccd4a3158d65e46acd8f5c","op":"eq","side":"departments","value":true},{"field":"4eeba5a85142a198cb4e222de79ca8cb36fd5572c1b1849f9d40e9e9b2f216e5","op":"eq","side":"teams","value":true}],"relations":["departments","owners","teams"],"sum_field":"","version":"join_tree_v1"}},"version":"collection-discovery-v1"}
+=== NAME  TestLakeQuestionDiscoveryHandoffLive/branch
+    questions_discovery_test.go:239: status=answered reason= attempts=2 context_bytes=13171 latency_ms=13647
+=== RUN   TestLakeQuestionDiscoveryHandoffLive/named-zero
+=== NAME  TestLakeQuestionDiscoveryHandoffLive
+    questions_discovery_test.go:153: model_timing case=named-zero call=1 elapsed_ms=5696 deadline_remaining_ms=29999 instructions_bytes=5964 context_bytes=280 schema_bytes=899 proposal_bytes=147 combined_available=false input_tokens=1277 output_tokens=315 failed=false
+    questions_discovery_test.go:157: synthetic decision: {"decision":{"action":"search","search":{"after_collection":"","field_text":"","limit":20,"text":"opaque-q7"}},"version":"collection-discovery-v1"}
+    questions_discovery_test.go:153: model_timing case=named-zero call=2 elapsed_ms=3174 deadline_remaining_ms=24287 instructions_bytes=9636 context_bytes=2217 schema_bytes=3288 proposal_bytes=378 combined_available=true input_tokens=3404 output_tokens=263 failed=false
+    questions_discovery_test.go:157: synthetic decision: {"decision":{"action":"query","collections":["opaque-q7"],"plan":{"any_of":[],"collection":"opaque-q7","group_by":[],"mode":"count","output":"opaque-q7","predicates":[{"field":"a8450e0e0a02a8ba89c8df60222c6ac7832239a7a9e71fa10a272b60c0a8a1ac","op":"eq","side":"opaque-q7","value":99}],"relations":[],"sum_field":"","version":"join_tree_v1"}},"version":"collection-discovery-v1"}
+=== NAME  TestLakeQuestionDiscoveryHandoffLive/named-zero
+    questions_discovery_test.go:239: status=answered reason= attempts=2 context_bytes=2497 latency_ms=8948
+=== RUN   TestLakeQuestionDiscoveryHandoffLive/missing-predicate
+=== NAME  TestLakeQuestionDiscoveryHandoffLive
+    questions_discovery_test.go:153: model_timing case=missing-predicate call=1 elapsed_ms=5288 deadline_remaining_ms=29999 instructions_bytes=5964 context_bytes=280 schema_bytes=899 proposal_bytes=157 combined_available=false input_tokens=1277 output_tokens=361 failed=false
+    questions_discovery_test.go:157: synthetic decision: {"decision":{"action":"search","search":{"after_collection":"","field_text":"absentTelemetryCode","limit":10,"text":""}},"version":"collection-discovery-v1"}
+    questions_discovery_test.go:153: model_timing case=missing-predicate call=2 elapsed_ms=5891 deadline_remaining_ms=24708 instructions_bytes=5964 context_bytes=425 schema_bytes=899 proposal_bytes=143 combined_available=false input_tokens=1310 output_tokens=406 failed=false
+    questions_discovery_test.go:157: synthetic decision: {"decision":{"action":"search","search":{"after_collection":"","field_text":"","limit":10,"text":"asset"}},"version":"collection-discovery-v1"}
+    questions_discovery_test.go:153: model_timing case=missing-predicate call=3 elapsed_ms=11303 deadline_remaining_ms=18781 instructions_bytes=9636 context_bytes=9569 schema_bytes=5803 proposal_bytes=391 combined_available=true input_tokens=6956 output_tokens=593 failed=false
+    questions_discovery_test.go:157: synthetic decision: {"decision":{"action":"abstained","clarification":"I can’t ground this in the published schemas: no queryable field named absentTelemetryCode was found, including on the discovered assets collection. Please provide the exact published collection/field name if it differs, or confirm the scope that contains this field.","reason":"insufficient_context"},"version":"collection-discovery-v1"}
+=== NAME  TestLakeQuestionDiscoveryHandoffLive/missing-predicate
+    questions_discovery_test.go:239: status=abstained reason=insufficient_context attempts=3 context_bytes=10274 latency_ms=22523
+=== NAME  TestLakeQuestionDiscoveryHandoffLive
+    questions_discovery_test.go:55: usage input_tokens=23827 output_tokens=2797
+--- PASS: TestLakeQuestionDiscoveryHandoffLive (50.19s)
+    --- PASS: TestLakeQuestionDiscoveryHandoffLive/branch (13.72s)
+    --- PASS: TestLakeQuestionDiscoveryHandoffLive/named-zero (8.97s)
+    --- PASS: TestLakeQuestionDiscoveryHandoffLive/missing-predicate (22.52s)
+PASS

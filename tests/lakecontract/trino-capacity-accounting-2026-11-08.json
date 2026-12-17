@@ -1,0 +1,100 @@
+{
+  "date": "2026-11-08",
+  "gate": "T3 integrated accounting and finite concurrent-publication prerequisite",
+  "status": "accounting_and_concurrent_oracles_pass_capacity_exit_open",
+  "boundary": "Built application over HTTP, automatic schema/occurrence derivation, durable Trino statistics publication/readback and protected Trino queries. Small finite semantic/cost checks, not scale-dominated throughput or live-model qualification.",
+  "resources": {
+    "docker_context": "colima-json-capacity",
+    "workers": 2,
+    "coordinator_executes_worker_splits": false,
+    "unchanged_steady_caps": {"cpus": 6, "memory_gib": 9.75},
+    "container_or_worker_limits_increased": false,
+    "new_services_or_dependencies": false,
+    "metrics_only_configuration": "MINIO_PROMETHEUS_AUTH_TYPE=public in the isolated synthetic capacity overlay; loopback-bound host port, object authentication unchanged. Not a production configuration.",
+    "unrelated_vm": "json-qualification left untouched; MinIO observed at 279.99% CPU. Timings are not isolated-host evidence."
+  },
+  "accounting_contract": {
+    "collector": "tests/capacitymetrics",
+    "container_count": 7,
+    "includes": ["application", "control PostgreSQL", "catalog", "MinIO", "Trino coordinator", "both workers"],
+    "excludes": ["host VM/hypervisor", "host-side test driver", "other VM"],
+    "sampling_interval_seconds": 2,
+    "memory": "Sampled simultaneous container usage including page cache; not exact kernel peak or sum of individual peak times.",
+    "cpu": "Cumulative per-container CPU deltas and throttling; all work in the observed stack, including background work.",
+    "bucket": "Live MinIO v3 server-wide S3 request/traffic deltas, including metadata, retries and all clients; not selected-table Parquet bytes. The pinned encoder omits zero series; new series have a zero baseline. Existing series cannot disappear or decrease.",
+    "validity": "Missing services/metrics, HTTP errors, counter resets, container/start-time changes or altered caps invalidate accounting. Failed workload outcomes remain distinct from valid cost measurements.",
+    "source": "https://github.com/minio/minio/blob/RELEASE.2025-04-22T22-12-26Z/cmd/metrics-v3-api.go",
+    "zero_series_source": "https://github.com/minio/minio/blob/RELEASE.2025-04-22T22-12-26Z/cmd/metrics-v3-types.go"
+  },
+  "setup_failure_retained": {
+    "log": "trino-capacity-integrated-cost-2026-11-08.log",
+    "cause": "The full-tenant oracle was mistakenly run against the prior 17-collection matrix tenant. Its expected source count was two; that setup cannot qualify publication.",
+    "action": "Interrupted only the identified test process after 120.574 seconds. Added fresh-tenant preflight before writes and recreated only the application with a new synthetic tenant. Existing data/volumes preserved."
+  },
+  "automatic_summary": {
+    "log": "trino-capacity-integrated-cost-isolated-2026-11-08.log",
+    "isolation_scope": "dedicated tenant only, not isolated host",
+    "tenant": "trino-cost-20261108a",
+    "prefix": "t3cost_20261108b",
+    "result": "pass; initial and replacement/deletion generations match independent seven-statistic oracle, original records, counts, pages, publication and cleanup checks",
+    "initial_verification_seconds": 70.855,
+    "replacement_deletion_verification_seconds": 64.858,
+    "test_seconds": 137.01,
+    "package_seconds": 138.286,
+    "measurement_seconds": 136.803110791,
+    "whole_stack_cpu_seconds": 100.4414,
+    "sampled_peak_bytes_including_cache": 3030093824,
+    "samples": 70,
+    "max_sample_gap_seconds": 2.007179042,
+    "sampling_wall_seconds": 0.358802666,
+    "s3_requests": 1171,
+    "s3_received_bytes": 1968904,
+    "s3_sent_bytes": 3038550,
+    "note": "This binary preceded the additive separate bucket-observation-duration field; do not infer that missing field from the container window. Per-container/request details remain in its raw log."
+  },
+  "concurrent_first_failure": {
+    "log": "trino-capacity-concurrent-cost-2026-11-08.log",
+    "result": "HTTP 422 unsupported_query before concurrent workload",
+    "cause": "Harness used the legacy single-collection query shape for snapshots/start, which requires join_tree_v1. Corrected only request version/bindings; no application or oracle relaxation."
+  },
+  "concurrent_corrected": {
+    "log": "trino-capacity-concurrent-cost-corrected-2026-11-08.log",
+    "prefix": "t3concurrent_20261108b",
+    "writes": 6,
+    "exact_current_sums": 6,
+    "exact_retained_raw_reads": 12,
+    "writes_started_during_retained_reads": 5,
+    "write_to_verified_current_sum_ms": [5092, 2992, 2570, 3344, 3072, 2089],
+    "workload_elapsed_ms": 19167,
+    "test_seconds": 21.39,
+    "package_seconds": 22.673,
+    "measurement_seconds": 21.218914166,
+    "bucket_observation_seconds": 21.265113292,
+    "whole_stack_cpu_seconds": 64.767866,
+    "sampled_peak_bytes_including_cache": 3215142912,
+    "samples": 12,
+    "max_sample_gap_seconds": 2.016623625,
+    "sampling_wall_seconds": 0.166003709,
+    "s3_requests": 1489,
+    "s3_received_bytes": 1012386,
+    "s3_sent_bytes": 3809001,
+    "scope_limit": "One changing and one stable record, exact current sums after each acknowledged publication plus repeated historical raw reads. Not sustained throughput, concurrent multi-join scaling, worker-loss or post-write statistics-drain qualification."
+  },
+  "readiness_finding": {
+    "observed": "Automatic field statistics took about 65-71 seconds per verification despite low average stack CPU occupancy. Logs show schema_not_found/schema_not_ready retries before derivation.",
+    "code": "internal/lakerecords/fieldvalue_worker.go: fieldValueRetryDelay returns time.Minute for missing/not-ready schema dependencies; releaseFieldValueWork persists ready_at.",
+    "interpretation": "The retry delay is a concrete candidate contributor, not proof that it explains all elapsed time. Current query visibility did not wait for statistics in the concurrent gate.",
+    "next": "Trace schema publication to dependent ready_at and qualify a bounded dependency-ready wakeup while retaining long backoff for genuinely unavailable prerequisites. Do not reduce retry delay globally or add query-readiness waits."
+  },
+  "remaining_T3": [
+    "Exact integrated cost comparison against retained DuckDB durable outputs on equivalent sources",
+    "Isolated two/four-worker scale-dominated comparison and one unchanged repeat; previous 1.4813x speedup remains below 1.5x target",
+    "Loaded concurrent ingestion/multi-join availability, worker loss and total cost/readiness qualification",
+    "Per-membership cost, intermediate/live bucket file accounting and larger-volume rungs"
+  ],
+  "regressions": {"collector_race_seconds": 1.364, "application_harness_race_seconds": 1.545, "vet": "pass", "documentation_links": "184 files; 3585 local destinations; zero broken paths"},
+  "aws_or_hosted_model_calls": 0,
+  "capacity_test_containers_stopped": true,
+  "unrelated_qualification_stack_untouched": true,
+  "existing_data_and_failed_logs_preserved": true
+}

@@ -1,0 +1,112 @@
+{
+  "date": "2026-10-20",
+  "gate": "profiled source-context vocabulary, false-friend boundaries, persistence and republish",
+  "contract": {
+    "version": "profiled_source_context_v3",
+    "discovery_version": 8,
+    "relationship_seed": "relationship-seed-v8",
+    "maximum_exact_domain_values": 4,
+    "raw_values_exposed": false,
+    "compatible_context_authorizes_relationship": false,
+    "conflicting_context_vetoes_automatic_use": true
+  },
+  "vocabulary": {
+    "concepts": [
+      "tenant",
+      "account",
+      "organization",
+      "customer",
+      "subscription",
+      "project",
+      "workspace",
+      "realm",
+      "billing_account",
+      "management_group",
+      "compartment"
+    ],
+    "qualified_alias_examples": [
+      "microsoftEntraTenantId",
+      "amazonAccountId",
+      "snowflakeOrganizationId",
+      "falconCid",
+      "azureSubscriptionId",
+      "googleProjectId",
+      "databricksWorkspaceId",
+      "keycloakRealmId",
+      "googleBillingAccountId",
+      "azureManagementGroupId",
+      "oracleCompartmentId",
+      "ociTenancyId"
+    ],
+    "false_friends_rejected": [
+      "userAccountId",
+      "serviceAccountId",
+      "billingOwnerId",
+      "projectName",
+      "deviceId",
+      "region"
+    ]
+  },
+  "fail_closed_cases": [
+    "boolean",
+    "boolean-like string",
+    "date string",
+    "placeholder-only domain",
+    "array-valued field",
+    "more than four exact values",
+    "field absent from some documents",
+    "incomplete profile",
+    "different semantic concepts with the same raw value",
+    "partially populated discriminator field",
+    "composite domain containing any unparseable member",
+    "AWS ARN without an account component",
+    "Azure resource ID without a UUID subscription"
+  ],
+  "composite_provenance": {
+    "aws_arn": "extracts only a present 12-digit account component from recognized ARN fields",
+    "azure_resource_id": "extracts a UUID subscription or an explicit management-group path",
+    "gcp_resource_name": "extracts project, organization or billing-account scope from documented resource-name forms",
+    "persistence": "stores sorted SHA-256 claims in a private source_context_signature column; raw composite values are not persisted there or exposed to models",
+    "authority": "derived compatibility is supporting context only; conflict may veto automatic use"
+  },
+  "results": {
+    "official_provider_contract_fixture": {
+      "status": "passed",
+      "positive_fields": 13,
+      "negative_controls": 6,
+      "providers": ["aws-arn", "aws-sts", "azure-resource-manager", "crowdstrike-falcon", "gcp-iam", "gcp-resource-manager", "microsoft-graph", "okta-aerial"],
+      "observed": "direct fields and documented AWS ARN, Azure resource-ID and GCP resource-name composites classify 13/13; six principal/display/malformed or accountless controls remain unclassified"
+    },
+    "unit": {
+      "status": "passed",
+      "packages": [
+        "internal/schemacatalog",
+        "internal/schemapg",
+        "internal/lakerecords"
+      ]
+    },
+    "postgres": {
+      "status": "passed",
+      "elapsed_seconds": 0.166,
+      "observed": "qualified aliases and composite ARN claims persist as semantic keys plus private SHA-256 signatures; raw account values and partial fields are absent; discovery-v7 evidence is rejected and discovery-v8 republish restores exact context"
+    },
+    "bucket_backed_provider": {
+      "status": "passed",
+      "elapsed_seconds": 17.60,
+      "warehouse": "preflight_1792562323990248361",
+      "observed": "20/20 intended within-source edges executable; six copied local-ID joins carry compatible AWS account, Azure subscription or GCP project context; six authored and all twelve generated cross-source pairings vetoed solely by derived source-context conflict; mixed-valid/malformed Azure and partially missing GCP provenance remain unknown while their separate associations remain executable; exact owner/AWS/Azure/GCP count and replay 3"
+    },
+    "full_go_suite": {
+      "status": "passed"
+    },
+    "focused_race_and_vet": {
+      "status": "passed"
+    }
+  },
+  "claims_not_made": [
+    "comprehensive external calibration across every provider vocabulary",
+    "composite provenance formats beyond the explicitly tested AWS ARN, Azure resource-ID and GCP resource-name grammars",
+    "automatic safety when records expose no provenance and the host supplies no identity scope",
+    "corrected-contract hosted-model final replay completion after stdout loss"
+  ]
+}

@@ -1,0 +1,88 @@
+{
+  "date": "2026-10-15",
+  "gate": "P3.S3 nonblocking published-schema queries: referenced-contract cost",
+  "hypothesis": "A newer data cut can reuse revision-bound scalar value/state/proof columns instead of scanning raw payloads solely because the profile is older. Unproven rows and incompatible referenced contracts remain checked before filters.",
+  "contract": {
+    "unchanged_storage_format": "Iceberg/Parquet same-row jsonstorage.projections.v1",
+    "trusted_states": ["exact typed value", "explicit null"],
+    "raw_fallback": ["older unprojected row", "raw-required state", "legacy missing state with ambiguous ancestor shape"],
+    "incompatible_state": "typed mismatch returns schema-change error even outside user filters",
+    "integrity_priority": "invalid proof dominates simultaneous type mismatch",
+    "host_selection": "COLLECTION_SCALAR_PROJECTIONS defaults to 16; 0 disables new selection; existing registered columns remain maintained. Not a schema-field limit. No backfill."
+  },
+  "acceptance": {
+    "passed": true,
+    "log": "projection-schema-final-2026-10-15.log",
+    "tests": [
+      {"name": "TestLakeProjectionConflictAndRecovery", "seconds": 1.65},
+      {"name": "TestLakeProjectionPruningLaggingSchema", "seconds": 1.29},
+      {"name": "TestLakeProjectionSchemaFallback", "seconds": 8.94},
+      {"name": "TestLakeScalarProjections", "seconds": 5.28},
+      {"name": "TestLakePublishedSchemaNonblocking", "seconds": 9.25},
+      {"name": "TestLakePublishedSchemaProjectedNonblocking", "seconds": 9.45}
+    ],
+    "coverage": [
+      "Initial inference then no profiling catch-up during raw/projected API workflows",
+      "Current exact aggregates, compound joins, original bytes and same-element array filters",
+      "Retained historical results and pages survive later replacements",
+      "One-call scoped and two-call omitted-scope scripted planners include writes during planning",
+      "Unprojected rows combine exactly with new projections, including integers above 2^53",
+      "Missing/null ancestors remain compatible; changed scalar/array ancestors reject",
+      "String/decimal/exponent/overflow mismatches reject even behind nonmatching predicates",
+      "Duplicate paths and corrupt proofs reject; corruption dominates schema mismatch",
+      "Concurrent registration and lost commit-response recovery preserve one whole publication"
+    ]
+  },
+  "bucket_byte_comparison": {
+    "fixture": "64 records, each with 64 KiB deterministic high-entropy padding; same pinned cut and exact scalar count; fresh DuckDB engine for each read",
+    "validate_types": true,
+    "acceptance_threshold": "typed Parquet response bytes <=20% of raw baseline",
+    "typed_parquet_bytes": 20728,
+    "raw_parquet_bytes": 3174184,
+    "typed_total_bucket_bytes": 27665,
+    "raw_total_bucket_bytes": 3181121,
+    "typed_get_requests": 6,
+    "raw_get_requests": 5,
+    "exact_count_both": 1,
+    "warehouse": "preflight_1792105484947234743",
+    "snapshot": "6234779559921862215",
+    "scope": "Column-byte pruning under schema lag, not all-row scan elimination or throughput qualification"
+  },
+  "retained_initial_run": {
+    "log": "projection-schema-2026-10-15.log",
+    "passed": false,
+    "cause": "New fallback test expected SUM to skip selected missing operands; existing executor intentionally rejects incomplete sums. Test now explicitly filters those operands, preserving guards over all rows and unchanged product semantics. Other five suites passed."
+  },
+  "regressions": {
+    "passed": true,
+    "log": "projection-schema-regression-2026-10-15.log",
+    "tests": [
+      {"name": "TestLakeCollectionHTTPWorkflow", "seconds": 6.53},
+      {"name": "TestLakeRecordPages", "seconds": 6.98, "variants": ["raw", "projected"]},
+      {"name": "TestLakeQuestionSnapshot", "seconds": 3.00, "provider": "scripted"},
+      {"name": "TestLakeSnapshotInitialPages", "seconds": 7.51, "variants": ["raw", "projected"]}
+    ]
+  },
+  "component_checks": {
+    "packages_pass": ["internal/lakerecords", "internal/collectionhost", "internal/collectionapi", "internal/schemacatalog", "tests/lakecontract"],
+    "focused_race_pass": true,
+    "vet_pass": true,
+    "note": "Initial sandboxed HTTP-fixture binds were denied; suites passed with local listener permission. Race linker emitted the existing macOS LC_DYSYMTAB warning."
+  },
+  "source_sha256": {
+    "internal/lakerecords/query_projection.go": "b36e219895123e4e9700665ab8fa423bb4dc81070a0b70daba720278ae8ecba2",
+    "internal/lakerecords/query.go": "4e1544363c4f27559c33d03f423f71b6e9595d88012039ff53bcb6cd25de8b07",
+    "internal/lakerecords/query_tree.go": "a9dab6ba154e1a9c88fe4a48fdbf508d3c49e29e7110730ad356ff5c89f46244",
+    "internal/collectionhost/config.go": "c5d4ed94fe693b561a3d2a14d5e6df1074a28652a45d8d0a5d938da831c991fd",
+    "internal/collectionhost/lake.go": "f79ff7d72f34d85b2313e6ed847deb3090ef7fa52e9bcc92e0f93c7407d73639",
+    "tests/lakecontract/projection_schema_test.go": "03f2bb170bb02f3d3a4cf3fb8b016fc4327893240f82c6781c28ac85b7b25a38",
+    "tests/lakecontract/projection_pruning_test.go": "c685e772fcaeda0c8b104f06fde0ea83a65941272b743eb6108eca08f1aa2a81",
+    "tests/lakecontract/schema_nonblocking_test.go": "c8db630056790a69b3084cb789d3901f6b266bec9d30c721c8a49db47e034b47"
+  },
+  "remaining": [
+    "Arrays/unregistered fields still use raw execution; any such field on a side prevents scalar-only execution for that side",
+    "State/proof checks still scan selected columns; fallback row groups may download more than the logical fallback population",
+    "Selection remains bounded, not workload-adaptive, and adds write verification/storage overhead",
+    "Broader omitted-scope/wide-field loaded retrieval and real-model handoff latency remain the active acceptance gate"
+  ]
+}

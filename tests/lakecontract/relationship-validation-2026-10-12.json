@@ -1,0 +1,51 @@
+{
+  "date": "2026-10-12",
+  "gate": "P3.S2 exact candidate evidence and structural reference qualification",
+  "endpoint": "POST /v2/collections/{collection}/relationships/validate",
+  "semantics": "Read-only exact evidence, never approval. Scalar/compound/registered constructed keys use protected current source vectors, complete inferred generations, shared coverage guards and execution lifetime. Array join keys refuse.",
+  "structural_policy": "complete_nonnull_unique_reference_v1: at least eight matched distinct keys, complete non-null source-key match coverage and globally unique target keys, independently in each direction. Account scope/business meaning explicitly unverified; executable=false.",
+  "initial_raw": {"seconds": 4.37, "warehouse": "preflight_1791827297362970111", "result": "PASS before added adapter-evidence consistency checks and projected variant"},
+  "raw_acceptance": {
+    "test": "TestLakeRelationshipValidation",
+    "seconds": [3.64, 3.53],
+    "warehouses": ["preflight_1791827528772687053", "preflight_1791827556736179851"],
+    "result": "PASS twice"
+  },
+  "projected_acceptance": {
+    "test": "TestLakeRelationshipValidationProjected",
+    "seconds": [4.08, 4.02],
+    "warehouses": ["preflight_1791827532417614643", "preflight_1791828624742675447"],
+    "result": "PASS twice"
+  },
+  "oracle": {
+    "discovery": "HTTP writes automatically produce the scalar candidate; no mapping is declared or approved before validation",
+    "scalar": "13 left parents, 12 right; 11/10 keyed, 9/9 distinct, 10/9 matched parents, 8 matched distinct keys, 13 pairs; max 2 matches per left, 3 per right",
+    "compound": "Adding explicit account tuple yields 9 matching distinct keys and 10 pairs, separating reused scalar IDs across accounts",
+    "constructed": "Same exact scalar evidence through literal registered transforms on both sides",
+    "checks": ["null/missing excluded from key matches but retained in parent population", "repetition distinct from parent and pair counts", "restart without reseeding", "stale generation rejection", "tenant isolation", "replacement/deletion refresh counts", "type drift refusal", "array key refusal", "invalid present transform input refusal", "clean many-to-one passes only the correct structural direction"]
+  },
+  "component_fanout": {
+    "test": "TestExactRelationshipEvidenceSQL",
+    "input_keys": 180000,
+    "join_pairs": "8000000000",
+    "seconds": 0.05,
+    "result": "PASS; exact grouped-key product without physical row-pair expansion; NULL, empty string, case sensitivity, adjacent integers above 2^53, empty populations, coverage/transform guards and canceled execution also tested"
+  },
+  "regressions": {
+    "TestLakeDeclaredRelationships": {"seconds": [3.25, 3.39], "result": "PASS twice"},
+    "TestLakeConstructedProjected": {"seconds": [3.46, 3.41], "result": "PASS twice"},
+    "TestLakeQueryShapes": {"seconds": [13.33, 13.43], "result": "PASS twice: 14 grouped/nested independent oracle plans on raw/projected, held/fresh cuts"},
+    "root_race": "Final go test -race ./... -timeout 120s PASS; external lake gates run separately",
+    "affected_vet": "PASS",
+    "openapi": "YAML parses; 88 internal references resolve",
+    "documentation": "180 Markdown files, 2366 local destinations, zero broken paths; anchors and remote URLs not checked"
+  },
+  "deployment": "Existing isolated local Compose dependencies, real HTTP handler and MinIO data. Standalone service image not rebuilt. No new services, cloud resources, data/volume deletion or model calls.",
+  "recoverable_cleanup": {
+    "reason": "VM had 58 MB free; removed only two obsolete generated runner executables after copying and checksum verification",
+    "backup_directory": "/private/tmp/json-storage-validation-binaries.CVku17",
+    "lake-schema-test_sha256": "5a2cd1d3cabf59a5af5a1caef357929dc5cfa296f262e78eaf65c196f1ae4197",
+    "lake-weight-test_sha256": "bb42c157ae0a098a8089e653002bc43182bbc2539d30fb0f1e211e0e65a53aa1"
+  },
+  "remaining": ["Host-controlled automatic usability with scope and declaration/revocation precedence", "Source-and-binding-keyed exact-validation cache and bounded background scheduling", "Explicit array-valued join semantics", "Provider/model-agnostic natural-language integration"]
+}

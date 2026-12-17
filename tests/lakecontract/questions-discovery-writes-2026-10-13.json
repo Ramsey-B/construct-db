@@ -1,0 +1,73 @@
+{
+  "gate": "P3.S3 collection discovery and wide-field handoff during compatible writes",
+  "status": "Compatibility implementation and scripted correctness pass; live availability fails on discovery/field-handoff inference latency",
+  "protocols": ["questions-discovery-writes-protocol-2026-10-13.json", "questions-discovery-writes-frontier-protocol-2026-10-13.json"],
+  "implementation": [
+    "Revalidate bounded admitted search pages, including empty searches, exact misses, cursor/order/membership and coverage",
+    "Replay inspections with their original known IDs, including formerly missing neighbor endpoints; keep mapping and description authority checks",
+    "Compare all exposed compact candidate field contracts on generation change, including unused candidates, and complete candidate-to-candidate mapping sets",
+    "Atomically adopt validated generation vectors; preserve original trace provenance; guard handoff model calls and execution without resetting inference budgets",
+    "Admit an already verified bounded relationship frontier for wide-field handoff independently of full-field overflow, subject to unchanged context/deadline caps"
+  ],
+  "model": "gpt-5.4-2026-03-05",
+  "reasoning": "medium",
+  "api_deadline_seconds": 30,
+  "provider_deadline_seconds": 28,
+  "max_output_tokens": 4096,
+  "scripted_before_frontier": {
+    "log": "questions-growth-scripted-discovery-writes-preflight-2026-10-13.log",
+    "exact_answers_and_replays": 3,
+    "correct_refusals": 1,
+    "model_calls": 13,
+    "writes": 13,
+    "whole_run_seconds": 14.59
+  },
+  "scripted_after_frontier": {
+    "log": "questions-growth-scripted-discovery-writes-frontier-preflight-2026-10-13.log",
+    "exact_answers_and_replays": 3,
+    "correct_refusals": 1,
+    "model_calls": 12,
+    "writes": 12,
+    "calls_per_case": 3,
+    "whole_run_seconds": 14.29
+  },
+  "live_first": {
+    "log": "questions-growth-live-discovery-writes-first-2026-10-13.log",
+    "cases": [
+      {"case": "array", "outcome": "deadline_exceeded", "calls": 2, "elapsed_ms": 30000, "first_provider_call_plus_write_ms": 22529},
+      {"case": "multi-join-sum", "outcome": "deadline_exceeded", "calls": 3, "elapsed_ms": 30000},
+      {"case": "zero", "outcome": "exact_answer_and_replay", "calls": 3, "elapsed_ms": 18933},
+      {"case": "unknown", "outcome": "correct_insufficient_context", "calls": 3, "elapsed_ms": 21326}
+    ],
+    "model_calls_including_timeouts": 11,
+    "completed_writes": 9,
+    "reported_input_tokens": 19512,
+    "reported_output_tokens": 3282,
+    "whole_run_seconds": 103.55
+  },
+  "live_after_frontier": {
+    "log": "questions-growth-live-discovery-writes-frontier-2026-10-13.log",
+    "cases": [
+      {"case": "array", "outcome": "deadline_exceeded", "calls": 2, "elapsed_ms": 30000, "second_provider_call_until_cancellation_ms": 23191},
+      {"case": "multi-join-sum", "outcome": "deadline_exceeded", "calls": 2, "elapsed_ms": 30000, "second_provider_call_until_cancellation_ms": 23628},
+      {"case": "zero", "outcome": "exact_answer_and_replay", "calls": 3, "elapsed_ms": 17005},
+      {"case": "unknown", "outcome": "correct_insufficient_context", "calls": 3, "elapsed_ms": 24493}
+    ],
+    "model_calls_including_timeouts": 10,
+    "completed_writes": 8,
+    "reported_input_tokens": 17654,
+    "reported_output_tokens": 2453,
+    "whole_run_seconds": 105.62
+  },
+  "interpretation": "No wrong accepted answers or generation conflicts observed, but only one of three supported live questions completed per run. Timeouts are failed availability, not accuracy passes. Token usage is provider-reported for returned responses and may exclude cancelled requests. Timings include controlled write/readiness waits on successful provider calls. The deterministic call-saving fix does not establish a live latency improvement.",
+  "component_checks": "Race tests pass for collectionapi/queryspec/schemacatalog, including compatible combined/fallback writes, changed candidates/cursors/empty pages, missing neighbors/new mappings, unused candidate fields, post-execution changes, atomic adoption, cancellation and bounded wide-frontier fallback/revocation. Vet passes.",
+  "bucket_regressions": {
+    "execution": "One sequential race-enabled test process after the live trials; all six suites pass",
+    "tests": ["TestLakeQuestionConcurrent", "TestLakeQuestionDiscovery", "TestLakeQuestionDiscoveryHandoff", "TestLakeQuestionWideFields", "TestLakeQuestionPagedDescriptions", "TestLakeQuestions"],
+    "documents": "181 Markdown files / 2506 local destinations / zero broken paths; runner JavaScript syntax check passes",
+    "runtime": "Only the four existing lake qualification containers started; stopped after tests, data volumes retained. No unrelated containers changed."
+  },
+  "retained_component_adjustments": "Existing exact metadata-read assertions now account for bounded evidence replays; one call-count-dependent mock was made request-dependent. Model-call, execution and safety assertions remain. Initial sandbox local-listener denial was rerun with local test-listener permission.",
+  "next": "Measure and reduce expensive discovery/field-handoff inference under a new finite protocol. No more identical live retries or deadline increases to make these cases pass. Then sustained wide/discovery load, profile lag, metadata/cache cost and added-resource capacity.",
+  "not_qualified": ["sustained discovery writes", "ingestion outpacing profiling", "large physical volume", "added-resource scaling", "arbitrary discovery recall"]
+}

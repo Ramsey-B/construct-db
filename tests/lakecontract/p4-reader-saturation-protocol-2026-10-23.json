@@ -1,0 +1,48 @@
+{
+  "version": "p4-reader-saturation-v1",
+  "frozen_at": "2026-10-23",
+  "trigger": "The frozen six-query resource pair preserved exactness but improved throughput only 1.417x versus its 1.5x requirement.",
+  "purpose": "Separate independent-reader startup latency from saturated horizontal query capacity without replacing or erasing the failed first gate.",
+  "fixture": {
+    "same_as": "p4-physical-scale-v1 512-record-per-collection rung",
+    "fresh_identical_warehouse_per_arm": true,
+    "logical_raw_bytes_minimum": 134217728,
+    "compressed_parquet_bytes_minimum": 100663296,
+    "query_shapes": ["broad_count", "selective_exact_sum", "selective_original_record"],
+    "historical_snapshots": true,
+    "schema_compatible_http_replacements": 12
+  },
+  "arms": {
+    "baseline": {"application_cpus": 2, "independent_readers": 1},
+    "added": {"application_cpus": 4, "independent_readers": 2},
+    "common": {"application_memory_bytes": 2147483648, "duckdb_threads_per_reader": 2, "duckdb_memory_bytes_per_reader": 268435456, "minio_cpus": 2, "postgres_cpus": 1}
+  },
+  "schedule": {
+    "cold_phase": "one three-query wave on newly opened independent reader engines; report but exclude from steady-state threshold",
+    "steady_phase": "eight waves of the same three queries, 24 total, on the same readers",
+    "writes": "twelve replacements at 500-millisecond spacing beginning with steady state",
+    "post_write_recovery": "refresh current schema and relationships, then pass the same eight current cold/warm executions as the first resource pair"
+  },
+  "instrumentation": [
+    "per-query elapsed time and exact oracle",
+    "historical collection and relationship source vectors",
+    "application cgroup CPU and memory deltas",
+    "bucket HTTP requests and response bytes during cold and steady phases separately",
+    "write count and number of queries overlapping admitted writes"
+  ],
+  "acceptance": {
+    "cold_wrong_or_unavailable": 0,
+    "steady_wrong_or_unavailable_per_arm": 0,
+    "historical_source_vector_changes": 0,
+    "writes_per_arm": 12,
+    "post_write_current_exact_per_arm": 8,
+    "minimum_queries_overlapping_writes_per_arm": 3,
+    "added_to_baseline_steady_throughput_ratio_minimum": 1.5,
+    "higher_per_reader_memory_or_deadline": false
+  },
+  "decision": {
+    "pass": "Horizontal reader capacity is qualified for this local physical rung; retain independent cold-start latency as a separate limit.",
+    "fail": "Profile and reduce repeated Iceberg catalog/manifest/file-open work or another serialized reader stage before a horizontal query-capacity claim.",
+    "prohibited": ["change result semantics", "change query mix", "raise deadline", "raise per-reader memory", "discard the failed six-query gate"]
+  }
+}

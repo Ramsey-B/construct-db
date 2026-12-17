@@ -1,0 +1,168 @@
+{
+  "date": "2026-11-07",
+  "gate": "T1 count-runtime retirement and cutover dependency audit",
+  "result": "Audit complete. Shared-contract extraction and durable-ownership preflight required before coordinated deletion; runtime unchanged.",
+  "scope": {
+    "read_only_runtime_audit": true,
+    "documentation_updated": [
+      "ROADMAP.md",
+      "STATUS.md",
+      "ARCHITECTURE.md",
+      "README.md"
+    ],
+    "services_started": 0,
+    "aws_calls": 0,
+    "model_calls": 0,
+    "credentials_read": false,
+    "data_or_volumes_deleted": false,
+    "architecture_changed": false
+  },
+  "entry_points": [
+    {
+      "entry": "internal/collectionhost/lake.go:CountSummaryProjectionWorker",
+      "selector": "COLLECTION_COUNT_SUMMARY_WORKER=legacy (current default)",
+      "execution": "Single-process DuckDB BuildCountSummaryPlanFromSnapshots and CountSummaryProjectionLake.PublishPlan",
+      "decision": "Retain genuinely used lightweight execution; explicitly name/document the profile at cutover, not a hidden scale fallback."
+    },
+    {
+      "entry": "cmd/json-collections/main.go:count-summary|supervise-count-summary",
+      "execution": "Config.RunCountPipeline -> NewCountSummaryRuntime -> CountSummaryPipelineHost -> map/stream/reduce/repair subprocesses",
+      "decision": "Remove this custom distributed runtime and operator entry points together after extraction/drain."
+    },
+    {
+      "entry": "cmd/count-summary-worker/main.go",
+      "execution": "internal/countworker.Run; modes map, stream, reduce, repair",
+      "decision": "Remove command/package and Docker build/copy references with the custom runtime."
+    },
+    {
+      "entry": "COLLECTION_COUNT_SUMMARY_WORKER=trino",
+      "execution": "NewTrinoSummaryHost automatic enrollment and journaled execution",
+      "decision": "Replacement count path; does not replace foreground query or occurrence execution."
+    }
+  ],
+  "concrete_couplings": [
+    {
+      "files": [
+        "internal/lakerecords/count_summary_worker.go"
+      ],
+      "finding": "Dirty-work claim/release/revisions shared by Trino are colocated with DuckDB builder. Do not delete the whole file as obsolete."
+    },
+    {
+      "files": [
+        "internal/lakerecords/count_summary_sources.go",
+        "internal/lakerecords/count_summary_sources_ddl.go"
+      ],
+      "finding": "Trino uses countSourceRowQuery and countSourceEpoch. v2/v3 point/page reads share the file with old generation creation. Source-epoch DDL is combined with old source-set/enrollment DDL and foreign keys."
+    },
+    {
+      "files": [
+        "internal/lakerecords/count_summary_tasks.go"
+      ],
+      "finding": "Trino uses countSummaryHexDigest, currently colocated with legacy task planner types/helpers. Extract retained helper before retirement."
+    },
+    {
+      "files": [
+        "internal/lakerecords/count_summary_generation_retirement.go",
+        "internal/lakerecords/count_summary_generation.go",
+        "internal/lakerecords/count_summary_publication.go"
+      ],
+      "finding": "Shared publication/read admission calls table lifecycle locks and count_summary_retired_tables. Its DDL currently depends on old generation-retirement tables."
+    },
+    {
+      "files": [
+        "internal/lakerecords/retention.go",
+        "internal/lakerecords/query_owner.go"
+      ],
+      "finding": "Init/schema fingerprint includes old task/reduction/frontier/regroup/export/generation/inventory DDL. Guarded owner recovery unconditionally references count_summary_generation_uses."
+    },
+    {
+      "files": [
+        "internal/lakerecords/count_summary_task_store_test.go"
+      ],
+      "finding": "Reusable Trino control/source fixture lives in old task tests and has optional old pipeline tracing. Extract fixture; preserve exact semantic oracles."
+    },
+    {
+      "files": [
+        "tests/lakecontract/compose.trino-summary.yaml",
+        "tests/lakecontract/compose.trino-application.yaml",
+        "tests/lakecontract/compose.count-summary-stream.yaml"
+      ],
+      "finding": "Trino overlays inherit control/catalog/bucket services from old count-stream Compose. Extract shared infrastructure and preserve volume identity before deleting obsolete workers."
+    },
+    {
+      "files": [
+        "tests/lakecontract/Dockerfile.collections",
+        "scripts/run-volume-v1-questions.sh",
+        "scripts/count-pipeline-entrypoint.sh"
+      ],
+      "finding": "Image ships count child binary; volume question harness invokes supervise-count-summary. Port orchestration without dropping ingestion/question oracles."
+    },
+    {
+      "files": [
+        "internal/lakemaintenance/cmd/lake-compact/main.go",
+        "internal/lakemaintenance/generation_history.go",
+        "internal/lakemaintenance/generation_drop.go",
+        "internal/lakemaintenance/count_summary_checkpoint.go"
+      ],
+      "finding": "Count generation history/drop commands differ from retained bulk/occurrence maintenance and lightweight checkpoint transport. Classify references per action, not entire module."
+    }
+  ],
+  "cutover_safety": {
+    "implemented": "activateQueue serializes profile activation against automatic queue claims and shared publication; non-v3 publication is rejected after activation.",
+    "not_implemented": "A comprehensive durable-ownership drain report/interlock for deleting the separate distributed runtime.",
+    "evidence": [
+      "internal/lakerecords/count_summary_trino_queue.go:activateQueue",
+      "internal/lakerecords/count_summary_publication.go:publishCountSummaryProjection",
+      "internal/lakerecords/count_summary_enrollment.go:enrollCountSummaryPipeline",
+      "internal/lakerecords/count_summary_task_store.go:ReleaseCountSummaryTaskBuild",
+      "internal/lakerecords/count_summary_generation_lifecycle.go",
+      "internal/lakerecords/query_owner.go"
+    ],
+    "reason": "Activation checks count_summary_projection_work lease_until only. Separate distributed enrollment does not consult the profile; durable task holds, generation uses and cleanup obligations can outlive leases.",
+    "required_report": [
+      "Active old enrollment/generation identities",
+      "Nonreleased task pin_token/pin_execution holds",
+      "Live or unresolved mutator/guard ownership",
+      "Pending owned-object reclamation",
+      "Retained v2 serving descriptors and pinned readers, distinguished from execution blockers"
+    ],
+    "forbidden_shortcuts": [
+      "Lease expiry as proof of engine quiescence",
+      "Stopped container as proof all durable ownership drained",
+      "Deleting metadata/holds to make preflight pass",
+      "Dropping v2 pinned read support with writer removal"
+    ],
+    "live_deployment_drain_performed": false
+  },
+  "build_reference_checks": {
+    "root_commands": "go list -deps ./cmd/json-collections ./cmd/count-summary-worker passed; both still depend on lakerecords/taskprocess, child command depends on countworker.",
+    "root_modules": [
+      "go.mod",
+      "internal/lakemaintenance/go.mod",
+      "tests/fileplane/go.mod"
+    ],
+    "linux_taskprocess": "GOOS=linux CGO_ENABLED=0 go build ./internal/taskprocess passed (compile only).",
+    "maintenance_default": "go list ./... passed in internal/lakemaintenance.",
+    "maintenance_scopedcommit": "go list -tags scopedcommit ./... passed in internal/lakemaintenance; package enumeration, not runtime qualification.",
+    "historical_fileplane": "go list ./... failed: updates to go.mod needed. No go mod tidy or revival performed.",
+    "tests": [
+      {
+        "command": "go test ./internal/collectionhost -run '^Test.*(CountSummary|CountPipeline)' -count=1 -timeout=90s",
+        "result": "PASS",
+        "seconds": 0.861
+      },
+      {
+        "command": "go test ./internal/lakerecords -run '^TestCountRuntimeAssembly$' -count=1 -timeout=90s",
+        "result": "PASS",
+        "seconds": 0.887
+      }
+    ],
+    "limitations": "Configuration/construction and dependency checks only. No new integrated bucket-backed, live-model or capacity claim. Retirement gates retain prior exactness/crash evidence."
+  },
+  "roadmap_corrections": [
+    "T1.A next: isolate shared contracts/fixtures/read compatibility and implement bounded namespace drain reporting with a race-safe old-enrollment cutover interlock.",
+    "T1.B follows: coordinated runtime/CLI/packaging/implementation-test deletion, explicit retained profiles and current/historical/application regression gates.",
+    "Clarified that default single-process DuckDB is not the custom distributed task runtime.",
+    "T3 must not keep or resurrect obsolete executable code merely to benchmark it; use matched saved historical evidence and fresh retained DuckDB/Trino comparisons. Scaling thresholds unchanged."
+  ]
+}

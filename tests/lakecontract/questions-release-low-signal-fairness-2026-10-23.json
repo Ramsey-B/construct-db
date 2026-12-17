@@ -1,0 +1,129 @@
+{
+  "date": "2026-10-23",
+  "gate": "P3.S4 low-signal relationship-discovery backlog fairness under continuous high-signal publication",
+  "decision": "pass_all_three_domains_on_one_final_image",
+  "sources": {
+    "test": "tests/lakecontract/questions_release_holdout_test.go",
+    "test_sha256": "ea4cd1479f5729e397b222e9cec7711c5244aa7ed79a92ecff0cb4b69dcebf6f",
+    "harness": "tests/lakecontract/questions_inferred_discovery_test.go",
+    "harness_sha256": "1339ed45e8930edafdb4231cd17aab4e881840a4545ef89288e181e560cc5a96",
+    "protocol": "tests/lakecontract/questions-release-low-signal-fairness-protocol-2026-10-23.json",
+    "protocol_sha256": "447894b07ae49084625db04daeec8f17c1d4bc63b2659e13fb6dbdbf1de8cd56",
+    "scheduler": "internal/schemapg/background_work.go",
+    "scheduler_sha256": "7365fb7626242127ee0662ed7bf3fcfa96afc0e61cf3e142a03afe665665ff58",
+    "publication_enqueue": "internal/schemapg/repository.go",
+    "publication_enqueue_sha256": "86442cd6084bdc1da1045d5f7b9d9eb838def6cbb005c987bdd74f5adc55eb29",
+    "policy_digest": "bf85203cabd19e7358019da2ced4c03af886b97e0d2b223bd882ecc1fcad6cd4",
+    "docker_image_manifest": "sha256:743c9912436c1887fa438f565f7b8c14a8e99438a2fec6d71b200e32bfc13d15"
+  },
+  "fixed_profile": {
+    "collections_per_domain": 100,
+    "core_collections": 4,
+    "ordinary_distractor_collections": 95,
+    "continuously_replaced_signal_collections": 1,
+    "signal_replacement_cycles": 48,
+    "writes_per_signal_cycle": 2,
+    "relationship_workers": 2,
+    "application_cpus": 4,
+    "minio_cpus": 2,
+    "postgres_cpus": 1,
+    "hosted_model_calls": 0,
+    "storage": "local MinIO/S3-compatible Iceberg/Parquet with DuckDB execution"
+  },
+  "retained_diagnostics": [
+    {
+      "warehouse": "preflight_1792773492378262540",
+      "result": "harness stopped before workers after counting three publication-superseded ordinary jobs as unfinished backlog",
+      "correction": "freeze the active pre-worker ordinary backlog; canceled superseded versions are not work waiting for service"
+    },
+    {
+      "warehouse": "preflight_1792774697819937228",
+      "result": "version-1 24-cycle bound ended with 66 of 95 active ordinary jobs completed and 29 pending",
+      "measured_service_ns": {
+        "ordinary": 430970515,
+        "signal": 428291630
+      },
+      "diagnosis": "near-equal service and 69.5% ordinary completion showed progress, not starvation; the bound conflated fairness with draining 95 jobs during about 14 seconds of publication and incorrectly included optional no-model semantic retries in recovery",
+      "correction": "version 2 fixes 48 signal cycles, requires completion by cycle 44 with four later arrivals, and scopes recovery to the two candidate lanes"
+    },
+    {
+      "warehouse": "preflight_1792775285940443841",
+      "result": "version-2 fairness passed at cycle 30, then the generic model-free loop submitted an empty plan",
+      "diagnosis": "sealed release questions deliberately contain answer labels but no reference plans",
+      "correction": "independent raw-JSON oracles now grade three one-edge executions and one complete-graph execution without a model or production hints"
+    }
+  ],
+  "passing_runs": [
+    {
+      "domain": "security",
+      "warehouse": "preflight_1792776685828038009",
+      "ordinary_initial": 95,
+      "ordinary_completed_at_signal_cycle": 29,
+      "signal_cycles_after_ordinary_completion": 19,
+      "signal_jobs_initial": 5,
+      "signal_jobs_final": 56,
+      "active_candidate_jobs_after_recovery": 0,
+      "publication_ms": 25312,
+      "first_useful_after_publication_ms": 28710,
+      "all_relationships_ready_ms": 54024,
+      "peak_active_queue_age_ms": 53407,
+      "max_completed_job_age_ms": 25482,
+      "useful_relationships": "3/3",
+      "labelled_noise_executable": "0/3",
+      "exact_queries": "4/4",
+      "exact_query_record_counts": [4, 2, 4, 4]
+    },
+    {
+      "domain": "commerce",
+      "warehouse": "preflight_1792776749157702691",
+      "ordinary_initial": 95,
+      "ordinary_completed_at_signal_cycle": 25,
+      "signal_cycles_after_ordinary_completion": 23,
+      "signal_jobs_initial": 5,
+      "signal_jobs_final": 58,
+      "active_candidate_jobs_after_recovery": 0,
+      "publication_ms": 25624,
+      "first_useful_after_publication_ms": 33741,
+      "all_relationships_ready_ms": 59368,
+      "peak_active_queue_age_ms": 87163,
+      "max_completed_job_age_ms": 53661,
+      "useful_relationships": "3/3",
+      "labelled_noise_executable": "0/3",
+      "exact_queries": "4/4",
+      "exact_query_record_counts": [4, 4, 4, 4]
+    },
+    {
+      "domain": "research",
+      "warehouse": "preflight_1792778879143988235",
+      "ordinary_initial": 95,
+      "ordinary_completed_at_signal_cycle": 28,
+      "signal_cycles_after_ordinary_completion": 20,
+      "signal_jobs_initial": 5,
+      "signal_jobs_final": 59,
+      "active_candidate_jobs_after_recovery": 0,
+      "publication_ms": 25459,
+      "first_useful_after_publication_ms": 32913,
+      "all_relationships_ready_ms": 58375,
+      "peak_active_queue_age_ms": 57076,
+      "max_completed_job_age_ms": 29490,
+      "useful_relationships": "3/3",
+      "labelled_noise_executable": "0/3",
+      "exact_queries": "4/4",
+      "exact_query_record_counts": [4, 3, 4, 3]
+    }
+  ],
+  "totals": {
+    "ordinary_backlog_jobs": "285/285 completed while signal publication continued",
+    "signal_replacement_writes": "288/288 admitted and published",
+    "useful_relationships": "9/9 executable",
+    "labelled_noise_relationships": "0/9 executable",
+    "exact_bucket_backed_queries": "12/12",
+    "wrong_memberships_or_raw_bytes": 0,
+    "candidate_lane_recovery": "3/3 reached zero active jobs",
+    "hosted_model_calls": 0
+  },
+  "scope": {
+    "qualified": "Durable measured-service fairness and recovery for ordinary versus continuously arriving signal relationship-candidate work, followed by exact single-edge and complete-graph execution over the same automatically inferred relationships.",
+    "not_qualified": "Large physical bytes, external-host throughput, 50-TB deployment capacity, optional semantic-agent completion without a configured model, Aurora, or hosted-model navigation accuracy beyond the separately retained release gates."
+  }
+}

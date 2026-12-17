@@ -1,0 +1,57 @@
+{
+  "gate": "P3.S3 wide explicit-scope navigation across compatible publications",
+  "result": "pass",
+  "protocol": "questions-wide-writes-protocol-2026-10-13.json",
+  "implementation": "Bounded Go revalidation of every admitted field page when its collection generation changes. Page membership/order, paths/types/arrays/exact-integer support and continuation boundaries must be identical. Includes empty path searches and exact description lookups. No inference restart, new service, engine/prompt/model/deadline change or full-schema/corpus scan.",
+  "source_hashes": {
+    "tests/lakecontract/questions_fields_test.go": "335d8795323866a594c14215eb7d5b0bfd3320de7073a2579c60316598522c5d",
+    "internal/collectionapi/question_navigation_compatibility.go": "56d2eeb815937021ac4e69821f482fb310e10bfc3e4d83b8c042d4d9d1a60847"
+  },
+  "scripted": {
+    "log": "questions-growth-scripted-wide-writes-preflight-2026-10-13.log",
+    "supported_exact_and_replay": 3,
+    "correct_refusals": 1,
+    "calls": 8,
+    "writes": 8,
+    "calls_per_case": 2,
+    "whole_test_seconds": 11.76
+  },
+  "live": {
+    "log": "questions-growth-live-wide-writes-first-2026-10-13.log",
+    "model": "gpt-5.4-2026-03-05",
+    "reasoning": "medium",
+    "max_output_tokens": 4096,
+    "provider_deadline_seconds": 28,
+    "api_deadline_seconds": 30,
+    "supported_exact_and_replay": 3,
+    "correct_refusals": 1,
+    "wrong_accepted": 0,
+    "conflicts": 0,
+    "calls": 7,
+    "writes": 7,
+    "input_tokens": 22264,
+    "output_tokens": 2425,
+    "whole_test_seconds": 52.76,
+    "cases": [
+      {"name": "array", "status": "answered", "calls": 2, "context_bytes": 3397, "elapsed_ms": 13605},
+      {"name": "multi-join-sum", "status": "answered", "calls": 2, "context_bytes": 6580, "elapsed_ms": 19850},
+      {"name": "zero", "status": "answered", "calls": 2, "context_bytes": 1258, "elapsed_ms": 8379},
+      {"name": "unknown", "status": "abstained", "reason": "insufficient_context", "calls": 1, "context_bytes": 325, "elapsed_ms": 7632}
+    ]
+  },
+  "component_tests": "Race tests pass for collectionapi/queryspec/schemacatalog. Controls cover publication at every inference, safe cross-generation continuation, inserted matches before a cursor, old empty searches becoming nonempty, removed fields, changed types/array ancestry/integer range, shifted next_path, exact note lookup appearance/disappearance, note edits, cancellation and page budget. Initial new-test fixture incorrectly mutated the root object instead of the searched attr000 field; correcting that target made the intended adversarial tests pass without production changes.",
+  "bucket_regressions": {
+    "execution": "One race-enabled test process, tests sequential, 180-second bound; exit 0",
+    "passed": [
+      "TestLakeQuestionConcurrent (2.95s): eight exact answers/replays across insert/replace/delete/unrelated writes/restart",
+      "TestLakeQuestionWideFields (4.28s): normal field search and discovery handoff",
+      "TestLakeQuestionDescribedFields (4.80s): exact description lookup, ambiguity and discovery handoff",
+      "TestLakeQuestionPagedDescriptions (4.64s): bounded prose navigation and conflict semantics",
+      "TestLakeQuestionWideFieldRecovery (4.27s): empty search followed by useful retrieval",
+      "TestLakeQuestions (4.15s): compact question regression, compatible mutations and strict stale direct-query rejection"
+    ],
+    "diagnostic": "TestLakeQuestions logged one background acceptance-worker PostgreSQL hostname-resolution retry; all assertions passed. Not treated as an architectural fix or investigated as an unrelated tuning task.",
+    "other": "go vet passes for collectionapi/queryspec/schemacatalog; documentation checker reports 0 broken local paths. Full legacy root suite not rerun."
+  },
+  "limits": "Controlled model-return/write barrier; latencies include automatic profiling waits. Three collections, eight initial records, 180 irrelevant fields per collection. Not sustained-load or fresh held-out accuracy. Discovery candidate selection remains generation-fenced. Wide structural/search changes conflict rather than automatically restarting navigation. Current complete profile must still match execution data. No cache-load or added-resource claim."
+}

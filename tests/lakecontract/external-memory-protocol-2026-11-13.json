@@ -1,0 +1,92 @@
+{
+  "version": "external-memory-v1",
+  "frozen_before_execution": true,
+  "compiler_correction_gate": {
+    "hypothesis": "Per-collection keyed DISTINCT unnecessarily retains witness/child identities and adds hash aggregation plus delimiter joins before semijoin filtering. Keep final parent DISTINCT and child EXISTS; remove only pre-semijoin DISTINCT.",
+    "diagnostic": "Nonexecuting EXPLAIN through normal protected capture/field-contract/manifest preparation on the same verified source proof, before and after correction.",
+    "required_regressions": "Raw and prepared independent oracles, repeated child keys, array same-member correlation, compound multi-hop joins, overlapping OR, sums/groups/raw outputs, and compiler boundary checks.",
+    "performance_attempts": 1,
+    "resources_and_deadlines": "Unchanged: 1 CPU, 512-MiB process, no swap, 128-MiB DuckDB buffer, 1-GiB spill, 20 seconds per query; sum then groups, stop at first failure.",
+    "no_fixture_republication": true,
+    "no_automatic_retry": true
+  },
+  "authorized_checkpoint_continuation": {
+    "timeout_seconds": 300,
+    "raw_republication": false,
+    "starting_asset_units": 54,
+    "total_asset_units": 64,
+    "gomaxprocs": 3,
+    "preflight_free_bytes": 1610612736,
+    "query_limits_unchanged": true,
+    "prior_900_second_failure_retained": true
+  },
+  "outcome": "PASS retained out-of-core prerequisite on explicit semijoin compiler and bounded one-CPU MinIO pools: exact sum/groups 12.506/13.550s, 332443648/386801664-byte cgroup peaks below 536870912, 125272064/187334656-byte spill, no swap/OOM, valid actual reader-inclusive ledger. See external-memory-semijoin-2026-11-18/result.json. Earlier original/compiler/transport failures retained; added-capacity NOT RUN.",
+  "post_run_harness_corrections_not_live_requalified": "Measured preparer inherited GOMAXPROCS=1 from reader; future preparer uses its allocated 3 CPUs. Final cost reads now have an independent bounded cleanup context; expired sampling remains invalid. Neither correction changes the recorded failed result.",
+  "gate": "ROADMAP.md P4.V relevant-data/out-of-core prerequisite",
+  "scope": "Current default DuckDB execution, genuine published MinIO/Iceberg raw snapshots and production typed artifacts. This is not HTTP ingest throughput, added capacity, sustained write or real-model qualification.",
+  "fixture": {
+    "namespace": "external_memory_v1_20261113",
+    "copies": 524288,
+    "records": 5767168,
+    "collections": 3,
+    "staging_partitions": 64,
+    "staging_workers": 3,
+    "staging_partition_limit_bytes": 33554432,
+    "generator": "Existing generic PlanFixture/byteVolumeRawSource: distinct per-copy relationship keys, compound two-hop joins, repeated and nonmatching array witnesses, missing/null/value groups, exact large integers.",
+    "source": "Supported bulk publisher followed by ordinary source-bound typed preparation. Raw count and two digest sums checked against the generator; query oracle is the independent fixture's parent count and exact decimal totals.",
+    "minimum_selected_decoded_bytes": 536870913,
+    "size_metric_definition": "The logged projected_decoded_bytes sums Parquet total_uncompressed_size for selected leaves: encoded pages before compression, not estimated hash-table memory or total raw-JSON bytes. Input larger than the process cap and actual spill are independent requirements; neither alone proves a particular operator working-set size.",
+    "exclude_from_size_claim": "Unused raw payload, profile JSON, content hashes, projection hashes and unused projected fields.",
+    "preparation_timeout_seconds": 900,
+    "preparation_disk_floor_bytes": 536870912,
+    "reader_disk_reserve_bytes": 1610612736
+  },
+  "reader": {
+    "instances": 1,
+    "cpu": 1,
+    "process_cgroup_bytes": 536870912,
+    "swap_bytes": 0,
+    "duckdb_buffer_bytes": 134217728,
+    "spill_limit_bytes": 1073741824,
+    "threads": 1,
+    "reuse_result_cache": false,
+    "arms": [
+      "sum",
+      "groups"
+    ],
+    "repetitions": 1,
+    "ordinary_deadline_seconds": 20,
+    "hard_test_timeout_seconds": 160
+  },
+  "acceptance": [
+    "Verified prepared selected-column decoded bytes exceed the reader's whole-process cgroup cap; merely reducing DuckDB memory_limit is insufficient.",
+    "Both compiled queries return complete exact results with protected publication and no raw fallback, within the unchanged 20-second deadline.",
+    "At least one query reports actual external spill, not just a large input file.",
+    "Record cgroup memory.peak, CPU and memory events, disk-space floor, per-query HTTP work and physical profiles, and shared-service accounting.",
+    "No OOM kill, swap, resource increase, threshold change, silent fallback or result truncation. Stop at first failure; preserve its evidence."
+  ],
+  "setup_correction": "The initial helper incorrectly reused 16 staging partitions from the 4x-smaller fixture and hit its 32-MiB partition guard before publication/querying. Preserve that failed 15.12s attempt. Use 64 partitions for the 4x input, keeping 32-MiB units, resources, query deadlines and every acceptance bound unchanged. One corrected preparation; no performance measurement was run or discarded.",
+  "next_gate": "After PASS, freeze a distinct one/two-capacity concurrent API ingest/query test at unchanged per-unit limits, with committed throughput, readiness/backlog and bucket/control costs. Do not call two readers proof of distributed single-query execution.",
+  "cleanup": "Keep durable fixture and measurements for reproducibility. Remove only new temporary builder/reader containers and binaries after collecting results. No production redeploy.",
+  "semijoin_correction_gate_2026_11_18": {
+    "hypothesis": "Explicit bottom-up SEMI JOINs replace correlated EXISTS without multiplying or separating witness rows, eliminating delimiter joins and correlation-key hash tables. Keep final parent DISTINCT, guarded sources, compounds, SQL NULL equality and OR semantics.",
+    "required_before_measurement": [
+      "Independent raw/recovered/duplicate-child/nested/prepared semantic oracles",
+      "Nonexecuting protected before/after EXPLAIN on identical retained source proof; confirm reduced delimiter and aggregation state"
+    ],
+    "performance_attempts": 1,
+    "resources_deadlines_oracles": "Unchanged original frozen envelope, source proof and exact sum/group oracle. Stop at first failure; do not retry unchanged.",
+    "harness": "Verify memory/spill/thread settings on the actual execution checkout; record memory.stat/high/events and reject strict peak overflow in the test itself. No change to the old failed decision.",
+    "source_republication": false,
+    "accounting": "Explicit named Docker inventory includes the 512-MiB standalone reader and six unchanged shared lake services; completed capacity-test APIs remain quiesced. Do not restart the obsolete packaged app. The previous ledger excluded the reader from shared costs; this ledger includes it and does not claim a cross-topology total-CPU improvement.",
+    "first_attempt": "REJECT qualification.log: sum deadline 20.591s, incomplete/no grouped arm; reader 1.45 CPU-s, MinIO 19.98 CPU-s. Accounting invalid because cleanup canceled its context before Finish.",
+    "production_transport_follow_on": "One corrected-harness attempt after applying production httpfs_connection_caching=true and verifying it on the actual checkout; same source, resources, deadlines and oracle. No unchanged performance retry; preserve first failure.",
+    "bounded_bucket_follow_on": {
+      "hypothesis": "External CPU/heap profiles attribute storage CPU pressure to GC and idle default expiry/replication queues. Bound the three supported background pools to one worker per one-CPU fixture. Keep all storage functions and existing 256-MiB soft / 512-MiB hard caps.",
+      "control": "Require predicted worker queue reduction in heap profile before one frozen qualification, no profiling/admin CLI inside storage cgroup during qualification.",
+      "performance_attempts": 1,
+      "scope": "Identical semijoin binary and source proof; no source publication, deadline/resource increase or unchanged retry. Preserve both earlier timeout failures and outside-window diagnostic OOM.",
+      "outcome": "PASS one measured query pair; preflight-only missing metric rejected before query and retained. See external-memory-semijoin-2026-11-18/result.json."
+    }
+  }
+}

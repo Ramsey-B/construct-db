@@ -1,0 +1,67 @@
+/json-storage-count-stream-test-trino-1 image=sha256:16dc55a9f1ee8472e015efb6d65071d0a92c23d759f8f9517c41061d96d9d578 cpus=1000000000 memory=2147483648 memswap=2147483648
+# Frozen T3 local envelope; coordinator must not execute worker splits.
+coordinator=true
+node-scheduler.include-coordinator=false
+http-server.http.port=8080
+discovery.uri=http://trino:8080
+plugin.dir=/etc/trino/constructdb-plugins
+catalog.config-dir=/etc/trino/constructdb-catalog
+query.max-memory=1GB
+query.max-memory-per-node=256MB
+memory.heap-headroom-per-node=256MB
+query.max-run-time=2m
+query.client.timeout=30s
+query.executor-pool-size=32
+query.max-history=25
+query.min-expire-age=30s
+compiler.expression-cache-size=256
+spill-enabled=true
+spiller-spill-path=/tmp/constructdb-spill
+spiller-threads=1
+max-spill-per-node=2GB
+query-max-spill-per-node=1GB
+spill-compression-codec=ZSTD
+/json-storage-count-stream-test-trino-worker-1 image=sha256:69a2ce4526a362bd46dcfd8280ab53fefeca31bde59b363227f1e591a6eee321 cpus=1000000000 memory=2147483648 memswap=2147483648
+coordinator=false
+http-server.http.port=8080
+discovery.uri=http://trino:8080
+plugin.dir=/etc/trino/constructdb-plugins
+catalog.config-dir=/etc/trino/constructdb-catalog
+query.max-memory=1GB
+query.max-memory-per-node=256MB
+memory.heap-headroom-per-node=256MB
+query.max-run-time=2m
+query.client.timeout=30s
+query.executor-pool-size=32
+compiler.expression-cache-size=256
+spill-enabled=true
+spiller-spill-path=/tmp/constructdb-spill
+spiller-threads=1
+max-spill-per-node=2GB
+query-max-spill-per-node=1GB
+spill-compression-codec=ZSTD
+# Start revocation before 256 MiB in the 512 MiB tracked heap pool.
+memory-revoking-threshold=0.45
+memory-revoking-target=0.25
+/json-storage-count-stream-test-trino-worker-2 image=sha256:69a2ce4526a362bd46dcfd8280ab53fefeca31bde59b363227f1e591a6eee321 cpus=1000000000 memory=2147483648 memswap=2147483648
+coordinator=false
+http-server.http.port=8080
+discovery.uri=http://trino:8080
+plugin.dir=/etc/trino/constructdb-plugins
+catalog.config-dir=/etc/trino/constructdb-catalog
+query.max-memory=1GB
+query.max-memory-per-node=256MB
+memory.heap-headroom-per-node=256MB
+query.max-run-time=2m
+query.client.timeout=30s
+query.executor-pool-size=32
+compiler.expression-cache-size=256
+spill-enabled=true
+spiller-spill-path=/tmp/constructdb-spill
+spiller-threads=1
+max-spill-per-node=2GB
+query-max-spill-per-node=1GB
+spill-compression-codec=ZSTD
+# Start revocation before 256 MiB in the 512 MiB tracked heap pool.
+memory-revoking-threshold=0.45
+memory-revoking-target=0.25

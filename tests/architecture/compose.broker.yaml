@@ -1,0 +1,33 @@
+# Add to compose.yaml only after explicitly initializing a fresh domain and its
+# capability roles. No admin credentials, Docker socket, shared PID namespace,
+# application .env, or public port is passed to this service.
+services:
+  reader-broker:
+    image: json-storage-architecture-probe
+    entrypoint: ["/usr/local/bin/json-reader-broker"]
+    command: []
+    init: true
+    user: "65532:65532"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs: ["/tmp:size=256m,mode=1777"]
+    mem_limit: 2g
+    cpus: 4
+    pids_limit: 256
+    stop_grace_period: 45s
+    environment:
+      BROKER_PG_DSN: ${BROKER_PG_DSN:?separate broker login required}
+      BROKER_TOKEN: ${BROKER_TOKEN:?internal service token required}
+      BROKER_ALLOW_LOCAL_HTTP: "true"
+      READER_PG_DSN: ${READER_PG_DSN:?read-only worker login required}
+      READER_NAMESPACE: ${READER_NAMESPACE:?initialized namespace required}
+      READER_BINDING: ${READER_BINDING:?initialized lake binding required}
+      READER_DATA_PATH: ${READER_DATA_PATH:?existing lake prefix required}
+      READER_S3_ENDPOINT: minio:9000
+      READER_S3_TLS: "false"
+      READER_S3_KEY: architecture-reader
+      READER_S3_SECRET: local-reader-only
+      READER_EXTENSION_DIRECTORY: /opt/duckdb/extensions
+      GOMAXPROCS: "4"
+      GORACE: halt_on_error=1

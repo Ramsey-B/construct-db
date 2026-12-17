@@ -1,0 +1,100 @@
+{
+  "date": "2026-11-11",
+  "protocol": "published-query-comparison-protocol-2026-11-11.json",
+  "outcome": "REJECT current compiler/work-growth screen: all 108 answers exact and within deadline, but both profiles fail selective physical-work growth and Trino fails all three largest-rung compiler-overhead targets. No performance retry, resource change or engine pivot.",
+  "namespace": "byte_volume_1794337315590001982",
+  "correctness": {"exact_arms": 108, "required_arms": 108, "compiled_arms": 54, "native_arms": 54, "maximum_seconds": 10.536764208, "query_deadline_seconds": 20},
+  "paired_medians": [
+    {"records":90112,"engine":"duckdb","kind":"sum","native_seconds":1.551757100,"compiled_seconds":1.295761261,"native_input_bytes":2280448,"compiled_input_bytes":2582389},
+    {"records":90112,"engine":"duckdb","kind":"groups","native_seconds":1.546918630,"compiled_seconds":1.131054220,"native_input_bytes":2280448,"compiled_input_bytes":2586133},
+    {"records":90112,"engine":"duckdb","kind":"field_selective","native_seconds":1.120028765,"compiled_seconds":1.153704785,"native_input_bytes":1994388,"compiled_input_bytes":2580799},
+    {"records":90112,"engine":"trino","kind":"sum","native_seconds":0.691235594,"compiled_seconds":1.120886429,"native_input_bytes":11975726,"compiled_input_bytes":16869055},
+    {"records":90112,"engine":"trino","kind":"groups","native_seconds":0.605186328,"compiled_seconds":2.277535684,"native_input_bytes":11975726,"compiled_input_bytes":33738110},
+    {"records":90112,"engine":"trino","kind":"field_selective","native_seconds":0.410589136,"compiled_seconds":0.978608600,"native_input_bytes":11975726,"compiled_input_bytes":16869055},
+    {"records":360448,"engine":"duckdb","kind":"sum","native_seconds":3.337224487,"compiled_seconds":2.478318296,"native_input_bytes":6560466,"compiled_input_bytes":7933321},
+    {"records":360448,"engine":"duckdb","kind":"groups","native_seconds":3.228613532,"compiled_seconds":2.388482628,"native_input_bytes":6560466,"compiled_input_bytes":7937287},
+    {"records":360448,"engine":"duckdb","kind":"field_selective","native_seconds":2.373061689,"compiled_seconds":2.319288514,"native_input_bytes":5317990,"compiled_input_bytes":7931684},
+    {"records":360448,"engine":"trino","kind":"sum","native_seconds":1.010181684,"compiled_seconds":1.701977529,"native_input_bytes":46362108,"compiled_input_bytes":64060780},
+    {"records":360448,"engine":"trino","kind":"groups","native_seconds":0.929586517,"compiled_seconds":3.478605130,"native_input_bytes":46362108,"compiled_input_bytes":128121560},
+    {"records":360448,"engine":"trino","kind":"field_selective","native_seconds":0.703222518,"compiled_seconds":1.434351453,"native_input_bytes":46362108,"compiled_input_bytes":64060780},
+    {"records":1441792,"engine":"duckdb","kind":"sum","native_seconds":8.628044336,"compiled_seconds":3.270111303,"native_input_bytes":23402332,"compiled_input_bytes":28510076},
+    {"records":1441792,"engine":"duckdb","kind":"groups","native_seconds":9.035652575,"compiled_seconds":3.235258749,"native_input_bytes":23402332,"compiled_input_bytes":28514881},
+    {"records":1441792,"engine":"duckdb","kind":"field_selective","native_seconds":6.080512948,"compiled_seconds":2.741728487,"native_input_bytes":18778518,"compiled_input_bytes":28508261},
+    {"records":1441792,"engine":"trino","kind":"sum","native_seconds":1.827864898,"compiled_seconds":5.845797802,"native_input_bytes":116009317,"compiled_input_bytes":122236887},
+    {"records":1441792,"engine":"trino","kind":"groups","native_seconds":1.681364922,"compiled_seconds":10.477613557,"native_input_bytes":116009317,"compiled_input_bytes":244483384},
+    {"records":1441792,"engine":"trino","kind":"field_selective","native_seconds":1.214039008,"compiled_seconds":3.114856927,"native_input_bytes":116009317,"compiled_input_bytes":122236887}
+  ],
+  "targets": {
+    "compiler_overhead": {
+      "rule": "largest median <= 2 * matched native median + 0.5 seconds",
+      "duckdb": "PASS all three kinds",
+      "trino_sum": {"result":"FAIL","actual_seconds":5.845797802,"limit_seconds":4.155729796},
+      "trino_groups": {"result":"FAIL","actual_seconds":10.477613557,"limit_seconds":3.862729844},
+      "trino_selective": {"result":"FAIL","actual_seconds":3.114856927,"limit_seconds":2.928078016}
+    },
+    "fixed_selection": {
+      "records_growth":16,
+      "exact_output_records_at_every_rung":3,
+      "byte_growth_limit":4,
+      "duckdb_byte_growth":11.046293,
+      "trino_byte_growth":7.246220,
+      "physical_work_result":"FAIL both profiles",
+      "latency_rule":"largest median <= 3 * smallest median + 0.5 seconds",
+      "latency_result":"PASS both profiles"
+    }
+  },
+  "diagnosis": {
+    "not_foreground_audits": "The compiled arms assert that whole-source integrity/coverage/type/transform audits are absent. The remaining work is actual matching/aggregation/output execution.",
+    "selective_access": "The predicate is the supported correlated assets.links[].user field. At each rung Trino reads the same input bytes for the selective query as the broad sum. At the largest rung both process 2228224 input positions for a 1441792-record corpus; the assets population is revisited. DuckDB selective bytes are also nearly the broad-sum bytes. Removing audit/materialization barriers does not supply an array-field membership access path. Existing record-ID ordering is not an index for arbitrary nested values.",
+    "grouped_trino": "Group summary and payload are separate full executions in query_output.go. Largest repetition 2: summary 5.171016361s and payload 5.306208420s, each 2228224 positions and 122241692 input bytes. Native grouped SQL answers in one statement. The separate output protocol is intentional budget protection; any replacement must preserve exactness and output limits rather than simply dropping the summary.",
+    "manifest_cost": "Largest DuckDB arms resolve manifests in about 0.023-0.119 seconds; this is not the dominant observed cost. All rungs have 48 physical files, so this does not qualify file-count growth.",
+    "engine_conclusion": "DuckDB compiled execution beats its native diagnostic SQL in all three largest-rung kinds. Trino native SQL beats its compiled path substantially. This does not justify another engine pivot: the observed problems are physical access and generated query/output work.",
+    "recommended_decision_not_implemented": "Retain the current engines/default. Scope a candidate that provides protected selective access for array/scalar field values (consider existing field-value/posting contracts, without reviving the retired custom file plane), and avoids repeated complete aggregate execution while preserving bounded output. User decision is required before another architecture attempt under the roadmap stop rule."
+  },
+  "acceptance_axes": [
+    {"axis":"unrelated data growth","result":"FAIL","evidence":"16x actual rows in queried collections, three fixed matches, 11.05x/7.25x reported byte growth; catalog distractor growth not run"},
+    {"axis":"relevant data growth","result":"NOT QUALIFIED","evidence":"Exact sums/groups through 1.44M records, but no larger-than-memory working set"},
+    {"axis":"added capacity","result":"NOT RUN"},
+    {"axis":"sustained reads and writes","result":"NOT RUN","evidence":"This run is read-only; earlier CRUD tests are separate evidence"},
+    {"axis":"intelligence and accuracy","result":"NOT RUN","evidence":"Shared logical plans and independent data oracle, no model calls"}
+  ],
+  "accounting": {
+    "valid":true,
+    "elapsed_seconds":319.353170208,
+    "samples":161,
+    "max_sampling_gap_seconds":2.009874084,
+    "max_clock_drift_seconds":0.001964,
+    "whole_stack_cpu_seconds":917.172957,
+    "whole_stack_sampled_peak_bytes_including_cache":6150807552,
+    "minio_get_requests":37075,
+    "minio_head_requests":3831,
+    "minio_get_bucket_versioning_requests":733,
+    "minio_sent_bytes":5214602747,
+    "minio_write_delete_requests":0,
+    "offline_audit_seconds_by_rung":[4.709445,6.335658,16.998964],
+    "offline_audit_note":"These costs are included in whole-stack accounting but excluded from paired per-query latency. Retained files predate published evidence; only guarded-and-checked fields receive test-local capabilities. This is not ordinary protected-root admission or preparation throughput.",
+    "containers": {
+      "application_duckdb":{"cpu_seconds":341.8771,"sampled_peak_bytes":1138831360},
+      "trino_coordinator":{"cpu_seconds":36.26334,"sampled_peak_bytes":1417334784},
+      "trino_worker_1":{"cpu_seconds":134.303907,"sampled_peak_bytes":1288740864},
+      "trino_worker_2":{"cpu_seconds":136.80736,"sampled_peak_bytes":1317253120},
+      "minio":{"cpu_seconds":229.610741,"sampled_peak_bytes":536834048},
+      "postgres":{"cpu_seconds":29.587454,"sampled_peak_bytes":527716352},
+      "catalog":{"cpu_seconds":8.723055,"sampled_peak_bytes":44294144}
+    },
+    "duckdb_max_reported_buffer_bytes":887088112,
+    "duckdb_max_reported_spill_bytes":0,
+    "memory_note":"The 512-MiB DuckDB setting is not a process RSS cap. Reported buffer peak exceeds that setting; application cgroup peak is recorded separately and remained within its unchanged 6-GiB cap. No out-of-core claim.",
+    "byte_note":"DuckDB matching-profile total_bytes_read and Trino physicalInputDataSize have different definitions; do not compare their absolute byte totals as equal metrics. Whole-stack MinIO bytes include both modes, audit and inventory work."
+  },
+  "identity": {
+    "image_id":"sha256:8648172a0e353c95f608bb4e83bd378ec9a14ac32c8bf06fc339f218a38f2723",
+    "binary_sha256":"ae56bc49784d9728fb6c9afd391f79d75e9126100c3692c66f43cbded2a87a4d",
+    "protocol_sha256":"f667fec3071939e459200e9fdb7227a70bf4f904434cdaa74a86f30a9e810c38",
+    "log_sha256":"dc297f9cda311806f4e280a2558efa9813376999e2d7bd3bc919aaf0b8619f8d",
+    "raw_log":"/tmp/constructdb-published.O4PdTB/comparison.log",
+    "metadata_crosscheck":"PASS: TestPublishedCostRetainedInventory directly matched all nine manifests and 144 native inventory entries in 0.12s on the unchanged retained objects. This read-only cross-check was added after the timed run, which validated manifest prefix chains/populations and native paths separately. No timed arm was repeated; the measured binary/image identities above are unchanged."
+  },
+  "regressions":"Focused native/compiled independent oracle PASS; local lakerecords, Trino, queryspec, trinoapplication and architecture packages PASS (live screen disabled). go vet passes for lakerecords, Trino and trinoapplication. The live screen correctly returns FAIL for frozen performance targets.",
+  "runtime_changes":"None. Qualification code and evidence only; existing services were neither restarted nor resized. A temporary stopped binary-extraction container was removed. No bucket objects were written/deleted and no AWS/LLM spend incurred."
+}

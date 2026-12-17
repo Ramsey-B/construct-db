@@ -1,0 +1,99 @@
+{
+  "gate": "T3 early query-engine architecture decision screen",
+  "state": "completed: correctness/accounting pass; Trino benefit decision FAIL (no-go)",
+  "test": "tests/lakecontract/trinoapplication/decision_test.go:TestQueryEngineDecision",
+  "runner": "internal/lakerecords/query_engine_decision_test.go:TestQueryEngineDecisionChild",
+  "frozen_contract": "ROADMAP.md T3 Immediate next — user-requested architecture decision screen",
+  "image_manifest": "sha256:ea40357482d09f9062a42ff6d41c987a721d0ac8a61c6573fbb9bc9b2c2e8b09",
+  "image_config": "sha256:1cc2b20d1cfb139e8fab1878c53dccc67d3db9861113c810fe150d19b13af990",
+  "measured_log": "trino-query-decision-measured-2026-11-08.log",
+  "test_seconds": 289.929,
+  "tenant": "query-decision-20261108a",
+  "prefix": "qd_20261108a",
+  "verified": [
+    "Exact aggregate oracle control passes; a wrong count is rejected.",
+    "Both test packages compile and pass targeted race checks; external opt-in comparison skipped.",
+    "Linux in-container decision runner builds successfully using pinned existing dependencies.",
+    "All eight arms pass: ten exact logical answers, matching before/after source snapshots and cross-engine proofs.",
+    "Both loaded arms admit 20 real HTTP writes, verify all 20 original records and complete schema coverage, and drain pending occurrence/count work.",
+    "All eight whole-stack accounting reports valid; seven service identities/resource caps stable, no restarts/OOM kills."
+  ],
+  "isolation": {
+    "vm": "json-qualification",
+    "vm_resources": "4 CPU / 16 GiB",
+    "container": "json-storage-lake-preflight-minio-1",
+    "observed_docker_cpu_percent": 294.90,
+    "observed_memory": "1.934 GiB / 2 GiB",
+    "other_running_services": "UI, llama, collections, membership worker, volume operator and catalog",
+    "action": "User approved pause/restore. Stopped json-qualification before startup and confirmed it remained stopped after measurement. json-scaleout stayed stopped; capacity VM unchanged. No benchmark under the known competing load.",
+    "minio_final_memory_pressure_some_total_us": 0,
+    "minio_final_memory_pressure_full_total_us": 0,
+    "minio_final_memory_limit_events": 0,
+    "minio_final_oom_kills": 0
+  },
+  "resources": {
+    "capacity_vm": "existing 8 CPU / 16 GiB, not resized",
+    "duckdb_engine_envelope": "3 CPU / 6 GiB application container, 3 threads / 512 MiB query memory / 2 GiB spill per reader",
+    "trino_engine_envelope": "1 CPU / 2 GiB coordinator plus two 1 CPU / 2 GiB workers, existing JVM/query settings unchanged",
+    "whole_stack_caps": "8 CPU / 13.75 GiB; all seven services present and measured for both arms",
+    "no_default_profile_change": true
+  },
+  "source_proofs": {
+    "base_360448_records": "045c4931e0e4496b94f5cc851f3a757dc88616b2817549feb2c8a0dfe8de386b",
+    "double_720896_records": "4319586d64dd90dcab797aa388a70170159f25772adff2ecb6c4bbd95a60b8e2"
+  },
+  "results": [
+    {"arm":"duckdb_base_sum","query_seconds":[2.84001398],"exact_answers":1,"whole_stack_cpu_seconds":8.161965,"sampled_stack_peak_bytes_including_cache":2422784000,"s3_get":201,"s3_sent_bytes":15658896},
+    {"arm":"trino_base_sum","query_seconds":[53.702135618],"exact_answers":1,"whole_stack_cpu_seconds":112.22462,"sampled_stack_peak_bytes_including_cache":2974859264,"s3_get":422,"s3_sent_bytes":71107169},
+    {"arm":"trino_base_groups","query_seconds":[61.801876031],"exact_answers":1,"whole_stack_cpu_seconds":130.246743,"sampled_stack_peak_bytes_including_cache":3016585216,"s3_get":544,"s3_sent_bytes":95294066},
+    {"arm":"duckdb_base_groups","query_seconds":[2.795394711],"exact_answers":1,"whole_stack_cpu_seconds":7.960496,"sampled_stack_peak_bytes_including_cache":3276681216,"s3_get":201,"s3_sent_bytes":15658896},
+    {"arm":"duckdb_double_sum","query_seconds":[5.15541546],"exact_answers":1,"whole_stack_cpu_seconds":14.662305,"sampled_stack_peak_bytes_including_cache":3432370176,"s3_get":201,"s3_sent_bytes":31203507},
+    {"arm":"trino_double_sum","query_seconds":[61.597740772],"exact_answers":1,"whole_stack_cpu_seconds":132.828732,"sampled_stack_peak_bytes_including_cache":3288223744,"s3_get":422,"s3_sent_bytes":141976480},
+    {"arm":"trino_base_sum_loaded","query_seconds":[64.425867246,72.282102514],"exact_answers":2,"whole_stack_cpu_seconds":225.267762,"sampled_stack_peak_bytes_including_cache":3510308864,"s3_get":4620,"s3_sent_bytes":160216636,"accepted_records":20,"exact_raw_records":20,"schema_records":20,"ingestion_and_background_drain_observed_seconds":72.586098,"write_ack_mean_seconds":0.06265635,"write_ack_max_seconds":0.712267},
+    {"arm":"duckdb_base_sum_loaded","query_seconds":[9.787618751,9.859622855],"exact_answers":2,"whole_stack_cpu_seconds":101.358395,"sampled_stack_peak_bytes_including_cache":4179001344,"s3_get":4535,"s3_sent_bytes":49759067,"accepted_records":20,"exact_raw_records":20,"schema_records":20,"ingestion_and_background_drain_observed_seconds":28.529803,"write_ack_mean_seconds":0.0510478,"write_ack_max_seconds":0.202475}
+  ],
+  "trino_to_duckdb_ratios": {
+    "base_sum": {"latency":18.9091,"whole_stack_cpu":13.7497},
+    "base_groups": {"latency":22.1085,"whole_stack_cpu":16.3616},
+    "double_sum": {"latency":11.9482,"whole_stack_cpu":9.0592},
+    "base_sum_loaded": {"slowest_reader_latency":7.3311,"whole_stack_cpu_per_completed_query":2.2225}
+  },
+  "diagnosis": {
+    "observed": "Current Trino compiler emits nine full-source integrity/coverage/type guards plus matching summary; grouped output adds another matching statement. Base sum profiles read 1,638,400 physical positions for 360,448 source records. Doubled sum reads 3,276,800 positions / 141,928,773 bytes. MinIO sent 4.55x the DuckDB bytes in the doubled serial arm. All Trino statements report zero spill; source validation and matching both consume substantial CPU.",
+    "code": ["internal/execution/trino/query_plan.go", "internal/execution/trino/query_guards.go", "internal/execution/trino/query_coverage.go", "internal/lakerecords/query_stage.go", "internal/lakerecords/query_source_checks.go"],
+    "inference": "Repeated scans/JSON evaluation, distributed statement overhead and the current compiled execution shape are costly here. DuckDB stages selected typed data once and reuses it for checked matching. This compares actual supported implementations, not identical SQL or universal engine quality. No evidence supports adding RAM or blaming the bucket as the next fix.",
+    "profile_caveat": "DuckDB JSON profile is enabled after source checking, so its cpu_time is matching-only, not total cost. Use whole-stack cgroup CPU for comparisons. Its doubled matching profile reports 60,522,496 bytes of peak temporary storage; this is not complete spill-I/O amplification accounting. Sampled cgroup memory is not an exact peak or comparable to the engine's cumulative internal buffer metric."
+  },
+  "setup_failure_preserved": {
+    "log": "trino-query-decision-2026-11-08.log",
+    "cause": "Restarted MinIO omitted unused request/traffic counters; accounting rejected all arms before any child query or write ran.",
+    "resolution": "One authenticated ListObjectsV2 max-keys=1 request initialized counters outside measurement; then ran the unchanged screen. No engine query warming, fixture regeneration, increased limit, weakened oracle or performance retry."
+  },
+  "decision": "NO-GO for the current Trino transition: loses every workload, no capacity-only win, neither qualifying latency/throughput nor CPU benefit. Stop Trino performance tuning and do not run the winning-arm repeat (there is no winning arm). Keep DuckDB default; retain opt-in Trino code/evidence pending explicit architecture decision, not an automatic removal or alternate-engine pivot.",
+  "alternatives": [
+    "Recommended near-term: retain DuckDB default, freeze optional Trino work, and preserve common bucket/schema/relationship/planner interfaces. No storage migration or new runtime is needed; this does not establish unlimited single-query scale.",
+    "If further distributed investment is approved: redesign repeated raw-source validation/extraction around reusable snapshot-bound typed data while preserving every guard. That is substantial compiler/data-preparation work with storage/freshness costs, not a worker-count or heap tweak. Require a separately frozen acceptance test before implementation.",
+    "If Trino retirement is approved: remove adapter/worker/deployment selectors through reference/build/data-retention checks; preserve common Iceberg/Parquet data, Go semantic code and negative evidence. Do not silently revive the retired custom distributed file plane."
+  ],
+  "limitations": "One frozen implementation screen with alternating pair order, no cache flush or repeated trials. Prepared raw-source native execution excludes model planning and API source admission. Concurrent writes target a separate collection: resource contention, not same-collection latest-head visibility. Twenty writes and two readers are not sustained throughput qualification. Loaded costs include background derivation (the Trino count host stays enabled in both arms) and post-query drain, not pure foreground CPU; observed readiness is checked after readers, not first-ready latency. The larger retained fixture is still small in bytes; no extrapolation to a universal engine crossover or unbounded single-query capacity.",
+  "cleanup": "All seven comparison containers stopped; volumes, fixtures and logs preserved. Following explicit user authorization, qualification stack recovered by removing unused build cache, not expanding its disk. Original 4-CPU/16-GiB/280-GiB VM configuration retained. No database/bucket data, images, containers or logs removed.",
+  "restoration_obstruction": {
+    "state": "resolved after user-authorized local-stack recovery",
+    "vm": "json-qualification",
+    "disk": "/dev/vdb1: 276G filesystem, 269G used, 0 available, 100%",
+    "pre_existing_database": "json-storage-lake-preflight-postgres-1 was already Exited (1) four days before the approved pause; it was not in the original running-container inventory.",
+    "database_log": "2026-11-04 09:24:40 UTC: WAL recovery failed extending base/16384/20073: No space left on device.",
+    "restored_running": ["json-storage-lake-preflight-minio-1", "json-storage-lake-preflight-llama-1", "json-storage-volume-v1-operator", "json-storage-lake-preflight-postgres-1", "json-storage-lake-preflight-catalog-1", "json-storage-volume-membership-worker", "json-storage-lake-preflight-collections-1", "json-storage-lake-preflight-ui-1"],
+    "initially_blocked_on_database": ["json-storage-lake-preflight-catalog-1", "json-storage-volume-membership-worker", "json-storage-lake-preflight-collections-1", "json-storage-lake-preflight-ui-1"],
+    "action": "Host had only 10 GiB available, so disk expansion was avoided. Stopped failing application loops; pruned unused build cache only in colima-json-qualification (reported 8.036 GB, then 19.85 GB; shared-layer accounting is not net disk reclamation). PostgreSQL replayed its existing WAL, completed its recovery checkpoint and accepted connections. Restarted the original catalog/application/workers. fstrim returned 28.1 GiB of unused VM blocks to the host; no allocated database or bucket files were discarded.",
+    "post_recovery_guest_available_gib": 18,
+    "post_recovery_host_available_gib": 33,
+    "database_in_recovery": false,
+    "health": "PostgreSQL, catalog, MinIO, llama, collections and UI Docker healthchecks all healthy; membership worker and operator running. Host HTTP GET on collections :8091/readyz and UI :8092/readyz both return 204. Database read reports pg_is_in_recovery=false and existing lake database size 2,599,926,807 bytes. Benchmark context has no running containers.",
+    "preserved": "All bucket/database volumes, named images, containers, logs and benchmark evidence. Removed build cache is rebuildable, not a data backup. This recovery occurred after the isolated benchmark and does not change its negative architecture decision.",
+    "operational_limit": "Finite local disk headroom, not a growth guarantee. Existing unrotated application/worker/catalog logs occupy about 7 GiB and were preserved; future large tests need disk preflight and appropriate log retention. No automatic pruning schedule or architecture change was introduced."
+  },
+  "aws_spend": 0,
+  "model_calls": 0,
+  "next": "Present the no-go result and retention/removal/redesign alternatives. No further Trino tuning, larger spend or architecture mutation without an explicit decision."
+}

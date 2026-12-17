@@ -1,0 +1,69 @@
+{
+  "date": "2026-11-09",
+  "gate": "P4.V bounded replacement: typed-array single-object vertical slice",
+  "decision": "PASS for the finite typed execution/publication slice; multi-file and incremental gates remain open",
+  "implementation": {
+    "format": "typed-projection-artifact-v2",
+    "raw_authority": "unchanged Iceberg snapshots in MinIO/S3",
+    "physical_arrays": "native Parquet LIST/STRUCT columns, exact primitive values, missing/null/container states and zero-based nested ancestor ordinals",
+    "publication": "existing snapshot/layout-bound descriptor, object registration, fenced publication, query pins and reclamation lifecycle",
+    "reader": "DuckDB native UNNEST and typed predicates; covered aggregate SQL contains no JSON field extraction or raw source scan",
+    "compatibility": "scalar-projection-artifact-v1 remains readable; raw/compact fallback remains for uncovered fields, partial coverage and formatted-field revalidation; the maintenance binary must be updated with the writer",
+    "construction_limit": "full-snapshot preparation into one immutable file, not incremental or paged multi-file publication"
+  },
+  "bucket_gate": {
+    "test": "TestLakeTypedArrayArtifactPublication",
+    "command": "go test -p 2 ./tests/lakecontract -run '^TestLakeTypedArrayArtifactPublication$' -count=1 -timeout=120s -v",
+    "environment": "existing colima-json-capacity local PostgreSQL, MinIO and REST catalog; no Trino, application load generator, AWS or model invocation",
+    "test_container_limits": {"cpus": 2, "memory_gib": 3},
+    "reader_limits": {"threads": 2, "memory_mib": 256, "temporary_disk_mib": 512},
+    "fixture": "four caller-supplied records in three collections, submitted through HTTP operation/PUT endpoints; subsequent HTTP replacement and explicit delete; production admission and artifact workers stepped deterministically",
+    "expected_answers": 21,
+    "exact_answers": 21,
+    "cases": [
+      "correlated nested-array distinct-parent count",
+      "exact integer sum beyond 2^53",
+      "selected original record bytes",
+      "differently named two-field array relationship followed by a scalar join to a third collection",
+      "three-collection count and sum",
+      "three-collection grouped count and sum",
+      "repeat all seven answers after replacement/delete",
+      "replay all seven answers on the pinned original snapshots"
+    ],
+    "duration_seconds": 3.51,
+    "retained_warehouse": "preflight_1794248849779036468",
+    "retained_warehouse_id": "01a1c190-b973-7ec1-be44-23743cf0eb9b",
+    "not_claimed": ["natural-language/model accuracy", "large-volume throughput", "measured object-byte savings", "multi-file ownership", "physical v2 object reclamation against MinIO", "autonomous workload scheduling qualification"]
+  },
+  "failure_retained": {
+    "first_bucket_run": "returned complete count 0 where count 1 was expected",
+    "warehouse": "preflight_1794248609827310591",
+    "cause": "persisted schema fields encoded empty Nested as [] while the query catalog used nil; coverage treated them as equivalent but typed-array binding used their different JSON serialization keys",
+    "fix": "bind actual query fields through shared SameProjectionField identity instead of persisted serialization keys",
+    "regression": "TestTypedArrayArtifactExecution explicitly varies nil/empty ancestry; the final bucket gate also uses automatically discovered registry ordering and ancestry"
+  },
+  "other_checks": {
+    "local_parquet": [
+      "TestTypedArrayArtifactExecution: current/historical correlated arrays, original bytes, compound multi-join and grouped aggregates; missing/null states; five post-publication corruption cases rejected",
+      "TestTypedArrayArtifactFallbackAndBuildRejection: incomplete prepared population retains exact raw fallback, schema drift raises ErrQuerySchemaChanged, damaged source proofs are not re-signed, incompatible shapes reject before COPY, private stages are cleaned",
+      "TestTypedArrayPhysicalShapes: primitive/root arrays, four ancestor levels, literal dotted/slash keys and sibling array layouts",
+      "TestTypedProjectionTreeAndBinding: array ancestry/type/source/version binding",
+      "TestRecordCursorRetainsProjectionArtifact: durable cursor round-trip for scalar v1 and typed v2"
+    ],
+    "postgresql": {
+      "command": "go test -p 2 ./internal/lakerecords -run '^TestProjectionArtifact(ReplacementLifecycle|ReclamationHonorsQueryPins)$' -count=1 -timeout=60s -v",
+      "result": "PASS: atomic replacement and failed-build ownership for both artifact versions; current/capturing/historical pins protect reclamation",
+      "duration_seconds": 0.078
+    },
+    "exact_object_cleanup": "maintenance module TestProjectionArtifactExactDelete passes for v1 and v2 against the local HTTP fixture; unknown versions, nested subdirectories and unsafe paths reject",
+    "regression": "go test ./internal/queryspec ./internal/lakerecords ./internal/execution/trino -count=1 -timeout=180s passed; lakerecords 39.864s",
+    "static_and_compile": "queryspec race tests, queryspec/lakerecords/Trino vet and all-root-package compilation passed"
+  },
+  "local_infrastructure": {
+    "qualification_vm": "existing PostgreSQL exited after disk exhaustion; /data reported 100% used and 965 MiB available; no volume/data deletion performed",
+    "alternative": "reused idle capacity VM with 5.6 GiB available; started only existing control/object/catalog services; cached image plus copied source/test files, no .env copied",
+    "cleanup": "stopped the three services started for this test; removed only the two disposable test containers created during this turn; retained all bucket/control volumes, images and source evidence",
+    "cloud_model_spend": 0
+  },
+  "next_gate": "bounded source units, paged publication and exact unchanged-unit reuse using the same lifecycle; repeat these oracles with missing/corrupt outputs and interrupted multi-file publication before another engine comparison"
+}

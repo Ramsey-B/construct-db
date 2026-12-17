@@ -1,0 +1,54 @@
+# Opt-in UI host. It may share the local control database, but UI_DATABASE_DSN
+# can point at a separate PostgreSQL database without changing the image.
+services:
+  llama:
+    profiles: ["ui-chat-fixture"]
+    image: json-storage-ui:local
+    entrypoint: ["ui-chat-fixture"]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/v1/models"]
+      interval: 3s
+      timeout: 2s
+      retries: 12
+  ui:
+    profiles: ["ui"]
+    image: json-storage-ui:local
+    build:
+      context: ../..
+      dockerfile: tests/lakecontract/Dockerfile.ui
+    environment:
+      UI_ADDR: :8080
+      UI_DATABASE_DSN: ${UI_DATABASE_DSN:-postgres://lake:lake-local-test@postgres:5432/lake?sslmode=disable}
+      UI_BEARER_TOKEN: ${COLLECTION_API_TOKEN:?set a local token of at least 24 bytes}
+      UI_TENANT_ID: ${COLLECTION_API_TENANT:-local}
+      UI_USER_ID: ${UI_USER_ID:-local-operator}
+      UI_BEARER_IDENTITIES_JSON: ${UI_BEARER_IDENTITIES_JSON:-}
+      UI_STATIC_DIR: /app/ui/dist
+      UI_UPLOAD_BUCKET: ${LAKE_BUCKET:-lake-preflight}
+      UI_UPLOAD_ENDPOINT: ${LAKE_S3_ENDPOINT:-http://minio:9000}
+      UI_UPLOAD_REGION: ${LAKE_S3_REGION:-us-east-1}
+      UI_UPLOAD_ACCESS_KEY: ${LAKE_S3_ACCESS_KEY:-lake-local}
+      UI_UPLOAD_SECRET_KEY: ${LAKE_S3_SECRET_KEY:-lake-local-test-password}
+      UI_ALLOW_FILE_CONTEXT: ${UI_ALLOW_FILE_CONTEXT:-true}
+      UI_ALLOW_VISION: ${UI_ALLOW_VISION:-false}
+      UI_MODEL_SUPPORTS_VISION: ${UI_MODEL_SUPPORTS_VISION:-false}
+      CONSTRUCTDB_API_URL: http://collections:8080
+      PLANNER_PROVIDER: ${PLANNER_PROVIDER:-disabled}
+      PLANNER_MODEL: ${PLANNER_MODEL:-}
+      PLANNER_BASE_URL: ${PLANNER_BASE_URL:-}
+      PLANNER_API_KEY: ${PLANNER_API_KEY:-}
+      PLANNER_ALLOW_REMOTE: ${PLANNER_ALLOW_REMOTE:-false}
+      PLANNER_REASONING_EFFORT: ${PLANNER_REASONING_EFFORT:-}
+      OPENAI_BASE_URL: ${OPENAI_BASE_URL:-}
+      OPENAI_API_KEY: ${UI_OPENAI_API_KEY:-${OPENAI_API_KEY:-}}
+    ports: ["127.0.0.1:${UI_PORT:-8092}:8080"]
+    restart: unless-stopped
+    depends_on:
+      postgres: {condition: service_healthy}
+      collections: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "constructdb-ui", "healthcheck"]
+      interval: 5s
+      timeout: 3s
+      retries: 12

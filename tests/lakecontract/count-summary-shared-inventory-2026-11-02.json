@@ -1,0 +1,64 @@
+{
+  "gate": "P4.V reuse physical inventory across collection builds sharing a captured occurrence snapshot",
+  "status": "local_actual_iceberg_and_control_gates_pass",
+  "scope": "Qualification-only count-task path. Share physical metadata discovery, not collection answers, tree/input binding or map execution. No AWS/model calls, new service, authoritative storage format or production activation.",
+  "implementation": {
+    "shared_store_and_planner": "internal/lakerecords/count_summary_shared_inventory.go",
+    "control_tables": "count_physical_inventories and count_physical_inventory_rows in the existing PostgreSQL control schema; only descriptors/cursors, no raw records",
+    "tests": ["internal/lakerecords/count_summary_shared_inventory_test.go", "internal/lakerecords/count_summary_inventory_test.go"],
+    "identity": "Versioned full digest over control/catalog namespaces, tenant, occurrence table name, table UUID, captured snapshot ID and exact metadata URI, extraction/normalization versions and digest key ID. Logical collection coverage, build/output identities and task limits are excluded. Each build retains its independent source proof and source-use guards.",
+    "sharing": "One paged metadata/Avro/deletion/unit-root traversal. Completed physical state is immutable; collection checkpoints hold a reference and read descriptors directly. Collection-specific source-bound bucket tree/input manifests and task enrollment remain independent.",
+    "coalescing": "Nonblocking PostgreSQL session advisory lock per physical identity, held for one bounded turn. Contention returns without duplicate discovery. Reserved connection also serves the turn's control queries/short transactions to avoid pool starvation. Full identity/checksum/revision checks remain authoritative; lock-key collisions can only serialize unrelated work.",
+    "recovery": "Any compatible independently protected build can resume the same physical cursor. A canceled invoking build cannot commit. Normal release unlocks the session; failed unlock discards it; session loss releases it. No transaction or build/record lock spans bucket reads.",
+    "compatibility": "New count-inventory-v4 per-build checkpoints; unfinished v1-v3 work requires a new build generation. Historical task inputs/receipts and bucket data are retained. Shared metadata lifetime/reclamation is not yet automated."
+  },
+  "real_iceberg_fixture": {
+    "collections": 2,
+    "rendered_occurrences_before_mutation": 256,
+    "live_physical_files": 3,
+    "position_delete_files": 4,
+    "physical_delete_links": 4,
+    "physical_inventories": 1,
+    "duplicated_private_physical_rows": 0,
+    "first_collection_exact_memberships": 40,
+    "second_collection_exact_memberships": 40,
+    "second_collection_tasks": 3,
+    "second_collection_planner_calls": 11,
+    "second_collection_discovery_read_attempts": 0,
+    "source_proofs_independent": true,
+    "first_build_released_before_second_binding": true,
+    "semantics": "Collections deliberately share parent/value IDs but have different occurrence counts (second collection starts at seven times the first). Both undergo updates and deletions. Exact maps match independent Go oracles; the first also matches a collection-filtered logical Iceberg scan. A later catalog head is ignored. Workers filter scope/provenance independently.",
+    "read_oracle": "Second planner uses a MetadataOpen that errors if invoked and an object reader forbidding metadata, manifest-list, manifest and delete-source reads. Data footer binding, collection-specific index/input writes and eventual worker payload reads remain allowed. Cache is disabled during reuse planning.",
+    "concurrency": "First physical turn pauses inside its engine opener; a simultaneous second collection planner returns without invoking an engine. After release, the second contributes the next physical turn. Coordinators are recreated between subsequent turns."
+  },
+  "control_guards": {
+    "cancellation": "PASS: original build cancellation rejects late shared checkpoint commits; another collection loads and continues the identical durable state",
+    "partial_and_foreign": "PASS: incomplete physical state cannot be attached; foreign shared ID and changed captured snapshot cannot be reused",
+    "cas_and_completion": "PASS: stale revision rejects; completed shared inventory cannot be mutated through the store",
+    "identity": "PASS: changes to control/catalog namespace, tenant, table name/UUID, snapshot, metadata URI, extraction/normalization or digest key isolate reuse; collection/logical-coverage/output/limit changes alone do not",
+    "pool": "PASS: a one-connection control pool completes shared ready-state attachment; physical turns never reserve one connection while requesting another",
+    "existing_guards": "PASS: premature seal, missing applicable deletion, skipped input file, stale collection checkpoint and independent in-flight source protection remain enforced"
+  },
+  "validation": {
+    "final_targeted_race": "PASS after reserved-connection correction: automatic Iceberg 3.02s, shared Iceberg 4.40s, shared control 0.16s; package 9.575s",
+    "earlier_combined_race": "PASS in 46.480s: deletion-index fixture, inventory guards/enrollment, both real Iceberg gates, source identity, shared control and 45-membership upload/crash recovery",
+    "initial_root_suite": "go test ./... -count=1 -timeout=8m PASS before reserved-connection correction (lakerecords 47.158s, records 134.675s, architecture 9.891s)",
+    "final_root_suite": "Final code: go test ./... -count=1 -timeout=8m PASS (lakerecords 44.180s, records 134.631s, architecture 8.558s)",
+    "final_combined_race": "All tests in the repeat command PASS together in 49.575s: list paging 20.52s, entry paging 15.96s, automatic Iceberg 3.48s, shared Iceberg 4.72s, shared control 0.15s, crash recovery 2.34s. No skipped integration gates. The prior manifest read reductions remain unchanged.",
+    "vet": "go vet ./internal/lakerecords PASS. Evidence JSON parses; 183 Markdown files / 3160 local destinations / zero broken local paths",
+    "warning": "Existing macOS race-linker LC_DYSYMTAB warning only; no race reports"
+  },
+  "repeat": {
+    "compose": "docker compose --env-file /dev/null -f tests/lakecontract/compose.count-summary-tasks.yaml --profile inventory up -d --wait --wait-timeout 45",
+    "environment": "COUNT_TASK_CONTROL_TEST=1; COUNT_TASK_MINIO_ENDPOINT=http://127.0.0.1:<objects-port>; COUNT_TASK_CATALOG_ENDPOINT=http://127.0.0.1:<catalog-port>; LAKE_POSTGRES_DSN=postgres://lake:count-task-local-test@127.0.0.1:<control-port>/lake_control?sslmode=disable; LAKE_EXTENSION_DIRECTORY=<signed DuckDB 1.5.5 extension directory>. Bootstrap catalog only once on a fresh runtime.",
+    "command": "go test -race ./internal/lakerecords -run '^TestCountSummary(SharedInventoryControl|SharedIcebergInventory|AutomaticIcebergInventory|InventoryGuards|InventoryEnrollmentPages|PhysicalInventoryIdentity|BucketExecutionAndCrashRecovery|AvroBucketPages|AvroListBucketPages)$' -count=1 -timeout=180s -v",
+    "runtime": "Local colima-json-qualification; existing isolated cached PostgreSQL/MinIO/Lakekeeper fixture images"
+  },
+  "remaining": [
+    "Bounded subdivision of oversized data/delete work with exact coverage, stable row positions and crash recovery at fixed worker memory",
+    "Collection-specific binding, deletion trees and map execution still repeat; many-collection execution IO is not yet shared",
+    "Shared physical descriptor retention/backpressure and reference-aware reclamation before activation",
+    "Distributed exact regrouping, bounded publication and added-worker throughput qualification",
+    "No inference of hosted-model accuracy or full-volume capacity from this local metadata reuse gate"
+  ]
+}

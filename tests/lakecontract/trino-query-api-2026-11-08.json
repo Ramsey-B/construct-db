@@ -1,0 +1,77 @@
+{
+  "date": "2026-11-08",
+  "gate": "T2.C selected-profile API compatibility and raw/projection layout exit",
+  "status": "pass",
+  "production_fix": {
+    "failure": "CollectionAPI.Execute's ordinary single-collection branch called QueryReader.executeInferredGeneration directly, bypassing the selected QueryExecutor. Prior namespace-wide journal advancement could be satisfied by page queries and did not prove every route used Trino.",
+    "change": "Extract trusted inferredQueryCatalog construction and dispatch ordinary API execution through queryExecutor().Execute. Retain QueryReader.ExecuteInferred for the lightweight direct reader.",
+    "regression": "Each of the 14 direct query cases requires the durable Trino execution journal to advance. No engine fallback was added.",
+    "prior_evidence_correction": "trino-query-pages-2026-11-08.json remains historical evidence for cursor/recovery and answer parity, not proof that its ordinary single-collection requests executed on Trino. This matrix supersedes that routing claim."
+  },
+  "environment": {
+    "warehouse": "trino_application",
+    "tenant": "trino-compat-20261108b",
+    "application_image": "sha256:e53c5331b406a14315bf27c991639adbce0ea4660a7947759402b5a11f317e6a",
+    "trino_image": "sha256:a3a7d922f8b6370f00647d34fe242254922f7d2e9cd5fc17499b416e030c3e5e",
+    "resources_each": {"cpus": 2, "memory_bytes": 2147483648, "oom_killed": false, "restart_count": 0},
+    "trino_pids_limit": 512,
+    "limits_increased": false,
+    "foreground_executor": "trino",
+    "default_foreground_changed": false,
+    "aws_or_hosted_model_calls": 0
+  },
+  "api_matrix": {
+    "test": "TestApplicationQueryMatrix",
+    "input": "querytest.PlanFixture: same 14 independently specified logical plans and exact answers as the native DuckDB/Trino oracle",
+    "setup": "HTTP-only raw writes and idempotent retries; automatic schema/field inference; five explicit user-approved compound/array/transform declarations. No physical data tables, queue entries or field IDs seeded by the harness.",
+    "assertions": [
+      "all 14 queries execute through the selected Trino adapter",
+      "compound multi-hop and branched joins with same-array-member correlation",
+      "overlapping OR does not double-count matched parents",
+      "constructed segment and delimiter-prefix keys",
+      "legacy single-collection and right-parent output",
+      "exact integers above JavaScript's safe range and exact sums",
+      "typed value/null/missing groups and empty count/sum/group/record results",
+      "exact raw record identities and original bytes",
+      "every returned executed_queries entry replays to the identical response",
+      "record queries paginate one record at a time with exact union and bytes",
+      "retained snapshot remains identical after replacement, deletion and field-type change; stale current generation is rejected"
+    ],
+    "runs": [
+      {"prefix": "compat_20261108c", "layout": "application default", "result": "14/14 pass", "test_seconds": 42.54, "package_seconds": 43.883},
+      {"prefix": "proj_20261108a", "layout": "scalar creation limit 16", "physical_scalar_columns_assets_people_teams": [15, 9, 9], "result": "14/14 pass", "test_seconds": 40.87, "package_seconds": 42.148},
+      {"prefix": "raw_20261108a", "layout": "scalar creation limit 0", "physical_scalar_columns_assets_people_teams": [0, 0, 0], "result": "14/14 pass", "test_seconds": 38.60}
+    ],
+    "layout_boundary": "Read-only information_schema assertions verify the actual physical layout. Both layouts still use authoritative raw JSON for Trino foreground execution; this is compatibility, not a projection-acceleration performance claim.",
+    "reproduction": "Use the existing three-file application Compose stack with COLLECTION_QUERY_EXECUTOR=trino. Set COLLECTION_SCALAR_PROJECTIONS=16 or 0, recreate only collections-trino, use a fresh TRINO_APPLICATION_PREFIX, and run TRINO_APPLICATION_TEST=1 TRINO_APPLICATION_TENANT=<configured-tenant> TRINO_APPLICATION_EXPECT_QUERY_EXECUTOR=trino TRINO_APPLICATION_EXPECT_LAYOUT=projected|raw go test -race ./tests/lakecontract/trinoapplication -run '^TestApplication(QueryMatrix|QuestionPublicationRace)$' -count=1 -v -timeout=360s. Existing columns are deliberately preserved; fresh collections are required for the raw comparison."
+  },
+  "question_replan": {
+    "test": "TestApplicationQuestionPublicationRace",
+    "boundary": "Production collectionapi question orchestrator in-process, scripted ModelProvider, HTTP-backed metadata/executor ports into the independently built application. Replacement and publication happen after final compatibility checking but before the first HTTP execute. This is a deterministic real publication race, not real-model accuracy or full-host provider wiring.",
+    "compatible_update": "one proposal, first execution conflicts, Go refresh/rebinds and second execution returns exact current count",
+    "referenced_type_change": "two proposals total, first execution conflicts, metadata refetched/replanned once, second execution returns exact current count",
+    "raw_layout_final_run": "both cases pass; selected Trino journal advances for each answered question",
+    "projected_first_run_test_seconds": 3.26,
+    "raw_final_run_test_seconds": 4.55,
+    "raw_matrix_and_replan_package_seconds": 44.545,
+    "remote_type_guard_classification": "Already covered separately by TestTrinoQueryProtectedIceberg in trino-query-protection-2026-11-08.json; this new race exercises publication/generation conflict handling."
+  },
+  "retained_failures": [
+    "First matrix prefix compat_20261108b failed at legacy-right-parent-output: the harness omitted required public Plan.Collection. Fixed the public binding, not the oracle or engine; retained its synthetic data. Nine preceding cases passed. First package elapsed 47.359 seconds.",
+    "Sandboxed API/host/client regressions could not bind httptest loopback listeners. Repeated unchanged with loopback permission.",
+    "Broad lakerecords race selection '^Test(Query|RecordPage|TrinoQuery)' exceeded its aggregate 180-second deadline (package 180.948s) as TestQueryRawVolume was beginning fixture insertion. This is a failed broad regression run, not a capacity result or a clean suite pass. Focused shared-plan/schema/page regressions are recorded separately."
+  ],
+  "regressions": {
+    "api_race_seconds": 46.943,
+    "host_race_seconds": 2.252,
+    "trino_race_seconds": 1.653,
+    "focused_schema_and_record_page_race": {"result": "pass", "seconds": 5.342, "selection": "TestQueryGenerationDoesNotRequireCurrentProfile, TestQueryFieldContractOnUnprofiledData, TestQuerySchemaMismatchCannotCancelIntegrityFailure, TestRecordPage*"},
+    "shared_duckdb_plan_oracles_race": {"result": "pass", "seconds": 3.836, "selection": "TestSharedLogicalPlanOracle and TestSharedRecoveredLogicalPlanOracle"},
+    "root_compile_only": "pass",
+    "vet": "pass: lakerecords, collectionapi, collectionhost and application harness",
+    "documentation_links": "184 Markdown files; 3578 local destinations; zero broken paths"
+  },
+  "local_test_services_stopped": true,
+  "volumes_and_failed_fixtures_preserved": true,
+  "next": "T3 bounded equivalent cost/capacity qualification; T4 live-model/product qualification follows. T2 does not switch the default executor."
+}

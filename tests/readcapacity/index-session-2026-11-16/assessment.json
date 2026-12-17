@@ -1,0 +1,54 @@
+{
+  "gate": "P4.V architecture acceptance",
+  "accepted": false,
+  "candidate": "Per-worker field index writer engine with fresh transactions and failure invalidation",
+  "build_receipt": "build-receipt.txt",
+  "validation": {
+    "full_go_suite": "root-tests.log",
+    "external_bucket_commit_and_delete": "bucket-session.log"
+  },
+  "frozen_pair": {
+    "report": "../growth-pair-indexsession-2026-11-16.json",
+    "arms": {
+      "small": {
+        "SeedRecords": 296,
+        "SeedAdmitted": 296,
+        "SetupSeconds": 69.636650167,
+        "SetupError": "setup derivation did not drain: {AtMS:69613 Schema:0 Fields:2 Typed:0 Counts:0 Membership:0 Error:}",
+        "Pass": false,
+        "Queries": null
+      },
+      "large": {
+        "SeedRecords": 4736,
+        "SeedAdmitted": 4736,
+        "SetupSeconds": 523.365398584,
+        "SetupError": "setup derivation did not drain: {AtMS:523282 Schema:0 Fields:0 Typed:0 Counts:1 Membership:0 Error:}",
+        "Pass": false,
+        "Queries": null
+      }
+    },
+    "queries_measured": false
+  },
+  "fixture_repair": {
+    "reason": "Prepared cleanup candidates included old null object versions; exact version fencing correctly refused their deletion. Prior targeted repair covered only a subset.",
+    "scope": "All 32 shared index table data prefixes",
+    "migrated_null_versions": 1546,
+    "remaining_null_versions": 0,
+    "audit": "legacy-version-migration.jsonl",
+    "log": "legacy-version-migration.log",
+    "verification": "Streamed SHA256 equality, current non-null version fence, durable per-object audit, delete only exact legacy null version, full second inventory. Publisher paused and restarted; no queue state edits."
+  },
+  "followup": {
+    "kind": "Infrastructure replay after complete local version migration",
+    "candidate_binary_unchanged": true,
+    "protocol_unchanged": true,
+    "status": "completed_rejected",
+    "reports": "../index-session-versioned-2026-11-16/",
+    "assessment": "../index-session-versioned-2026-11-16/assessment.json"
+  },
+  "limitations": [
+    "This rejected pair measures no query throughput or accuracy.",
+    "Retained caches do not prove bounded index mutation cost with total dataset growth.",
+    "Changed-collection membership reduction and count generation remain subject to integrated deadlines."
+  ]
+}

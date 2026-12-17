@@ -1,0 +1,63 @@
+{
+  "date": "2026-10-13",
+  "gate": "P3.S3 / early P3.S4 schema publication/readiness scheduling",
+  "fixture": "TestLakeSchemaPopulationTiming: 200 API-written collections, three records each, sequential writes/receipt publication/schema readiness/field reads; no manual refresh",
+  "timing_semantics": "Caller wall-clock waits per 50 collections, not CPU attribution. Publication and schema inference overlap. A single before/after local comparison, not a production throughput guarantee.",
+  "baseline": {
+    "warehouse": "preflight_1791925031650331075",
+    "status": "pass",
+    "elapsed_seconds": 169.03,
+    "scheduler": "all-enrollment round robin",
+    "batches": [
+      {"collections": 50, "writes_ms": 8354, "publication_wait_ms": 4876, "schema_wait_ms": 8594, "fields_ms": 202},
+      {"collections": 100, "writes_ms": 8148, "publication_wait_ms": 4438, "schema_wait_ms": 19644, "fields_ms": 182},
+      {"collections": 150, "writes_ms": 8223, "publication_wait_ms": 4647, "schema_wait_ms": 33338, "fields_ms": 199},
+      {"collections": 200, "writes_ms": 8325, "publication_wait_ms": 4772, "schema_wait_ms": 54510, "fields_ms": 188}
+    ]
+  },
+  "failed_queued_attempt": {
+    "warehouse": "preflight_1791925387628495614",
+    "status": "failed: PostgreSQL 53100 No space left on device, then schema readiness HTTP 503",
+    "elapsed_seconds": 58.40,
+    "last_completed_batch": {"collections": 50, "writes_ms": 7798, "publication_wait_ms": 3886, "schema_wait_ms": 3235, "fields_ms": 153},
+    "following_queue_test": "preflight_1791925445820107492 failed catalog bootstrap HTTP 503 before queue assertions; not a passing test",
+    "recovery": "Reclaimed unused Docker build cache older than 24 hours in colima-json-qualification. Available VM disk became 12 GB. No database or bucket volumes removed."
+  },
+  "queued": {
+    "warehouse": "preflight_1791925707196590322",
+    "status": "pass",
+    "elapsed_seconds": 60.73,
+    "batches": [
+      {"collections": 50, "writes_ms": 7570, "publication_wait_ms": 4044, "schema_wait_ms": 3488, "fields_ms": 150},
+      {"collections": 100, "writes_ms": 7881, "publication_wait_ms": 3867, "schema_wait_ms": 3158, "fields_ms": 214},
+      {"collections": 150, "writes_ms": 7946, "publication_wait_ms": 4001, "schema_wait_ms": 2968, "fields_ms": 157},
+      {"collections": 200, "writes_ms": 8018, "publication_wait_ms": 3759, "schema_wait_ms": 3079, "fields_ms": 162}
+    ]
+  },
+  "implementation": "Optional backend-neutral RefreshQueue; existing PostgreSQL one-row-per-collection work, transactional publication notifications, requested/completed counters, attempt-fenced 60-second leases, 45-second refresh deadline, incomplete work retained, graceful release, indexed adoption pages and fair due audit",
+  "final_index_refinement": {
+    "schema_work_sha256": "e300c4739ac4a051acfa6139b83f54ad386b00eeb033bfecbccbcc6e72ba73d3",
+    "change": "Candidate due/lease predicates use statement_timestamp(), leaving update/expiry checks on clock_timestamp(). Applied after the live regression binary was frozen; model and query logic unchanged.",
+    "explain_before": "Index Only Scan using schema_work_audit; Index Cond: namespace; Filter: audit_at <= clock_timestamp()",
+    "explain_after": "Index Only Scan using schema_work_audit; Index Cond: namespace AND audit_at <= statement_timestamp()",
+    "bucket_regressions": "Final binary passes MaintenanceHandoffNoop, MaintenanceHandoffWorker, QuestionCatalogMeaning (20 scripted trials), SchemaCrossDomainAcceptance (48 exact queries plus two concurrent unchanged-collection reads), SchemaPopulationTiming and SchemaWorkQueue. LAKE_MAINTENANCE_HANDOFF=1 and LAKE_SCOPED_COMMIT=1 were enabled for this combined run. Exit code 0.",
+    "queue_warehouse": "preflight_1791927093392002123",
+    "extra_queue_check": "A pending retry with one-minute backoff cannot be claimed early; advancing only its synthetic ready_at makes it claimable without changing version/lease fencing.",
+    "population_warehouse": "preflight_1791927027819237267",
+    "population_elapsed_seconds": 65.57,
+    "population_batched_waits": [
+      {"collections": 50, "writes_ms": 7443, "publication_wait_ms": 5164, "schema_wait_ms": 3622, "fields_ms": 159},
+      {"collections": 100, "writes_ms": 7622, "publication_wait_ms": 5094, "schema_wait_ms": 3295, "fields_ms": 153},
+      {"collections": 150, "writes_ms": 7605, "publication_wait_ms": 5050, "schema_wait_ms": 3210, "fields_ms": 152},
+      {"collections": 200, "writes_ms": 7564, "publication_wait_ms": 5425, "schema_wait_ms": 3604, "fields_ms": 159}
+    ],
+    "interpretation": "Final predicate refinement preserves safety and flat schema waits. Do not attribute timing differences between the two queued runs solely to the index refinement."
+  },
+  "safety": {
+    "queue_sql_initial": "TestLakeSchemaWorkQueue passes in preflight_1791925692222424071: adoption, eight competing workers, newer requests preserved, partial retry, crash recovery, stale attempt rejection and due audit",
+    "queue_sql_final": "Pass in preflight_1791925861063752852 including wrong-tenant completion rejection",
+    "bucket_api": "CollectionHTTPWorkflow, QuestionDiscovery and QuestionDiscoveryHandoff pass. SchemaCrossDomainAcceptance in preflight_1791925850157782780 passes 48 exact queries, two concurrent unchanged-collection reads, replacements/deletes/retries, restart, stale refusal and raw fidelity.",
+    "maintenance": "MaintenanceHandoffNoop in preflight_1791925925231397910 and MaintenanceHandoffWorker in preflight_1791925934851075957 pass: no-op does not enqueue; source-changing completion increments requested schema work exactly once.",
+    "unit_race_and_vet": "Seven active schema/catalog/API/model/query/host/lake packages pass. Includes idle/no-reopen, incomplete profile, partial retry, audit fairness and graceful shutdown release tests. Full legacy root suite not rerun."
+  }
+}

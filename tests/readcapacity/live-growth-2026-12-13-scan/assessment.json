@@ -1,0 +1,15 @@
+{
+ "decision":"REJECT",
+ "protocol":"../live-growth-protocol.json",
+ "baseline":"../live-growth-2026-12-13-readwork/assessment.json",
+ "diagnostics":"diagnostics/README.md",
+ "changes":"Small prepared joins use direct scans. Two 503 responses allow one final budgeted attempt. The harness preserves actual and expected source IDs.",
+ "axes":{
+  "added_capacity":{"decision":"PASS","evidence":"1177 to 2251 exact in-window scripted completions, 6 to 10 large."},
+  "unrelated_growth":{"decision":"UNMEASURED","evidence":"Growth aborted during setup. Comparison zeros do not measure throughput."},
+  "relevant_growth":{"decision":"UNMEASURED","evidence":"No growth window."},
+  "sustained_reads_and_writes":{"decision":"FAIL","evidence":"Growth seed stopped at 1135 of 4736 core records with HTTP 409 schema_not_ready after the 30 s batch deadline. No OOM kill. PostgreSQL reported a deadlock at 22:32:01.033 UTC. Schema publication waited on field_value_work while the count transition held it and attempted a field_value_pins insert requiring the collection parent. The schema lease remained outstanding until 22:32:58.738 UTC."},
+  "intelligence_and_accuracy":{"decision":"INCOMPLETE","evidence":"First ten live questions correct. No growth question was dispatched."}
+ },
+ "consequence":"Acquire the collection parent before work and shard locks when pinning a previous occurrence snapshot. Retest with fresh warehouses on one build. Preserve all original deadlines."
+}

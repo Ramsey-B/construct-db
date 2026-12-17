@@ -1,0 +1,52 @@
+{
+  "profile": "adaptive-relationship-ranges-verification-v2",
+  "production_qualified": false,
+  "candidate_publisher_integrated": false,
+  "hosted_model_calls": 0,
+  "runs": [
+    {
+      "gate": "initial-adaptive-integration",
+      "command": "go test -race . -run '^TestNativeAdaptiveRelationshipRanges$' -count=1 -v",
+      "enabled": ["DORIS_RELATIONSHIP_ADAPTIVE"],
+      "passed": true,
+      "seconds": 60.769
+    },
+    {
+      "gate": "expanded-single-node-native-race-suite",
+      "command": "go test -race ./... -count=1",
+      "enabled": ["DORIS_RELATIONSHIP_ADAPTIVE", "DORIS_RELATIONSHIP_SKETCHES", "DORIS_AUTHORITY", "DORIS_RELATIONSHIPS", "DORIS_COLLECTION_DISCOVERY", "DORIS_FIELD_CATALOG"],
+      "passed": true,
+      "seconds": 272.689,
+      "scope": "Includes byte-triggered splitting, two worker loops and cross-child type quarantine. Compiled before the final post-split batch assertions; those were tested separately."
+    },
+    {
+      "gate": "final-adaptive-integration",
+      "command": "go test -race . -run '^TestNativeAdaptiveRelationshipRanges$' -count=1 -v",
+      "enabled": ["DORIS_RELATIONSHIP_ADAPTIVE"],
+      "passed": true,
+      "seconds": 76.088,
+      "scope": "Includes post-split batch invalidation and pending-counter settlement on both affected paths, followed by the exact full-record aggregate oracle."
+    },
+    {
+      "gate": "replicated-batch-native-race-suite",
+      "command": "go test -race ./... -count=1",
+      "enabled": ["DORIS_AUTHORITY_BATCH"],
+      "fixture": "one FE, three BEs; isolated disposable volumes; existing local control PostgreSQL",
+      "passed": true,
+      "seconds": 44.512,
+      "scope": "Replicated batch, reservation, cancellation, rollback, takeover, receipts, partial publication and crash-recovery regressions. Not an adaptive-tree process-kill or capacity test."
+    },
+    {
+      "gate": "root-sketch-core",
+      "command": "go test -race ./internal/relationshipsketch -count=1",
+      "passed": true,
+      "seconds": 4.866
+    }
+  ],
+  "vet": {"root_sketch_package": "passed", "native_module": "passed"},
+  "limitations": [
+    "Aggregation ends at the 256 partition roots, not collection-level relationship candidates.",
+    "Field and individual record limits remain; root contention, scheduling work and sustained refresh availability are not scale-qualified.",
+    "Tiny-source/large-target recall and live-model accuracy remain open."
+  ]
+}

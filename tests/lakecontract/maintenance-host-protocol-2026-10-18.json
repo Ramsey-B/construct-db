@@ -1,0 +1,15 @@
+{
+  "gate": "P3.S3 requested maintenance collection-host integration",
+  "hypothesis": "The opt-in supervised service executes and recovers immutable v2 jobs without blocking snapshot reads or write admission, and never retires a live compactor's mutation protection.",
+  "scope": "Actual built collection image and bundled current compactor, synthetic bucket-backed fixture; no model calls, automatic enqueue, expiry, load benchmark or resource-limit increases.",
+  "limits": {"container_cpus": 2, "container_memory_bytes": 2147483648, "worker_attempt_seconds": 10, "test_timeout_seconds": 180},
+  "cases": [
+    "Default-disabled and API-only roles leave a requested job untouched.",
+    "Requested background role publishes a v2 manifest prerequisite and a larger-v1 data rewrite.",
+    "While data commit is held, HTTP raw read/count and replacement admission succeed.",
+    "Graceful stop during held commit reaps child and retains immutable job for restart on original private guard directory.",
+    "After committed rewrite response is held, serving-child death cannot retire still-live inherited compactor guard/use; restart resolves same job from marker.",
+    "Exact original/replaced JSON, count and all-column rewrite fingerprints; all completed workers drain and no query/mutation uses remain."
+  ],
+  "decision": "Any wrong result, unprotected child, changed job/base, leaked child/use or unresolved recovery fails the gate. Preserve failures; correct identified code/harness issues before one bounded confirmation."
+}

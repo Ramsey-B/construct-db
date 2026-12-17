@@ -1,0 +1,105 @@
+{
+  "date": "2026-11-03",
+  "gate": "P4.V structural correction step 3: generation catalog retirement and exact-version export cleanup",
+  "status": "pass_generation_and_owned_exports_native_metadata_and_retained_history_remain",
+  "scope": "Local disposable PostgreSQL, MinIO and Lakekeeper. Actual Iceberg/Parquet and DuckDB oracle queries, Linux cgroup-v2 children. No AWS/model calls, service activation, increased memory caps or changed accuracy policy.",
+  "implementation": {
+    "retirement_fence": "Only a published but no-longer-referenced generation, or fully drained abandoned generation, can retire. Current descriptors, live pins, active read uses even after pin expiry, pending pages and active catalog invocations prevent retirement.",
+    "admission": "Ordered per-table advisory locks cover short metadata transitions only. Reader-use admission and publication use shared locks; retirement uses exclusive locks. No lock spans queries/catalog/bucket IO. Permanent table-name tombstones prevent republishing and new generation invocations.",
+    "catalog_drop": "The pinned native Iceberg REST client verifies expected UUID/head and calls DropTable with purgeRequested=false, then verifies absence. Each child keeps existing cgroup memory/pid/time limits. A lost reply retains the frozen identity; absence on replay settles that same table. Catalog/warehouse/namespace identity is persisted before any drop.",
+    "export_handoff": "After both catalog removals, one indexed source build is handed off per turn. Its source build must be terminal. The existing reclaimer verifies the completed retirement and sole generation/build association before selecting exports. It still requires all non-expiring source uses to end, binds exact object versions, and never lists/deletes a prefix.",
+    "completion": "Retirer RunNext done means both catalog entries are gone and export cleanup is queued, not that all objects are deleted. Object reclamation remains a separate bounded worker turn.",
+    "ownership_assumption": "Managed generation names cannot be recreated or modified by bypass catalog writers/restores. REST deletion has no UUID CAS, so the durable application fence is required. No guarantee is claimed for external actors that bypass it.",
+    "unknown_create": "An abandoned generation with no durably recorded UUID after an uncertain Ensure remains protected for reconciliation; no name-only destructive fallback.",
+    "files": [
+      "internal/lakerecords/count_summary_generation_retirement.go",
+      "internal/lakerecords/count_summary_generation_retirement_process.go",
+      "internal/lakerecords/count_summary_generation_lifecycle.go",
+      "internal/lakerecords/count_summary_generation.go",
+      "internal/lakerecords/count_summary_publication.go",
+      "internal/lakerecords/count_summary_protection.go",
+      "internal/lakerecords/count_summary_reclaim.go",
+      "internal/lakemaintenance/generation_drop.go",
+      "internal/lakemaintenance/cmd/lake-compact/main.go"
+    ]
+  },
+  "native_versioned_pipeline": {
+    "test": "TestCountSummaryGenerationRetirementIcebergProcess",
+    "race_detector": "PASS",
+    "test_seconds": 175.03,
+    "package_seconds": 176.082,
+    "data_files": 3,
+    "delete_files": 4,
+    "map_tasks": 9,
+    "exact_memberships": 125,
+    "exact_value_summaries": 59,
+    "exact_parent_groups": 60,
+    "exact_field_measures": [125, 264, 59, 59, 3, 60, 3],
+    "registered_value_overlap_with_previous_generation": 59,
+    "reduction": {"attempts": 38, "budget_subdivisions": 6, "final_ranges": 6, "healthy_peak_bytes": 131256320},
+    "regroup": {"turns": 396, "attempts": 80, "budget_subdivisions": 8, "healthy_peak_bytes": 146038784},
+    "export": {"accepted_files": 5, "attempts": 6, "healthy_peak_bytes": 41222144},
+    "retirement": {
+      "catalog_tables_removed": 2,
+      "accepted_export_files_preserved_by_nonpurging_catalog_drop": 5,
+      "accepted_export_files_subsequently_deleted_by_exact_version": 5,
+      "settled_export_object_versions_including_manifests_and_failed_attempt": 12,
+      "settled_intermediate_object_versions": 242,
+      "settled_total_object_versions": 254,
+      "pending_unobserved_owned_keys_retained_for_late_upload_reconciliation": 28,
+      "remaining_bound_unsettled_objects": 0,
+      "active_expired_pin_reader_protected": true,
+      "lost_catalog_delete_reply_replayed": true,
+      "retired_republication_rejected": true,
+      "replacement_value_count_after_cleanup": 59,
+      "registrar_and_retirer_max_child_memory_bytes": 26722304
+    },
+    "limits": {"test_host_memory_bytes": 4294967296, "test_host_cpus": 2, "child_memory_bytes": 402653184, "child_swap_bytes": 0, "child_pids": 128, "child_timeout_seconds": 30},
+    "faults": "Map, reduction, regroup and export post-upload OOM/exit faults remain injected. Their receipts are rejected and retry preserves the independent exact oracle. Publication loses pre/post-commit replies. Retirement additionally loses the first successful catalog-delete reply.",
+    "counter_source": "Read-only SQL over this disposable run's registered object rows joined to its completed retirement, after test completion. Export count includes payloads/manifests from successful and failed attempts. Pending keys are not reported as reclaimed.",
+    "measurement_boundary": "Small end-to-end lifecycle fixture, not a volume throughput or model test. Child peak is cgroup memory.peak across registration and retirement, not total fixture memory. Exact values/field measures/overlap are verified before retirement; the replacement is reread after physical export cleanup. Source/delete preservation also retains the separate integrated reduction reclamation gate."
+  },
+  "earlier_native_catalog_only_arm": {
+    "test_seconds": 182.91,
+    "package_seconds": 183.959,
+    "tables_removed": 2,
+    "export_files_preserved": 6,
+    "registrar_and_retirer_max_child_memory_bytes": 23941120,
+    "interpretation": "Passed before export handoff was added. The final versioned arm above qualifies the complete implemented path. Digest partitioning varies with fixture namespace, so file counts and runtime differences are not a throughput comparison."
+  },
+  "controls": {
+    "command": "COUNT_TASK_CONTROL_TEST=1 COUNT_TASK_MINIO_ENDPOINT=<disposable-MinIO> LAKE_POSTGRES_DSN=<disposable-PostgreSQL> go test -race ./internal/lakerecords -run '^TestCountSummaryGenerationRetirement(Protects|Lost|Rejects|Locks)|^TestCountReduction' -count=1 -v -timeout 2m",
+    "result": "PASS, 6.411 seconds",
+    "checks": [
+      "Current descriptor and live pin cannot retire; expired pin with active execution also cannot retire.",
+      "No bucket/catalog IO occurs in the initial freeze transaction. Retired names cannot be republished or used for new reads.",
+      "Changed configured catalog binding rejects before drop.",
+      "A concurrent coordinator cannot issue another drop while a non-expiring invocation is active.",
+      "Lost acknowledgement resumes the identical table UUID/head after coordinator recreation.",
+      "Unresolved publication/abandonment is not retirement permission.",
+      "Shared admissions on the same table pair overlap; exclusive retirement of unrelated tables also proceeds; an exclusive same-table lock cannot bypass active admission.",
+      "A forged export queue grant without matching completed generation retirement/build ownership rejects.",
+      "Existing MinIO lost-object-delete reply, newer replacement version, late upload, corrupt binding, changed store, unversioned refusal and prewrite-registration tests still pass."
+    ],
+    "generation_regression": "Paged 4097-descriptor control, long-key page adaptation, abandonment drain and unresolved-use controls PASS under race, 23.619 seconds. Native registration capacity is retained prior evidence, not rerun as part of this turn.",
+    "native_rest_adapter": "TestGenerationDropNoPurge passes against a local HTTP server: wrong UUID/head reject, purgeRequested=false, absence replay does not delete again, and non-generation table names reject.",
+    "root_regression": "go test ./... PASS; lakerecords 61.149 seconds. External integrations remain opt-in.",
+    "maintenance_regression": "go test ./... PASS in the separately pinned module: maintenance 2.663 seconds, command 1.159 seconds.",
+    "vet": "Root lakerecords and pinned maintenance module PASS. gofmt clean.",
+    "documentation": "183 Markdown files, 3294 local destinations, zero broken local paths; evidence JSON parses.",
+    "cleanup": "Removed only the disposable test worker and isolated PostgreSQL/MinIO/Lakekeeper containers/network. Generated tmpfs data is reproducible from the tests; application containers/volumes were not removed."
+  },
+  "reproduction": {
+    "fixture": "tests/lakecontract/compose.count-summary-tasks.yaml --profile inventory; isolated tmpfs PostgreSQL/MinIO/Lakekeeper. Cached Linux Go image, private cgroup namespace, no host mounts, 4-GiB/two-CPU disposable test container. Test-only credentials; bootstrap catalog once.",
+    "build": "In internal/lakemaintenance: GOPROXY=off go build -o /tmp/count-generation-registrar ./cmd/lake-compact",
+    "run": "COUNT_TASK_CONTROL_TEST=1 COUNT_TASK_CGROUP_TEST=/sys/fs/cgroup/tasks COUNT_TASK_REGISTER_BINARY=/tmp/count-generation-registrar with disposable PG/MinIO/catalog endpoints and qualified extension directory: GOPROXY=off go test -race ./internal/lakerecords -run '^TestCountSummaryGenerationRetirementIcebergProcess$' -v -count=1 -timeout 8m",
+    "fixture_setup_note": "Initial private-cgroup setup refused enabling controllers while the container's idle PID 1 remained in its root group. Moving that PID and the test shell into the private supervisor group resolved setup without changing host cgroups or limits."
+  },
+  "remaining": [
+    "Native metadata/manifest object ownership and reclamation, plus bounded retained commit/snapshot history; non-purging catalog removal does not reclaim them.",
+    "Map/shared artifact cleanup and legacy unregistered object reconciliation.",
+    "Unknown table-creation responses without a recorded UUID remain conservatively protected.",
+    "Durable control tombstones/bindings remain retained; control-history pruning is not implemented.",
+    "Existing 4-MiB source-vector and empty-generation policy closure, then fixed-resource 1/2/4-worker and doubled-data/capacity qualification before host activation."
+  ]
+}

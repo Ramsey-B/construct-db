@@ -1,0 +1,2367 @@
+openapi: 3.1.0
+info:
+  title: ConstructDB opt-in collection API
+  version: 0.1.0
+  description: |
+    Separate handler, not a replacement for the legacy v1 API or a default listener.
+    The host authenticates callers and supplies their tenant through TenantResolver;
+    tenant identity is never accepted from request bodies. Authentication deployment
+    is host-defined. The opt-in json-collections Compose host uses a configured bearer
+    token mapped to one fixed tenant; it is a local profile, not production IAM.
+    Paths encode collection/record IDs as URI path segments, including encoded slashes.
+    Literal dot-only IDs must encode each dot as %2E to avoid URL path normalization.
+    Writes preserve raw JSON bytes. PUT is whole-record replacement, not merge.
+    Obtain and persist an operation token before PUT/DELETE. Reuse that SAME token
+    for retries, including unknown outcomes; do not mint a new token on timeout.
+    202 acknowledges durable admission, not publication or schema readiness.
+    Start CollectionAPI.RunWorkers alongside serving to publish and infer automatically.
+    After references require retained published receipts; they are minimum visibility
+    guarantees, not historical exact-version reads. Queries select a current protected
+    cut and require a matching complete catalog plus the requested generation.
+    Current inferred execution supports string, boolean and exact signed-int64
+    integer-token fields, records, counts and scalar integer sums (including groups
+    and correlated array filters). All observed non-null values must qualify;
+    numeric strings, decimal/exponent spellings and out-of-range integers are not
+    coerced. Send exact integer JSON tokens using a precision-preserving client;
+    JavaScript Number cannot represent every int64. Sums widen beyond int64 and
+    return decimal strings; any matched null/missing sum input refuses the answer,
+    and empty sums have no value (the sum key is omitted). Array-valued sums/group keys remain
+    unsupported; array relationships use explicit element_tuple_v1 semantics below.
+    number_kinds describes all numeric spellings, including unsupported
+    ones; type filters still use the JSON type number, not integer.
+    Metadata bodies are capped at 64 KiB and raw records at 32 MiB (33,554,432 bytes).
+    GET on the record endpoint returns its original bytes, including records larger
+    than the query-result output budget. Handler operations receive a 30-second
+    context deadline. The host must also set HTTP server
+    ReadHeaderTimeout, ReadTimeout, WriteTimeout and concurrency/admission limits;
+    a context deadline alone does not interrupt an arbitrarily slow request body.
+    The opt-in host supplies these limits: 8 active API requests, 32 accepted
+    connections by default, 5-second header and 35-second read/write timeouts;
+    request overload returns 429. GET /readyz reports initialized process health,
+    not schema completeness. Workers start automatically; no refresh endpoint is needed.
+    Extra JSON keys, duplicate envelope keys and case-folded aliases are rejected.
+    Raw record documents may have duplicate keys; their schema is explicitly incomplete.
+paths:
+  /v2/collections/{collection}/tags:
+    parameters: [{$ref: '#/components/parameters/Collection'}]
+    get:
+      summary: Read caller-managed collection tags
+      description: |
+        Authenticated tenant only. Unset tags return revision 0 and an empty array,
+        including before ingestion. This is not an existence or readiness check.
+        Labels survive schema publication; no raw data is read.
+      responses:
+        '200':
+          description: Current tag set and independent metadata revision
+          content: {application/json: {schema: {$ref: '#/components/schemas/CollectionTags'}}}
+        default: {$ref: '#/components/responses/Error'}
+    put:
+      summary: Replace the complete collection tag set with revision checking
+      description: |
+        Requires host authorization for collection.tags.write. expected_revision=0
+        creates the first set; later updates must match GET's revision or return 409.
+        tags=[] clears the set while retaining its revision fence. Labels are trimmed,
+        lowercased, deduplicated and sorted. Up to 64 input tags, each at most 64
+        UTF-8 bytes after normalization; empty/control-character labels are rejected.
+        Tags group semantic collections; they are not tenant/access scopes, ID
+        namespaces, relationship approval, or evidence for deduplicating records.
+        May be set before ingestion. No model, embedding or record scan is required.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [expected_revision, tags]
+              properties:
+                expected_revision: {type: integer, format: int64, minimum: 0}
+                tags: {$ref: '#/components/schemas/CollectionTags/properties/tags'}
+            example: {expected_revision: 0, tags: [devices, intune]}
+      responses:
+        '200':
+          description: Canonical tag set with incremented revision
+          content: {application/json: {schema: {$ref: '#/components/schemas/CollectionTags'}}}
+        default: {$ref: '#/components/responses/Error'}
+  /v2/collections/search:
+    post:
+      summary: Discover published collection schemas in bounded metadata pages
+      description: |
+        Tenant comes only from authentication. Requires the configured CollectionReader
+        port (enabled in the opt-in lake host). Searches collection IDs (text),
+        inferred JSON field paths (field_text), and live scoped note prose
+        (description_text), plus exact collection tags (all requested labels required),
+        combined with AND. Text filters are literal
+        case-insensitive substrings, not SQL/wildcards or semantic relevance ranking.
+        Alternatively supply exact_collection for a case-sensitive indexed identity
+        lookup, without text, field_text, description_text, tags or after_collection. It returns zero or one
+        published entry, never a continuation. A miss does not establish zero records.
+        No raw records, field examples, sketches, physical source identities, bucket
+        scan or model call. Returns collection IDs, catalog generations and caller tags
+        with their independent revisions. Tag edits are immediately searchable; schema
+        publication does not overwrite them. Tag-only unpublished collections stay absent.
+        Byte-ordered keyset pages use next_collection as the next after_collection;
+        preserve filters between pages. At most 100 entries; empty continuation means
+        this read has no more matching entries, not proof of a complete current dataset.
+        Coverage is published_schemas_only: newly ingested collections without any
+        published schema are absent, and incomplete/old generations can appear.
+        Freshness is unchecked. Resolve /schema and /fields/search before execution;
+        discovery cannot authorize a query. Pages are independent metadata reads, not
+        a pinned snapshot. Concurrent inserts before the cursor need a new traversal.
+        Description matches require explicit collection, subset or field scope;
+        tenant-wide notes do not identify candidate collections. Deleted notes and
+        unpublished collections are excluded. Prose does not establish field types,
+        relationships or matching records. The question workflow separately fences
+        description revisions before and after planning/execution.
+        Filtered searches can inspect metadata beyond the returned page; no constant
+        lookup-cost guarantee. This is catalog navigation, not result pagination.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CollectionSearch'}
+            example: {limit: 20, field_text: software}
+      responses:
+        '200':
+          description: Bounded published-schema discovery page, with explicit coverage
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CollectionPage'}
+        default: {$ref: '#/components/responses/Error'}
+  /v2/questions:
+    post:
+      summary: Propose and execute a metadata-bound natural-language query
+      description: |
+        Experimental opt-in collection-question-v2 workflow. Requires a host-configured
+        provider; disabled by default. A question alone enables collection discovery.
+        Optional explicit scope constrains execution; optional row/byte budgets
+        default independently to 100 rows / 1 MiB. These are output budgets, never
+        aggregate input limits. The host may configure lower output ceilings and
+        a collection ceiling of 1-16 (default eight). The bounded wider-query live
+        regression passes; broader/loaded latency qualification remains open.
+        Tenant comes from authentication.
+        Oversized ungrouped record answers fall back to a snapshot-bound page without
+        another model call. Successful responses contain either result (whole answer)
+        or page (one complete page, not a whole-result count). Continue with page.next_cursor
+        at the page.cursor_collection endpoint. Aggregate inputs are never paged.
+        Eligible join-tree answers include a caller-carried follow_up object.
+        Supply it with the next question to preserve the full prior selection using
+        data_policy=current. Go checks inherited predicates, OR branches, mapping
+        revisions, collections and visibility receipts; prior count/page membership
+        is not frozen. This is not authorization. Opt-in retain_snapshot=true returns
+        previous_snapshot context bound to the original data and historical field
+        contracts for five minutes, surviving replacements/deletes and API restart.
+        Retained scope cannot expand; expiry/close returns 410 without reading current
+        data. Grouped prior answers require one explicit group_keys array copied
+        from the selected result group in group_by order. Missing keys clarify with
+        zero inference; malformed keys reject. Go adds their predicates before
+        planning. Types, null/missing distinctions and exact integers are preserved.
+        Small schemas load complete inferred metadata (64 fields per collection,
+        128 total) for one-call planning. Wider schemas use bounded model-directed
+        field-path search through the same Catalog port: up to four lookups per
+        decision, 16 fields per page, 128 distinct retrieved fields total. Fields
+        retain stable IDs, types and array ancestry; partial retrieval is explicit.
+        Search cursors are bound to the issued collection and literal path filter.
+        The optional FieldLookup port also allows selection of already supplied
+        field-scoped descriptions for one-field indexed ID retrieval. The model
+        need not guess the path from the description's wording. Selected note IDs
+        and revisions appear in the field_navigation trace; wrong scope, changed
+        notes, mixed path/description lookups and incompatible field contracts reject.
+        Profiling lag alone does not block planning or compatible execution. Missing
+        references are unresolved metadata, not evidence of zero matching records.
+        Large field-note sets use literal description-text search with issued,
+        filter-bound ID cursors: eight notes/page, eight pages/question, 64 loaded
+        notes total. All broad notes (at most 32/collection) and all applicable notes
+        on each retrieved field (at most 32/read) must fit without truncation.
+        Matching field descriptions automatically load inferred fields when supported.
+        After two empty targeted description searches without new targeted notes,
+        new description searches are disabled; field-path recovery and clarification
+        remain available. Empty note search alone never establishes absent fields.
+        Every issued description continuation must be completed before a query.
+        Tenant/namespace description revisions fence insertions, edits and deletions,
+        including previously unseen notes. Up to 32 approved mappings remain required. Overflow
+        refuses rather than dropping fields/meaning. Wide-schema inputs including
+        instructions and output schema fit 64 KiB per call, context JSON totals at
+        most 128 KiB for explicit scope (64 KiB after discovery). These are
+        per-question retrieval bounds, not limits on stored schema width.
+        Two distinct complete empty initial targeted lookups without new targeted
+        field IDs stop with insufficient_context and field_navigation.stop_reason
+        empty_field_search_budget. This is a retrieval-cost stop, not proof of field
+        or record absence. The entire batch is checked: a newly targeted field
+        restores the allowance, even if previously enumerated. Enumeration-only
+        pages and repeated target matches do not reset it; empty continuation
+        pages do not count as new misses. Distinct missing description IDs also
+        consume the empty-search allowance; successful new described fields reset it.
+        Example/source/meaning checks remain in force before a terminal refusal.
+        Scalar examples are excluded unless the host separately grants audience=model
+        for that principal/tenant/collection/field. Caller-only grants do not qualify.
+        Descriptions and examples are untrusted data and may contain sensitive values.
+        Model transfer requires an appropriate operator-configured endpoint policy.
+        Explicit scopes use one call for small schemas, at most six for wide schemas;
+        no silent retry, raw corpus, SQL tools,
+        approval or mutation. discover:true adds collection-discovery-v1 decisions
+        through the SAME provider port: search bounded catalog pages, inspect scoped
+        notes/approved relationships, select discovered IDs, or abstain. When bounded
+        candidate query metadata fits, one decision selects scope and proposes a query
+        together; the same exact validator executes it without another model call.
+        By default twelve discovery decisions and thirteen model calls total,
+        including fallback field navigation and final query, share the 30-second
+        deadline. Hosts may configure 2-32 discovery decisions; this does not extend
+        the deadline or context budgets.
+        Search pages contain at most 20 IDs/generations. Inspection includes up to eight
+        notes and eight approved mappings with explicit more-results flags. No raw
+        records are scanned to follow approved neighbors: inspection performs at most
+        eight additional catalog searches (20 entries each), accepts exact endpoint-ID
+        matches only, and exposes verified related_collections. Long endpoint IDs or
+        non-matching bounded searches remain hints, not verified candidates. No extra
+        model round trip is needed for each verified neighbor. No raw samples enter
+        discovery. A first search
+        page containing exactly one collection and no continuation may include that
+        collection's inspection automatically. This does not select scope. The same
+        note/mapping limits and revision checks apply. Optional lookup is capped at
+        500 ms and omitted atomically on failure or if the next discovery input would
+        exceed its existing byte budget. Explicit inspection remains available.
+        Optional query-metadata preparation is bounded to the configured collection
+        ceiling, with no examples. A unique-root breadth-first look-ahead follows
+        approved neighbors, at most MaxCollections-1 speculative inspections.
+        Expansion and field preparation share 500 ms plus the remaining initial
+        readiness allowance; the whole request retains its 30-second deadline.
+        Candidate overflow, partial pages or failed reads discard the expansion.
+        When combined query metadata is too large but complete inspection evidence
+        fits, a scope-only handoff retains that evidence and the final planner loads
+        the chosen fields. No oversized query proposal is truncated to make it fit.
+        This does not choose scope; ordinary model-directed navigation remains.
+        Partial/oversized/failed query staging is discarded;
+        combined prompt/schema/context must fit the same 32 KiB discovery input cap.
+        Admitted candidate schema/source and meaning revisions remain fenced even
+        when a candidate is omitted from the final selected scope.
+        Selection is limited to the configured collection ceiling (at most sixteen);
+        wide schemas use field navigation after selection rather than combined
+        planning. When schema width overflow is observed, select_fields can select
+        scope and request its first field pages in the same discovery decision.
+        With description revision support, select_descriptions can instead request
+        initial scoped note searches and inferred-field hydration in that decision.
+        These searches are restricted to the selected known IDs with empty initial
+        cursors; no discarded frontier additions become selectable. Unknown
+        IDs/cursors, repeat searches and mixed decisions refuse.
+        If two initial searches establish no catalog candidate, the server returns
+        insufficient_context without a further model call. This bounded retrieval
+        refusal does not establish that matching records are absent.
+        Discovery prompts plus schema and context are capped at 32 KiB per call;
+        cumulative discovery context JSON at 128 KiB. Final planning keeps its 64 KiB
+        bound. Budgets are byte limits, not token or price guarantees. No automatic retry.
+        Discovery responses expose searches/pages, inspected IDs and selected_scope,
+        with scope_policy:published_candidates, published_schemas_only coverage and
+        exhaustive:false. Inferred fields can identify scope without a supplied name.
+        Competing plausible candidates require clarification. This is not proof
+        of complete/current tenant inventory: unpublished schemas can be absent.
+        Exhaustive cross-collection requests must clarify rather than silently select
+        a subset. A zero search result is not a zero data count. Model selection remains
+        untrusted interpretation; clients can inspect or confirm the reported scope.
+        Discovered generations and inspected note/mapping revisions are rechecked;
+        changes discard the answer. Final execution retains all ordinary safety checks.
+        The model selects known semantic IDs; ordinary execution revalidates types,
+        array scopes, relationship revision and protected current source generations.
+        Writes during planning can return 409; reissue to plan against current data.
+        Loaded description revisions are checked before and after execution. This is
+        not an immutable metadata transaction; newly added notes can appear next time.
+        Returns exact executor records/aggregates plus the selected plan and
+        executed_queries. Ordinary answers contain one bound logical Query. An
+        explicit additive count across every selected source can contain 2–16
+        independently bound count queries whose exact counts the server sums;
+        never partial
+        data as a complete answer. Exact execution does not prove correct interpretation
+        of arbitrary natural language. This development path is not production-qualified.
+        Supported planning surface is join_tree_v1 over each supplied query scope: connected
+        acyclic chains/branches of approved compound/constructed/element-tuple mappings,
+        parent records/counts, scalar integer sums/groups and OR-of-AND same-element
+        filters. Generation/revision vectors are bound by the server, never the model.
+        Automatic statistical relationship selection, page-specific or ranked/HAVING group follow-ups, averages, element aggregates,
+        grouped-result pagination and exports are not implemented here; unsupported requests must abstain.
+        Transport failure is a safe provider_unavailable abstention, not provider text.
+        Planning and execution share the existing 30-second HTTP deadline.
+        Each executed_queries item can be edited and POSTed as the body to
+        /v2/collections/{item.plan.collection}/queries/execute (URL-encode the collection
+        path segment), using ordinary authentication and without another model call.
+        For previous_snapshot results instead use queries/snapshots/execute (or
+        queries/snapshots/page for raw pages) on
+        snapshot.collection with token and query to preserve the historical cut.
+        Includes limits, visibility receipts and schema/mapping version bindings.
+        These are validated logical requests, not backend SQL or an internal scan log.
+        Refusals/errors omit executed_queries. The existing plan is retained for
+        compatibility on single-query answers and omitted for multi-query aggregates.
+        Queries contain caller-visible filter values; treat them as
+        sensitive data. Replay rechecks current authorization, generations and revisions;
+        it is not a capability grant or historical time-travel. After changes, reload
+        current metadata and revalidate the edited query or ask the question again.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/QuestionRequest'}
+      responses:
+        '200':
+          description: Exact data with its validated plan, or an explicit abstention
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/QuestionResult'}
+        default: {$ref: '#/components/responses/Error'}
+  /v2/collections/{collection}/records/{record}/operations:
+    parameters:
+      - {$ref: '#/components/parameters/Collection'}
+      - {$ref: '#/components/parameters/Record'}
+    post:
+      summary: Obtain a record-bound retry token; create storage for a new collection
+      description: Empty body. Concurrent first-time provisioning may require retry. Does not write a record.
+      responses:
+        '201':
+          description: Persist this token before submitting a mutation
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [operation_id]
+                properties: {operation_id: {type: string}}
+        default: {$ref: '#/components/responses/Error'}
+  /v2/collections/{collection}/records/{record}:
+    parameters:
+      - {$ref: '#/components/parameters/Collection'}
+      - {$ref: '#/components/parameters/Record'}
+    put:
+      summary: Insert or fully replace a record using its caller-owned ID
+      parameters: [{$ref: '#/components/parameters/Operation'}]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {}, example: {lines: [{sku: widget, variant: red}]}}}
+      responses:
+        '202': {$ref: '#/components/responses/Receipt'}
+        default: {$ref: '#/components/responses/Error'}
+    delete:
+      summary: Explicitly delete a record
+      description: Empty body. No source-side deletion detection is performed.
+      parameters: [{$ref: '#/components/parameters/Operation'}]
+      responses:
+        '202': {$ref: '#/components/responses/Receipt'}
+        default: {$ref: '#/components/responses/Error'}
+    get:
+      summary: Read exact original JSON independently of schema readiness
+      parameters:
+        - name: After-Operation
+          in: header
+          schema: {type: string, maxLength: 4096}
+          description: Optional published operation on this record; pending returns 409
+      responses:
+        '200':
+          description: Exact bytes, not JSON reserialization. A later replacement may be returned.
+          headers:
+            X-Record-Revision: {schema: {type: integer, format: int64}, description: Physical payload revision}
+          content: {application/json: {schema: {}}}
+        default: {$ref: '#/components/responses/Error'}
+  /v2/collections/{collection}/records/{record}/operations/{operation}:
+    parameters:
+      - {$ref: '#/components/parameters/Collection'}
+      - {$ref: '#/components/parameters/Record'}
+      - name: operation
+        in: path
+        required: true
+        schema: {type: string, maxLength: 4096}
+    get:
+      summary: Poll durable publication receipt
+      responses:
+        '200': {$ref: '#/components/responses/Receipt'}
+        default: {$ref: '#/components/responses/Error'}
+  /v2/collections/{collection}/schema:
+    parameters: [{$ref: '#/components/parameters/Collection'}]
+    post:
+      summary: Inspect catalog readiness relative to a captured published data cut
+      description: |
+        Send {} or after references. Pending writes in after return 409. A ready
+        response is point-in-time, not a promise against later writes. coverage_complete
+        describes the catalog population; state must also be ready to match this cut.
+        No raw-data profiling is triggered by this endpoint. Unknown collections return 404.
+        Background inference may need multiple checkpointed turns. Pending private
+        checkpoints never count as a ready schema; until publication, the existing
+        catalog remains missing or stale relative to changed data. Raw reads remain
+        independent of schema readiness.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties: {after: {$ref: '#/components/schemas/AfterList'}}
+      responses:
+        '200':
+          description: Compact status, not the whole schema
+          content: {application/json: {schema: {$ref: '#/components/schemas/SchemaState'}}}
+        default: {$ref: '#/components/responses/Error'}
+  /v2/collections/{collection}/fields/search:
+    parameters: [{$ref: '#/components/parameters/Collection'}]
+    post:
+      summary: Search/page inferred fields within one catalog generation
+      description: |
+        Literal case-insensitive substring search over canonical paths, optionally
+        filtered by an observed JSON type. Reuse generation and filters on subsequent
+        pages; next_path is the exclusive after_path cursor. Empty next_path means
+        exhausted within this catalog, not proof about unprofiled records. A changed
+        generation returns 409. Source and coverage describe catalog evidence, not a
+        fresh data capture; use schema for readiness. Reads an indexed field store
+        under one metadata snapshot; it does not load the full schema payload.
+        Path ordering is UTF-8 byte order. Text is literal, including percent,
+        underscore and backslash; selective text can use a trigram index. Short or
+        broad text may still scan fields in this collection. No raw samples.
+        Legacy profile generations return 409 until the automatic worker rebuilds
+        current evidence; absent new statistics are never returned as known zero.
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/FieldSearch'}}}
+      responses:
+        '200':
+          description: Bounded field page
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [generation, source, coverage_complete, fields]
+                properties:
+                  generation: {type: integer, format: int64}
+                  source: {type: string}
+                  coverage_complete: {type: boolean}
+                  next_path: {type: string}
+                  fields: {type: array, maxItems: 100, items: {$ref: '#/components/schemas/Field'}}
+        default: {$ref: '#/components/responses/Error'}
+  /v2/collections/{collection}/fields/{field}/examples:
+    parameters:
+      - {$ref: '#/components/parameters/Collection'}
+      - {name: field, in: path, required: true, schema: {type: string, minLength: 1, maxLength: 128}}
+    post:
+      summary: Read authorized bounded examples for one inferred field
+      description: |
+        Disabled by default (403). The host must construct NewWithOptions with an
+        Examples port and an ExampleAuthorizer that explicitly grants the authenticated
+        principal, tenant, collection, field and audience. Requesting an audience is
+        not permission; a caller grant does not grant model exposure. No wildcard
+        permissions, automatic PII detection or redaction is implied. Denied fields
+        disclose no examples; ordinary field search always omits values.
+        Requires the requested generation and a complete catalog matching a captured
+        current published cut. Stale/incomplete/changed generations return 409, missing
+        field IDs return 422. Writes after capture can advance the collection; source
+        identifies the evidence cut, not a promise of latest-at-response data.
+        Values are maintained by automatic inference and read from one indexed field,
+        not sampled by rescanning records at request time. No hosted model is called.
+        Examples are untrusted data, never instructions, enums, frequency estimates,
+        uniqueness/relationship proof or exact query authority. Treat even short values
+        as potentially sensitive. Policy denies exposure; it does not delete private
+        catalog/checkpoint values or guarantee erasure from backups/WAL.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [generation, audience]
+              properties:
+                generation: {type: integer, format: int64, minimum: 1}
+                audience: {enum: [caller, model]}
+      responses:
+        '200':
+          description: Authorized hints bound to a complete captured schema generation
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [generation, source, field_id, examples]
+                properties:
+                  generation: {type: integer, format: int64}
+                  source: {type: string}
+                  field_id: {type: string}
+                  examples: {$ref: '#/components/schemas/ValueExamples'}
+        '403': {description: No explicit host grant for this principal/scope/audience}
+        default: {$ref: '#/components/responses/Error'}
+  /v2/collections/{collection}/fields/{field}/relationships/search:
+    parameters:
+      - {$ref: '#/components/parameters/Collection'}
+      - {name: field, in: path, required: true, schema: {type: string, minLength: 1, maxLength: 128}}
+    post:
+      summary: Find cross-collection relationship proposals from private inferred value evidence
+      description: |
+        Searches within the authenticated tenant, without caller-supplied collection pairs.
+        The requested anchor generation must describe its captured current data cut.
+        Candidate endpoints identify their indexed schema generation and source; candidate
+        data freshness is NOT checked. All results are proposed and non-executable.
+        Equality overlap is not business meaning, key uniqueness, ownership, or join authority.
+        Booleans, floats, mixed/unsupported types and partial value coverage are ineligible.
+        Pure date/time strings and exact small domains containing only boolean strings or
+        known empty/nil UUID placeholders are excluded from standalone discovery.
+        Singleton strings/integers may probe the index. Index enrollment requires eight
+        distinct retained hashes or a non-placeholder UUID-shaped string population.
+        This still misses pairs of small opaque-ID populations; eligible=false is not
+        proof that no semantic relationship exists. Enrollment is not automatic-use policy.
+        Uses at most 128 private hashes per field, 1024 matching posting rows, 64 candidate
+        field lookups and 32 returned proposals. Truncated is explicit. Even without
+        truncation, sketch-based retrieval is not exhaustive; sampled absence proves nothing.
+        Containment is a point estimate below a shared strict hash cutoff, without calibrated
+        confidence bounds. Hash collisions remain possible. Multiplicity/fan-out is not measured.
+        Raw values, hashes and examples are never returned. No approved relationship is created.
+        Each candidate includes signals (relationship-signals-v1): per-side population,
+        coverage, array occurrence and format counts, directional containment, observed
+        matched distinct count, and unassessed meaning/scope/parent uniqueness/multiplicity.
+        A null signals containment means no observations below the common sampling cutoff,
+        not zero overlap. The legacy weight remains a ranking heuristic, not a probability.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [generation, limit]
+              properties:
+                generation: {type: integer, format: int64, minimum: 1}
+                limit: {type: integer, minimum: 1, maximum: 32}
+      responses:
+        '200':
+          description: Bounded, non-authoritative relationship evidence
+          content: {application/json: {schema: {$ref: '#/components/schemas/RelationshipPage'}}}
+        default: {$ref: '#/components/responses/Error'}
+  /v2/collections/{collection}/relationships/validate:
+    parameters: [{$ref: '#/components/parameters/Collection'}]
+    post:
+      summary: Measure exact current-data coverage and multiplicity for a proposed mapping
+      description: |
+        Read-only measurement, not approval or query authority. Left collection must
+        match the path. Both generations must cover the freshly observed source vector.
+        Complete private metadata may determine exact direct-key counts without file
+        access; both current catalog identities are still checked, including on cache
+        hits. Otherwise validation uses protected data cuts. Receipt-bearing requests
+        always retain protected capture and write-visibility checks. Metadata observation
+        never authorizes unprotected execution.
+        Supports the same scalar, compound and registered constructed keys as declared
+        execution, plus correlated array tuples with key_mode element_tuple_v1.
+        No caller SQL, schema types overriding
+        inference, sample-based counts, filters or limits that turn partial scans into
+        complete evidence. Whole-input coverage and transformation guards remain active.
+        Groups keys before joining; computes exact pair counts without expanding row
+        pairs. Counts describe all current parent records at the captured source vector,
+        not an atomic cross-collection business transaction or future writes. No raw
+        values or key hashes are returned. Missing/null components never match; empty
+        strings are values. Match/coverage ratios can be derived from integer counts;
+        a zero denominator means unavailable, not perfect coverage.
+        The structural policy assesses each direction independently: at least eight
+        matched distinct keys, all non-null source keys matched, and unique reference
+        keys throughout the reference collection. Null/missing source keys are reported
+        by records minus keyed_records, not counted as matched. Account scope and
+        business meaning remain unverified even when the structural check passes.
+        Element mode uses exact_parent_key_memberships_v1 evidence and
+        complete_membership_unique_reference_v1 assessment. Parent counts remain
+        distinct records; key_memberships counts distinct (parent, complete key tuple)
+        associations, and matched_key_memberships counts those having a reference.
+        Repeated elements within a parent count once. A parent matching one key does
+        not hide another unmatched key: automatic eligibility requires ALL non-null
+        memberships to match, and each reference key to belong to at most one parent.
+        The eight-distinct-match minimum is collection-wide, not per record.
+        In element mode join_pairs counts (left parent, right parent, matching key)
+        triples, not distinct parent pairs; max_matches_per_left/right is the maximum
+        opposite-side parent count for one matching key, not total neighbors per parent.
+        A successful response cannot be submitted as authorization to queries/execute.
+        Exact evidence is cached by tenant, both source identities and all resolved
+        key/operator bindings; hit/miss/shared/disabled is explicit. Same-instance
+        concurrent misses share exact validation work, with at most 32 distinct
+        tracked in-flight identities; excess returns capacity_exhausted (429).
+        Identities over 60000 encoded bytes bypass cache/coalescing and remain
+        subject to ordinary host admission. Waiters may
+        cancel independently; leader failure is propagated and a later call can retry.
+        Generation checks and
+        structural policy evaluation still run. Corrupt/evicted entries are misses.
+        Exact validation may scan both selected collections; the existing 20-second
+        engine deadline, snapshot lifetime and host admission/resource limits apply.
+        Timeout, stale/incomplete evidence or unsupported semantics are errors, never
+        a successful zero count. Successful host-scoped automatic queries enroll
+        bounded background refresh; this validation endpoint alone does not enroll it.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [definition]
+              properties:
+                definition: {$ref: '#/components/schemas/RelationDefinition'}
+                after: {$ref: '#/components/schemas/AfterList'}
+                right_after: {$ref: '#/components/schemas/AfterList'}
+      responses:
+        '200':
+          description: Exact snapshot-bound evidence and structural assessment; no approval created
+          content: {application/json: {schema: {$ref: '#/components/schemas/RelationshipValidation'}}}
+        default: {$ref: '#/components/responses/Error'}
+  /v2/collections/{collection}/relationships/suggest:
+    parameters: [{$ref: '#/components/parameters/Collection'}]
+    post:
+      summary: Generate compound extensions from bounded private inferred metadata
+      description: |
+        Given a baseline mapping and current generations, nominate additional scalar
+        components without supplying their field IDs or names. This is read-only,
+        scoped candidate generation, not autonomous background exploration, exact
+        tuple validation or approval. No raw-record scan, model call, public value
+        examples or global field Cartesian search. Both collection source cuts and
+        baseline field bindings are checked. The baseline has 1–3 components and
+        scalar key mode; array candidate generation remains unsupported (explicit
+        array declarations and refinement are unchanged).
+
+        Reads up to 64 private signature/field rows per endpoint in one metadata
+        transaction, with one lookahead row to detect truncation. Typed string and
+        exact-integer fields with at least two retained distinct values are eligible;
+        constants, booleans, mixed types and arrays are excluded. Low-cardinality
+        signatures stay out of global standalone-key postings. Signature version 2
+        is automatically republished from retained inference evidence on upgrade.
+
+        At most 4096 scoped field pairs are compared with common-cutoff sketches.
+        Require at least two shared retained hashes and at least 0.5 containment in
+        either direction. Rank by non-null population coverage product, containment,
+        unsampled before sampled, smaller observed matched domain, then stable field
+        IDs. This scope-first heuristic is NOT a semantic confidence probability or
+        the standalone relationship-weight order. Keep the top three components and
+        generate their compatible subsets up to four total key components (at most
+        seven extensions). Conflicting alternatives remain proposals, never authority.
+
+        Truncation flags either field-page or component-budget loss. Even an
+        untruncated result is not exhaustive: sampled absence, thresholds and excluded
+        types can miss valid relationships. Only exact tuple comparison can establish
+        measured improvement. No hashes, raw values or samples are returned.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [definition]
+              properties:
+                definition: {$ref: '#/components/schemas/RelationDefinition'}
+      responses:
+        '200':
+          description: Bounded metadata-generated hypotheses, not execution authority
+          content: {application/json: {schema: {$ref: '#/components/schemas/CompoundSuggestions'}}}
+        default: {$ref: '#/components/responses/Error'}
+  /v2/collections/{collection}/relationships/refine:
+    parameters: [{$ref: '#/components/parameters/Collection'}]
+    post:
+      summary: Compare bounded compound-key hypotheses against an exact baseline
+      description: |
+        Read-only refinement, not background exploration, approval or query execution.
+        Supply a baseline mapping and either 1–8 independent lists of additional typed
+        components, or discover:true with no supplied extensions. Discovery uses
+        the same bounded metadata generator as relationships/suggest, then validates
+        its at most seven hypotheses against the baseline. Discovery and exact
+        validation must bind identical sources. An empty search returns baseline
+        evidence and zero candidates with explicit non-exhaustive coverage.
+        Each list extends the baseline; total components must be 2–4.
+        Duplicate hypotheses/components are rejected before scanning. Components may
+        include low-cardinality account or region fields excluded from global sketch
+        discovery. Tuple matching uses the existing declared-key semantics, not
+        ambiguous concatenation or the intersection of marginal overlap estimates.
+
+        At most nine exact validations run sequentially under the shared 30-second
+        HTTP deadline and existing engine/admission budgets. Existing source-bound
+        evidence caches are reused. This can scan both collections per cache miss;
+        it is not an inexpensive per-question global combination search. All
+        validations must have the same definitions, generations and source vector.
+        Changed cuts, incomplete evidence, unsupported candidates or any error fail
+        the whole request without returning partial comparisons.
+
+        compound_refinement_v1 compares each direction separately. An improvement
+        requires unchanged keyed populations on BOTH sides, no source matched-parent
+        loss, at least eight matched distinct tuples, increased target distinctness
+        and reduced worst matching-key fanout. It need not yet establish a unique
+        reference: inspect validation.assessment as well. Constant status fields,
+        unmatched tuples and missing components cannot masquerade as improvements.
+        Improvement is not calibrated confidence or business meaning. Two equally
+        plausible mappings remain alternatives; neither is approved automatically.
+        Array/element hypotheses return exact tuple evidence, but improvement stays
+        false with membership_inclusion_not_proven: equal parent counts alone do not
+        prove that all original associations survived. Registered transformations
+        are supported as components; arbitrary expressions/prose are not executable.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [base]
+              oneOf:
+                - required: [extensions]
+                  properties:
+                    discover: {const: false}
+                    extensions: {minItems: 1}
+                - required: [discover]
+                  properties:
+                    discover: {const: true}
+                    extensions: {maxItems: 0}
+              properties:
+                discover: {type: boolean, default: false}
+                base:
+                  type: object
+                  additionalProperties: false
+                  required: [definition]
+                  properties:
+                    definition: {$ref: '#/components/schemas/RelationDefinition'}
+                    after: {$ref: '#/components/schemas/AfterList'}
+                    right_after: {$ref: '#/components/schemas/AfterList'}
+                extensions:
+                  type: array
+                  minItems: 0
+                  maxItems: 8
+                  items:
+                    type: array
+                    minItems: 1
+                    maxItems: 3
+                    items: {$ref: '#/components/schemas/RelationDefinition/properties/pairs/items'}
+      responses:
+        '200':
+          description: Exact baseline and per-hypothesis comparisons in input order; no authority created
+          content: {application/json: {schema: {$ref: '#/components/schemas/RelationshipRefinement'}}}
+        default: {$ref: '#/components/responses/Error'}
+  /v2/collections/{collection}/queries/automatic:
+    parameters: [{$ref: '#/components/parameters/Collection'}]
+    post:
+      summary: Execute an ordinary inferred join under host identity-scope policy
+      description: |
+        Disabled unless the host configures identity scopes. Neither caller nor model
+        can supply a grant. The definition uses inferred field IDs and both current
+        generations; plan.collection must equal the path and definition.left.collection.
+        plan.relation must be absent/empty. Supports one string/integer equality
+        pair. Both resolved literal paths, collections, types and tenant must match
+        exactly one host identity domain, including array ancestry. Element keys use
+        explicit key_mode element_tuple_v1. Host members specify array_paths as literal
+        per-level container paths, with path relative to the final element; for
+        Device.Users[].id use array_paths [[Device, Users]] and path [id]. Scalar
+        grants never implicitly cover array fields. No wildcard, boolean, compound or
+        transformed automatic grants in this version; declared execution retains its
+        existing broader capabilities. Host scope asserts comparable identity semantics,
+        not merely readable collections; do not group IDs from unrelated accounts.
+        Exact whole-collection evidence must satisfy left-to-right complete-nonnull
+        unique-reference policy. Predicates cannot hide violations. Output can select
+        either side with existing parent-based aggregate/array-filter semantics.
+        Validation and query share one protected source vector; cached evidence is
+        reused only for those sources and bindings. Cached evidence never caches authority.
+        Any current or historically fenced declaration between these two collections,
+        in either direction, blocks automatic execution (409); use explicit declared
+        execution instead. Draft/approved/revoked mappings and edit-away history are
+        fenced transactionally. Recheck after query execution discards results if a
+        declaration appeared in flight. That check is the authorization linearization
+        point, not retroactive byte retraction. Overlapping host domains refuse.
+        Response scope/policy identifies automatic authority. The nested validation
+        assessment remains non-authoritative and does not approve a persistent mapping.
+        A cache hit skips the validation scan, not the normal query's data reads.
+        A successful query enrolls demand-driven background refresh of this mapping.
+        At most 32 recently used mappings per host, fifteen-minute idle expiry,
+        one attempt per five-second pause and a twenty-second attempt deadline.
+        Current scopes, declarations and schema/source identities are checked again.
+        Interest resets on restart; exact cached evidence persists. No all-pairs scan,
+        persistent automatic approval or cross-host scan lock is implied.
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/AutomaticQuery'}}}
+      responses:
+        '200':
+          description: Exact machine-readable data with scope, validation and source provenance
+          content: {application/json: {schema: {$ref: '#/components/schemas/AutomaticResult'}}}
+        default: {$ref: '#/components/responses/Error'}
+  /v2/collections/{collection}/queries/pages/start:
+    parameters: [{$ref: '#/components/parameters/Collection'}]
+    post:
+      summary: Start snapshot-bound raw-record pagination
+      description: |
+        Accepts the ordinary Query bindings, but only ungrouped mode=records plans.
+        Legacy plans are canonicalized to join_tree_v1; executed_queries exposes the
+        actual bound plan. The same source/field/relationship validation as ordinary
+        execution applies. Returns a contiguous prefix in plan.order_by order, or
+        ascending UTF-8-byte record-ID order when omitted, within limits.rows and limits.bytes (original raw payload bytes, not framing).
+        An oversized next record returns 422 query_budget; it is never skipped.
+        No exact total is computed. A complete page is not the whole result set.
+
+        If more records exist, retain the source vector for a fixed five-minute
+        cursor lifetime. The opaque signed cursor binds tenant, route collection,
+        query, source vector, limits, ordering and approved relationship revisions.
+        It survives API/reader restart against the same durable control database.
+        Limits/semantics cannot be changed on continuation; start a new query instead.
+        Retained cursors are capped at 128 per tenant / 1024 per namespace, 256 KiB
+        state each, plus existing per-collection retention caps; exhaustion returns
+        429. Abandoned/closed cursor state is cleaned in batches of 64 on startup
+        and every 30 seconds, preserving active execution protections.
+        Keysets avoid deep OFFSET, but joins/coverage can be reevaluated per page.
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/Query'}}}
+      responses:
+        '200':
+          description: A complete bounded record page
+          content: {application/json: {schema: {$ref: '#/components/schemas/RecordPage'}}}
+        default: {$ref: '#/components/responses/Error'}
+  /v2/collections/{collection}/queries/pages/continue:
+    parameters: [{$ref: '#/components/parameters/Collection'}]
+    post:
+      summary: Continue a retained record query without inference
+      description: |
+        Supply only the issued cursor, at cursor_collection from the prior page.
+        Authentication and relationship approval/revision checks run on every page,
+        including post-execution authority checks. Concurrent duplicate requests
+        replay the same page; no shared offset is consumed. Inserts, replacements
+        and deletes do not change the pinned membership or raw bytes. The last page
+        has no next_cursor; its request token remains replayable until expiry/close.
+        Tampering returns 400; unknown, wrong-scope, closed or expired cursors return
+        410 cursor_expired without revealing other tenants' sessions. Revoked/changed
+        relationships return 409. Never silently capture newer snapshots.
+        Continuation cannot replace the plan, budgets, generations or tenant.
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/RecordCursor'}}}
+      responses:
+        '200':
+          description: Next complete page, possibly the last one
+          content: {application/json: {schema: {$ref: '#/components/schemas/RecordPage'}}}
+        default: {$ref: '#/components/responses/Error'}
+  /v2/collections/{collection}/queries/pages/close:
+    parameters: [{$ref: '#/components/parameters/Collection'}]
+    post:
+      summary: Close the retained query identified by any issued cursor
+      description: |
+        Authenticated scope and signature are required, but relationship approval
+        is not required to release resources. Invalidates all page tokens for this
+        query, without retiring in-flight execution protections. Already closed or
+        expired cursors return 410, which callers can treat as already released.
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/RecordCursor'}}}
+      responses:
+        '204': {description: Cursor closed; retained state reclaimed by bounded cleanup}
+        default: {$ref: '#/components/responses/Error'}
+  /v2/collections/{collection}/queries/snapshots/start:
+    parameters: [{$ref: '#/components/parameters/Collection'}]
+    post:
+      summary: Execute and retain a join-tree selection for changed-query follow-ups
+      description: |
+        Accepts an ordinary join_tree_v1 Query, including fitting grouped count/sum
+        answers. Grouped output overflow refuses; grouped pages are not supported.
+        Retains references to shared
+        immutable indexed schema generations and its data vector under existing cursor
+        quotas (128/tenant, 1024/namespace, 256 KiB/state, fixed five-minute lifetime).
+        No snapshot-specific total-field limit: metadata is searched in bounded pages
+        and execution resolves only used fields. Ingestion/profiling budgets still
+        apply independently. Raw queries execute a bounded first page on the initial
+        captured cut. Small/empty results keep the whole-result shape; overflow returns
+        a RecordPage with the original snapshot reference and signed continuation.
+        Parent and child state are admitted atomically (two slots, one protected vector).
+        No count-first query or extra model call is needed. Oversized state or a single
+        record exceeding the byte budget still returns 422, never truncated data.
+        Use snapshots/page for later raw queries against the retained selection.
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/Query'}}}
+      responses:
+        '200':
+          description: Whole exact result, or a raw-record page; both include snapshot reference and executed query
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - {$ref: '#/paths/~1v2~1collections~1{collection}~1queries~1execute/post/responses/200/content/application~1json/schema'}
+                  - {$ref: '#/components/schemas/RecordPage'}
+        default: {$ref: '#/components/responses/Error'}
+  /v2/collections/{collection}/queries/snapshots/execute:
+    parameters: [{$ref: '#/components/parameters/Collection'}]
+    post:
+      summary: Execute an edited logical query against retained data and field contracts
+      description: |
+        Route through the original snapshot.collection, even when output root changes.
+        Query must preserve inherited predicates, OR branches, generations, collection
+        set, mappings and receipt minima. New common filters/output roots/aggregates
+        are allowed within retained scope. Live mapping authority is checked before
+        and after execution. Invalid token returns 400; unknown/foreign-route/expired/
+        closed retention returns 410; revoked mappings return 409. Never recaptures
+        current data or extends expiry. No model call.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [token, query]
+              properties:
+                token: {type: string, minLength: 1, maxLength: 8192}
+                query: {$ref: '#/components/schemas/Query'}
+      responses:
+        '200':
+          description: Whole exact historical result and executed query
+          content: {application/json: {schema: {$ref: '#/paths/~1v2~1collections~1{collection}~1queries~1execute/post/responses/200/content/application~1json/schema'}}}
+        default: {$ref: '#/components/responses/Error'}
+  /v2/collections/{collection}/queries/snapshots/page:
+    parameters: [{$ref: '#/components/parameters/Collection'}]
+    post:
+      summary: Start a raw-record page against an existing retained selection
+      description: |
+        Same selection, version, authority and original-route requirements as
+        snapshots/execute. Only ungrouped records mode is supported. Returns the
+        original snapshot reference and a signed child cursor when more data remains.
+        Continue/close through queries/pages using cursor_collection. The child uses
+        the existing cursor quotas and shares the parent's protected cut and fixed
+        expiry; it cannot renew retention. Closing a child leaves its parent and
+        siblings usable. Parent close/expiry invalidates all children. No model call.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [token, query]
+              properties:
+                token: {type: string, minLength: 1, maxLength: 8192}
+                query: {$ref: '#/components/schemas/Query'}
+      responses:
+        '200':
+          description: Exact historical page, executed query and original snapshot reference
+          content: {application/json: {schema: {$ref: '#/components/schemas/RecordPage'}}}
+        default: {$ref: '#/components/responses/Error'}
+  /v2/collections/{collection}/queries/snapshots/fields:
+    parameters: [{$ref: '#/components/parameters/Collection'}]
+    post:
+      summary: Read a bounded field page from a retained query generation
+      description: Same tenant, route, fixed expiry and relationship-authority checks as snapshot execution. Collection must belong to the retained source vector. Schema metadata only; no value examples. No model call.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [token, collection, search]
+              properties:
+                token: {type: string, minLength: 1, maxLength: 8192}
+                collection: {type: string}
+                search: {$ref: '#/components/schemas/FieldSearch'}
+      responses:
+        '200':
+          description: Historical schema field page without raw samples
+          content: {application/json: {schema: {$ref: '#/paths/~1v2~1collections~1{collection}~1fields~1search/post/responses/200/content/application~1json/schema'}}}
+        default: {$ref: '#/components/responses/Error'}
+  /v2/collections/{collection}/queries/snapshots/close:
+    parameters: [{$ref: '#/components/parameters/Collection'}]
+    post:
+      summary: Release retained query resources early
+      description: Authenticated tenant/route and valid signature required. Invalidates all child page cursors. Mapping approval need not remain active to release resources. Expired/already closed references return 410.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [token]
+              properties:
+                token: {type: string, minLength: 1, maxLength: 8192}
+      responses:
+        '204': {description: Retention closed; bounded automatic cleanup reclaims state}
+        default: {$ref: '#/components/responses/Error'}
+  /v2/collections/{collection}/queries/execute:
+    parameters: [{$ref: '#/components/parameters/Collection'}]
+    post:
+      summary: Validate and execute a logical plan using inferred field IDs
+      description: |
+        No SQL, model calls, bucket addresses or caller-supplied schema. Collection
+        in the plan must match the path. Generation must match the stored catalog,
+        which must be a complete published schema. It need not describe the latest
+        data snapshot. When sources differ, referenced field types and array shapes
+        are checked against the captured data before returning any result; ordinary
+        compatible writes do not wait for profiling. Changed generation, incompatible
+        referenced contracts or incomplete schema return 409; unsupported semantics return 422.
+        Metadata resolution loads only the plan's referenced field IDs against one
+        atomic generation; missing IDs are unsupported, never silently omitted.
+        Never returns partial results as complete. Raw strings decode to exact
+        original documents; count is not the length of an arbitrarily truncated page.
+        For a relationship, collection anchors its declared left collection. Require
+        relationship_revision and right_generation; right_after refers to the declared
+        right collection. Both current inferred generations must cover their protected
+        data cuts. Keys use an approved tuple (one to four components); missing
+        or null components never match. Output selects distinct left or right parent
+        records, not joined-pair rows; sums/groups also use those distinct parents.
+        Array filters retain same-element scope. A declaration with explicit
+        key_mode element_tuple_v1 enables array-valued keys: one correlated ancestry
+        per side, up to four levels, with ancestor/scalar fields broadcast within it.
+        All key components and predicates on that side use that same element chain.
+        Sibling branches refuse rather than forming a Cartesian product. Scalar-to-array,
+        array-to-array and root arrays are supported. Duplicate key tuples per parent
+        collapse; selected parent records/counts/sums/groups remain distinct. Empty,
+        missing, null or non-array containers have no elements; null/missing tuple
+        components never match. Element counts/sums are not implied by parent results.
+        Transforms cannot be combined with element_tuple_v1 in this version.
+        Approved join_segments_v1 keys support exact string construction. Malformed
+        present inputs reject the entire query with 422 unsupported_query even if
+        a filter would exclude that row; missing/null components simply do not join.
+        Authority is rechecked after execution; a changed/revoked
+        revision discards the result. The final check is the authorization linearization
+        point, not a promise to retract already transmitted bytes. Source identities
+        are a per-collection vector, not a cross-collection write transaction.
+        Plan version join_tree_v1 adds connected acyclic joins across up to sixteen
+        distinct collections/fifteen approved relationships. collection and output both
+        name the output collection; predicate side names an actual collection ID.
+        Supply collections (collection/generation/optional after) and relationships
+        (id/revision) vectors, with no legacy generation/right_generation/after bindings.
+        Every selected relation is required in every any_of branch. Common predicates
+        AND an optional OR of nonempty predicate conjunctions. At most eight branches,
+        sixteen predicates per branch/common list and sixty-four predicates in total.
+        Expanded graph work is independently capped at 64 units:
+        number of collections * max(1, number of any_of branches). Over-budget
+        execution and page-start requests return 422 before data capture. This
+        bounds compiler expansion, not scan volume or aggregate input records.
+        Each branch retains one correlated array witness per collection across ALL
+        incident edges and filters. Distinct parent IDs are unioned before aggregates.
+        The complete relationship authority vector is read atomically before and after
+        execution. Cycles, aliases/self-joins, sibling-array correlation, anti/outer joins,
+        joined-row outputs and different edge sets per OR branch remain unsupported.
+        Successful responses include executed_queries containing the validated logical
+        request accepted by this endpoint. It can be edited and resubmitted under the
+        same validation and authorization rules; it is not backend SQL. No model call.
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/Query'}}}
+      responses:
+        '200':
+          description: Exact result with opaque source identity
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [generation, source, complete, count]
+                properties:
+                  generation: {type: integer, format: int64}
+                  executed_queries: {$ref: '#/components/schemas/ExecutedQueries'}
+                  snapshot: {$ref: '#/components/schemas/QuerySnapshot', description: Only returned by retained-query execution}
+                  source: {type: string}
+                  right_generation: {type: integer, format: int64}
+                  right_source: {type: string}
+                  relationship_revision: {type: integer, format: int64}
+                  collections:
+                    type: array
+                    items: {$ref: '#/components/schemas/QueryCollectionVersion'}
+                  relationships:
+                    type: array
+                    items: {$ref: '#/components/schemas/QueryRelationshipVersion'}
+                  complete: {type: boolean}
+                  count: {type: integer, format: int64}
+                  sum: {type: string, description: Exact widened integer total as a decimal string; omitted for no matching records or non-sum queries}
+                  records:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, raw]
+                      properties: {id: {type: string}, raw: {type: string}}
+                  groups:
+                    type: array
+                    items:
+                      type: object
+                      required: [keys, count]
+                      properties:
+                        count: {type: integer, format: int64}
+                        sum: {type: string}
+                        keys:
+                          type: array
+                          items: {$ref: '#/components/schemas/QuestionGroupKey'}
+        default: {$ref: '#/components/responses/Error'}
+  /v2/descriptions/{id}:
+    parameters: [{$ref: '#/components/parameters/MeaningID'}]
+    get:
+      summary: Read a tenant-scoped note or its deletion tombstone
+      responses:
+        '200': {$ref: '#/components/responses/Description'}
+        default: {$ref: '#/components/responses/Error'}
+    put:
+      summary: Create or replace scoped untrusted context using revision CAS
+      description: |
+        Host permission description.write is required; actor is host-derived.
+        Expected revision zero creates; subsequent writes must name the current revision.
+        Empty collections means tenant-wide; an explicit set means subset scope;
+        one collection means collection scope; field requires exactly one collection
+        and an existing inferred field ID. Context never overrides types or approves
+        relationships. Prefer more specific context when interpreting intent, but
+        conflicting equally specific notes remain separate for clarification.
+        Tombstones prevent revision reuse. No raw records are modified.
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/DescriptionWrite'}}}
+      responses:
+        '200': {$ref: '#/components/responses/Description'}
+        default: {$ref: '#/components/responses/Error'}
+    delete:
+      summary: Remove context with a retained revision tombstone
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/RevisionRequest'}}}
+      responses:
+        '200': {$ref: '#/components/responses/Description'}
+        default: {$ref: '#/components/responses/Error'}
+  /v2/descriptions/search:
+    post:
+      summary: Page applicable context for one collection and optional field
+      description: |
+        Returns all applicable live notes, including conflicts; ID keyset order,
+        not precedence order. Field scope is more specific than collection, then
+        explicit subset, then tenant-wide. No field selector means no field notes,
+        unless include_fields=true requests every applicable field note in this
+        collection. include_fields and a nonempty field selector are incompatible.
+        Optional text is a literal case-insensitive substring of note prose (not
+        values or field paths); percent/underscore have no wildcard semantics.
+        Each page and its tenant/namespace catalog revision share one read snapshot.
+        Supply a positive returned revision to reject subsequent pages after any
+        description insert/edit/delete with HTTP 409. Omitted/zero revision reads
+        current state; this is invalidation, not retained historical snapshots.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [collection, limit]
+              properties:
+                collection: {type: string, minLength: 1}
+                field: {type: string, maxLength: 128}
+                include_fields: {type: boolean, default: false}
+                text: {type: string, maxLength: 256, description: Literal substring of description prose; server enforces 256 UTF-8 bytes}
+                revision: {type: integer, minimum: 0, description: Positive expected catalog revision; zero captures current}
+                after_id: {type: string, maxLength: 128}
+                limit: {type: integer, minimum: 1, maximum: 100}
+      responses:
+        '200':
+          description: Applicable live notes and last returned ID when another page exists
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [descriptions, revision]
+                properties:
+                  revision: {type: integer, minimum: 0}
+                  descriptions: {type: array, items: {$ref: '#/components/schemas/Description'}}
+                  next_id: {type: string}
+        default: {$ref: '#/components/responses/Error'}
+  /v2/relationships/search:
+    post:
+      summary: Page authoritative incident relationships for a collection
+      description: |
+        Tenant-scoped metadata lookup, not a raw-record scan. The relations array is
+        the authoritative graph-edge contract: it returns caller declarations with
+        their real draft/approved/revoked state and host-enabled executable automatic
+        relationships with their real system_verified/system_inferred state. The
+        per-field relationship proposal endpoint is deliberately not part of this
+        graph contract. A caller declaration with the same stable ID takes precedence
+        over an automatic edge.
+
+        State filter is optional. Omitted includes every caller declaration plus
+        executable automatic relationships. state=approved includes approved caller
+        declarations plus executable automatic relationships; draft/revoked select
+        only caller declarations in that exact state. System states are server-owned
+        and cannot be requested as mutation or filter values. ID keyset pages are live
+        metadata, not a snapshot of all pages. Approved and system search results do
+        not prove current data freshness or authorize execution without the normal
+        exact revision, host-policy and schema/data-cut checks. system_inferred is a
+        weighted association, not a verified identity guarantee. No model or overlap
+        threshold can approve itself. The policy version names this rule explicitly.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [collection, limit]
+              properties:
+                collection: {type: string, minLength: 1}
+                state: {enum: [draft, approved, revoked]}
+                after_id: {type: string, maxLength: 128}
+                limit: {type: integer, minimum: 1, maximum: 100}
+      responses:
+        '200':
+          description: Bounded authoritative incident-edge page; no raw field values or sketches
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [relations, execution_policy, freshness]
+                properties:
+                  relations: {type: array, items: {$ref: '#/components/schemas/DeclaredRelation'}}
+                  next_id: {type: string}
+                  execution_policy: {const: host_policy_then_current_binding_validation_v2}
+                  freshness: {const: revalidate_at_execution}
+        default: {$ref: '#/components/responses/Error'}
+  /v2/relationships/{id}:
+    parameters: [{$ref: '#/components/parameters/MeaningID'}]
+    get:
+      summary: Read a typed declaration and current approval revision
+      responses:
+        '200': {$ref: '#/components/responses/DeclaredRelation'}
+        default: {$ref: '#/components/responses/Error'}
+    put:
+      summary: Create or replace a draft mapping; every edit clears approval
+      description: |
+        Host permission relationship.write required. No state, SQL, bindings, actor
+        or transform code accepted. Each side of a pair names a field or registered
+        left_transform/right_transform, never both. One to four typed pairs form an
+        equality tuple. Declaration is human meaning, not
+        evidence of uniqueness, completeness of business intent, or automatic discovery.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [expected_revision, definition]
+              properties:
+                expected_revision: {type: integer, format: int64, minimum: 0}
+                definition: {$ref: '#/components/schemas/RelationDefinition'}
+      responses:
+        '200': {$ref: '#/components/responses/DeclaredRelation'}
+        default: {$ref: '#/components/responses/Error'}
+  /v2/relationships/{id}/{action}:
+    parameters:
+      - {$ref: '#/components/parameters/MeaningID'}
+      - {name: action, in: path, required: true, schema: {enum: [approve, revoke]}}
+    post:
+      summary: Explicitly approve a current draft or revoke a mapping
+      description: |
+        Host permissions relationship.approve and relationship.revoke are separate
+        from drafting. Mutation authorization defaults to deny. The local Compose
+        token is an operator credential, not a model tool token. Approval checks
+        both declared generations against protected data cuts and binds literal
+        field paths/types/array ancestry, transform operator version, parameters and
+        every input binding. Approval validates structure, not all current values
+        or inferred business meaning; execution checks actual transformed inputs.
+        Later data generations may reuse that
+        approval only with compatible bindings and matching complete schemas.
+        Revocation retains the ID and increments revision. Reapproval requires
+        a new draft. No overlap proposal or prose automatically grants authority.
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/RevisionRequest'}}}
+      responses:
+        '200': {$ref: '#/components/responses/DeclaredRelation'}
+        default: {$ref: '#/components/responses/Error'}
+components:
+  parameters:
+    MeaningID: {name: id, in: path, required: true, schema: {type: string, pattern: '^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$'}}
+    Collection: {name: collection, in: path, required: true, schema: {type: string, minLength: 1, maxLength: 4096}}
+    Record: {name: record, in: path, required: true, schema: {type: string, minLength: 1, maxLength: 4096}}
+    Operation: {name: Idempotency-Key, in: header, required: true, schema: {type: string, minLength: 1, maxLength: 4096}, description: Previously issued record-bound operation token}
+  responses:
+    Description:
+      description: Current note revision with host actor and update time
+      content: {application/json: {schema: {$ref: '#/components/schemas/Description'}}}
+    DeclaredRelation:
+      description: Current mapping revision; approved declarations and host-enabled system relationships can authorize execution. Inferred associations are explicitly labeled, not verified identity guarantees.
+      content: {application/json: {schema: {$ref: '#/components/schemas/DeclaredRelation'}}}
+    Receipt:
+      description: Logical revision and publication state; does not assert schema readiness
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [operation_id, revision, published, expires_at]
+            properties:
+              operation_id: {type: string}
+              revision: {type: integer, format: int64}
+              published: {type: boolean}
+              expires_at: {type: string, format: date-time}
+    Error:
+      description: |
+        400 invalid_request; 401 unauthorized; 403 metadata_forbidden/examples_forbidden; 404 not_found;
+        409 conflict/schema_not_ready/write_not_visible; 410 operation_expired/cursor_expired;
+        413 request_too_large; 422 unsupported_query/query_budget;
+        429 capacity_exhausted; 500 response_unavailable; 503 unavailable; 504 deadline_exceeded.
+        Backend messages and physical storage details are not exposed.
+      content:
+        application/json:
+          schema: {type: object, required: [error], properties: {error: {type: string}}}
+  schemas:
+    RevisionRequest:
+      type: object
+      additionalProperties: false
+      required: [expected_revision]
+      properties: {expected_revision: {type: integer, format: int64, minimum: 1}}
+    DescriptionScope:
+      type: object
+      additionalProperties: false
+      properties:
+        collections: {type: array, uniqueItems: true, maxItems: 32, items: {type: string, minLength: 1}}
+        field: {type: string, maxLength: 128}
+        relationship: {type: string, maxLength: 128, description: Existing relationship ID; collections must match its endpoints and field must be absent.}
+    DescriptionWrite:
+      type: object
+      additionalProperties: false
+      required: [expected_revision, scope, text]
+      properties:
+        expected_revision: {type: integer, format: int64, minimum: 0}
+        scope: {$ref: '#/components/schemas/DescriptionScope'}
+        text: {type: string, minLength: 1, maxLength: 8192, description: At most 8192 UTF-8 bytes; no NUL}
+    Description:
+      type: object
+      required: [id, revision, scope, text, deleted, actor, updated_at]
+      properties:
+        id: {type: string}
+        revision: {type: integer, format: int64}
+        scope: {$ref: '#/components/schemas/DescriptionScope'}
+        text: {type: string}
+        generated: {type: boolean, default: false, description: True for a lower-authority generated_hint; false/absent is user-authored context.}
+        aliases: {type: array, items: {type: string}}
+        provenance:
+          type: object
+          additionalProperties: false
+          required: [model, prompt_revision, input_revision, samples_authorized]
+          properties:
+            model: {type: string}
+            prompt_revision: {type: string}
+            input_revision: {type: string}
+            samples_authorized: {type: boolean}
+            sample_digest: {type: string}
+        deleted: {type: boolean}
+        actor: {type: string}
+        updated_at: {type: string, format: date-time}
+    RelationEndpoint:
+      type: object
+      additionalProperties: false
+      required: [collection, generation]
+      properties:
+        collection: {type: string, minLength: 1}
+        generation: {type: integer, format: int64, minimum: 1}
+    RelationDefinition:
+      type: object
+      description: One edge between two distinct collections. Approved edges can compose into join_tree_v1 chains or branches; self-joins remain unsupported.
+      additionalProperties: false
+      required: [left, right, pairs]
+      properties:
+        left: {$ref: '#/components/schemas/RelationEndpoint'}
+        right: {$ref: '#/components/schemas/RelationEndpoint'}
+        key_mode:
+          enum: ['', element_tuple_v1]
+          default: ''
+          description: Empty/absent requires scalar keys. element_tuple_v1 explicitly opts into correlated element tuples and distinct-parent results, with separate membership-based validation and automatic policy.
+        description: {type: string, maxLength: 8192}
+        pairs:
+          type: array
+          minItems: 1
+          maxItems: 4
+          items:
+            type: object
+            additionalProperties: false
+            required: [type]
+            description: Each side requires a nonempty field ID or its transform, exclusively. No input field may repeat on the same side of the declaration.
+            properties:
+              left: {type: string, minLength: 1, maxLength: 128}
+              right: {type: string, minLength: 1, maxLength: 128}
+              type: {enum: [string, integer, boolean]}
+              left_transform: {$ref: '#/components/schemas/KeyTransform'}
+              right_transform: {$ref: '#/components/schemas/KeyTransform'}
+    KeyTransform:
+      type: object
+      additionalProperties: false
+      required: [operator, fields, separator]
+      description: |
+        String inputs and string output only. Exact UTF-8 bytes; no normalization,
+        case folding, escaping or wildcard expansion. Empty string is a value;
+        missing/null inputs do not match. Every present input must be at most 4096
+        UTF-8 bytes, contain no NUL, and contain no separator; violation refuses
+        the entire query before filters, even when another component is missing.
+        Prefix/suffix are literal data (at most 128 UTF-8 bytes each; no NUL).
+        For fixed parameters and field count, separator-free segments prevent
+        ambiguous concatenation. Versions never silently change semantics.
+        Can construct CPE-shaped strings from explicitly compatible segments, but
+        is NOT CPE parsing, normalization, escaping or semantic wildcard matching.
+      properties:
+        operator: {const: join_segments_v1}
+        fields: {type: array, minItems: 1, maxItems: 4, uniqueItems: true, items: {type: string, minLength: 1, maxLength: 128}}
+        separator: {enum: [':', '/', '|']}
+        prefix: {type: string, maxLength: 128}
+        suffix: {type: string, maxLength: 128}
+    FieldBinding:
+      type: object
+      properties:
+        path: {type: array, items: {type: string}}
+        array_paths: {type: [array, 'null'], items: {type: array, items: {type: string}}}
+        type: {enum: [string, integer, boolean]}
+    DeclaredRelation:
+      type: object
+      required: [id, revision, state, definition, actor, updated_at]
+      properties:
+        id: {type: string}
+        revision: {type: integer, format: int64}
+        state: {enum: [draft, approved, revoked, system_verified, system_inferred], description: System states are server-owned and cannot be written by callers.}
+        inference: {$ref: '#/components/schemas/InferredRelationshipSupport'}
+        definition: {$ref: '#/components/schemas/RelationDefinition'}
+        bindings:
+          type: array
+          items:
+            type: object
+            properties:
+              left: {$ref: '#/components/schemas/FieldBinding'}
+              right: {$ref: '#/components/schemas/FieldBinding'}
+              left_inputs: {type: array, items: {$ref: '#/components/schemas/FieldBinding'}}
+              right_inputs: {type: array, items: {$ref: '#/components/schemas/FieldBinding'}}
+              left_transform: {$ref: '#/components/schemas/KeyTransform'}
+              right_transform: {$ref: '#/components/schemas/KeyTransform'}
+        actor: {type: string}
+        updated_at: {type: string, format: date-time}
+    AfterList:
+      type: array
+      maxItems: 64
+      items:
+        type: object
+        additionalProperties: false
+        required: [record_id, operation_id]
+        properties: {record_id: {type: string, minLength: 1}, operation_id: {type: string, minLength: 1}}
+    SchemaState:
+      type: object
+      description: Diagnostic profile freshness. A stale complete profile remains usable for planning; query execution validates referenced contracts against its captured data and does not wait for background inference.
+      required: [state, generation, source, records_seen, records_profiled, coverage_complete]
+      properties:
+        state: {enum: [missing, stale, incomplete, ready]}
+        generation: {type: integer, format: int64, description: Zero when no catalog exists}
+        source: {type: string, description: Opaque captured published data identity}
+        catalog_source: {type: string, description: Opaque profiled data identity}
+        records_seen: {type: integer, format: int64}
+        records_profiled: {type: integer, format: int64}
+        coverage_complete: {type: boolean}
+        incomplete_reasons: {type: array, items: {type: string}}
+    FieldSearch:
+      type: object
+      additionalProperties: false
+      required: [generation, limit]
+      properties:
+        generation: {type: integer, format: int64, minimum: 1}
+        limit: {type: integer, minimum: 1, maximum: 100}
+        after_path: {type: string, maxLength: 4096}
+        text: {type: string, maxLength: 256}
+        type: {enum: ['', string, number, boolean, 'null', object, array]}
+    Field:
+      type: object
+      required: [field_id, path, documents, occurrences, types, distinct_estimate, distinct_approximate, value_coverage_complete, cardinality]
+      properties:
+        field_id: {type: string}
+        path: {type: string, description: Exact bracket-quoted path; not dotted traversal syntax}
+        array_ancestors: {type: array, items: {type: string}}
+        documents: {type: integer, format: int64}
+        occurrences: {type: integer, format: int64}
+        types: {type: object, additionalProperties: {type: integer, format: int64}}
+        formats: {type: object, additionalProperties: {type: integer, format: int64}}
+        number_kinds:
+          type: object
+          description: Exact spelling counts, not sampled type guesses. No scalar values are exposed. Every number contributes to one kind; uninspected means the scalar-byte budget prevented inspection.
+          additionalProperties: false
+          properties:
+            int64: {type: integer, format: int64, minimum: 1}
+            integer_out_of_range: {type: integer, format: int64, minimum: 1}
+            decimal: {type: integer, format: int64, minimum: 1}
+            exponent: {type: integer, format: int64, minimum: 1}
+            uninspected: {type: integer, format: int64, minimum: 1}
+        distinct_estimate: {type: number, description: Estimate over inspected non-null scalar values only; never an exact DISTINCT count or proof of uniqueness. Zero with uninspected coverage means unknown, not no values.}
+        distinct_approximate: {type: boolean, description: Always true; even unsampled evidence uses hashes and can collide.}
+        value_coverage_complete: {type: boolean}
+        cardinality: {$ref: '#/components/schemas/Cardinality'}
+    Cardinality:
+      type: object
+      description: |
+        Statistics within successfully profiled records; collection coverage and
+        source-cut readiness must also hold. Nulls and containers are excluded.
+        Array elements count as occurrences, not distinct parent documents.
+        Strings, numbers and booleans have separate typed domains; numeric 1,
+        1.0 and 1e0 normalize together, but string "1" is distinct. No scalar values
+        or private hashes are exposed. Error model describes the inspected-value
+        sketch only, not omitted values or unprofiled records. Unsampled means all
+        observed hashes fit, not a guaranteed primary key. Sampling has empirically
+        tested error, not an advertised per-field confidence interval. Do not use
+        these estimates as an exact answer or relationship authority.
+      required: [algorithm, normalization, population, hash_bits, capacity, retained, sampled, eligible_occurrences, inspected_occurrences, coverage, error_model]
+      properties:
+        algorithm: {enum: [kmv-sha256-64-v1]}
+        normalization: {enum: [typed-json-scalar-v1]}
+        population: {enum: [inspected_non_null_scalar_values]}
+        hash_bits: {type: integer, enum: [64]}
+        capacity: {type: integer, minimum: 16, maximum: 4096}
+        retained: {type: integer, minimum: 0, maximum: 4096}
+        sampled: {type: boolean}
+        eligible_occurrences: {type: integer, format: int64, minimum: 0}
+        inspected_occurrences: {type: integer, format: int64, minimum: 0}
+        coverage: {enum: [complete, partial, uninspected, not_applicable]}
+        error_model: {enum: [hash_collision_only, sampling_and_hash_collision]}
+    ValueExamples:
+      type: object
+      required: [algorithm, capacity, max_value_bytes, eligible_occurrences, inspected_occurrences, coverage, truncated, json_values]
+      description: |
+        Bottom three distinct JSON scalar spellings by SHA256 rank with exact-value
+        equality/tie-breaking. Deterministic diversity, not random rows or frequency.
+        Numbers retain exact token spelling (1 and 1.0 can be separate examples);
+        strings retain decoded content with canonical JSON escaping. Nulls and
+        containers are excluded. Array occurrences retain their field/ancestry identity,
+        but separate field samples must never be paired as if from the same array item.
+        The 128-byte bound is on encoded scalar JSON, including quotes/escapes; values
+        over budget are skipped whole, never clipped into fabricated values. Coverage
+        describes inspection of eligible occurrences; truncated independently means
+        more than three distinct eligible inspected spellings. Even complete/untruncated
+        examples are hints, not a declared exhaustive enum. No full corpus embedding.
+      properties:
+        algorithm: {const: bottom3-sha256-json-spelling-v1}
+        capacity: {const: 3}
+        max_value_bytes: {const: 128}
+        eligible_occurrences: {type: integer, format: int64, minimum: 0}
+        inspected_occurrences: {type: integer, format: int64, minimum: 0}
+        coverage: {enum: [complete, partial, uninspected, not_applicable]}
+        truncated: {type: boolean}
+        json_values:
+          type: array
+          maxItems: 3
+          items: {type: string, maxLength: 128}
+          description: Encoded JSON scalars carried as strings to preserve numeric precision in every client
+          example: ['9007199254740993', '1.2300e+45', '"a string"']
+    RelationshipField:
+      type: object
+      required: [collection, field_id, path, generation, source, cardinality, distinct_estimate]
+      properties:
+        collection: {type: string}
+        field_id: {type: string}
+        path: {type: string}
+        generation: {type: integer, format: int64, minimum: 1}
+        source: {type: string}
+        array_ancestors: {type: array, items: {type: string}}
+        cardinality: {$ref: '#/components/schemas/Cardinality'}
+        distinct_estimate: {type: number}
+        number_kinds:
+          type: object
+          additionalProperties: {type: integer, format: int64, minimum: 0}
+          description: Numeric spelling evidence; exact int64 bindings require the whole observed numeric population, not a sample or implicit cast.
+    RelationshipPage:
+      type: object
+      required: [generation, source, eligible, truncated, coverage, ranking_scope, candidate_data_freshness, multiplicity, candidates]
+      properties:
+        generation: {type: integer, format: int64}
+        source: {type: string}
+        eligible: {type: boolean}
+        truncated: {type: boolean, description: True when posting or candidate budgets omit evidence, including values shared by more than 64 other field endpoints. Empty candidates with truncation do not establish absence of relationships.}
+        coverage: {const: bounded_sketch_proposals_not_exhaustive}
+        ranking_scope: {const: retrieved_candidates_only, description: Descending heuristic score then candidate collection and field ID. Retrieval budgets may omit better candidates; not a global top-k guarantee.}
+        candidate_data_freshness: {const: not_checked_against_candidate_data}
+        multiplicity: {const: not_measured}
+        candidates:
+          type: array
+          maxItems: 32
+          items:
+            type: object
+            required: [state, executable, left, right, evidence, weight]
+            properties:
+              state: {const: proposed}
+              executable: {const: false}
+              left: {$ref: '#/components/schemas/RelationshipField'}
+              right: {$ref: '#/components/schemas/RelationshipField'}
+              weight: {$ref: '#/components/schemas/RelationshipWeight'}
+              signals: {$ref: '#/components/schemas/RelationshipSignals'}
+              evidence:
+                type: object
+                required: [algorithm, sampled, left_common_domain_distinct, right_common_domain_distinct, matched_common_domain_distinct, left_containment_estimate, right_containment_estimate, enough_support]
+                properties:
+                  algorithm: {const: kmv-sha256-64-common-cutoff-v1}
+                  sampled: {type: boolean}
+                  left_common_domain_distinct: {type: integer, minimum: 0}
+                  right_common_domain_distinct: {type: integer, minimum: 0}
+                  matched_common_domain_distinct: {type: integer, minimum: 0}
+                  left_containment_estimate: {type: number, minimum: 0, maximum: 1}
+                  right_containment_estimate: {type: number, minimum: 0, maximum: 1}
+                  enough_support: {type: boolean, description: At least eight common-domain values on each side and eight matches; not calibrated confidence or join approval}
+    ExactKeyPopulation:
+      type: object
+      required: [records, keyed_records, distinct_keys, duplicate_keys, max_multiplicity, matched_records]
+      properties:
+        key_memberships: {type: integer, format: int64, minimum: 0, description: Element-mode distinct parent/key tuples; zero may be omitted. Not raw occurrences.}
+        matched_key_memberships: {type: integer, format: int64, minimum: 0, description: Element-mode parent/key tuples with a match; zero may be omitted. Compare with key_memberships for complete coverage.}
+        records: {type: integer, format: int64, minimum: 0}
+        keyed_records: {type: integer, format: int64, minimum: 0, description: Parent records with at least one complete non-null key tuple}
+        distinct_keys: {type: integer, format: int64, minimum: 0}
+        duplicate_keys: {type: integer, format: int64, minimum: 0, description: Distinct key tuples occurring on more than one parent}
+        max_multiplicity: {type: integer, format: int64, minimum: 0}
+        matched_records: {type: integer, format: int64, minimum: 0, description: Distinct parent records with a match; never multiplied by opposite-side duplicates}
+    RelationshipValidation:
+      type: object
+      required: [cache, definition, left_source, right_source, bindings, complete, evidence, assessment]
+      properties:
+        cache: {enum: [hit, miss, shared, disabled], description: 'shared means a concurrent same-source validation supplied the evidence; authority is still checked per request.'}
+        definition: {$ref: '#/components/schemas/RelationDefinition'}
+        left_source: {type: string}
+        right_source: {type: string}
+        bindings: {$ref: '#/components/schemas/DeclaredRelation/properties/bindings'}
+        complete: {const: true}
+        measurement: {$ref: '#/components/schemas/RelationshipMeasurement'}
+        inference_features: {$ref: '#/components/schemas/InferredRelationshipFeatures'}
+        evidence:
+          type: object
+          required: [algorithm, left, right, matched_distinct_keys, join_pairs, max_matches_per_left, max_matches_per_right]
+          properties:
+            algorithm: {enum: [exact_grouped_keys_v1, exact_parent_key_memberships_v1]}
+            left: {$ref: '#/components/schemas/ExactKeyPopulation'}
+            right: {$ref: '#/components/schemas/ExactKeyPopulation'}
+            matched_distinct_keys: {type: integer, format: int64, minimum: 0}
+            join_pairs: {type: string, pattern: '^(0|[1-9][0-9]*)$', description: Exact joined-pair integer; may exceed int64 and must not be parsed as float}
+            max_key_join_pairs: {type: string, pattern: '^(0|[1-9][0-9]*)$', description: 'Largest single-key contribution to join_pairs. Optional for older cached evidence; absence is unknown, not zero. Element mode counts parent-parent-key triples, not distinct parent pairs.'}
+            max_matches_per_left: {type: integer, format: int64, minimum: 0}
+            max_matches_per_right: {type: integer, format: int64, minimum: 0}
+            known_noise: {$ref: '#/components/schemas/RelationshipNoiseCounts'}
+        assessment:
+          type: object
+          required: [policy, left_to_right, right_to_left, left_reasons, right_reasons, semantic_status, executable]
+          properties:
+            policy: {enum: [complete_nonnull_unique_reference_v1, complete_membership_unique_reference_v1]}
+            left_to_right: {type: boolean, description: Left-to-right structural reference criteria pass; not approval}
+            right_to_left: {type: boolean, description: Right-to-left structural reference criteria pass; not approval}
+            left_reasons: {type: array, items: {enum: [invalid_evidence, no_source_keys, insufficient_distinct_support, unmatched_source_keys, reference_keys_not_unique]}}
+            right_reasons: {type: array, items: {enum: [invalid_evidence, no_source_keys, insufficient_distinct_support, unmatched_source_keys, reference_keys_not_unique]}}
+            semantic_status: {const: scope_and_meaning_unverified}
+            executable: {const: false}
+    RelationshipNoiseCounts:
+      type: object
+      required: [version, distinct_keys, left_memberships, right_memberships, join_pairs]
+      description: Exact matched known-placeholder counts at the protected measurement cut, for single direct string keys only. Finite lexicon, not a semantic classifier. Repeated array elements count once per parent/key. Missing means unmeasured. No raw values are exposed.
+      properties:
+        version: {const: known-placeholder-ascii-v1}
+        distinct_keys: {type: integer, format: int64, minimum: 0}
+        left_memberships: {type: integer, format: int64, minimum: 0}
+        right_memberships: {type: integer, format: int64, minimum: 0}
+        join_pairs: {type: string, pattern: '^(0|[1-9][0-9]*)$'}
+    RelationshipNoiseShares:
+      type: object
+      required: [version, distinct, left_membership, right_membership, pairs]
+      description: Fractions of matched distinct keys, left/right matched parent-key memberships and implied matched pairs classified by the versioned placeholder lexicon. Not fractions of all records; omitted when unmeasured or there are no matches.
+      properties:
+        version: {const: known-placeholder-ascii-v1}
+        distinct: {type: number, minimum: 0, maximum: 1}
+        left_membership: {type: number, minimum: 0, maximum: 1}
+        right_membership: {type: number, minimum: 0, maximum: 1}
+        pairs: {type: number, minimum: 0, maximum: 1}
+    RelationshipIdentityContext:
+      type: object
+      required: [status, source, left_scopes, right_scopes]
+      description: Optional host-owned exact field/type/array identity-scope assertions. Not inferred from tags, names or overlap. One matching scope is compatible; different or multiple asserted scopes conflict; absent or one-sided assertions are unknown. Not a probability or universal relationship prerequisite.
+      properties:
+        source: {const: host_identity_scopes_v1}
+        status: {enum: [unknown, compatible, conflict]}
+        left_scopes: {type: array, maxItems: 32, items: {type: string}}
+        right_scopes: {type: array, maxItems: 32, items: {type: string}}
+    RelationshipSourceContext:
+      type: object
+      required: [status, source, compatible_keys, conflict_keys]
+      description: Private-profile-derived source/account context. Compatible context is supporting evidence only; conflicting context vetoes automatic use. Keys name bounded scope concepts and never expose the raw discriminator values.
+      properties:
+        source: {const: profiled_source_context_v3}
+        status: {enum: [unknown, compatible, conflict]}
+        compatible_keys: {type: array, maxItems: 32, items: {type: string}}
+        conflict_keys: {type: array, maxItems: 32, items: {type: string}}
+    InferredRelationshipFeatures:
+      type: object
+      required: [version, values, key_type, matched_keys, known_noise_distinct_share]
+      description: Value-free features from existing field metadata and exact pair measurements; no field-name or ID-role requirement. Unknown small-domain contamination is null, not zero.
+      properties:
+        version: {const: weighted-association-v1}
+        values: {type: array, minItems: 4, maxItems: 4, items: {type: number, minimum: 0, maximum: 1}, description: 'Ordered features: maximum directional distinct containment, maximum membership coverage, 1-largest_key_pair_share, maximum distinct keys/memberships. The last is a soft feature, never a uniqueness gate.'}
+        key_type: {enum: [string, integer, boolean]}
+        identifier_format: {enum: [uuid], description: Present only when every observed string on both sides is UUID-shaped. Evidence-v3 uses this to distinguish an identifier singleton from an ordinary one-value constant; it is supporting evidence, not proof of meaning.}
+        matched_keys: {type: integer, format: int64, minimum: 0}
+        known_noise_distinct_share: {type: [number, 'null'], minimum: 0, maximum: 1}
+        population_noise: {$ref: '#/components/schemas/RelationshipNoiseShares'}
+        identity_context: {$ref: '#/components/schemas/RelationshipIdentityContext'}
+        source_context: {$ref: '#/components/schemas/RelationshipSourceContext'}
+        exclusions: {type: array, items: {type: string}}
+    InferredRelationshipSupport:
+      type: object
+      required: [policy, policy_digest, version, score, minimum_score, features, measurement, meaning]
+      description: Host-policy support for selecting an inferred association; NOT a probability, an identity guarantee, or proof that the relation is appropriate for every question. Measurement source identities describe the assessment cut, not necessarily the latest queried records.
+      properties:
+        policy: {type: string}
+        policy_digest: {type: string, pattern: '^[0-9a-f]{64}$'}
+        version: {enum: [weighted-association-v1, weighted-association-frequency-v2, weighted-association-evidence-v3]}
+        score: {type: number, minimum: 0, maximum: 1}
+        minimum_score: {type: number, exclusiveMinimum: 0, maximum: 1}
+        features: {$ref: '#/components/schemas/InferredRelationshipFeatures'}
+        measurement: {$ref: '#/components/schemas/RelationshipMeasurement'}
+        meaning: {const: statistical_association_not_identity_guarantee}
+    SelectedQuestionRelationship:
+      type: object
+      required: [id, revision, definition]
+      properties:
+        id: {type: string}
+        revision: {type: integer, format: int64, minimum: 1}
+        definition: {$ref: '#/components/schemas/RelationDefinition'}
+        bindings: {$ref: '#/components/schemas/DeclaredRelation/properties/bindings', description: 'Validated literal key paths, types, array scopes and constructed-key inputs in definition.pairs order; explains relationship meaning without granting additional query fields.'}
+        origin: {const: system_inferred, description: Present for statistical inferred associations.}
+        inference: {$ref: '#/components/schemas/InferredRelationshipSupport'}
+    RelationshipMeasurement:
+      type: object
+      description: Exact numeric evidence at the captured sources, not business-meaning confidence. Names, ID formats and target uniqueness are not prerequisites for measurement. Ratios with an empty denominator are null.
+      required: [version, status, method, left_source, right_source, left_distinct_containment, right_distinct_containment, left_keyed_record_coverage, right_keyed_record_coverage, left_membership_coverage, right_membership_coverage, matched_key_multiplicity, largest_key_pair_share, concentration_status]
+      properties:
+        version: {const: relationship-measurement-v2}
+        status: {const: exact}
+        method: {enum: [exact_grouped_keys_v1, exact_parent_key_memberships_v1]}
+        left_source: {type: string}
+        right_source: {type: string}
+        left_distinct_containment: {type: [number, 'null'], minimum: 0, maximum: 1}
+        right_distinct_containment: {type: [number, 'null'], minimum: 0, maximum: 1}
+        left_keyed_record_coverage: {type: [number, 'null'], minimum: 0, maximum: 1}
+        right_keyed_record_coverage: {type: [number, 'null'], minimum: 0, maximum: 1}
+        left_membership_coverage: {type: [number, 'null'], minimum: 0, maximum: 1, description: 'Matched distinct parent-key memberships / all memberships; equals keyed-record coverage for scalars.'}
+        right_membership_coverage: {type: [number, 'null'], minimum: 0, maximum: 1}
+        matched_key_multiplicity: {enum: [no_matches, one_to_one_per_key, one_to_many_per_key, many_to_one_per_key, many_to_many_or_mixed_per_key], description: 'Maximum observed multiplicities across matched keys; not overall parent-pair fanout or an entity-role classification. The two directional maxima may occur on different keys.'}
+        largest_key_pair_share: {type: [number, 'null'], minimum: 0, maximum: 1, description: 'max_key_join_pairs / join_pairs. Null when not measured or empty. A concentrated owner reference can be legitimate; this is not a noise veto.'}
+        concentration_status: {enum: [not_measured, empty_population, computed_from_exact_counts]}
+    RelationshipRefinement:
+      type: object
+      required: [coverage, baseline, candidates]
+      properties:
+        coverage: {enum: [supplied_hypotheses_only_not_exhaustive, metadata_generated_hypotheses_not_exhaustive]}
+        discovery: {$ref: '#/components/schemas/CompoundSuggestions'}
+        baseline: {$ref: '#/components/schemas/RelationshipValidation'}
+        candidates:
+          type: array
+          minItems: 0
+          maxItems: 8
+          items:
+            type: object
+            required: [validation, comparison]
+            properties:
+              validation: {$ref: '#/components/schemas/RelationshipValidation'}
+              comparison:
+                type: object
+                required: [policy, left_to_right_improved, right_to_left_improved, left_reasons, right_reasons, semantic_status, executable]
+                properties:
+                  policy: {const: compound_refinement_v1}
+                  left_to_right_improved: {type: boolean}
+                  right_to_left_improved: {type: boolean}
+                  left_reasons: {type: array, items: {$ref: '#/components/schemas/RefinementReason'}}
+                  right_reasons: {type: array, items: {$ref: '#/components/schemas/RefinementReason'}}
+                  semantic_status: {const: scope_and_meaning_unverified}
+                  executable: {const: false}
+    CompoundSuggestions:
+      type: object
+      required: [algorithm, coverage, left_source, right_source, truncated, eligible_components, components, extensions]
+      properties:
+        algorithm: {const: bounded_scalar_compound_v1}
+        coverage: {const: retrieved_scalar_components_only_not_exhaustive}
+        left_source: {type: string}
+        right_source: {type: string}
+        truncated: {type: boolean}
+        eligible_components: {type: integer, minimum: 0, maximum: 4096, description: Threshold-passing pairs within the retrieved field pages before top-three selection}
+        components:
+          type: array
+          maxItems: 3
+          items:
+            type: object
+            required: [pair, evidence, weight, population_coverage]
+            properties:
+              pair: {$ref: '#/components/schemas/RelationDefinition/properties/pairs/items'}
+              evidence: {$ref: '#/components/schemas/RelationshipPage/properties/candidates/items/properties/evidence'}
+              weight: {$ref: '#/components/schemas/RelationshipWeight'}
+              population_coverage: {type: number, minimum: 0, maximum: 1, description: Product of non-null scalar occurrences divided by current records on each side; ranking hint only}
+        extensions:
+          type: array
+          maxItems: 7
+          items:
+            type: array
+            minItems: 1
+            maxItems: 3
+            items: {$ref: '#/components/schemas/RelationDefinition/properties/pairs/items'}
+    RefinementReason:
+      enum: [incomparable_evidence, membership_inclusion_not_proven, keyed_population_changed, source_matches_changed, insufficient_distinct_support, no_ambiguity_reduction]
+    RelationshipSignals:
+      type: object
+      required: [version, left, right, overlap_basis, matched_distinct, left_containment, right_containment, unassessed]
+      description: Value-free measured evidence; not a calibrated probability or automatic-use decision. Null containment means an empty common sample, not zero overlap.
+      properties:
+        version: {const: relationship-signals-v1}
+        left: {$ref: '#/components/schemas/RelationshipPopulation'}
+        right: {$ref: '#/components/schemas/RelationshipPopulation'}
+        overlap_basis: {enum: [complete_signature_sets, common_sketch_sample]}
+        matched_distinct: {type: integer, minimum: 0, maximum: 128}
+        left_containment: {type: [number, 'null'], minimum: 0, maximum: 1}
+        right_containment: {type: [number, 'null'], minimum: 0, maximum: 1}
+        unassessed:
+          type: array
+          items: {enum: [business_meaning, account_scope, parent_key_uniqueness, join_multiplicity]}
+    RelationshipPopulation:
+      type: object
+      required: [records_profiled, documents_with_field, field_occurrences, inspected_scalar_occurrences, distinct_estimate, distinct_approximate, scalar_coverage, within_array, string_occurrences, uuid_shaped_occurrences, temporal_string_occurrences]
+      description: Counts describe a profiled population. Array scalar occurrences and distinct estimates are not parent-key uniqueness or measured join fan-out.
+      properties:
+        records_profiled: {type: integer, format: int64, minimum: 0}
+        documents_with_field: {type: integer, format: int64, minimum: 0}
+        field_occurrences: {type: integer, format: int64, minimum: 0}
+        inspected_scalar_occurrences: {type: integer, format: int64, minimum: 0}
+        distinct_estimate: {type: number, minimum: 0}
+        distinct_approximate: {type: boolean}
+        scalar_coverage: {enum: [complete, partial, uninspected, not_applicable]}
+        within_array: {type: boolean}
+        string_occurrences: {type: integer, format: int64, minimum: 0}
+        uuid_shaped_occurrences: {type: integer, format: int64, minimum: 0}
+        temporal_string_occurrences: {type: integer, format: int64, minimum: 0}
+    RelationshipWeight:
+      type: object
+      required: [algorithm, score, containment_factor, distinct_support_factor, sampling_factor]
+      description: |
+        Versioned heuristic, NOT a probability or execution authority. Score is
+        max(M/L,M/R) * M/(M+16) * sampling_factor, or zero for no matches.
+        L/R/M are observed common-domain distinct counts, not row occurrences or
+        extrapolated total matches. This favors substantial contained subsets
+        without requiring both directions to be highly contained. Sampling factor
+        is 0.75 for sampled evidence and 1 otherwise; constants are not calibrated.
+        Repetition cannot inflate support. Discovery v3 allows singleton probes and
+        small non-placeholder UUID enrollment; other posting populations still need
+        eight retained distinct values. Boolean/date/placeholder exclusions apply.
+        User-approved declarations express intent separately and take precedence
+        over statistical proposals for the same intended mapping, subject to current
+        binding validation; a draft description is not approval. Conflicting approved
+        mappings require clarification, not numeric tie-breaking. This weight does
+        not establish uniqueness, fanout, account scope or candidate-data freshness.
+      properties:
+        algorithm: {const: containment-distinct-support-v1}
+        score: {type: number, minimum: 0, maximum: 1}
+        containment_factor: {type: number, minimum: 0, maximum: 1}
+        distinct_support_factor: {type: number, minimum: 0, maximum: 1}
+        sampling_factor: {enum: [0.75, 1]}
+    AutomaticQuery:
+      type: object
+      additionalProperties: false
+      required: [definition, plan, limits]
+      properties:
+        definition: {$ref: '#/components/schemas/RelationDefinition'}
+        plan:
+          allOf:
+            - {$ref: '#/components/schemas/Query/properties/plan'}
+            - {properties: {relation: {const: ''}}}
+        limits: {$ref: '#/components/schemas/Query/properties/limits'}
+        after: {$ref: '#/components/schemas/AfterList'}
+        right_after: {$ref: '#/components/schemas/AfterList'}
+    AutomaticResult:
+      type: object
+      required: [scope, policy, validation, result]
+      properties:
+        scope: {type: string, description: Host identity-domain ID, not a caller grant}
+        policy: {enum: [host_identity_scope_exact_reference_v1, host_identity_scope_exact_membership_reference_v1]}
+        validation: {$ref: '#/components/schemas/RelationshipValidation'}
+        result:
+          type: object
+          required: [generation, right_generation, source, right_source, complete, count]
+          properties:
+            generation: {type: integer, format: int64}
+            right_generation: {type: integer, format: int64}
+            source: {type: string}
+            right_source: {type: string}
+            complete: {const: true}
+            count: {type: integer, format: int64}
+            sum: {type: string, description: Exact integer total}
+            records:
+              type: array
+              items: {type: object, required: [id, raw], properties: {id: {type: string}, raw: {type: string}}}
+            groups:
+              type: array
+              items:
+                type: object
+                required: [keys, count]
+                properties:
+                  count: {type: integer, format: int64}
+                  sum: {type: string}
+                  keys:
+                    type: array
+                    items:
+                      type: object
+                      required: [type, state, value]
+                      properties: {type: {type: string}, state: {enum: [missing, 'null', value]}, value: {}}
+    CollectionTags:
+      type: object
+      required: [revision, tags]
+      properties:
+        revision: {type: integer, format: int64, minimum: 0}
+        tags:
+          type: array
+          maxItems: 64
+          items: {type: string, minLength: 1, maxLength: 64}
+          description: Canonical lowercase trimmed labels, sorted and deduplicated; 64 UTF-8 bytes per normalized label
+    CollectionSearch:
+      type: object
+      additionalProperties: false
+      required: [limit]
+      properties:
+        exact_collection: {type: string, maxLength: 4096, description: Case-sensitive published collection identity; UTF-8 byte cap 4096. When nonempty excludes text/field_text/description_text/tags/after_collection. Returns zero or one entry and no continuation; not evidence of absent records.}
+        tags:
+          $ref: '#/components/schemas/CollectionTags/properties/tags'
+          description: All normalized labels required; AND with other filters; empty means no tag filter
+        limit: {type: integer, minimum: 1, maximum: 100}
+        after_collection: {type: string, maxLength: 4096, description: Exclusive byte-ordered key; UTF-8 byte cap 4096}
+        text: {type: string, maxLength: 256, description: Literal case-insensitive collection-ID substring; UTF-8 byte cap 256}
+        field_text: {type: string, maxLength: 256, description: Literal case-insensitive encoded JSON-path substring; UTF-8 byte cap 256}
+        description_text: {type: string, maxLength: 256, description: Literal case-insensitive live note prose substring with explicit collection/subset/field scope; excludes tenant-wide notes; UTF-8 byte cap 256}
+    CollectionPage:
+      type: object
+      required: [collections, coverage, freshness]
+      properties:
+        collections:
+          type: array
+          maxItems: 100
+          items:
+            type: object
+            required: [collection, generation]
+            properties:
+              collection: {type: string}
+              generation: {type: integer, format: int64, minimum: 1}
+              tags: {$ref: '#/components/schemas/CollectionTags/properties/tags'}
+              tags_revision: {type: integer, format: int64, minimum: 1}
+        next_collection: {type: string, description: Last returned collection when another match exists; omitted on final/empty page}
+        coverage: {const: published_schemas_only}
+        freshness: {const: unchecked}
+    RecordCursor:
+      type: object
+      additionalProperties: false
+      required: [cursor]
+      properties:
+        cursor: {type: string, minLength: 1, maxLength: 8192, description: Opaque signed token; do not parse or edit}
+    RecordPage:
+      type: object
+      description: One page of original parent records; deliberately no whole-result count or complete flag
+      required: [page_complete, returned, bytes, has_more, records, collections, executed_queries]
+      properties:
+        page_complete: {const: true}
+        returned: {type: integer, minimum: 0, maximum: 1000}
+        bytes: {type: integer, minimum: 0, maximum: 8388608, description: Sum of original raw JSON payload bytes only}
+        has_more: {type: boolean}
+        next_cursor: {type: string, maxLength: 8192, description: Present only when more records remain}
+        cursor_collection: {type: string, description: Route collection for continue/close; may differ from output for legacy right-side or rerooted historical queries}
+        expires_at: {type: string, format: date-time, description: Fixed deadline for a retained session; zero time when no session was needed}
+        snapshot: {$ref: '#/components/schemas/QuerySnapshot', description: Original retained selection reference for historical pages only; not the displayed-page subset}
+        records:
+          type: array
+          maxItems: 1000
+          items:
+            type: object
+            required: [id, raw]
+            properties:
+              id: {type: string}
+              raw: {type: string, description: Original JSON bytes encoded as a JSON string}
+        collections:
+          type: array
+          maxItems: 16
+          items:
+            type: object
+            required: [collection, generation, source]
+            properties:
+              collection: {type: string}
+              generation: {type: integer, format: int64}
+              source: {type: string, description: Pinned source identity; unchanged across pages}
+        relationships: {$ref: '#/components/schemas/Query/properties/relationships'}
+        executed_queries: {$ref: '#/components/schemas/ExecutedQueries'}
+    QuerySnapshot:
+      type: object
+      additionalProperties: false
+      required: [collection, token, expires_at]
+      properties:
+        collection: {type: string, minLength: 1, description: Original route collection; unchanged when output root changes}
+        token: {type: string, minLength: 1, maxLength: 8192, description: Opaque signed tenant/route-bound retention reference; not authentication}
+        expires_at: {type: string, format: date-time, description: Fixed descriptive expiry; server state is authoritative}
+    QuestionGroupKey:
+      type: object
+      additionalProperties: false
+      required: [type, state, value]
+      description: Copy a returned key exactly. Use lossless JSON for integers beyond JavaScript's safe-integer range; never round through float64. Null/missing states require value null.
+      properties:
+        type: {type: string, enum: [string, boolean, integer]}
+        state: {type: string, enum: [value, 'null', missing]}
+        value: {type: [string, boolean, integer, 'null']}
+    QuestionFollowUp:
+      type: object
+      additionalProperties: false
+      required: [data_policy, query]
+      description: >-
+        Explicit caller-carried resolved selection, not authentication or proof that
+        the query ran. Supports join_tree_v1 record/count/sum queries. For a grouped
+        query, select one returned group by supplying its exact typed group_keys in
+        group_by order. Omitted keys clarify with ambiguous_request without inference;
+        keys on an ungrouped query, wrong arity/type/state or non-scalar values reject.
+        Go resolves keys into inherited predicates using existing predicate budgets;
+        scalar fields/types are checked against current or retained metadata. Subsequent
+        ungrouped context contains those predicates and needs no group_keys. Current
+        data reevaluates all matching parents in that selection, not an old count,
+        frozen membership or only one displayed page. Inherited common predicates,
+        OR branches, collections, approved relationship revisions and receipt minima
+        cannot be removed. Additional common filters/approved tree edges and a related
+        output root are allowed for current policy. previous_snapshot requires a valid
+        snapshot reference and retains original field contracts/data, not today's schema.
+        Its collection/relationship set and receipt minima cannot expand. Unknown policy
+        is invalid. Invalid tenant-local references/revoked mappings fail before inference.
+        Old generations alone are not retained snapshot handles.
+      properties:
+        data_policy: {type: string, enum: [current, previous_snapshot]}
+        query: {$ref: '#/components/schemas/Query'}
+        snapshot: {$ref: '#/components/schemas/QuerySnapshot'}
+        group_keys:
+          type: array
+          minItems: 1
+          maxItems: 4
+          items: {$ref: '#/components/schemas/QuestionGroupKey'}
+    QuestionRequest:
+      type: object
+      additionalProperties: false
+      required: [question]
+      description: Omitted/empty scope enables discovery; nonempty scope constrains execution. discover=true with nonempty scope, or discover=false without scope, is invalid. Output budgets are optional and do not truncate aggregate inputs.
+      properties:
+        agent_budget:
+          type: object
+          additionalProperties: false
+          required: [calls, output_tokens, effort]
+          description: Optional HTTP-model ceiling shared across planner navigation and wire retries. Does not raise deployment limits. Output tokens are reserved at each attempt's maximum; input tokens are reported, not estimated. Existing query and metadata limits still apply.
+          properties:
+            calls: {type: integer, minimum: 1, maximum: 12}
+            output_tokens: {type: integer, minimum: 128, maximum: 24576}
+            effort: {type: string, enum: [fast, default, high]}
+
+        discover:
+          type: boolean
+          description: |
+            Defaults to true without scope and false with nonempty scope.
+            Enable bounded published-candidate scope selection, including collections
+            identified by inferred fields rather than caller-supplied names. Answers
+            apply to discovery.selected_scope, not an exhaustive tenant inventory.
+            Competing plausible scopes require clarification; requests requiring
+            exhaustive coverage cannot be narrowed silently. Incompatible with nonempty scope.
+        question: {type: string, minLength: 1, maxLength: 4096, description: UTF-8; implementation cap is 4096 bytes}
+        follow_up: {$ref: '#/components/schemas/QuestionFollowUp'}
+        retain_snapshot: {type: boolean, default: false, description: Opt in to retained historical follow-ups for an initial/current-data join-tree answer, including fitting grouped count/sum answers. Fixed five minutes; shares cursor quotas. References indexed historical schema versions without copying every field into session state; ordinary bounded metadata navigation applies. Initial raw overflow returns a page and atomically consumes two state slots for parent and child. Later previous-snapshot raw follow-ups can page and reuse the original lifetime regardless of this flag.}
+        scope:
+          type: array
+          minItems: 0
+          maxItems: 16
+          description: Deployment ceiling defaults to eight and may be configured up to sixteen.
+          items:
+            type: object
+            additionalProperties: false
+            required: [collection]
+            properties:
+              collection: {type: string, minLength: 1}
+              after: {$ref: '#/components/schemas/AfterList'}
+        limits:
+          type: object
+          additionalProperties: false
+          description: Omitted dimensions use deployment defaults. Explicit zero, negative or over-ceiling budgets fail before inference. Host-configured maxima/defaults may be lower than these bounds.
+          properties:
+            rows: {type: integer, minimum: 1, maximum: 1000, default: 100}
+            bytes: {type: integer, minimum: 1, maximum: 8388608, default: 1048576}
+    QuestionResult:
+      type: object
+      required: [planner_version, status, attempts, context_bytes, limits]
+      properties:
+        usage:
+          type: object
+          description: Present for budgeted model calls. Also returned in X-ConstructDB-Model-Usage on planner errors. Missing usage is unknown, never estimated. Unsupported/custom planner adapters may report no attempts.
+          properties:
+            exhausted: {type: boolean}
+            attempts:
+              type: array
+              maxItems: 12
+              items:
+                type: object
+                properties:
+                  model: {type: string}
+                  prompt_tokens: {type: integer}
+                  completion_tokens: {type: integer}
+                  reported: {type: boolean}
+
+        planner_version: {const: collection-question-v2}
+        status: {enum: [answered, abstained]}
+        reason: {enum: [ambiguous_request, unsupported_request, insufficient_context, metadata_budget, invalid_proposal, provider_unavailable]}
+        clarification: {type: string}
+        limits: {$ref: '#/components/schemas/Query/properties/limits'}
+        attempts: {type: integer, minimum: 0, maximum: 33, description: Total model calls; discovery defaults to at most thirteen including fallback; explicit scopes use at most six and small schemas one}
+        context_bytes: {type: integer, minimum: 0, maximum: 196608, description: Sum of context JSON bytes sent across calls, excluding instructions and output schemas}
+        discovery: {$ref: '#/components/schemas/QuestionDiscovery'}
+        field_navigation: {$ref: '#/components/schemas/QuestionFieldNavigation'}
+        description_navigation: {$ref: '#/components/schemas/QuestionDescriptionNavigation'}
+        executed_queries: {$ref: '#/components/schemas/ExecutedQueries'}
+        combination:
+          type: object
+          additionalProperties: false
+          description: Present only when multiple executed_queries were combined by the server.
+          required: [operator, query_count]
+          properties:
+            operator: {const: sum_counts}
+            query_count: {type: integer, minimum: 2, maximum: 16}
+        selected_relationships: {type: array, maxItems: 64, items: {$ref: '#/components/schemas/SelectedQuestionRelationship'}, description: Server-selected relationship metadata corresponding to a successful answer; separate from editable logical query inputs. A single join tree has at most 15; an explicit multi-query aggregate retains a separate bounded tree per branch and at most 64 total branch-collection work units.}
+        follow_up: {$ref: '#/components/schemas/QuestionFollowUp', description: Returned for successful join-tree answers. Carry unchanged for ungrouped continuation; for a grouped answer add the selected group's ordered group_keys. The data_policy selects current or retained historical data.}
+        plan: {$ref: '#/components/schemas/Query/properties/plan'}
+        result: {$ref: '#/paths/~1v2~1collections~1{collection}~1queries~1execute/post/responses/200/content/application~1json/schema'}
+        page: {$ref: '#/components/schemas/RecordPage', description: Oversized raw-record answer; mutually exclusive with result. Continue without another model call.}
+    QuestionDescriptionNavigation:
+      type: object
+      description: >-
+        Bounded retrieval of scoped meaning, not exhaustive semantic recall.
+        Broad notes are complete; inferred fields also load all applicable notes
+        regardless of the search term. Conflicting meaning must be resolved, not
+        hidden by ranking. Revision covers every description in this tenant/namespace;
+        unrelated note edits may conservatively invalidate a question.
+      required: [revision, exhaustive, partial_collections, searches, empty_searches_remaining]
+      properties:
+        revision: {type: integer, minimum: 0}
+        exhaustive: {const: false}
+        partial_collections: {type: array, maxItems: 16, items: {type: string}}
+        empty_searches_remaining: {type: integer, minimum: 0, maximum: 2, description: Zero disables new description searches but preserves issued continuations and field-path fallback}
+        searches:
+          type: array
+          maxItems: 8
+          items:
+            type: object
+            required: [collection, text, after_id, description_ids, next_id]
+            properties:
+              collection: {type: string}
+              text: {type: string}
+              after_id: {type: string}
+              description_ids: {type: array, maxItems: 8, items: {type: string}}
+              any_text:
+                type: array
+                maxItems: 32
+                items: {type: string, maxLength: 128}
+                description: Server-prefetched literal OR terms. These complete searches have empty text/after_id/next_id; they are partial retrieval, not exhaustive semantic coverage.
+              next_id: {type: string}
+    QuestionFieldNavigation:
+      type: object
+      description: >-
+        Bounded path searches or exact lookups via already supplied field-scoped
+        descriptions. Description lookups expose description_id and its revision;
+        text, after_path and next_path are empty. One inferred field is returned,
+        or an empty field_ids list if the referenced field is unavailable. This
+        does not mean zero matching records. Prose cannot change inferred types,
+        correlation, collection scope or relationship authority.
+        Explicit-scope navigation can continue across compatible data publications:
+        all previously admitted pages, including empty searches, are revalidated
+        for identical membership, field contracts and continuation boundaries.
+        Changed search evidence conflicts. Search generations describe original
+        reads; executed_queries and result bindings describe actual execution.
+        Discovery may prefetch complete literal identifier-search pages across
+        candidate collections before scope selection. Those pages remain partial
+        schema evidence, include empty candidate matches, and are subject to the
+        same compatibility checks even for candidates not selected for execution.
+      required: [exhaustive, searches, empty_searches_remaining]
+      properties:
+        exhaustive: {const: false, description: Retrieved fields are not a full-schema inventory; empty search is not zero records}
+        empty_searches_remaining: {type: integer, minimum: 0, maximum: 2, description: Complete empty initial targeted lookups allowed until newly targeted fields restore the allowance; case-insensitive duplicate terms count once}
+        stop_reason: {enum: [empty_field_search_budget], description: Retrieval exhausted this bounded allowance; no exact data answer or claim of nonexistence is returned}
+        searches:
+          type: array
+          maxItems: 20
+          items:
+            type: object
+            required: [collection, text, after_path, generation, field_ids, next_path]
+            properties:
+              collection: {type: string}
+              description_id: {type: string, maxLength: 128, description: Supplied field-scoped note selected for exact ID lookup; never arbitrary prose search}
+              description_revision: {type: integer, minimum: 1, description: Revision checked before and after use}
+              any_text:
+                type: array
+                minItems: 1
+                maxItems: 5
+                items: {type: string, minLength: 1, maxLength: 128}
+                description: Server-prefetched complete OR-union of literal path terms; text and cursors are empty. Not a model/client-issued search or a full-schema enumeration. Negative/unused union pages remain guarded evidence.
+              text: {type: string, maxLength: 256, description: Literal case-insensitive encoded-path substring}
+              after_path: {type: string, maxLength: 4096}
+              generation: {type: integer, minimum: 1}
+              field_ids: {type: array, maxItems: 16, items: {type: string}}
+              next_path: {type: string}
+    QuestionDiscovery:
+      type: object
+      description: >-
+        Bounded published-candidate retrieval, not an exhaustive catalog snapshot.
+        Search and neighbor generations record original read provenance. Compatible
+        writes may continue after bounded revalidation of search membership/cursors,
+        inspected meaning/neighbors and exposed candidate field contracts; actual
+        execution bindings appear in executed_queries and result. Changed candidates,
+        stale negative searches or meaning conflicts stop rather than silently
+        selecting from obsolete evidence. Discovery does not restart its model budget.
+        Relationship lists are request-observed views: new background edges do not
+        invalidate existing observations. Observed relationship identities, revisions,
+        definitions and support are checked individually; removal or revocation fails.
+        Completeness flags describe retrieval time, not latest-catalog absence.
+        With indexed navigation and versioned meaning, fresh questions first retrieve
+        bounded literal metadata windows without an intent-model call. Empty matches
+        and unsuitable lexical inputs retain model-assisted retrieval; search, inspect
+        and path navigation remain available for missing concepts.
+        When model intent is used, it separates required
+        populations and positive conditions from source exclusions and entity exclusions.
+        Extracted requirements are fallible hints; the original question controls scope.
+        When the observed field and relationship contracts fit, source selection and
+        query drafting share one model decision. Input-local literal paths and edge
+        labels are expanded and checked against fresh selected-scope metadata before
+        the ordinary exact validator runs. Public plans and executed_queries retain
+        stable field/relationship identities, never the draft labels.
+        Missing fields, partial meaning or oversized inputs retain the scoped planner;
+        no additional inference or context budget is granted by this optimization.
+        A nonexecuting insufficient-context result from an
+        exact-planner handoff can return to navigation once within the same request budget.
+      required: [version, coverage, scope_policy, exhaustive, calls, context_bytes, searches]
+      properties:
+        version: {const: collection-discovery-v1}
+        relationship_view: {const: observed_dependencies}
+        retrieval_intent:
+          type: object
+          description: Question-derived retrieval hints, not collection or relationship authority.
+          properties:
+            output_entity: {type: string, maxLength: 256}
+            required_entities: {type: array, maxItems: 8, items: {type: string, maxLength: 256}}
+            source_exclusions: {type: array, maxItems: 8, items: {type: string, maxLength: 256}}
+            entity_exclusions: {type: array, maxItems: 8, items: {type: string, maxLength: 256}}
+            referenced_entities: {type: [array, 'null'], maxItems: 8, items: {type: string, maxLength: 256}}
+            attribute_concepts: {type: [array, 'null'], maxItems: 8, items: {type: string, maxLength: 256}}
+            predicate_concepts: {type: [array, 'null'], maxItems: 8, items: {type: string, maxLength: 256}}
+            aggregate_concepts: {type: [array, 'null'], maxItems: 8, items: {type: string, maxLength: 256}}
+            relationship_hints: {type: [array, 'null'], maxItems: 8, items: {type: string, maxLength: 256}}
+        coverage: {const: published_schemas_only}
+        scope_policy: {const: published_candidates, description: Caller permits metadata-grounded scope selection; not proof of global uniqueness or inventory completeness}
+        exhaustive: {const: false}
+        calls: {type: integer, minimum: 0, maximum: 32}
+        context_bytes: {type: integer, minimum: 0, maximum: 131072}
+        selected_scope: {$ref: '#/components/schemas/QuestionRequest/properties/scope'}
+        inspected: {type: array, maxItems: 47, items: {type: string}}
+        prefetched: {type: array, maxItems: 47, items: {type: string}, description: Subset of inspected loaded automatically for unique complete search pages and bounded initial look-ahead; not selected scope}
+        combined_planning: {type: boolean, description: Scope selection and query proposal shared a model call; ordinary exact validation and execution still apply}
+        related_collections:
+          type: array
+          maxItems: 376
+          items:
+            type: object
+            required: [collection, generation]
+            properties:
+              collection: {type: string}
+              generation: {type: integer, format: int64, minimum: 1}
+        searches:
+          type: array
+          maxItems: 32
+          items:
+            type: object
+            required: [request, page]
+            properties:
+              request: {$ref: '#/components/schemas/CollectionSearch'}
+              page: {$ref: '#/components/schemas/CollectionPage'}
+    ExecutedQueries:
+      type: array
+      minItems: 1
+      maxItems: 16
+      description: |
+        Bound logical requests actually submitted for a successfully returned answer,
+        not model proposals or physical SQL. Exactly one for ordinary answers; 2–16 for
+        the explicit sum_counts additive-source contract; absent on abstention or error.
+        Every aggregate branch is independently metadata-bound, executable and replayable;
+        the server rejects omitted, duplicate or predicate-mismatched branches. On question
+        responses this appears only at the top level, not within
+        result. POST an item to /v2/collections/{item.plan.collection}/queries/execute
+        to rerun or refine without a model. Preserve exact JSON numeric tokens.
+        Generation/revision checks still apply; no historical replay guarantee.
+      items: {$ref: '#/components/schemas/Query'}
+    Query:
+      type: object
+      additionalProperties: false
+      required: [plan, limits]
+      description: Legacy plans require generation; join_tree_v1 requires exact collection/relationship vectors and prohibits legacy bindings.
+      properties:
+        generation: {type: integer, format: int64, minimum: 0, description: Positive for legacy plans; absent or zero for join_tree_v1}
+        collections:
+          type: array
+          minItems: 1
+          maxItems: 16
+          items: {$ref: '#/components/schemas/QueryCollectionVersion'}
+        relationships:
+          type: array
+          maxItems: 15
+          items: {$ref: '#/components/schemas/QueryRelationshipVersion'}
+        right_generation: {type: integer, format: int64, minimum: 1}
+        relationship_revision: {type: integer, format: int64, minimum: 1}
+        right_after: {$ref: '#/components/schemas/AfterList'}
+        after: {$ref: '#/components/schemas/AfterList'}
+        limits:
+          type: object
+          additionalProperties: false
+          required: [rows, bytes]
+          properties: {rows: {type: integer, minimum: 1, maximum: 1000}, bytes: {type: integer, minimum: 1, maximum: 8388608}}
+        plan:
+          type: object
+          additionalProperties: false
+          required: [collection, output, mode]
+          properties:
+            version: {enum: [join_tree_v1], description: Omit for legacy left/right single-relation plans}
+            relations: {type: array, maxItems: 15, uniqueItems: true, items: {type: string}}
+            collection: {type: string}
+            relation: {type: string, description: Approved declaration ID; requires both generations and relationship_revision}
+            output: {type: string, description: Legacy left/right; join_tree_v1 output collection ID equal to collection}
+            mode: {enum: [records, count, sum]}
+            sum_field: {type: string, description: Inferred scalar exact-int64 field ID; required only for sum}
+            order_by:
+              type: object
+              additionalProperties: false
+              description: Only ungrouped join_tree_v1 record pages (pages/start or snapshots/page). Scalar string, exact-int64 or boolean output field; absent field sorts storage ID. UTF-8 byte string order, null/missing last in both directions, ascending record-ID tie-breaker. Bound into signed continuation state; not accepted by whole-result execution.
+              properties:
+                field: {type: string, maxLength: 256}
+                desc: {type: boolean, default: false}
+            group_by: {type: array, maxItems: 4, items: {type: string}}
+            array_matches:
+              type: integer
+              format: int64
+              minimum: 1
+              description: >-
+                Optional positive exact number of matching positions per output
+                parent in join_tree_v1. Requires predicates on one non-nested
+                output array and no any_of branches. All incident joins and
+                predicates apply before counting positions. Omit for existence.
+            any_of:
+              type: array
+              maxItems: 8
+              items:
+                type: object
+                additionalProperties: false
+                required: [predicates]
+                properties:
+                  predicates:
+                    type: array
+                    minItems: 1
+                    maxItems: 16
+                    items: {$ref: '#/components/schemas/QueryPredicate'}
+            predicates:
+              type: array
+              maxItems: 16
+              items: {$ref: '#/components/schemas/QueryPredicate'}
+    QueryPredicate:
+      type: object
+      additionalProperties: false
+      required: [side, field, op]
+      properties:
+        side: {type: string, description: Legacy left/right; join_tree_v1 actual collection ID}
+        field: {type: string, description: Inferred stable field ID}
+        op:
+          enum: [eq, ne, gt, lt, missing, 'null', not_null, contains, prefix]
+          description: ne is typed and excludes null/missing; not_null means present and non-null; contains/prefix are case-sensitive literal string operations without wildcard syntax. gt/lt remain exact-int64 only.
+        value: {}
+    QueryCollectionVersion:
+      type: object
+      additionalProperties: false
+      required: [collection, generation]
+      properties:
+        collection: {type: string}
+        generation: {type: integer, format: int64, minimum: 1}
+        after: {$ref: '#/components/schemas/AfterList'}
+        source: {type: string, readOnly: true, description: Returned protected source identity; prohibited in requests}
+    QueryRelationshipVersion:
+      type: object
+      additionalProperties: false
+      required: [id, revision]
+      properties:
+        id: {type: string}
+        revision: {type: integer, format: int64, minimum: 1}

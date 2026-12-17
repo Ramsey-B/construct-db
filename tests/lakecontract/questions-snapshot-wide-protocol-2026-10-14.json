@@ -1,0 +1,12 @@
+{
+  "gate":"P3.S3 indexed historical-schema navigation without per-object 64-field retention cap",
+  "hypothesis":"Shared immutable indexed generations remove per-query schema copies while bounded search/exact lookup preserve old field types and data after mutation/restart.",
+  "scripted_widths":[96,512],
+  "live_width":512,
+  "fixture":"Synthetic assets with noise fields sorting before zCost/zMembers, duplicate array membership, duplicate related people, int64 >2^53. Initial count is directly executed and retained twice. Replace numeric cost with string, delete one asset and related person; restart reader/API.",
+  "cases":["historical distinct-parent sum 9007199254741000", "historical related original people p1,p2", "historical same-member active filter returns original a1"],
+  "controls":["two sessions share exactly two schema generations", "session state <16000 bytes and contains no noise fields/examples", "old full metadata inventory traversed in <=16-field pages", "wrong tenant unavailable", "no sliding token expiry or changed source vector", "missing/expired metadata cannot become current", "cleanup preserves current catalog"],
+  "model_budget":"At most 16 relevant fields and 32KiB per call in this fixture, unchanged API/model deadlines, existing model configuration. No raw corpus/examples.",
+  "runs":"Component and scripted tests first; one three-case live trial, at most one diagnosed correction/confirmation. Preserve failures; no blind repeats.",
+  "scope":"No unlimited data-size or arbitrary-schema qualification claim; this removes the snapshot-specific 64/128 total-field caps, not per-request metadata/work/output budgets or existing inference safety ceilings."
+}

@@ -1,0 +1,56 @@
+{
+  "date": "2026-10-11 America/Boise",
+  "gate": "P3.S1 cardinality population/provenance and semantic acceptance",
+  "implementation": {
+    "profile_version": "json-profile-v3",
+    "private_evidence_version": "json-profile-kmv-v3",
+    "public_evidence": "Algorithm and normalization identity, hash width, capacity, retained hash count, sampled state, eligible/inspected scalar occurrences, coverage and sketch error model",
+    "population": "Inspected non-null scalar values only; strings/numbers/booleans are separate domains, equivalent numeric spellings normalize without float conversion, nulls/containers excluded, array values count as occurrences not parent documents",
+    "coverage": "complete, partial, uninspected, not_applicable; collection coverage and source readiness are independent required context",
+    "privacy": "No original scalar examples or private hashes exposed",
+    "authority": "Approximate even before sampling because hashes can collide. No uniqueness/key, relationship or exact DISTINCT authority. No advertised per-field confidence interval.",
+    "migration": "Automatic same-cut rebuild of old collection/private evidence; old-version field search refuses rather than returning default new statistics. v1/v2 raw structural profiles remain readable. Quiesce old inference workers; no raw rewrite or new table/service."
+  },
+  "frozen_calibration": {
+    "capacity": 128,
+    "trials_per_population": 64,
+    "population_sizes": [16, 128, 512, 4096],
+    "hash_domains": "cardinality-calibration-v1:<population>:<trial>:<value>, typed SHA256 first 64 bits",
+    "acceptance": {"absolute_mean_relative_bias_max": 0.04, "relative_rmse_max": 0.13, "maximum_absolute_relative_error_max": 0.40},
+    "results": [
+      {"distinct":16,"mean_relative_bias":0,"relative_rmse":0,"maximum_absolute_relative_error":0},
+      {"distinct":128,"mean_relative_bias":0,"relative_rmse":0,"maximum_absolute_relative_error":0},
+      {"distinct":512,"mean_relative_bias":0.005719,"relative_rmse":0.074866,"maximum_absolute_relative_error":0.196868},
+      {"distinct":4096,"mean_relative_bias":0.003013,"relative_rmse":0.093421,"maximum_absolute_relative_error":0.272988}
+    ],
+    "additional_assertions": "Known hash-distinct counts at/below capacity, exact sketch equality under duplicate skew and reverse-order 16-partition merging; retained count never exceeds capacity",
+    "interpretation": "Finite deterministic calibration, not universal accuracy, confidence coverage or exact query error tolerance"
+  },
+  "race_enabled_integration": {
+    "TestLakeCollectionHTTPWorkflow": {
+      "seconds": [4.95,4.59],
+      "cardinality_subtest_seconds": [1.03,1.04],
+      "warehouses": ["preflight_1791772846637783055","preflight_1791772869046531399"],
+      "assertions": "All mutations and queries through HTTP. Scalar population 385 eligible / 384 inspected, sampled and partial, persists across handler/repository/reader restart. Separate uninspected long-string and non-scalar null fields distinguish unknown from no eligible values. Replacement/delete produce stable field ID, one eligible/inspected value, unsampled complete evidence, and estimate one. Exact parent counts remain one before/after; old generation refuses; no sample/hash disclosure. Existing precision, arrays, tenant, stale and ambiguous-data checks pass."
+    },
+    "TestLakeSchemaNativeUnits": {"seconds":[10.61,10.74],"result":"full raw schema oracles, reply loss, source reconstruction, replacement/delete, exact count 71; unrelated data bytes stay zero"},
+    "TestLakeIncrementalSchema": {"seconds":[2.86,2.86],"result":"compatibility inventory/partition recovery and exact count 136 pass"},
+    "TestLakeSchemaIndexedCatalog": {"seconds":[0.54,0.54],"result":"605-field indexed search/lookup/concurrency/oracles pass; legacy-version field search explicitly refuses"},
+    "TestLakeAutomaticSchemaQuery": {"seconds":[2.59,2.57],"result":"inferred exact raw/array/mutation/restart queries pass with stored v1 and v2 record profiles"},
+    "TestLakeSchemaIncompleteRefuses": {"seconds":[0.87,0.88],"result":"incomplete/stale authority remains refused"}
+  },
+  "component_checks": {
+    "race": "jsonprofile, schemacatalog, schemapg, collectionapi and lakerecords pass",
+    "new_cases": "Typed canonical scalar populations; oversized/uninspected scalars; null/container distinction; public privacy; checked merges/replacement; private round trip and forged algorithm/population/coverage refusal; v2 codec/catalog refusal and automatic same-cut upgrade",
+    "vet": "Affected packages and lakecontract pass",
+    "root_compile": "go test ./... -run '^$' passes",
+    "full_root_race": "go test -race ./... -timeout 120s passes with local-listener permission; no hosted-model or Docker integration flags. Longest package internal/records 113.236s.",
+    "upgrade_recheck": "Same-cut v2 catalog and opaque old-epoch native unit rebuild pass with race instrumentation; unit cursor/EOF reset and new evidence persisted",
+    "docs": "180 Markdown files / 2330 local destinations, zero broken paths; evidence JSON valid"
+  },
+  "environment_trials": [
+    "Initial full-root race run was blocked in local HTTP test-server packages by the filesystem/network sandbox refusing localhost bind; no schema acceptance failure. Same command passes with local-listener permission.",
+    "The first documentation-link check ran before the new evidence file was written and reported its two pending references; final check has zero broken destinations."
+  ],
+  "scope": "Schema semantic evidence/API, not further cache/storage tuning. No hosted model calls, new deployment service or change to Iceberg/Parquet storage. Examples, remaining schema acceptance, serving, relationships and natural-language integration remain on ROADMAP."
+}

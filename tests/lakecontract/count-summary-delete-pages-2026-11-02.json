@@ -1,0 +1,49 @@
+{
+  "gate": "P4.V byte-oversized indexed deletion work with measured projected page admission",
+  "status": "local_component_and_bucket_integration_pass",
+  "scope": "Qualification-only count-task path. Existing Iceberg/Parquet, PostgreSQL and MinIO/S3 contracts remain. No cloud/model spend, service activation, increased worker limits or rewritten source objects.",
+  "implementation": {
+    "preflight": "count_summary_delete_page_window.go shares the standard page-header/offset-index budget decoder with data tasks. Only file_path and pos pages/dictionaries count toward the 16-MiB compressed/decoded window limits. Windows halve deterministically until admitted or one row still fails.",
+    "projection": "The optional deleted-record payload is never admitted/decoded. Because Arrow may coalesce offset-index reads across the entire group, the existing 1-MiB offset-index-span allocation bound still includes unprojected columns. Fully indexed files remain required.",
+    "durability": "Links bind PageCompressedBytes/PageDecodedBytes, original physical extent, offset and window rows. The target cursor remains inside its window until descriptor pagination completes. Repeated computation before checkpoint produces identical descriptors. Canonical halved lengths reject altered window shapes early.",
+    "worker": "Remeasure page/dictionary costs before opening the record reader. Decoder batches match preflight's overread allowance. Original positions, duplicates, sequence/partition checks, target count/min/max and complete source coverage remain unchanged.",
+    "budget": "Inventory footer reopens, preflight and payload share one existing read allowance. Worker preflight shares the existing aggregate deletion-read allowance. Encoded page limits are not an Arrow RSS bound; process/output/spill qualification remains separate.",
+    "compatibility": "New link fields are omitted when zero, preserving old link JSON/keys. Upgrade coordinators and workers together; old workers reject byte-window links at their physical-row checks."
+  },
+  "component_projection": {
+    "rows": 8192,
+    "projected_group_decoded_bytes": 18384214,
+    "decoded_window_cap_bytes": 16777216,
+    "windows": [4096, 4096],
+    "proof": "Each projected window fits. Adding the optional deleted payload exceeds the same cap. Actual target counts/bounds match the independent original-position formula for both windows. Replay is identical.",
+    "guards": "Empty/duplicate/invalid projections, malformed page-window shape, unindexed oversized groups, indivisible oversized pages, false costs/extents, changed source objects and cancellation reject. A one-under read allowance rejects discovery, including its footer reopen and header probes."
+  },
+  "bucket_cases": {
+    "fixture": "32768 deletion rows in one byte-oversized group, no writer statistics, plain path/position encoding, two 16384-row windows, duplicate positions and an unused deleted-record column. Physical entries are seeded; real PostgreSQL inventory/restart, range-tree binding and MinIO execution follow. Separate actual-Iceberg regressions cover snapshot discovery.",
+    "selective_exact_positions": 128,
+    "inventory_turns": 5,
+    "window_links": 2,
+    "v1": {"baseline_worker_bytes": 48487, "page_window_worker_bytes": 55031, "inventory_bytes_including_replay": 189842},
+    "v2": {"baseline_worker_bytes": 49791, "page_window_worker_bytes": 56332, "inventory_bytes_including_replay": 195174},
+    "boundaries": "Both Parquet versions return all 16384 distinct positions exactly. Twelve positions spanning the window boundary and four at the final tail also remain exact. Lost-window checkpoints reproduce the same state/links; upload-before-CAS repeats the same range-tree root. Forged row extents and page costs reject.",
+    "cost_scope": "Cold-worker counts include index/footer/header/payload reads and exclude setup/control/output traffic. Inventory includes explicit replay. This highly compressible fixture reads more bytes after preflight, retained as evidence rather than claimed as a speedup."
+  },
+  "validation": {
+    "combined_race": "PASS in 90.479s: new page-deletion tests, all nine delete-index bucket cases, page budget and row-window regressions, actual/shared Iceberg inventory and original/v3 worker-crash recovery. No integration skips or race reports; existing macOS LC_DYSYMTAB warning only.",
+    "full_suite": "go test ./... -count=1 -timeout=8m PASS: lakerecords 46.142s, records 139.879s, architecture 8.726s. Subsequent early footer-mismatch rejection and stronger test assertions covered by the final package/race reruns.",
+    "final_checks": "Final lakerecords package PASS in 40.517s; all-position byte-pages-v1/v2 bucket race rerun PASS in 25.464s. go vet ./internal/lakerecords PASS. Documentation validation: 183 Markdown files, 3175 local destinations, zero broken paths.",
+    "cleanup": "Removed the isolated count-task Compose fixture and its regenerable synthetic tmpfs data. All six pre-existing application containers remain running. No AWS/model resources used.",
+    "regressions": "Actual/shared Iceberg retains 40 exact memberships per collection with zero repeated discovery reads for shared inventory; killed-worker cases retain 45 exact memberships. Old deletion routing/footer metrics and data-page exactness remain intact."
+  },
+  "repeat": {
+    "services": "tests/lakecontract/compose.count-summary-tasks.yaml --profile inventory; isolated colima-json-qualification runtime, cached images",
+    "environment": "COUNT_TASK_CONTROL_TEST=1; COUNT_TASK_MINIO_ENDPOINT=http://127.0.0.1:<objects>; COUNT_TASK_CATALOG_ENDPOINT=http://127.0.0.1:<catalog>; LAKE_POSTGRES_DSN=postgres://lake:count-task-local-test@127.0.0.1:<control>/lake_control?sslmode=disable; LAKE_EXTENSION_DIRECTORY=<qualified DuckDB extensions>; bootstrap once per fresh catalog",
+    "command": "go test -race ./internal/lakerecords -run '^TestCountSummary(DeletePage.*|DeleteWindow.*|DeleteIndex.*|ByteOversized.*|Page.*|AutomaticIcebergInventory|SharedIcebergInventory|BucketExecutionAndCrashRecovery)$' -count=1 -v -timeout=210s"
+  },
+  "remaining": [
+    "Unindexed byte-oversized data/deletion files and individually oversized pages/dictionaries",
+    "Efficient unindexed prefix handling and preflight request-cost optimization",
+    "Decoded allocation/resource qualification before task-service activation",
+    "Mixed-collection execution reuse, distributed reduction/publication, cleanup and added-worker throughput gates"
+  ]
+}

@@ -1,0 +1,153 @@
+// Local experimental addition to Apache Iceberg Go v0.7.0. Built only through
+// the hash-locked dependency copy; existing snapshot serialization/REST commits are used.
+package table
+
+import (
+ "context"
+ "encoding/binary"
+ "errors"
+ "iter"
+
+ "github.com/apache/iceberg-go"
+ iceio "github.com/apache/iceberg-go/io"
+)
+
+// ReplacePositionDeletesInExclusiveBucket is a delete-only counterpart to the
+// scoped data rewrite. It retains upstream manifest/snapshot writers and exact
+// source sequence handling without visiting unrelated data-file entries.
+// The trusted caller must preserve every source tuple; this method is not a
+// dead-file inference API. Other specs, DVs and equality deletes are rejected.
+func (t *Transaction) ReplacePositionDeletesInExclusiveBucket(ctx context.Context,snapshot int64,specID int,bucket int32,old []iceberg.DataFile,added iceberg.DataFile,props iceberg.Properties) error {
+ meta,err:=t.txnMeta();if err!=nil { return err }
+ snap:=t.planningSnapshot(meta)
+ spec:=t.tbl.Spec()
+ if t.tbl.Metadata().Version()!=2 || snap==nil || snap.SnapshotID!=snapshot || spec.ID()!=specID || spec.NumFields()!=1 || len(old)<2 || len(old)>64 { return errors.New("invalid scoped delete rewrite") }
+ tr,ok:=spec.Field(0).Transform.(iceberg.BucketTransform)
+ if !ok || bucket<0 || int(bucket)>=tr.NumBuckets { return errors.New("invalid scoped delete bucket") }
+ matches:=func(f iceberg.DataFile)bool{
+  if f==nil || f.ContentType()!=iceberg.EntryContentPosDeletes || IsDeletionVector(f) || int(f.SpecID())!=specID { return false }
+  v,ok:=f.Partition()[spec.Field(0).FieldID].(int32);return ok && v==bucket
+ }
+ if !matches(added) { return errors.New("invalid scoped delete output") }
+ requested:=map[string]bool{}
+ for _,f:=range old { if !matches(f) || requested[f.FilePath()] { return errors.New("invalid scoped delete input") };requested[f.FilePath()]=true }
+ fs,err:=t.tbl.fsF(ctx);if err!=nil { return err }
+ proof,ok:=fs.(interface{ExclusiveRewriteOutput(string)bool})
+ if !ok || !proof.ExclusiveRewriteOutput(added.FilePath()) || requested[added.FilePath()] { return errors.New("delete output lacks exclusive creation") }
+ wfs,err:=requireWriteFileIO(fs);if err!=nil { return err }
+ manifests,err:=snap.Manifests(fs);if err!=nil { return err }
+ selected:=map[string]bool{}
+ var actual []iceberg.DataFile
+ found:=map[string]bool{}
+ seq:=int64(-1)
+ for _,m:=range manifests {
+  if int(m.PartitionSpecID())!=specID { return errors.New("mixed specs are not qualified for scoped delete rewrite") }
+  if m.ManifestContent()!=iceberg.ManifestContentDeletes { continue }
+  p:=m.Partitions()
+  if len(p)==1 && p[0].LowerBound!=nil && p[0].UpperBound!=nil {
+   lo,hi:=*p[0].LowerBound,*p[0].UpperBound
+   if len(lo)!=4 || len(hi)!=4 { return errors.New("malformed delete bucket bounds") }
+   low,high:=int32(binary.LittleEndian.Uint32(lo)),int32(binary.LittleEndian.Uint32(hi))
+   if low<0 || high<low || int(high)>=tr.NumBuckets { return errors.New("invalid delete bucket bounds") }
+   if bucket<low || bucket>high { continue }
+  }
+  // Only manifests containing actual sources need rewriting. Missing bounds
+  // force inspection; unrelated entries in a selected manifest are carried.
+  for e,err:=range m.Entries(fs,true) {
+   if err!=nil { return err }
+   f:=e.DataFile()
+   if f.FilePath()==added.FilePath() { return errors.New("delete output already referenced") }
+   if !requested[f.FilePath()] { continue }
+   if !matches(f) || found[f.FilePath()] || e.SequenceNum()<0 { return errors.New("invalid actual delete source") }
+   found[f.FilePath()]=true;actual=append(actual,f);seq=max(seq,e.SequenceNum());selected[m.FilePath()]=true
+  }
+ }
+ if len(found)!=len(requested) { return errors.New("delete source missing from frozen snapshot") }
+ t.noReplay=true
+ t.addValidator(func(cc *conflictContext)error{ current:=cc.current.SnapshotByName(cc.branch);if current==nil || current.SnapshotID!=snapshot { return errors.New("scoped delete snapshot conflict") };return nil })
+ updater:=t.updateSnapshot(wfs,props,OpReplace).mergeOverwrite(nil,nil)
+ updater.producerImpl.(*overwriteFiles).scopedManifests=selected
+ updater.setSkipDefaultValidator(true)
+ for _,f:=range actual { updater.removeDeleteFile(f) }
+ updater.appendDeleteFileWithDataSequenceNumber(added,seq)
+ updates,reqs,err:=updater.commit(ctx);if err!=nil { return err }
+ return t.apply(updates,reqs)
+}
+
+type bucketRewriteScope struct { snapshot int64; spec int; bucket int32 }
+
+func (s *bucketRewriteScope) matches(spec iceberg.PartitionSpec, f iceberg.DataFile) bool {
+ if f == nil || f.ContentType() != iceberg.EntryContentData || int(f.SpecID()) != s.spec { return false }
+ bucket, ok := f.Partition()[spec.Field(0).FieldID].(int32)
+ return ok && bucket == s.bucket
+}
+
+// InExclusiveBucket is restricted to complete, exclusively managed v2 tables:
+// every referenced live file must already exist and objects remain immutable.
+// The FileIO must attest that every added path was atomically created by this job
+// with create-if-absent and successfully closed, never merely generated as a UUID.
+// This attestation replaces the global new-path collision scan; removals are still
+// matched against actual entries. It is not an arbitrary imported-table API.
+func (r *RewriteFiles) InExclusiveBucket(snapshot int64, spec int, bucket int32) *RewriteFiles {
+ r.bucketScope = &bucketRewriteScope{snapshot, spec, bucket}
+ return r
+}
+
+func (s *bucketRewriteScope) prepare(t *Transaction, snap *Snapshot, fs iceio.IO, old, added []iceberg.DataFile) (map[string]bool, error) {
+ if s.snapshot <= 0 || snap.SnapshotID != s.snapshot || t.tbl.Metadata().Version() != 2 {
+  return nil, errors.New("scoped rewrite snapshot mismatch")
+ }
+ spec := t.tbl.Spec()
+ if spec.ID() != s.spec || spec.NumFields() != 1 { return nil, errors.New("scoped rewrite requires current single-bucket spec") }
+ tr, ok := spec.Field(0).Transform.(iceberg.BucketTransform)
+ if !ok || s.bucket < 0 || int(s.bucket) >= tr.NumBuckets { return nil, errors.New("invalid rewrite bucket") }
+ proof, ok := fs.(interface { ExclusiveRewriteOutput(string) bool })
+ if !ok { return nil, errors.New("exclusive output provenance unavailable") }
+ for _, group := range [][]iceberg.DataFile{old, added} {
+  for _, f := range group {
+   if !s.matches(spec, f) { return nil, errors.New("scoped rewrite file bucket/spec mismatch") }
+  }
+ }
+ for _, f := range added {
+  if !proof.ExclusiveRewriteOutput(f.FilePath()) { return nil, errors.New("new file lacks exclusive creation provenance") }
+ }
+ manifests, err := snap.Manifests(fs)
+ if err != nil { return nil, err }
+ selected := make(map[string]bool)
+ for _, m := range manifests {
+  // Reject mixed-spec tables, rather than silently omitting an old partition.
+  if int(m.PartitionSpecID()) != s.spec { return nil, errors.New("mixed partition specs are not qualified for scoped rewrite") }
+  if m.ManifestContent() != iceberg.ManifestContentData { continue }
+  p := m.Partitions()
+  possible := true
+  if len(p) == 1 && p[0].LowerBound != nil && p[0].UpperBound != nil {
+   lo, hi := *p[0].LowerBound, *p[0].UpperBound
+   if len(lo) != 4 || len(hi) != 4 { return nil, errors.New("malformed bucket bounds") }
+   lower, upper := int32(binary.LittleEndian.Uint32(lo)), int32(binary.LittleEndian.Uint32(hi))
+   if lower < 0 || upper < lower || int(upper) >= tr.NumBuckets { return nil, errors.New("invalid bucket bounds") }
+   possible = lower <= s.bucket && s.bucket <= upper
+  }
+  // Missing bounds include the manifest; no false-negative pruning.
+  if possible { selected[m.FilePath()] = true }
+ }
+ t.addValidator(func(cc *conflictContext) error {
+  current := cc.current.SnapshotByName(cc.branch)
+  if current == nil || current.SnapshotID != s.snapshot { return errors.New("scoped rewrite snapshot conflict") }
+  return nil
+ })
+ return selected, nil
+}
+
+func scopedRewriteEntries(s *Snapshot, fs iceio.IO, selected map[string]bool) iter.Seq2[iceberg.DataFile, error] {
+ return func(yield func(iceberg.DataFile, error) bool) {
+  manifests, err := s.Manifests(fs)
+  if err != nil { yield(nil, err); return }
+  for _, m := range manifests {
+   if !selected[m.FilePath()] { continue }
+   for entry, err := range m.Entries(fs, true) {
+    if err != nil { yield(nil, err); return }
+    if !yield(entry.DataFile(), nil) { return }
+   }
+  }
+ }
+}

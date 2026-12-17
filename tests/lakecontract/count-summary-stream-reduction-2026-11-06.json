@@ -1,0 +1,109 @@
+{
+  "date": "2026-11-06",
+  "gate": "P4.V completed-stream-leaf reduction/export and publication-control handoff",
+  "status": "PASS local component and real bucket/control qualification; real catalog registration and isolated stream runtime remain next",
+  "aws_calls": 0,
+  "model_calls": 0,
+  "implementation": {
+    "seeding": "Keyset-page complete unsplit leaves after whole-build readiness; assign one reduction ordinal per leaf, never per original window or retired parent. Existing bounded graph, immutable receipts, attempt/source ownership and export/publication semantics are reused.",
+    "index": "count_summary_tasks_complete_leaves on namespace/build/id WHERE state='complete' AND stream_split IS NULL",
+    "manifest": "Dispatch by build stream policy; validate stream-v1 object namespace, envelope version, unit digest, source proof, resource policy, selected rows, attempt and exact output admission before checksum-verified reduction.",
+    "output_admission": "Optional membership_rows cap checked after exact aggregation but before payload upload. Oversized output returns ErrQueryBudget and enters existing bounded stream splitting. Seeding requires positive cap within existing single-run split row budget and OutputBytes <= reduction policy bytes.",
+    "compatibility": "Zero membership_rows omitted from JSON and preserves executor-only identities; those builds cannot seed reduction. Existing v1 map envelopes remain supported. No worker/engine/spill limits increased.",
+    "production_factory_enabled": false
+  },
+  "high_cardinality_component": {
+    "seconds": 4.19,
+    "adaptive_seconds": 1.73,
+    "physical_rows": 65536,
+    "live_rows_and_exact_memberships": 62084,
+    "membership_row_cap": 8192,
+    "binary_splits": 7,
+    "completed_leaves": 8,
+    "oracle": "independent Go counts, weighted occurrences, hot value, position deletes and foreign-scope rows",
+    "scope": "real Parquet/DuckDB with in-memory object adapter, inside the Docker worker; not a bucket throughput measurement"
+  },
+  "bucket_control": {
+    "seconds": 1.52,
+    "physical_rows": 65536,
+    "original_units": 4,
+    "transient_windows": 8,
+    "coarse_splits": 1,
+    "nested_row_splits": 2,
+    "seeded_completed_leaves": 7,
+    "concurrent_map_hosts": 2,
+    "exported_value_rows": 64,
+    "exported_field_rows": 1,
+    "occurrences": 65536,
+    "per_value_memberships": 1,
+    "per_value_occurrences": 1024,
+    "field_statistics": {
+      "memberships": 64,
+      "occurrences": 65536,
+      "distinct_values": 64,
+      "duplicate_values": 0,
+      "max_multiplicity": 1,
+      "keyed_records": 64,
+      "max_values_per_record": 1
+    },
+    "checks": [
+      "actual MinIO source and output payloads; actual PostgreSQL transactions",
+      "nested split rollback, stale fencing, source-use retention and lost-ack replay",
+      "incompatible reducer byte admission rejected before seeding",
+      "vary page sizes and reconstruct Admission between reduction/regroup/export turns",
+      "exactly seven inputs; no regenerated windows or retired split parents",
+      "independent SQL reads of checksum-verified exported Parquet, including extra field-row rejection",
+      "no serving projection visible during incomplete stages",
+      "completed-generation publication control exposes expected value/field row counts"
+    ],
+    "publication_scope": "catalog Ensure/Load/Register are test doubles; existing durable generation publication code is real. This is not actual Iceberg registration or process-kill qualification."
+  },
+  "regressions": {
+    "manifest_cases": "PASS valid empty output; wrong unit/limits/source/attempt/row count, nonempty-live without membership payload, row-cap violation and old-reader format rejected",
+    "existing_nested_split_control": "PASS 0.86 seconds; seven exact leaves and 64 records with 1024 occurrences each",
+    "receipt_integrity": "PASS all prior manifest/payload/path/attempt/source/count/empty checks",
+    "final_race": "go test -race ./internal/lakerecords -run '^TestCountSummaryStream(ReductionManifest|ReceiptVerification|RowGeometry)$' -count=1 -timeout=60s: PASS 2.015 seconds",
+    "final_vet": "go vet ./internal/lakerecords ./internal/countworker ./internal/taskprocess: PASS",
+    "documentation": "183 Markdown files / 3500 local destinations / zero broken paths; evidence JSON and source hashes validated",
+    "go_packages": "go test ./internal/lakerecords ./internal/countworker ./internal/taskprocess -count=1 -timeout=180s: PASS 95.660 / 1.925 / 0.330 seconds before final index and test-only assertion additions; final index exercised by bucket gate",
+    "prior_race_and_timing_failures": "The earlier 90-second combined Compose and 60-second combined race timing failures remain in previous evidence. This finite handoff gate neither reruns nor replaces them."
+  },
+  "development_failures": [
+    "Initial loader rejected the valid empty stream manifest because it used the old map object namespace; corrected to stream-v1 and verified by manifest and bucket gates.",
+    "New fixture initially enrolled publication before exports existed and used the wrong missing-projection error; corrected to actual lifecycle and sql.ErrNoRows.",
+    "An overlapping mutable-tag build caused an older fixture image to be exercised; final qualification uses the separate count-stream-reduction-test tag and recorded immutable image identity below."
+  ],
+  "environment": {
+    "worker_image": "sha256:195cdb9704e9fcc522ae457b240739ea372187523b54b72ed3f961dd95487622",
+    "worker_image_config": "sha256:e88fed6879d6d7be9c69d89719e1d4e7cabb0b28f658aa030e6c4ba2aa1f6dcd",
+    "worker_cpus": 2,
+    "worker_memory_bytes": 536870912,
+    "swap_enabled": false,
+    "engine_memory_mib": 128,
+    "engine_spill_mib": 256,
+    "peak_at_high_cardinality_checkpoint_bytes": 166535168,
+    "peak_scope": "fixture checkpoint, not final suite peak or scale-out evidence",
+    "focused_suite_timeout_seconds": 60,
+    "focused_suite_exit_code": 0,
+    "storage": "local disk-backed MinIO/PostgreSQL/worker volumes; no application/model credentials",
+    "services_after_test": "stopped; volumes preserved"
+  },
+  "reproduce": [
+    "GOCACHE=/tmp/json-storage-go-cache go test ./internal/lakerecords -run '^TestCountSummaryStream(OutputAdmission|ReductionManifest)$' -count=1 -v -timeout=60s",
+    "docker --context colima-json-capacity build --network=none -f tests/lakecontract/Dockerfile.count-runtime-test --build-arg COUNT_RUNTIME_IMAGE=count-empty-map:local -t count-stream-reduction-test:local .",
+    "COUNT_TASK_MINIO_IMAGE=minio/minio:RELEASE.2025-04-22T22-12-26Z COUNT_TASK_POSTGRES_IMAGE=count-capacity-postgres:local docker --context colima-json-capacity compose -f tests/lakecontract/compose.count-summary-stream.yaml up -d --pull never --wait catalog",
+    "COUNT_STREAM_TEST_IMAGE=count-stream-reduction-test:local docker --context colima-json-capacity compose -f tests/lakecontract/compose.count-summary-stream.yaml run --rm --no-deps --pull never worker -test.run='^TestCountSummaryStream(ReductionPublication|ReductionManifest|OutputAdmission|RowRefinementControl|ReceiptVerification)$' -test.v -test.timeout=60s"
+  ],
+  "source_sha256": {
+    "internal/lakerecords/count_summary_stream.go": "91a491c62b80d92969332e260b38be4d0b22688814963aaa85e174aaa26c3076",
+    "internal/lakerecords/count_summary_task_executor.go": "4b4e48f323b250cd8d0546c5e5c28fe27a05873e7d449c7359e4f817104c9136",
+    "internal/lakerecords/count_summary_stream_host.go": "99cc1a790a58b3fb71a23a43f6df8c10ea032fb826a577b3c66397170daae4e0",
+    "internal/lakerecords/count_summary_reduce_jobs.go": "75eda5280bbf838974a0cdd98b2fd2f8521d51e037cc3e289ec9813a1546c5a6",
+    "internal/lakerecords/count_summary_reduce_executor.go": "db4cd25d4261ad2619b4647bf2d2ffc8c06c28872a372e990ef809625588d19b",
+    "internal/lakerecords/count_summary_task_store.go": "1a2c1a250a7995c575eec009eb67fb2293b1b1b270984781a999c95912556426",
+    "internal/lakerecords/count_summary_stream_reduction_test.go": "a30d83df104d9eada357705aae7db610b266d1c9beeb6701273a36fdc2535554",
+    "internal/lakerecords/count_summary_stream_store_test.go": "ed5c239e89c2361b8d3d1a241c66c010f8fb7c9c96b7ae64cc0e5f53c3ac5e94",
+    "internal/lakerecords/count_summary_stream_executor_test.go": "f6f8db29654ee48ef446bb9e6177be318894586a37393807f40fe32906bf1092"
+  },
+  "remaining": ["process-isolated streaming host and recovery qualification", "real-Iceberg registration/publication of stream-derived exports", "comparative 1/2/4-worker and proportional-data/resource ladder with concurrent ingestion and unchanged questions"]
+}

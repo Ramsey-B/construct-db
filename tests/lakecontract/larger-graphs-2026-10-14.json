@@ -1,0 +1,103 @@
+{
+  "date": "2026-10-14",
+  "gate": "P3.S3 larger-graph capability/resource qualification",
+  "protocol": "larger-graphs-protocol-2026-10-14.json",
+  "result": "deterministic executor/resource/cursor checks pass; wider natural-language availability remains open",
+  "implementation": {
+    "max_collections": 16,
+    "max_edges": 15,
+    "default_question_collections": 8,
+    "graph_work_budget": "(relations+1) * max(1, any_of branches) <= 64",
+    "budget_behavior": "Direct execution and page start reject excess work before data capture; compiler checks independently. No aggregate-input or matching-record truncation.",
+    "authority": "Selected approvals read in one PostgreSQL statement before and after execution; repository batch cap 32, selected edge cap 15.",
+    "cursor": "Persisted source-vector restoration shares the 16-collection capability; existing fixed retention, signatures and authority rechecks unchanged.",
+    "unchanged": ["bucket/Iceberg/Parquet contract", "DuckDB semijoin semantics", "provider-neutral planner port", "30-second API deadline", "model", "context byte limits", "default NL scope"]
+  },
+  "fixture": {
+    "test": "larger_graphs_test.go",
+    "shapes": ["12-node raw chain", "16-node binary tree with scalar projections enabled"],
+    "records": "64 root records and 8 records per child collection; isolated warehouse per shape/run",
+    "relationships": "Approved compound two-field keys on every edge; root element_tuple_v1 membership with an active filter sharing one array witness",
+    "adversaries": ["duplicate matching root elements", "duplicate matching targets", "wrong-account tuples", "active and matching keys on different elements", "branches supported by different root elements", "unmatched noise"],
+    "oracles": {"distinct_parent_count": 2, "exact_sum": "9007199254741000", "raw_ids": ["p1", "p2"], "group": "west: count=2, sum=9007199254741000"},
+    "direct_modes": ["count", "sum", "records", "grouped sum"],
+    "direct_filters": "Common correlated predicates AND overlapping OR branches, deduplicated before exact aggregates",
+    "question_modes": ["count", "sum", "records"],
+    "question_scope": "Question-only; model must discover scope, select every approved hop and produce the logical query",
+    "controls": ["one-record pages with API/reader restart and unchanged source vector", ">64 branch-node budget rejection on execute/page start", "cross-tenant denial", "lower eight-collection question policy before inference", "last-edge revocation blocks execution and cursor continuation"],
+    "component_controls": ["17-node shape rejection", "16*4 and 12*5 accepted work", "16*5 and 12*6 rejected work", "old 8*8 work envelope preserved", "over-budget rejection with nil storage dependencies"]
+  },
+  "resources": {
+    "container": "lake-maintenance-handoff",
+    "context": "colima-json-qualification",
+    "memory_bytes": 2147483648,
+    "gomaxprocs": 2,
+    "duckdb_threads": 2,
+    "duckdb_memory": "256MiB",
+    "comparison": "Same release binary, source fixture, engine settings and fixed logical data; fresh isolated warehouse per run. No concurrent build/vet workload during measured runs.",
+    "original_cpu_quota": 2,
+    "restored_cpu_quota": 2
+  },
+  "scripted": [
+    {
+      "cpus": 1,
+      "log": "larger-graphs-scripted-cpu1-2026-10-14.log",
+      "pass": true,
+      "question_answers_exact": 6,
+      "question_replays_exact": 6,
+      "query_batches": [
+        {"nodes": 12, "four_queries_ms": 878, "cpu_usage_us": 485467, "throttled_us": 16857, "throttled_periods": 3},
+        {"nodes": 16, "four_queries_ms": 1570, "cpu_usage_us": 944001, "throttled_us": 133163, "throttled_periods": 6}
+      ],
+      "total_test_seconds": 29.75
+    },
+    {
+      "cpus": 2,
+      "log": "larger-graphs-scripted-cpu2-2026-10-14.log",
+      "pass": true,
+      "question_answers_exact": 6,
+      "question_replays_exact": 6,
+      "query_batches": [
+        {"nodes": 12, "four_queries_ms": 826, "cpu_usage_us": 504690, "throttled_us": 0, "throttled_periods": 0},
+        {"nodes": 16, "four_queries_ms": 1503, "cpu_usage_us": 931437, "throttled_us": 0, "throttled_periods": 0}
+      ],
+      "total_test_seconds": 22.75
+    }
+  ],
+  "live": {
+    "log": "questions-growth-live-larger-graphs-2026-10-14.log",
+    "runner": "node scripts/run-question-growth.mjs live larger-graphs-2026-10-14 larger-graphs",
+    "model": "gpt-5.4-2026-03-05",
+    "reasoning": "medium",
+    "max_output_tokens": 4096,
+    "provider_timeout_seconds": 28,
+    "api_deadline_seconds": 30,
+    "cpus": 2,
+    "attempts": 1,
+    "pass": false,
+    "supported_cases": 6,
+    "exact_answers_and_replays": 5,
+    "wrong_accepted_answers": 0,
+    "timeouts": 1,
+    "accepted": [
+      {"nodes": 12, "mode": "count", "calls": 3, "elapsed_ms": 25909, "context_bytes": 44367},
+      {"nodes": 12, "mode": "sum", "calls": 3, "elapsed_ms": 25228, "context_bytes": 44454},
+      {"nodes": 12, "mode": "records", "calls": 3, "elapsed_ms": 21364, "context_bytes": 44382},
+      {"nodes": 16, "mode": "count", "calls": 3, "elapsed_ms": 28405, "context_bytes": 53600},
+      {"nodes": 16, "mode": "sum", "calls": 3, "elapsed_ms": 29593, "context_bytes": 53687}
+    ],
+    "failure": {"nodes": 16, "mode": "records", "http_status": 504, "error": "deadline_exceeded", "call_count": null, "phase": "not recorded in original trial"},
+    "measurement": "Accepted elapsed time includes the independent replay check; context_bytes sums context JSON only, excluding instructions/output schemas.",
+    "diagnosis_boundary": "Direct execution passed and successful model requests used three calls with substantially higher elapsed time. This does not identify the exact stage of the final timeout. Added per-call duration/action/input-size diagnostics afterward without changing prompts, model, questions or budget. No live correction or confirmation run yet.",
+    "coverage_caveat": "The failing branch16 subtest stops at its final question, so its later lower-policy/revocation checks were not reached in this live run; those controls passed in both scripted runs."
+  },
+  "regressions": {
+    "targeted_race": "PASS: go test -race ./internal/queryspec ./internal/collectionapi ./internal/lakerecords ./internal/schemapg ./internal/collectionhost -count=1",
+    "static": "PASS: go vet for those five packages and ./tests/lakecontract; node --check scripts/run-question-growth.mjs",
+    "bucket": "PASS: TestLakeQuestionPolicy (five/eight nodes, all count/sum/record and pagination controls), TestLakeRecordCursor (raw and projected), TestLakeRecordCursorCapacity (128 sessions and cleanup recovery)",
+    "initial_component_failure": "Host config test still expected nine collections to be invalid. Updated to test seventeen invalid and sixteen accepted; rerun and race suite pass. No runtime wrong-answer failure.",
+    "full_repository_race": "not rerun"
+  },
+  "scope_of_conclusions": "Exact bounded wide-graph execution and durable pages work at both resource quotas. Extra CPU removes measured throttling but these small unsaturated samples do not establish proportional throughput gain, single-query distribution, physical-volume scalability or production capacity. Approved synthetic mappings and six explicit-topology questions do not qualify automatic relationship discovery or broad natural-language recall.",
+  "next": "Keep default NL scope eight; isolate wider discovery/handoff/planning cost using stage diagnostics, then one reasoned correction and confirmation per frozen protocol. Do not increase deadlines or trim requested semantics."
+}

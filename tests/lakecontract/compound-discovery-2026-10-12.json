@@ -1,0 +1,86 @@
+{
+  "date": "2026-10-12",
+  "scope": "On-request compound candidate generation from inferred private metadata, exact refinement and approved execution; not background exploration or live-model qualification",
+  "implementation": {
+    "suggest_endpoint": "POST /v2/collections/{collection}/relationships/suggest",
+    "refine_option": "discover:true instead of supplied extensions",
+    "algorithm": "bounded_scalar_compound_v1",
+    "private_signature_version": 2,
+    "minimum_private_distinct_values": 2,
+    "minimum_global_posting_distinct_values": 8,
+    "field_rows_per_endpoint": 64,
+    "lookahead_rows_per_endpoint": 1,
+    "scoped_metadata_pair_comparisons_max": 4096,
+    "nominated_components_max": 3,
+    "generated_extensions_max": 7,
+    "generated_exact_validations_max": 8,
+    "total_tuple_components_max": 4,
+    "scope_rank": ["descending non-null population coverage product", "descending directional containment", "unsampled before sampled", "ascending observed matched distinct count", "stable field IDs"],
+    "rank_is_probability": false,
+    "raw_scan_for_suggestions": false,
+    "raw_scan_for_uncached_exact_validation": true,
+    "approval_writes": false,
+    "model_calls": 0,
+    "new_services": 0
+  },
+  "hashes_sha256": {
+    "internal/schemacatalog/compound_discovery.go": "72aa8386aa02eea8d9817c714d209fbc32f5c9192b79381b41348aa73e2ac0cf",
+    "internal/schemapg/compound_discovery.go": "02afbe8cd034d3e947407bf11e77603496546225efd61925098f5d99fbac5002",
+    "internal/jsonprofile/discovery.go": "b4f8b42c7cff14e94c3cd8e2187329d62aeedf518988f0e4e15cf7000e46429a",
+    "internal/collectionapi/relationship_refinement.go": "9f51de931796f9ff5475ad756772ff8f374e188f5a5f1a24c3f137438fc473c0",
+    "tests/lakecontract/compound_discovery_test.go": "a7efa44af3d565d1dc448c7d083c5e775981cfb1b562fa0520ebb46c56c4d397"
+  },
+  "fixture": {
+    "collections": ["ledger_q", "register_z"],
+    "records_per_collection": 32,
+    "left_fields": ["x17", "z31", "m22", "n61", "p51"],
+    "right_fields": ["k81", "r12", "s54", "t39", "v42"],
+    "baseline": "Scalar anchor retrieved by global value-overlap discovery, then supplied as the scoped seed",
+    "extension_field_ids_supplied": false,
+    "preinstalled_descriptions_or_mappings": false,
+    "expected_components": "Two scope fields plus a two-valued status trap; larger decoy excluded with explicit truncation",
+    "expected_generated_hypotheses": 7,
+    "oracle": "Independent full-tree JSON tuple grouping for every generated hypothesis; mapping IDs used only to recover fixture field names",
+    "expected_three_field_mapping": "x17+z31+m22 = k81+r12+s54",
+    "expected_after_explicit_approval_count": 8,
+    "guards": ["status marginal overlap does not imply tuple overlap", "low-cardinality fields remain globally ineligible", "no raw values or hashes returned", "no auto approval", "restart", "deletion makes old generation stale", "cross-tenant isolation"]
+  },
+  "initial_bucket_runs": [
+    {"pass": true, "raw_seconds": 3.56, "projected_seconds": 3.82},
+    {"pass": true, "raw_seconds": 3.40, "projected_seconds": 3.93}
+  ],
+  "final_bucket_runs": [
+    {"pass": true, "raw_seconds": 3.26, "projected_seconds": 3.86, "warehouses": ["preflight_1791841613013413165", "preflight_1791841616274194008"]},
+    {"pass": true, "raw_seconds": 3.40, "projected_seconds": 5.22, "warehouses": ["preflight_1791841620331359644", "preflight_1791841623728021009"]}
+  ],
+  "metadata_bounds": {
+    "test": "TestLakeCompoundMetadataBounds",
+    "passes": 2,
+    "seconds": [0.20, 0.21],
+    "scope_fields_per_collection": 70,
+    "all_signature_fields_per_collection": 71,
+    "global_postings_across_two_collections": 16,
+    "checks": ["64-field retrieval plus lookahead", "explicit truncation", "bounded output", "no low-cardinality global posting growth", "namespace and tenant isolation", "v1 signature readiness refusal"]
+  },
+  "regressions": {
+    "TestLakeAutomaticArray": {"pass": true, "seconds": 7.77},
+    "TestLakeAutomaticArrayProjected": {"pass": true, "seconds": 7.63},
+    "TestLakeRelationshipRefinement": {"pass": true, "raw_seconds": 3.37, "projected_seconds": 3.95},
+    "TestLakeWeightedRelationships": {"pass": true, "seconds": 3.91},
+    "TestLakeRelationshipIndexBounds": {"pass": true, "seconds": 0.38},
+    "TestLakeAutomaticRelationshipProposals": {"pass": true, "seconds": 4.82},
+    "full_root_race": "PASS",
+    "affected_vet": "PASS",
+    "openapi_local_refs_resolved": 132
+  },
+  "retained_warning": "Projected automatic-array regression logged acceptance worker retry: sql: transaction has already been committed or rolled back during shutdown; test passed. Not claimed fixed.",
+  "runtime": "Existing local Compose dependencies and race test runner; current-source test HTTP hosts. No standalone service image rebuild, environment-key edit or new model call. Volumes retained.",
+  "remaining": [
+    "Budgeted autonomous background scheduling",
+    "Broader metadata paging/recall beyond the fixed retrieved set and top-three component budget",
+    "Array and description-guided compound candidate generation",
+    "Baseline-membership inclusion proof for array refinement",
+    "Held-out live-model compound-query accuracy",
+    "Large-population exact validation cost; bounded work is not constant-cost scanning"
+  ]
+}

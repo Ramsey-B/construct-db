@@ -1,0 +1,29 @@
+Point samples, not peaks or per-namespace attribution. Date: 2026-09-29.
+Context: colima-json-qualification. Data prefix: json-storage-native-growth-20260928-v6.
+Baseline verified: VM 4 CPUs, 16733491200 bytes RAM; FE 1 CPU / 2GiB / 1024m heap;
+three active BEs each 1 CPU / 3GiB / 2304M native memory. Fourth BE stopped.
+Fair submission slots=4, synchronous active+waiting seats=32, offered writers=16.
+Baseline seeding disk: 196.6G total, 114.2G used, 73.7G available.
+Baseline active first-round copy sample (approximately 55s of foreground traffic):
+json-storage-native-replicated-fe-1 70.01% 1.301GiB / 2GiB
+json-storage-native-replicated-be1-1 90.43% 1.942GiB / 3GiB
+json-storage-native-replicated-be2-1 92.81% 1.794GiB / 3GiB
+json-storage-native-replicated-be3-1 83.55% 1.714GiB / 3GiB
+json-storage-distributed-postgres-1 11.37% 376.4MiB / 512MiB
+Added-capacity allocation verified: VM 8 CPUs, 16732606464 bytes RAM (16GiB configured).
+FE 2 CPUs / 2GiB / 1024m heap; BE1/BE2/BE3 each 2 CPUs / 3GiB / 2304M.
+Six fair native slots, same 32 synchronous waiting seats, same sixteen writers.
+Pre-run disk: 196.6G total, 132.3G used, 55.6G available. Fourth BE remains stopped.
+This is one shared ten-CPU physical host including the race-instrumented generator,
+not independent-node scaling or eight dedicated uncontended physical cores.
+Added-capacity seed sample:
+json-storage-native-replicated-be2-1 15.10% 1.113GiB / 3GiB
+json-storage-native-replicated-be1-1 22.49% 1.248GiB / 3GiB
+json-storage-native-replicated-be3-1 15.00% 1.108GiB / 3GiB
+json-storage-native-replicated-fe-1 56.54% 1.396GiB / 2GiB
+json-storage-distributed-postgres-1 12.87% 272.3MiB / 512MiB
+Final restoration verified: VM 4 CPUs, 16733491200 bytes RAM; existing 200GiB disk retained.
+Native FE/BE1/BE2/BE3 stopped with one-CPU quotas; BE4 remains stopped.
+All seven original application containers healthy: distributed PostgreSQL/MinIO,
+architecture PostgreSQL/MinIO, distributed coordinator and both distributed workers.
+No data volumes removed or pruned.

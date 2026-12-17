@@ -1,0 +1,307 @@
+{
+  "gate": "P4.V architecture acceptance",
+  "candidate": "Bounded idle-collection publication coalescing with sanitized typed engine initialization failures",
+  "policy": {
+    "host_window_ms": 500,
+    "deadline": "From first idle-to-pending admission, never extended by arrivals",
+    "flush": "Existing MaxBatchRecords/MaxBatchInputBytes bounds",
+    "retry": "Active membership and backoff unchanged; durable ready_at survives restart",
+    "new_services_or_resource_increases": false
+  },
+  "attribution": {
+    "prior_evidence": "../burst-publication-2026-11-17/assessment.json",
+    "receipt_history": "burst-batches.txt",
+    "observed": "Each items burst has three writes in one raw publication; previously the fourth split into one+two writes within 216ms, causing two schema refresh requests."
+  },
+  "build": {
+    "source_archive_sha256": "7bd72df0500d8575d293d72b92f21e8cf071f37e3fc5b54033cd8d859b8b6d22",
+    "api_sha256": "196390f970b39e6e431b00f9402a2771fcc8fb4bb782754626f3b055dd679192",
+    "builder_image": "sha256:43fcc9c259c47e433837c10fc9336a5a0ef1774584d967fb7ef799bd0b69d777",
+    "source_copy": "full_inventory_and_byte_comparison_passed",
+    "build_directory": "/build/source",
+    "command": "go build -o /tmp/capacity-app ./cmd/json-collections",
+    "host_test_sha256": "95032af09325ca2e21c46f7ff2ce36e3725b8ed63a946e4678286884fc588fb2",
+    "lake_test_sha256": "faceca24aeabdc3551c1e669ea07a4551804748bfd50e2d565521662c61bc0c8",
+    "maintenance_source": "byte_identical_to_publication_batching_archive",
+    "maintenance_sha256": "626a7760bca9e0b75fc56de97c11c0852237158af80f9d26e4029ba6f7e80fe3"
+  },
+  "validation": {
+    "root": "PASS cause-root.log",
+    "postgres_race": "PASS race-local-dsn.log; batching/receipt/retry/replacement/restart and schema/projection lock order",
+    "engine_causes_host": "PASS engine-cause-tests.log",
+    "engine_causes_linux": "PASS engine-cause-linux.log; real native cancellation, network disabled, fixed CPU/memory",
+    "restoration": "PASS restoration-check.log; 16 originals exact and four temporary IDs absent",
+    "documentation_links": "PASS final-doc-links.log; 185 Markdown files, 3861 local paths"
+  },
+  "retained_failures": {
+    "control-tests.log": "Test initially compared time.Time Location identity rather than equal instants; fixed test in control-instant-tests.log",
+    "race.log": "Existing schema lock-order test used hardcoded postgres hostname; it now honors existing LAKE_TEST_CONTROL_DSN, passing in race-local-dsn.log",
+    "refresh-trace.log": "First batching-only build returns one reader HTTP503 and 15883ms first burst; later visibility12694/11181/11899ms. Preserve failure. Host initialization discarded error causes; corrected build qualifies separately."
+  },
+  "prerequisite": {
+    "evidence": "cause-refresh-trace.log",
+    "exactness_and_availability": "PASS",
+    "verified_refresh_ms": [
+      12753,
+      7991,
+      7885,
+      5076
+    ],
+    "decision": "PASS all four within 15000ms; permits one fresh frozen growth pair",
+    "limitations": "Retained fixture, scripted plans, not an A/B causal comparison or growth verdict"
+  },
+  "integrated_growth": {
+    "decision": "REJECT",
+    "both_arms_executed": true,
+    "protocol": "../growth-protocol.json",
+    "arms": {
+      "small": {
+        "report": "tests/readcapacity/growth-small-publicationbatching-2026-11-17.json",
+        "pass": true,
+        "admitted": 296,
+        "expected_records": 296,
+        "setup_seconds": 62.525762625,
+        "setup_error": "",
+        "queries": 1411,
+        "exact": 1411,
+        "wrong": 0,
+        "errors": {},
+        "qps": 23.45,
+        "p95_ms": 301,
+        "visibility_ms": [
+          5858,
+          9048,
+          6368,
+          6966
+        ],
+        "all_queues_drained": true,
+        "final_backlog": {
+          "AtMS": 66430,
+          "Schema": 0,
+          "Fields": 0,
+          "Typed": 0,
+          "Counts": 0,
+          "Membership": 0
+        },
+        "setup_cost_valid": true,
+        "measurement_cost_valid": true,
+        "cost": {
+          "SetupCost": {
+            "elapsed_seconds": 63.447878333,
+            "whole_stack_cpu_seconds": 126.61649700000001,
+            "whole_stack_sampled_peak_bytes_including_cache": 4770959360,
+            "max_clock_discontinuity_seconds": 0.003084582
+          },
+          "MeasurementCost": {
+            "elapsed_seconds": 66.47328175,
+            "whole_stack_cpu_seconds": 236.888623,
+            "whole_stack_sampled_peak_bytes_including_cache": 5073281024,
+            "max_clock_discontinuity_seconds": 0.005734209
+          }
+        },
+        "phase_ms": {
+          "source_domain": {
+            "count": 43,
+            "sum": 35590,
+            "max": 2300
+          },
+          "membership_scan": {
+            "count": 26,
+            "sum": 19967,
+            "max": 1611
+          },
+          "membership_build": {
+            "count": 19,
+            "sum": 32147,
+            "max": 3037
+          },
+          "field_value_incremental_replace": {
+            "count": 59,
+            "sum": 29961,
+            "max": 3595
+          },
+          "posting_scan": {
+            "count": 8,
+            "sum": 5817,
+            "max": 1902
+          }
+        }
+      },
+      "large": {
+        "report": "tests/readcapacity/growth-large-publicationbatching-2026-11-17.json",
+        "pass": false,
+        "admitted": 4736,
+        "expected_records": 4736,
+        "setup_seconds": 671.579338542,
+        "setup_error": "",
+        "queries": 896,
+        "exact": 896,
+        "wrong": 0,
+        "errors": {},
+        "qps": 14.866666666666667,
+        "p95_ms": 598,
+        "visibility_ms": [
+          11294,
+          17702,
+          13965,
+          18684
+        ],
+        "all_queues_drained": true,
+        "final_backlog": {
+          "AtMS": 78139,
+          "Schema": 0,
+          "Fields": 0,
+          "Typed": 0,
+          "Counts": 0,
+          "Membership": 0
+        },
+        "setup_cost_valid": true,
+        "measurement_cost_valid": true,
+        "cost": {
+          "SetupCost": {
+            "elapsed_seconds": 672.611825833,
+            "whole_stack_cpu_seconds": 1272.527877,
+            "whole_stack_sampled_peak_bytes_including_cache": 5330968576,
+            "max_clock_discontinuity_seconds": 0.032967999
+          },
+          "MeasurementCost": {
+            "elapsed_seconds": 78.167551625,
+            "whole_stack_cpu_seconds": 262.758974,
+            "whole_stack_sampled_peak_bytes_including_cache": 5710319616,
+            "max_clock_discontinuity_seconds": 0.011989001
+          }
+        },
+        "phase_ms": {
+          "source_domain": {
+            "count": 405,
+            "sum": 99638,
+            "max": 2265
+          },
+          "membership_scan": {
+            "count": 213,
+            "sum": 41349,
+            "max": 2401
+          },
+          "membership_build": {
+            "count": 75,
+            "sum": 223948,
+            "max": 16514
+          },
+          "field_value_incremental_replace": {
+            "count": 140,
+            "sum": 125684,
+            "max": 4603
+          },
+          "posting_scan": {
+            "count": 168,
+            "sum": 115528,
+            "max": 2719
+          },
+          "field_compaction_execute": {
+            "count": 16,
+            "sum": 42545,
+            "max": 8710
+          }
+        }
+      }
+    },
+    "selective_p95_growth": 2.3178807947019866,
+    "qps_retention": 0.6339729921819475,
+    "pair_report": "tests/readcapacity/growth-pair-publicationbatching-2026-11-17.json",
+    "passed": [
+      "2307/2307 exact completed answers, zero query errors or wrong answers",
+      "Both setup deadlines met; cost accounting valid in both setup and measurement windows",
+      "Both query p95 bounds and 2.318x selective growth bound pass",
+      "0.634 exact-QPS retention passes unchanged 0.5 minimum",
+      "Both arms drain every derivation queue"
+    ],
+    "failure": "Large batches 1 and 3 take 17.702s and 18.684s against unchanged 15s maximum; small arm passes all requirements."
+  },
+  "aws_or_model_calls": false,
+  "decision": "REJECT complete frozen growth gate solely on two large-arm visibility misses. Retain tested batching and sanitized typed causes; query exactness, availability, throughput retention, p95 growth and both drains pass. No claim of full architecture acceptance.",
+  "source_verification": {
+    "archive_files_compared": 1188,
+    "current_source_byte_equal_to_build": true,
+    "frozen_harness_sha256": {
+      "tests/readcapacity/protocol.json": "4263e2fa0bce28363c1d8d9db6df35e17aaa72ed1aefc485f10a60c5bfff1433",
+      "tests/readcapacity/growth-protocol.json": "f35ec50053ef32f2a134fd02311ff30107a67a369bdeb0a69461c4528fe406da",
+      "tests/readcapacity/capacity_test.go": "16e4892ba19485b4376916cd42e0cbf87c875572f5d7443f5a23aec8d64b7c8b",
+      "tests/readcapacity/growth_test.go": "c85be410b793a02b65bf97370a24974aedcb62400155d2ac180d0d545eef4c56",
+      "tests/readcapacity/growth_compare_test.go": "27d6bdf0d0b18ac30f35adaaf8b87ad3e46f43529ff9bc67b4d1c982fb5d6549",
+      "tests/readcapacity/compose.yaml": "62339ec97419f0a1fca7c7611185be646be7f6d12ae0952ad99538d3ad189483"
+    }
+  },
+  "axes": {
+    "frozen_concurrent_growth": "FAIL",
+    "relevant_out_of_core": "NOT RUN on this build; prior gate remains open",
+    "added_capacity": "NOT RUN on this build",
+    "live_model_accuracy": "NOT RUN; scripted plans over real bucket-backed records"
+  },
+  "remaining_attribution": {
+    "schema_generations": [
+      [
+        {
+          "collection": "items",
+          "generation": 113
+        },
+        {
+          "collection": "owners",
+          "generation": 19
+        },
+        {
+          "collection": "groups",
+          "generation": 6
+        }
+      ],
+      [
+        {
+          "collection": "items",
+          "generation": 114
+        },
+        {
+          "collection": "owners",
+          "generation": 20
+        },
+        {
+          "collection": "groups",
+          "generation": 7
+        }
+      ],
+      [
+        {
+          "collection": "items",
+          "generation": 115
+        },
+        {
+          "collection": "owners",
+          "generation": 21
+        },
+        {
+          "collection": "groups",
+          "generation": 8
+        }
+      ],
+      [
+        {
+          "collection": "items",
+          "generation": 116
+        },
+        {
+          "collection": "owners",
+          "generation": 22
+        },
+        {
+          "collection": "groups",
+          "generation": 9
+        }
+      ]
+    ],
+    "conclusion": "Each collection advances exactly once between consecutive burst result vectors. Duplicate raw publications were removed in the batching diagnostic; no extra published schema generation explains the remaining misses. Attribute queue wait and a single refresh lifecycle under load before selecting another change.",
+    "next_requirement": "Finite queue/source-phase attribution of the remaining single-generation delay, then a bounded correction; no unchanged full growth rerun, extra memory, engine or threshold change."
+  },
+  "runtime_evidence": {
+    "limits": "final-runtime-limits.txt",
+    "disk": "final-disk.txt",
+    "cleanup": "Unused image tags and build cache only; full source/build receipts and all volumes retained."
+  }
+}

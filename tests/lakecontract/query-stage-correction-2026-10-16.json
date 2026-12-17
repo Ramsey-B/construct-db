@@ -1,0 +1,615 @@
+{
+  "gate": "P3.S3 query-local validated staging at about 1GiB",
+  "result": "Second bulk raw read removed; cold byte/correctness gate PASS. Concurrent availability improves from 0/6 to 4/6 but the fixed 6/6 gate remains FAIL. Stop this correction's load experiment.",
+  "protocol": "query-stage-protocol-2026-10-16.json",
+  "implementation": "Raw array-bearing sides validate original SHA256/UTF8/JSON and project query fields in one streaming CTAS. The temporary relation retains identity/hash/lengths, deletion, compact profile and narrow JSON, not full raw/profile records. Bad rows remain as NULL-document guard evidence. Whole-source identity/profile/duplicate guards precede matching; incomplete-path and schema-contract checks still use originals. Scalar branches unchanged. Original record output fetches selected bytes on the same protected cut. Unique compiler-owned names, 2-second independent cleanup, error-result clearing and existing engine-discard policy prevent cross-query evidence reuse. Superseded matching-only lake_query_narrow UDF removed. Returned executed_queries remain the actual validated portable plan.",
+  "fixture": {
+    "warehouse": "preflight_1792173213589917989",
+    "initial_records": 16420,
+    "final_records": 16432,
+    "final_unpublished": 0,
+    "final_pending": 0,
+    "other_collections": {
+      "artifacts": 2,
+      "sponsors": 2,
+      "venues": 3
+    },
+    "retained": "No reseed or compaction; old snapshots, identities, receipts and failed evidence remain.",
+    "verification_note": "Final inventory queried in lake_control. An initial read-only query mistakenly addressed separate catalog DB lake and returned zero scoped rows; it was not data-loss evidence."
+  },
+  "resources": {
+    "vm_cpus": 4,
+    "app_cpus": 4,
+    "app_memory_bytes": 2147483648,
+    "readers": 3,
+    "engine_memory": "256MB",
+    "engine_threads": 2,
+    "engine_deadline_seconds": 20,
+    "api_deadline_seconds": 30,
+    "engine_spill_limit": "512MB",
+    "spill_note": "Production host already sets512MB; test record opener now explicitly adopts that bound (previous harness used DuckDB default). No resource budget was raised.",
+    "minio_postgres_cpus_each": 0.5,
+    "minio_postgres_memory_bytes_each": 536870912,
+    "catalog_cpus": 1,
+    "catalog_memory_bytes": 805306368,
+    "live_model_calls": 0
+  },
+  "cold": {
+    "log": "matching-stage-cold-2026-10-16.log",
+    "exact": 3,
+    "results": [
+      {
+        "mode": "count",
+        "rows": 16420,
+        "exact": true,
+        "total_ms": 4542,
+        "io": {
+          "requests": 677,
+          "download_bytes": 821503962,
+          "upload_bytes": 0,
+          "parquet_download_bytes": 820187637,
+          "parquet_read_objects": 202,
+          "avro_read_objects": 207
+        },
+        "phases": [
+          {
+            "cpu_stat": {
+              "burst_usec": 0,
+              "core_sched.force_idle_usec": 0,
+              "nr_bursts": 0,
+              "nr_periods": 2,
+              "nr_throttled": 0,
+              "system_usec": 26760,
+              "throttled_usec": 0,
+              "usage_usec": 294863,
+              "user_usec": 268102
+            },
+            "elapsed_ms": 103,
+            "index": -1,
+            "io": {
+              "requests": 0,
+              "download_bytes": 0,
+              "upload_bytes": 0,
+              "parquet_download_bytes": 0,
+              "parquet_read_objects": 0,
+              "avro_read_objects": 0
+            },
+            "phase": "acquire"
+          },
+          {
+            "cpu_stat": {
+              "burst_usec": 0,
+              "core_sched.force_idle_usec": 0,
+              "nr_bursts": 0,
+              "nr_periods": 0,
+              "nr_throttled": 0,
+              "system_usec": 3464,
+              "throttled_usec": 0,
+              "usage_usec": 18410,
+              "user_usec": 14947
+            },
+            "elapsed_ms": 23,
+            "index": -1,
+            "io": {
+              "requests": 15,
+              "download_bytes": 38275,
+              "upload_bytes": 0,
+              "parquet_download_bytes": 18530,
+              "parquet_read_objects": 3,
+              "avro_read_objects": 6
+            },
+            "phase": "projection_probe"
+          },
+          {
+            "cpu_stat": {
+              "burst_usec": 0,
+              "core_sched.force_idle_usec": 0,
+              "nr_bursts": 0,
+              "nr_periods": 41,
+              "nr_throttled": 0,
+              "system_usec": 876168,
+              "throttled_usec": 0,
+              "usage_usec": 7086599,
+              "user_usec": 6210431
+            },
+            "elapsed_ms": 4113,
+            "index": 0,
+            "io": {
+              "requests": 647,
+              "download_bytes": 821427412,
+              "upload_bytes": 0,
+              "parquet_download_bytes": 820150577,
+              "parquet_read_objects": 199,
+              "avro_read_objects": 201
+            },
+            "phase": "source_stage"
+          },
+          {
+            "cpu_stat": {
+              "burst_usec": 0,
+              "core_sched.force_idle_usec": 0,
+              "nr_bursts": 0,
+              "nr_periods": 0,
+              "nr_throttled": 0,
+              "system_usec": 2848,
+              "throttled_usec": 0,
+              "usage_usec": 16923,
+              "user_usec": 14074
+            },
+            "elapsed_ms": 13,
+            "index": 1,
+            "io": {
+              "requests": 0,
+              "download_bytes": 0,
+              "upload_bytes": 0,
+              "parquet_download_bytes": 0,
+              "parquet_read_objects": 0,
+              "avro_read_objects": 0
+            },
+            "phase": "source_check"
+          },
+          {
+            "cpu_stat": {
+              "burst_usec": 0,
+              "core_sched.force_idle_usec": 0,
+              "nr_bursts": 0,
+              "nr_periods": 1,
+              "nr_throttled": 0,
+              "system_usec": 8335,
+              "throttled_usec": 0,
+              "usage_usec": 67152,
+              "user_usec": 58816
+            },
+            "elapsed_ms": 55,
+            "index": -1,
+            "io": {
+              "requests": 15,
+              "download_bytes": 38275,
+              "upload_bytes": 0,
+              "parquet_download_bytes": 18530,
+              "parquet_read_objects": 3,
+              "avro_read_objects": 6
+            },
+            "phase": "matching"
+          }
+        ]
+      },
+      {
+        "mode": "sum",
+        "rows": 16420,
+        "exact": true,
+        "total_ms": 4407,
+        "io": {
+          "requests": 677,
+          "download_bytes": 821503962,
+          "upload_bytes": 0,
+          "parquet_download_bytes": 820187637,
+          "parquet_read_objects": 202,
+          "avro_read_objects": 207
+        },
+        "phases": [
+          {
+            "cpu_stat": {
+              "burst_usec": 0,
+              "core_sched.force_idle_usec": 0,
+              "nr_bursts": 0,
+              "nr_periods": 0,
+              "nr_throttled": 0,
+              "system_usec": 36069,
+              "throttled_usec": 0,
+              "usage_usec": 294401,
+              "user_usec": 258331
+            },
+            "elapsed_ms": 96,
+            "index": -1,
+            "io": {
+              "requests": 0,
+              "download_bytes": 0,
+              "upload_bytes": 0,
+              "parquet_download_bytes": 0,
+              "parquet_read_objects": 0,
+              "avro_read_objects": 0
+            },
+            "phase": "acquire"
+          },
+          {
+            "cpu_stat": {
+              "burst_usec": 0,
+              "core_sched.force_idle_usec": 0,
+              "nr_bursts": 0,
+              "nr_periods": 1,
+              "nr_throttled": 0,
+              "system_usec": 8509,
+              "throttled_usec": 0,
+              "usage_usec": 20239,
+              "user_usec": 11729
+            },
+            "elapsed_ms": 18,
+            "index": -1,
+            "io": {
+              "requests": 15,
+              "download_bytes": 38275,
+              "upload_bytes": 0,
+              "parquet_download_bytes": 18530,
+              "parquet_read_objects": 3,
+              "avro_read_objects": 6
+            },
+            "phase": "projection_probe"
+          },
+          {
+            "cpu_stat": {
+              "burst_usec": 0,
+              "core_sched.force_idle_usec": 0,
+              "nr_bursts": 0,
+              "nr_periods": 41,
+              "nr_throttled": 0,
+              "system_usec": 960562,
+              "throttled_usec": 0,
+              "usage_usec": 7273381,
+              "user_usec": 6312818
+            },
+            "elapsed_ms": 4137,
+            "index": 0,
+            "io": {
+              "requests": 647,
+              "download_bytes": 821427412,
+              "upload_bytes": 0,
+              "parquet_download_bytes": 820150577,
+              "parquet_read_objects": 199,
+              "avro_read_objects": 201
+            },
+            "phase": "source_stage"
+          },
+          {
+            "cpu_stat": {
+              "burst_usec": 0,
+              "core_sched.force_idle_usec": 0,
+              "nr_bursts": 0,
+              "nr_periods": 0,
+              "nr_throttled": 0,
+              "system_usec": 1876,
+              "throttled_usec": 0,
+              "usage_usec": 15813,
+              "user_usec": 13937
+            },
+            "elapsed_ms": 14,
+            "index": 1,
+            "io": {
+              "requests": 0,
+              "download_bytes": 0,
+              "upload_bytes": 0,
+              "parquet_download_bytes": 0,
+              "parquet_read_objects": 0,
+              "avro_read_objects": 0
+            },
+            "phase": "source_check"
+          },
+          {
+            "cpu_stat": {
+              "burst_usec": 0,
+              "core_sched.force_idle_usec": 0,
+              "nr_bursts": 0,
+              "nr_periods": 1,
+              "nr_throttled": 0,
+              "system_usec": 17750,
+              "throttled_usec": 0,
+              "usage_usec": 75140,
+              "user_usec": 57391
+            },
+            "elapsed_ms": 52,
+            "index": -1,
+            "io": {
+              "requests": 15,
+              "download_bytes": 38275,
+              "upload_bytes": 0,
+              "parquet_download_bytes": 18530,
+              "parquet_read_objects": 3,
+              "avro_read_objects": 6
+            },
+            "phase": "matching"
+          }
+        ]
+      },
+      {
+        "mode": "records",
+        "rows": 16420,
+        "exact": true,
+        "total_ms": 4852,
+        "io": {
+          "requests": 879,
+          "download_bytes": 831798241,
+          "upload_bytes": 0,
+          "parquet_download_bytes": 829207594,
+          "parquet_read_objects": 202,
+          "avro_read_objects": 207
+        },
+        "phases": [
+          {
+            "cpu_stat": {
+              "burst_usec": 0,
+              "core_sched.force_idle_usec": 0,
+              "nr_bursts": 0,
+              "nr_periods": 1,
+              "nr_throttled": 0,
+              "system_usec": 28486,
+              "throttled_usec": 0,
+              "usage_usec": 300282,
+              "user_usec": 271796
+            },
+            "elapsed_ms": 113,
+            "index": -1,
+            "io": {
+              "requests": 0,
+              "download_bytes": 0,
+              "upload_bytes": 0,
+              "parquet_download_bytes": 0,
+              "parquet_read_objects": 0,
+              "avro_read_objects": 0
+            },
+            "phase": "acquire"
+          },
+          {
+            "cpu_stat": {
+              "burst_usec": 0,
+              "core_sched.force_idle_usec": 0,
+              "nr_bursts": 0,
+              "nr_periods": 0,
+              "nr_throttled": 0,
+              "system_usec": 11780,
+              "throttled_usec": 0,
+              "usage_usec": 20450,
+              "user_usec": 8669
+            },
+            "elapsed_ms": 18,
+            "index": -1,
+            "io": {
+              "requests": 15,
+              "download_bytes": 38275,
+              "upload_bytes": 0,
+              "parquet_download_bytes": 18530,
+              "parquet_read_objects": 3,
+              "avro_read_objects": 6
+            },
+            "phase": "projection_probe"
+          },
+          {
+            "cpu_stat": {
+              "burst_usec": 0,
+              "core_sched.force_idle_usec": 0,
+              "nr_bursts": 0,
+              "nr_periods": 43,
+              "nr_throttled": 0,
+              "system_usec": 1057813,
+              "throttled_usec": 0,
+              "usage_usec": 7407510,
+              "user_usec": 6349697
+            },
+            "elapsed_ms": 4235,
+            "index": 0,
+            "io": {
+              "requests": 647,
+              "download_bytes": 821427412,
+              "upload_bytes": 0,
+              "parquet_download_bytes": 820150577,
+              "parquet_read_objects": 199,
+              "avro_read_objects": 201
+            },
+            "phase": "source_stage"
+          },
+          {
+            "cpu_stat": {
+              "burst_usec": 0,
+              "core_sched.force_idle_usec": 0,
+              "nr_bursts": 0,
+              "nr_periods": 0,
+              "nr_throttled": 0,
+              "system_usec": 1115,
+              "throttled_usec": 0,
+              "usage_usec": 16104,
+              "user_usec": 14990
+            },
+            "elapsed_ms": 14,
+            "index": 1,
+            "io": {
+              "requests": 0,
+              "download_bytes": 0,
+              "upload_bytes": 0,
+              "parquet_download_bytes": 0,
+              "parquet_read_objects": 0,
+              "avro_read_objects": 0
+            },
+            "phase": "source_check"
+          },
+          {
+            "cpu_stat": {
+              "burst_usec": 0,
+              "core_sched.force_idle_usec": 0,
+              "nr_bursts": 0,
+              "nr_periods": 3,
+              "nr_throttled": 0,
+              "system_usec": 80936,
+              "throttled_usec": 0,
+              "usage_usec": 325107,
+              "user_usec": 244172
+            },
+            "elapsed_ms": 362,
+            "index": -1,
+            "io": {
+              "requests": 217,
+              "download_bytes": 10332554,
+              "upload_bytes": 0,
+              "parquet_download_bytes": 9038487,
+              "parquet_read_objects": 2,
+              "avro_read_objects": 206
+            },
+            "phase": "matching_page"
+          }
+        ]
+      }
+    ],
+    "byte_ratios_vs_previous_source_correction": [
+      0.500609985860631,
+      0.5008230802117971,
+      0.5031668455979221
+    ],
+    "scope": "Fresh engine per query, not flushed host disk; fixture has12 more rows than previous correction. Count/sum matching transfer only18530 Parquet bytes; record-page matching fetches9038487. Byte reduction about50percent, not a claim of constant work at arbitrary size. Original-source staging still dominates."
+  },
+  "loaded": {
+    "log": "matching-stage-capacity-2026-10-16.log",
+    "service_counters": "matching-stage-capacity-2026-10-16-services.json",
+    "initial_exact": 3,
+    "loaded_exact": 4,
+    "requests": 6,
+    "timeouts": 2,
+    "writes": 12,
+    "replays": [
+      {
+        "wave": 0,
+        "mode": "count",
+        "elapsed_ms": 14518,
+        "overlapping_writes": 11,
+        "error": "<nil>"
+      },
+      {
+        "wave": 0,
+        "mode": "sum",
+        "elapsed_ms": 15573,
+        "overlapping_writes": 11,
+        "error": "<nil>"
+      },
+      {
+        "wave": 0,
+        "mode": "records",
+        "elapsed_ms": 16140,
+        "overlapping_writes": 11,
+        "error": "<nil>"
+      },
+      {
+        "wave": 1,
+        "mode": "count",
+        "elapsed_ms": 20176,
+        "overlapping_writes": 5,
+        "error": "<nil>"
+      },
+      {
+        "wave": 1,
+        "mode": "records",
+        "elapsed_ms": 20764,
+        "overlapping_writes": 5,
+        "error": "replay HTTP 504 body={\"error\":\"deadline_exceeded\"}"
+      },
+      {
+        "wave": 1,
+        "mode": "sum",
+        "elapsed_ms": 20803,
+        "overlapping_writes": 5,
+        "error": "replay HTTP 504 body={\"error\":\"deadline_exceeded\"}"
+      }
+    ],
+    "metrics": {
+      "backlog": {
+        "Pending": 4,
+        "PublicationAgeMS": 3559.404,
+        "SchemaPending": 7,
+        "SchemaAgeMS": 25998
+      },
+      "cpu": "4",
+      "cpu_stat": {
+        "burst_usec": 0,
+        "core_sched.force_idle_usec": 0,
+        "nr_bursts": 0,
+        "nr_periods": 338,
+        "nr_throttled": 0,
+        "system_usec": 7453968,
+        "throttled_usec": 0,
+        "usage_usec": 60179167,
+        "user_usec": 52725200
+      },
+      "db_wait_ms": 708,
+      "drain_ms": 5967,
+      "elapsed_ms": 33774,
+      "exact_replays": 4,
+      "io": {
+        "requests": 5453,
+        "download_bytes": 4818110339,
+        "upload_bytes": 957154,
+        "parquet_download_bytes": 4801502761,
+        "parquet_read_objects": 209,
+        "avro_read_objects": 221
+      },
+      "latency_ms": [
+        14518,
+        15573,
+        16140,
+        20176
+      ],
+      "memory_peak_sampled": 1489555456,
+      "requests_overlapping_admission": 6,
+      "rows": 16420,
+      "writes": 12
+    },
+    "service_deltas": [
+      {
+        "service": "lake-maintenance-handoff",
+        "usage_us": 60181319,
+        "throttled_us": 0,
+        "sample_interval_ms": 33559
+      },
+      {
+        "service": "json-storage-lake-preflight-minio-1",
+        "usage_us": 11661236,
+        "throttled_us": 2938207,
+        "sample_interval_ms": 33559
+      },
+      {
+        "service": "json-storage-lake-preflight-catalog-1",
+        "usage_us": 746540,
+        "throttled_us": 0,
+        "sample_interval_ms": 33559
+      },
+      {
+        "service": "json-storage-lake-preflight-postgres-1",
+        "usage_us": 14040515,
+        "throttled_us": 12604462,
+        "sample_interval_ms": 33559
+      }
+    ],
+    "fresh_checks": "Not run: harness stops after failed loaded gate. Published heads are not final-query oracle evidence.",
+    "interpretation": "All first-wave reads pass; second-wave count passes and sum/raw time out. One serial engine per reused reader and an execution deadline that includes engine acquisition imply second-wave waiting. Exact per-request queue/scan split was not instrumented; this remains a hypothesis, not a measured sole cause. MinIO and PostgreSQL still throttle. Total bytes include canceled requests, so do not compare them as completed-query efficiency."
+  },
+  "verification": {
+    "package": "Final go test ./internal/lakerecords PASS19.029s.",
+    "harness": "go test ./tests/lakecontract PASS0.695s with loopback permission; initial sandbox attempt failed to bind httptest, not an assertion failure.",
+    "race": "Final focused stage/validator/mask/array/proof tests PASS4.214s; macOS LC_DYSYMTAB warning retained.",
+    "vet": "go vet ./internal/lakerecords ./tests/lakecontract PASS; node --check script PASS.",
+    "fuzz": "FuzzQueryProjectionSpans:10s budget,2workers,115811 executions,31 new interesting inputs;PASS10.639s against independent prior projector.",
+    "bucket": "14/14 semantic suites PASS in matching-stage-regressions-2026-10-16.log. Includes raw/projected arrays, compound joins, exact sums, original-byte pages, off-filter coverage/type errors, stopped-inference nonblocking reads and relationship validation.",
+    "lifecycle": "23 original-source mutation cases, NULL/tombstone/hash/profile checks, incomplete referenced duplicates vs unrelated duplicates, staged document19bytes rather than64KiB payload, no raw/profile columns, matching succeeds after test-only original-source removal, reexecution sees changed inputs, cancellation after staging/before checks/matching/pages, partial setup/failure cleanup, cleanup failure discards result, successful reuse after canceled page.",
+    "test_development": "Initial new table-inspection test used unavailable duckdb_columns.temporary; fixed to database_name. Validator refactor initially indexed canceled-call nil args before checking context; regression caught it and context-first behavior restored before all bucket runs.",
+    "tested_source_note": "Bucket runs used final production behavior. Subsequently only a query_raw_source.go comment changed and additional page/cleanup tests were added; final host package/race tests cover those additions."
+  },
+  "next": "Do not rerun this load unchanged or raise deadlines/memory. Add per-request wall-clock engine-queue/staging/guard/matching timing and freeze one attribution experiment for the remaining second-wave timeouts; do not misattribute process-wide CPU to concurrent requests. Use results to target the limiting stage and design actual added-compute qualification. Host reports10physical/logical cores and64GiB, current VM4vCPU. Seven other running containers share that VM; none were modified. Any VM reconfiguration must account for their disruption. Keep6/6 loaded,12/12writes,3/3fresh,drain<=15s and exactness gates before volume growth.",
+  "cleanup": {
+    "containers": "Four qualification containers stopped;application2CPU,MinIO/PostgreSQL0.5CPU,catalog1CPU. Other running services left untouched.",
+    "oom_events": 0,
+    "oom_kills": 0,
+    "swap_bytes": 0,
+    "all_container_oom_killed": false,
+    "available_disk_kib": 3862152
+  },
+  "source_sha256": {
+    "internal/lakerecords/query_stage.go": "c99a9cdefa5fdd4afebff5c196ab0de372561fe1224194dad857668dbea11959",
+    "internal/lakerecords/query_raw_source.go": "c6c9533befa3851c37017ba02a108b3034cdec3b0dfd4a68db91e85e5baa1ce3",
+    "internal/lakerecords/query_raw_values.go": "6669644d4a4615b112ebd3b5fd5efc030cb81439c350fe2b781ad3a2d3b9912f",
+    "internal/lakerecords/query_raw_valid.go": "662f7cf593e8ae853ec3b633eb49382fbcb582e15872c16c03e34a95298991a5",
+    "internal/lakerecords/query_source_checks.go": "473e6f479d902574d64873b7cd33a638c866fba8c9f52b3c246b93b3b413ee60",
+    "internal/lakerecords/query.go": "41b4315db76d38df0280fd18bd7e50a57dc31037a7d9170e0010f55e8893151c",
+    "internal/lakerecords/query_page.go": "053208b37bec3885caf289e36b0049fa66796fbc671facef9307ad4cfb21729e",
+    "internal/lakerecords/query_narrow.go": "f9cbf1e80c7f4e3c60215aaf0854aa771da92184f52200a893d67cc07e3428bf",
+    "internal/lakerecords/relationship_validation.go": "8c8025f5bd5f083a6e8bc54e620455a4dec19e145500948fc3a70a9f8ce8d680",
+    "internal/lakerecords/query_stage_test.go": "13dcaa2b4a4e71f8a8e2556a5c92fd92b9d9f16f18a2c2dc9fe88b7c53bb147d",
+    "tests/lakecontract/layout_capacity_test.go": "b4bdba8f1fd22fbe8ea0923f98226015c55a281867804b1b817a284653224b39",
+    "tests/lakecontract/records_test.go": "1a87b9f9e30cf5e39711e16ef9d1aa21326ce445cef3716a29844cf6be8cf794",
+    "scripts/run-layout-matching.mjs": "b117c1a47f661733de79d143cf5db4ca89b6c1a480254f5e2eca43e1bd302bb5"
+  }
+}

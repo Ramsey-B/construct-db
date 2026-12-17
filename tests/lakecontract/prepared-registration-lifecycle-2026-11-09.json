@@ -1,0 +1,69 @@
+{
+  "date": "2026-11-09",
+  "gate": "P4.V bounded typed-data replacement step 4: root-owned native registration lifecycle",
+  "status": "pass_local_lifecycle; application_startup_and_prepared_foreground_wiring_pending",
+  "implementation": {
+    "owner": "Existing projection_artifact_objects row holds native binding, completion and at most one pending page; no second job queue or service",
+    "scheduler": "TrinoProjectionRegistrar.Run fairly discovers current published roots through an indexed inventory and advances one page per turn",
+    "page_limit": 128,
+    "publication": "Exact ordered manifest prefix, row totals, raw/artifact/native UUID and snapshot binding; saved predecessor and receipts reused after unknown append outcome",
+    "remote_operations": "Existing qualified Trino journal fences CREATE/unregister; referenced closed executions are retained until owner progress or retirement releases them",
+    "retention": "Existing captured cuts and remote-use holds protect roots and shared children",
+    "cleanup": "Existing reclaimer requires unregister and authoritative REST catalog absence before root deletion and child release; no DROP/expiration/shared-payload purge",
+    "catalog_failures": "Only explicit REST 404 proves absence; 403/503, transport errors and malformed responses do not; engine metadata caches cannot authorize deletion",
+    "resource_shape": "One exact receipt page per pending root; no payload copy or whole-old-file duplicate enumeration; native metadata/history and engine planning still have costs"
+  },
+  "environment": {
+    "docker_context": "colima-json-capacity",
+    "services": "Local PostgreSQL control, MinIO, Iceberg REST catalog, Trino 483 and native Iceberg-Go registrar",
+    "trino_cpus": 2,
+    "trino_memory_limit_bytes": 2147483648,
+    "runner_cpus": 2,
+    "runner_memory_limit_bytes": 3221225472,
+    "cloud_and_model_calls": 0,
+    "cleanup": "Removed this turn's two stopped disposable containers and restored the three existing fixture services to stopped. Named volumes, images and retained fixtures were preserved."
+  },
+  "lifecycle_test": {
+    "command": "go test ./internal/lakerecords -run '^TestProjectionRegistration|^TestProjectionArtifactReplacementLifecycle$|^TestProjectionArtifactReclamationHonorsQueryPins$|^TestProjectionFiles|^TestTrinoQueryClosedCleanup$' -count=1 -v -timeout=150s",
+    "schema": "registration_1794262849824036676",
+    "lifecycle_seconds": 4.01,
+    "package_seconds": 4.276,
+    "exact_compiled_answers": 8,
+    "data": "Three production-writer typed Parquet objects; first root owns files 0/1 and replacement owns files 0/2; actual bucket manifests; fixture-seeded raw snapshots/artifact publication",
+    "checks": [
+      "A completed journaled CREATE without UUID checkpoint is adopted only with the exact root marker and an empty unchanged native table",
+      "An append commits but its reply is lost; readiness remains false until exact saved receipt replay reconciles; receipts are inspected once",
+      "Closed execution pruning preserves evidence referenced by the root",
+      "Wrong native UUID and wrong root/layout marker reject",
+      "Background Run discovers and registers the replacement without manually invoking Prepare",
+      "Production compiler count/sum guards and answers are exact for old, current, old-after-replacement and current-after-cleanup roots",
+      "Captured old cut prevents reclamation; a remote-use hold continues protection after ReleaseCut",
+      "An unconfigured cleaner cannot delete a registered root; a direct finish call cannot bypass native retirement",
+      "Native unregister succeeds without retirement checkpoint; the next ordinary reclamation step reconciles authoritative absence",
+      "Actual bucket deletion removes exactly the old root manifest and unshared child; HEAD verifies absence; current/shared files remain queryable",
+      "Control-plane manifest test reads 129 references in 128+1 pages; incorrect prefix/row total/source binding and missing tail reject before receipt inspection"
+    ]
+  },
+  "regressions": {
+    "prepared_interop": {"schema": "prepared_1794262880188089395", "seconds": 14.59, "exact_compiled_answers": 8, "result": "pass; nested arrays, compound three-collection joins, corruption/coverage negatives, shared registration and overwritten receipt replay"},
+    "protected_raw_queries": {"test": "TestTrinoQueryProtectedIceberg", "seconds": 6.42, "result": "pass count/sum/records, signed pages/replacement/restart and existing registered-query process-kill subtest"},
+    "root_packages": "go test ./internal/queryspec ./internal/execution/trino ./internal/lakerecords ./tests/architecture -count=1 -timeout=180s: pass; lakerecords 41.846s",
+    "vet": "go vet ./internal/lakerecords ./internal/execution/trino ./internal/queryspec: pass",
+    "root_compile": "go test -p 2 ./... -run '^$' -timeout=90s: pass (compile only)",
+    "control_race": "TestProjectionRegistrationManifestPages, TestRESTPublishedSnapshot and TestTrinoQueryClosedCleanup pass under -race; package 1.401s",
+    "lifecycle_race": {"test": "TestProjectionRegistrationLifecycle", "schema": "registration_1794263047839055893", "seconds": 3.19, "package_seconds": 4.222, "result": "pass under -race"}
+  },
+  "retained_initial_failures": [
+    {"schema": "registration_1794262203022272143", "cause": "Generated table name exceeded the existing 63-character identifier contract", "fix": "Bound deterministic root-derived name to 63 characters"},
+    {"schemas": ["registration_1794262248307684687", "registration_1794262348411299162"], "cause": "Empty Trino CREATE can have a nonzero initial snapshot", "fix": "Prove zero physical files and unchanged authoritative UUID/snapshot/metadata pointer instead of assuming snapshot zero"}
+  ],
+  "limits_and_next": [
+    "Application startup does not yet construct this registrar or its receipt/deletion ports; foreground still selects the raw path. Test code supplies ready descriptors to the production compiler.",
+    "Raw snapshot and artifact publication state are seeded fixtures, not HTTP ingestion. Typed payload writing, bucket objects, native catalog registration, compiled execution and physical cleanup are real.",
+    "New registrar interruption tests omit checkpoints or lose method replies; they do not kill a registrar process. The existing raw-query process-kill regression does not qualify this new lifecycle.",
+    "Qualify actual registrar restart/process-kill and concurrent late callbacks before foreground activation. Mixed old/new cleaners are not qualified.",
+    "Unregister preserves native metadata objects; exact owned metadata retirement/retention policy remains open. Payload/manifest cleanup is tested, metadata cleanup is not.",
+    "The 128+1 test is a PostgreSQL membership paging test with a stub receipt inspector, not a 129-file native throughput benchmark.",
+    "No fresh engine performance comparison, sustained backfill, large-byte capacity measurement or live-model accuracy test is claimed. DuckDB default and raw fallback remain intact."
+  ]
+}

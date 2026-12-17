@@ -1,0 +1,113 @@
+{
+  "date": "2026-11-07",
+  "gate": "T1 admission deadline regression: remove repeated shared-shard and catalog scans from point capture",
+  "result": "paired admission measurement and broad integrated race suite pass at unchanged limits",
+  "environment": {
+    "profile": "local PostgreSQL / Trino 483 / Iceberg REST / MinIO",
+    "docker_context": "colima-json-capacity",
+    "control_cpus": 1,
+    "control_memory_mib": 512,
+    "trino_cpus": 2,
+    "trino_memory_mib": 2048,
+    "resource_limits_changed": false,
+    "database_wiped": false,
+    "aws_or_model_calls": 0
+  },
+  "prior_failure": {
+    "evidence": "trino-summary-retirement-2026-11-07.json",
+    "description": "The admission test previously exceeded its 120-second context in the broad suite and an isolated confirmation. Those failures remain recorded. This turn's traced pre-fix baseline passed in 74.08 seconds; the historical timeout did not recur in that baseline."
+  },
+  "diagnosis": {
+    "tracing": "Existing fixture-only pgx aggregate tracer, enabled by COUNT_TASK_SQL_TRACE=1; statement text but no query arguments logged. Sequential test, no concurrent test suites during paired measurements.",
+    "old_capture_lookup": "Coverage lookup filters other collections before locating the requested scope. A forced-generic EXPLAIN ANALYZE on the retained fixture filtered 512 other collection rows and touched 503 shared buffers.",
+    "old_capture_cleanup": "Every capture scans expired pins for the entire physical shard and probes durable uses. Repeating this as the collection inventory and retained pins grow introduces repeated unrelated work.",
+    "timing_scope": "SQL timings include database/client waits, not exclusively CPU. The paired measurements establish this local improvement, not a universal throughput multiplier."
+  },
+  "implementation": {
+    "coverage": "Use the existing namespace/scope primary key, retaining exact tenant and collection string validation under the same share locks. Remove the redundant second collection-scope lookup.",
+    "cleanup": "Use the existing namespace/table_name/scope index to delete only the captured collection's expired pins without durable uses. Per-collection pin budget remains unchanged.",
+    "safety": "Retain shard locking, reclamation-state/UUID checks, durable-use exclusion, exact snapshot capture, source-epoch validation and page/root contracts. Catalog IO remains outside the transaction. Shard-wide cleanup remains in reclamation.",
+    "schema_migrations": 0
+  },
+  "paired_control_measurement": {
+    "test": "TestTrinoSummaryAdmissionBeyondInlineBudget",
+    "race_detector": true,
+    "deadline_seconds": 120,
+    "sources": 513,
+    "source_metadata_bytes": 4442277,
+    "first_capture_turns": 5,
+    "first_capture_metadata_loads": 5,
+    "recapture_page_rows": 13,
+    "source_and_input_roots_equal_across_page_sizes": true,
+    "protected_uses_before_abandonment": 1026,
+    "protected_uses_after_abandonment": 0,
+    "before": {
+      "test_seconds": 74.08,
+      "sql_calls": 18000,
+      "sql_seconds": 72.16769578,
+      "coverage_calls": 1030,
+      "coverage_seconds": 22.880989699,
+      "shard_cleanup_calls_including_final_assertion": 1031,
+      "shard_cleanup_seconds": 36.228607287
+    },
+    "after": {
+      "test_seconds": 14.84,
+      "sql_calls": 16970,
+      "sql_seconds": 12.92299563,
+      "coverage_calls": 1030,
+      "coverage_seconds": 0.82263535,
+      "collection_cleanup_calls": 1030,
+      "collection_cleanup_seconds": 0.647902309
+    }
+  },
+  "integrated_confirmation": {
+    "command": "go test -race ./internal/lakerecords -run '^Test(TrinoSummary|FieldValueCaptureCollectionLocalCleanup$|CountSummaryPagedSourcesControl$)' -count=1 -v -timeout=360s",
+    "result": "pass",
+    "package_seconds": 88.672,
+    "admission_test_seconds": 14.58,
+    "scope_test_seconds": 36.21,
+    "scope_namespace": "task_control_1794073894013375000",
+    "scope_sources": 513,
+    "published_descriptor_bytes": 976,
+    "publication_cleanup_pages": 5,
+    "retirement_cleanup_pages": 5,
+    "preserved_gates": [
+      "Exact seven-statistic single/four-source parity and two automatically planned batches",
+      "Empty and populated replacement with pinned historical reads",
+      "Lost CREATE/INSERT replies, transaction rollback and stale-worker rejection",
+      "Known terminal FAILED/FINISHED retirement and unknown-ID hold retention",
+      "257-cut bounded planning and source advancement during planning",
+      "Complete source coverage, page bounds and version-2 source compatibility"
+    ]
+  },
+  "regression": {
+    "test": "TestFieldValueCaptureCollectionLocalCleanup",
+    "seconds": 0.24,
+    "modes": ["occurrences", "postings"],
+    "checks": [
+      "Target capture completes while an unrelated expired pin is locked",
+      "Unused expired local pin removed; unrelated pin unchanged",
+      "Expired local pin with a durable use remains protected",
+      "Completed use is reclaimed on subsequent local capture",
+      "Exact tenant mismatch rejects despite matching stored scope key"
+    ]
+  },
+  "additional_validation": {
+    "full_non_external_lakerecords_suite_seconds": 83.744,
+    "trino_postgres_race_seconds": 2.151,
+    "fieldvalue_race_seconds": 1.562,
+    "go_vet": "pass"
+  },
+  "remaining": [
+    "Lost-query-identity submission/worker fencing",
+    "Ownership-verified private-output cleanup and automatic host routing",
+    "Snapshot-history maintenance, process-kill gates and count-runtime retirement",
+    "Trino query-adapter integration and capacity/product qualification",
+    "Admission retains per-source control round trips and short shared-shard lifecycle locks"
+  ],
+  "sha256": {
+    "internal/lakerecords/fieldvalue_protection.go": "e91ada7738f0b16248f4529fa07273ab56be8728d037d97d72680ea6185ece5d",
+    "internal/lakerecords/fieldvalue_capture_scope_test.go": "b6fc19ba8b6c25b07a215d6bf464415366f9b8ad5e3cec6090b0c137503556f4",
+    "internal/lakerecords/count_summary_trino_admission_test.go": "0bb6b364ee4de327dd1873a1879ef7504ade9a5ea442e79dcb0a9a4c8b0667be"
+  }
+}

@@ -1,0 +1,95 @@
+{
+  "protocol": "constructdb-volume-v0-v1",
+  "frozen_at": "2026-10-27T01:12:00Z",
+  "purpose": "Locate the first current-path scale wall before implementing V1-V9.",
+  "corpus": {
+    "generator": "constructdb-volume-world-v1.3.0",
+    "profile": "v0-50gb",
+    "identity_requirement": "Every source object has a caller record ID unique within its collection, including copied account and directory namespaces.",
+    "selection": "Deterministic largest-remainder quotas preserve source population ratios and include all 29 collections in any arm of at least 29 records.",
+    "oracle": "frozen-v1"
+  },
+  "current_path": {
+    "interface": "public v2 HTTP only",
+    "per_record_protocol": [
+      "POST operation token",
+      "PUT raw JSON replacement",
+      "GET receipt until published"
+    ],
+    "storage": "MinIO plus Iceberg/Parquet, DuckDB execution, PostgreSQL control plane",
+    "models_during_capacity_probe": false
+  },
+  "arms": {
+    "calibration_records": [290, 2900],
+    "strong_scaling_workers": [1, 2],
+    "acceptance_scale_factors": [
+      {
+        "name": "v0-50gb",
+        "multiplier": 1
+      },
+      {
+        "name": "v0-100gb",
+        "multiplier": 2
+      }
+    ],
+    "fresh_collection_prefix_per_arm": true,
+    "wait_for_every_receipt": true,
+    "wait_for_every_represented_schema": true,
+    "question_suite_after_ready": "frozen-v1"
+  },
+  "resource_profile": {
+    "api": {
+      "cpus": 2,
+      "memory_bytes": 2147483648,
+      "http_concurrency": 8,
+      "write_slots": 1,
+      "control_slots": 1
+    },
+    "postgres": {
+      "cpus": 0.5,
+      "memory_bytes": 536870912
+    },
+    "minio": {
+      "cpus": 0.5,
+      "memory_bytes": 536870912
+    },
+    "catalog": {
+      "cpus": 1,
+      "memory_bytes": 805306368
+    }
+  },
+  "acceptance": {
+    "throughput_per_resource_doubling_minimum_multiplier": 1.5,
+    "selective_latency_and_queue_age": "flat under weak scaling",
+    "peak_memory_per_worker": "flat",
+    "cpu_seconds_per_record": "flat",
+    "s3_requests_per_record": "flat",
+    "total_storage_over_live_data_maximum_multiplier": 1.3,
+    "single_node_record_count_state": "none",
+    "question_accuracy": "unchanged exact plan and answer results at every completed rung"
+  },
+  "early_stop": {
+    "minimum_representative_records": 2900,
+    "maximum_projected_50gb_wall_hours": 6,
+    "resource_exhaustion": "Stop before a full rung when measured unit cost and available disk or time prove it cannot finish inside the envelope.",
+    "interpretation": "An early-stopped arm is a retained V0 failure and cannot support any scale or accuracy pass claim. It orders the next architecture gate; the same rung resumes after that fix."
+  },
+  "required_measurements": [
+    "admission and publication records per second",
+    "CPU seconds per record",
+    "PostgreSQL rows and bytes per record",
+    "S3 requests and bytes per record",
+    "HTTP requests and transient responses per record",
+    "first and all complete schema readiness",
+    "first inferred relationship readiness",
+    "selective and broad frozen-question latency, memory, plan and answer correctness",
+    "maintenance backlog and oldest queue age"
+  ],
+  "decision_rules": [
+    "Do not tune thresholds or resource limits between paired arms.",
+    "A caller-ID collision invalidates the corpus and requires regeneration.",
+    "A full-rung early stop caused by per-record protocol cost puts V1 first.",
+    "PostgreSQL state growing with live records puts V2 before later query tuning.",
+    "Question and relationship gates are not waived when an import gate fails; they resume on the corrected imported rung."
+  ]
+}

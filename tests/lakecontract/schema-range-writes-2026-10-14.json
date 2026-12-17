@@ -1,0 +1,60 @@
+{
+  "gate": "P3.S3 sustained wide writes during unfinished inference",
+  "protocol": "schema-range-writes-protocol-2026-10-14.json",
+  "setup_failures": [
+    "Seed used a new collection without EnsureCollection: failed before any workload publication. Fixture now creates the collection through the existing store interface.",
+    "Schema POST used an empty body instead of the required JSON object: HTTP 400 on the first readiness sample. Corrected request, unchanged workload/thresholds."
+  ],
+  "baseline": {
+    "warehouse": "preflight_1792006290857107041",
+    "result": "FAIL availability; no wrong accepted answers",
+    "offers": 24,
+    "maximum_offer_lag_ms": 1,
+    "accepted_current_samples": 0,
+    "unready_samples": 93,
+    "conflicts": 0,
+    "max_pending_writes": 1,
+    "max_schema_pending_versions": 26,
+    "observed_build_changes": 24,
+    "ranges_during_writes": 9,
+    "final_ranges_after_drain": 17,
+    "final_units": 26,
+    "unit_range_checkpoints": 492,
+    "zero_record_checkpoints": 458,
+    "final_generation": 1,
+    "post_write_drain_ms": 13703,
+    "total_test_seconds": 39.78,
+    "diagnostic": "Each source change superseded an unfinished build. End state had 26 physical source units despite only nine live records. Range checkpoints repeatedly revisited deleted/tombstone-only contributions. The one complete schema appeared only after writes stopped. Final current and post-drain historical/restart checks passed; no historical answer was obtained during writes."
+  },
+  "correction_hypothesis": "A complete unit/range checkpoint with zero observed records proves the entire immutable source unit empty, independently of field interval. Persist a validated whole-domain zero checkpoint under the same source/limits binding and omit only those proven-empty units from subsequent range work. Source-version or limit changes force reinspection. Do not infer emptiness from physical row counts, sketches, absence of fields or samples.",
+  "corrected_trial": {
+    "warehouse": "preflight_1792006496881268447",
+    "result": "FAIL availability; exact post-drain data/restart checks pass",
+    "offers": 24,
+    "maximum_offer_lag_ms": 10,
+    "accepted_current_samples": 0,
+    "unready_samples": 93,
+    "conflicts": 0,
+    "max_pending_writes": 1,
+    "max_schema_pending_versions": 15,
+    "observed_build_changes": 45,
+    "ranges_during_writes": 17,
+    "final_contributing_units": 2,
+    "final_generation": 3,
+    "post_write_drain_ms": 1147,
+    "total_test_seconds": 27.27,
+    "diagnostic": "Zero-unit reuse reduces repeated work but does not close readiness. Two one-contributor generations published during the write window; no sampled query found a current ready schema. Source/filtered-inventory changes still discard aggregate and staged-range progress. Final two-contributor generation and exact current/historical restart checks pass after writes stop. No historical answer was obtained during writes."
+  },
+  "post_trial_hardening": "Added optional EmptyRangeUnits compact lookup and a validated empty_unit marker in the existing cache table, updated in the same CAS as evidence. This avoids loading nonempty full-unit checkpoints during the zero-proof prepass. Existing rows default false and rebuild; no migration blob scan. Workload timings above predate this lookup hardening, not claimed as a fresh final-code performance run. No second corrected workload trial was run.",
+  "checks": [
+    "Race tests pass for schemacatalog/schemapg, including zero-proof versus nonempty/partial/unfinished/corrupt evidence, source and limit changes",
+    "Six bucket regressions pass after the initial correction: 512/2304-field lifecycle, heterogeneous union, atomic publication, native-unit reuse, bucket-partitioned profiles and incomplete-profile refusal",
+    "Native cold-reader regression still reads zero unrelated data bytes with exactly one changed raw record at both 3 and 9 batches",
+    "Final compact-lookup regressions PASS: TestLakeEmptyRangeUnitEvidence (0.02s), TestLakeFieldRangeIngestion 512/2304 (7.67s), TestLakeSchemaNativeUnits (10.79s), TestLakeSchemaNativeBucketUnits (1.92s), TestLakeFieldRangeHeterogeneous (1.96s)",
+    "Final native reuse still reads zero unrelated data bytes and one changed raw record at 3/9 batches; metadata bytes 10260/12361 and data bytes 8468/8464 respectively",
+    "Final lifecycle context remains at most 8 fields/6121 bytes; session state 3559-3560 bytes",
+    "go vet ./internal/schemacatalog ./internal/schemapg ./tests/lakecontract passes; local documentation links validate"
+  ],
+  "next": "Solve source-change restart churn with bounded, source-proven aggregation/publication reuse. Instrument time in profiling, root merge, staging and header publication before the next frozen correction. Require current answers during the unchanged workload, not just faster post-write draining; preserve exact current-cut guards.",
+  "boundaries": "Finite exact-execution/readiness test, not live model accuracy. Cache evidence is distinct from measured bucket bytes; no changes to field/turn budgets or query visibility."
+}

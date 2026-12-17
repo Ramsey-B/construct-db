@@ -1,0 +1,62 @@
+{
+  "version": "field-value-fv3-compound-evidence-v1",
+  "date": "2026-10-25",
+  "gate": "FV3 exact indexed compound-tuple measurement",
+  "status": "pass",
+  "environment": "Docker Compose PostgreSQL + Lakekeeper + MinIO, DuckDB 1.5.5, Iceberg v2",
+  "contract": {
+    "components_min": 2,
+    "components_max": 4,
+    "supported_shapes": "ordered scalar tuples with string, boolean, and schema-certified exact signed-int64 components",
+    "unsupported_shapes_fall_back": [
+      "transformed keys",
+      "element-correlated array tuples",
+      "mixed or unsupported scalar types",
+      "stale or incomplete occurrence coverage",
+      "backends without the optional compound measurement port"
+    ],
+    "raw_values_returned": false,
+    "tuple_domains_materialized_in_go": false,
+    "authority": "current schema binding plus exact full-population tuple measurement at protected source-bound occurrence snapshots"
+  },
+  "physical_execution": {
+    "iceberg_scans_per_side": 1,
+    "group_before_cross_collection_join": true,
+    "cross_collection_row_product_materialized": false,
+    "equality": "ordered typed tenant-keyed digests",
+    "null_or_missing_components_match": false
+  },
+  "tests": {
+    "TestOracleExactCompoundTupleMeasurement": {
+      "result": "pass",
+      "independent_reference": true,
+      "mixed_string_int64_tuple": true,
+      "missing_component_excluded": true,
+      "positional_type_coercion_rejected": true
+    },
+    "TestFieldValueCompoundRelationshipEvidencePreferred": {
+      "result": "pass",
+      "compound_adapter_selected": true,
+      "single_pair_adapter_calls": 0,
+      "transformed_compound_falls_back": true
+    },
+    "TestLakeFieldValueFV3Reader": {
+      "result": "pass",
+      "object_store": "minio",
+      "left_total_records": 4,
+      "left_complete_tuple_records": 2,
+      "right_total_records": 3,
+      "right_complete_tuple_records": 2,
+      "matched_distinct_tuples": 1,
+      "join_pairs": "1",
+      "incomplete_coverage_failed_closed": true,
+      "elapsed_seconds": 2.21
+    }
+  },
+  "remaining_fv3": [
+    "posting nomination batching and scan/request cost qualification across large catalogs",
+    "global common-digest fanout aggregation across posting shards",
+    "current dual-table added-resource capacity threshold",
+    "representative relationship and question accuracy calibration"
+  ]
+}

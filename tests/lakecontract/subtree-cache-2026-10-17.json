@@ -1,0 +1,209 @@
+{
+  "gate": "P3.S3 sustained schema drain",
+  "protocol": "subtree-cache-protocol-2026-10-17.json",
+  "result": "PASS: one-reader sustained gate and fresh current-process checks, unchanged hard resources/deadlines",
+  "diagnostic_scope": "Real PostgreSQL, synthetic immutable 256-byte pages; 768 pages, two sequential sweeps, fresh adapter per sweep. Four-CPU VM, app 2 CPU/2 GiB, PostgreSQL 0.5 CPU/512 MiB; original seven services also running. Not offered-load or bucket evidence.",
+  "baseline": [
+    {"sweep": 0, "hits": 0, "misses": 768, "writes": 768, "evicted": 640, "lookup_ms": 118, "write_ms": 4467},
+    {"sweep": 1, "hits": 0, "misses": 768, "writes": 768, "evicted": 768, "lookup_ms": 172, "write_ms": 5809}
+  ],
+  "initial_correction_failure": {
+    "sequential_sweep": "45s deadline exceeded at page 546",
+    "row_budget_test_ms": 13080,
+    "explain": "Nested Loop Semi Join; inner Subquery Scan / WindowAgg rescanned under target-row loop with estimated one scope row",
+    "correction": "Materialize the filtered eviction set once, preserving the same byte/row policy and deadline"
+  },
+  "corrected": [
+    {"sweep": 0, "hits": 0, "misses": 768, "writes": 768, "evicted": 0, "lookup_ms": 209, "write_ms": 951},
+    {"sweep": 1, "hits": 768, "misses": 0, "writes": 0, "evicted": 0, "lookup_ms": 308, "write_ms": 0}
+  ],
+  "budget_tests": {
+    "byte_bound": {"rows": 128, "payload_bytes": 8323328, "evicted": 1, "duration_ms": 80},
+    "row_bound": {"rows": 4096, "payload_bytes": 8446, "evicted": 1, "duration_ms": 130},
+    "suite_seconds": 1.707
+  },
+  "policy": {"max_entry_payload_bytes": 65536, "max_collection_payload_bytes": 8388608, "max_collection_rows": 4096, "hits_read_only": true, "larger_pages_bypass": true, "authority": "current protected Iceberg cut, never cache"},
+  "preload_failure": {
+    "log": "matching-subtree-memory-byte-cache-2026-10-17.log",
+    "result": "409 generation conflict during snapshot setup; offered workload never started, no workload writes",
+    "schema_work": {"builds":1,"turns":98,"merged_units":660,"restored_units":98,"inventory_us":1421345},
+    "cache": {"hits":8,"misses":133,"writes":133,"evicted":0},
+    "correction": "Snapshot setup now uses the same single explicit-409 generation rebind as current replay, preserving returned bindings for historical replay. No readiness wait or timeout/unavailable retry.",
+    "caveat": "Failed setup performed schema/cache work; the subsequent admitted workload is not cold-cache evidence. No cache reset or service restart between attempts."
+  },
+  "bucket_pressure_diagnostic": {
+    "setup_log": "matching-subtree-memory-byte-cache-bound-2026-10-17.log",
+    "instrumented_log": "matching-subtree-memory-byte-cache-diagnostic-2026-10-17.log",
+    "result": "Fresh setup count and one read-only instrumented count both time out; no offered workload admitted",
+    "projection_probe_ms": 20423,
+    "engine_acquire_ms": 73,
+    "schema_queue_at_diagnosis": {"exhibitions": [762,762], "venues": [8,8], "sponsors": [9,9], "artifacts": [9,9]},
+    "minio_memory_bytes": {"anon":455299072,"file":41955328,"kernel":39542784},
+    "minio_cumulative_counters": {"major_faults":534117,"direct_reclaim_scans":22792703},
+    "profile_attempt": "In-cgroup mc client triggered server OOM (exit137, State.OOMKilled=true); restarted unchanged server with volume preserved. Moved bundled mc outside bucket cgroup; airgap profile refused without cluster registration. No profile or upload obtained; no support registration performed.",
+    "source_confirmed_configuration_bug": "Pinned cmd/common-main.go defaults ctxt.MemLimit to availableMemory; cmd/server-rlimit.go unconditionally calls debug.SetMemoryLimit(ctx.MemLimit), overriding GOMEMLIMIT. Explicit server --memlimit 320MiB sets the intended target.",
+    "source": "https://github.com/minio/minio/blob/RELEASE.2025-04-22T22-12-26Z/cmd/server-rlimit.go",
+    "correction": "Pass the existing 320MiB target through --memlimit, retain GOMEMLIMIT for initialization/child processes, keep cgroup512MiB and all other resources unchanged; guard the actual command in the runner. Recreate server on its same named bucket volume."
+  },
+  "regressions": {
+    "component_tests": "PASS: lakerecords 21.300s, schemacatalog 1.972s, lakecontract 0.689s; go vet passes all three",
+    "component_race": "PASS: cache/inventory selected tests, 1.618s; macOS linker LC_DYSYMTAB warning retained",
+    "bucket": [
+      {"test": "SchemaCrossDomainAcceptance", "result": "PASS", "seconds": 8.22, "exact_queries": 48, "primary_generations": 18, "additional": "tenant collision, mutation/delete epochs, concurrent unchanged reads, restart, paged schema and raw fidelity"},
+      {"test": "SchemaNativeBucketUnits", "result": "PASS", "seconds": 1.18, "additional": "bucket-partitioned insert/replacement/delete profiles equal raw rebuilds"},
+      {"test": "SchemaMetadataCache", "result": "PASS", "seconds": 1.40, "cold_bytes": 17284, "warm_bytes": 3060, "avoided_objects": 5, "additional": "corruption, cold adapter restart, cache loss and row eviction preserve descriptors"},
+      {"test": "PublishedSchemaNonblocking", "result": "PASS", "seconds": 6.22},
+      {"test": "PublishedSchemaProjectedNonblocking", "result": "FAIL during fixture publication before schema/read assertions", "seconds": 0.67, "warehouse": "preflight_1792248045332650986", "error": "commit outcome unknown; reconcile before retry: commit=<nil> verification=Invalid Configuration Error: Table generic.c_4012742e0bd086e45061ec2bd3f874c598a8f6ebd1b38f276db50c83 does not have a reachable state in this transaction", "disposition": "Preserved; same verification symptom observed in prior trial. Not counted as a cache or projected-read pass; no unchanged rerun."},
+      {"test": "SchemaWorkQueue", "result": "PASS", "seconds": 0.17}
+    ]
+  },
+  "sustained": {
+    "background_worker_sets": 1,
+    "cpu_stat": {
+      "burst_usec": 0,
+      "core_sched.force_idle_usec": 0,
+      "nr_bursts": 0,
+      "nr_periods": 682,
+      "nr_throttled": 0,
+      "system_usec": 18298911,
+      "throttled_usec": 0,
+      "usage_usec": 211807424,
+      "user_usec": 193508514
+    },
+    "drain_ms": 9081,
+    "elapsed_ms": 68202,
+    "exact_reads": 45,
+    "failures": null,
+    "final_backlog": {
+      "Pending": 0,
+      "PublicationAgeMS": 0,
+      "SchemaPending": 0,
+      "SchemaAgeMS": 0
+    },
+    "initial_rows": 33080,
+    "io": {
+      "requests": 3880,
+      "download_bytes": 33242862,
+      "upload_bytes": 9100902,
+      "parquet_download_bytes": 6932990,
+      "parquet_read_objects": 41,
+      "avro_read_objects": 841
+    },
+    "memory_event_deltas": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0
+    },
+    "memory_peak_sampled": 1163608064,
+    "offered_reads": 45,
+    "offered_writes": 60,
+    "peak_backlog": {
+      "Pending": 3,
+      "PublicationAgeMS": 2894.63,
+      "SchemaPending": 8,
+      "SchemaAgeMS": 10000
+    },
+    "readers": 1,
+    "timeouts": 0,
+    "writes": 60,
+    "wrong_reads": 0,
+    "read_p95_ms": 2461,
+    "read_max_ms": 2540,
+    "services": [
+      {
+        "name": "lake-maintenance-handoff",
+        "cpu_s": 216.245423,
+        "major_faults_delta": 0,
+        "reclaim_scans_delta": 0,
+        "final_usage_bytes": 1160024064
+      },
+      {
+        "name": "json-storage-lake-preflight-minio-1",
+        "cpu_s": 7.008388,
+        "major_faults_delta": 1,
+        "reclaim_scans_delta": 5952,
+        "final_usage_bytes": 525770752
+      },
+      {
+        "name": "json-storage-lake-preflight-catalog-1",
+        "cpu_s": 2.052758,
+        "major_faults_delta": 0,
+        "reclaim_scans_delta": 0,
+        "final_usage_bytes": 98123776
+      },
+      {
+        "name": "json-storage-lake-preflight-postgres-1",
+        "cpu_s": 34.305084,
+        "major_faults_delta": 0,
+        "reclaim_scans_delta": 195072,
+        "final_usage_bytes": 534962176
+      }
+    ],
+    "schema": {
+      "builds": 13,
+      "merged_units": 10140,
+      "phase_us": {
+        "begin": 529658,
+        "checkpoint_write": 22545778,
+        "decode": 5422035,
+        "encode": 2644275,
+        "inventory": 19289416,
+        "merge": 648338,
+        "profile": 61434,
+        "publish": 21772,
+        "raw_read": 408676,
+        "restore": 201344,
+        "stage": 126360,
+        "unit_read": 10692908,
+        "work_read": 2294956
+      },
+      "restored_units": 0,
+      "turns": 1912
+    },
+    "cache": {
+      "evicted": 0,
+      "hits": 9602,
+      "load_us": 1835669,
+      "lookup_us": 2592422,
+      "misses": 538,
+      "write_us": 862344,
+      "writes": 538
+    },
+    "log": "matching-subtree-memory-byte-cache-effective-2026-10-17.log",
+    "service_log": "matching-subtree-memory-byte-cache-effective-2026-10-17-services.json"
+  },
+  "source_sha256": {
+    "internal/lakerecords/schema_metadata_cache.go": "68633f5e4b5b7db8795f7d43ccd830956662e0e7770f144f28677714638c06a0",
+    "internal/lakerecords/schema_metadata_cache_store_test.go": "464ffe56a9efdad47b209a1c4524f8eb04c91d5cf809baabae538feccf51c44a",
+    "tests/lakecontract/schema_acceptance_test.go": "ba3c170878ae2b9a3b5de9ad18f901ea696b598ef85eb886fbfd9e85742a4324",
+    "tests/lakecontract/schema_metadata_cache_test.go": "732b35f746eb90dd918adc980e8da1fd6cee6a58494e74b1452eabadbc881afe",
+    "tests/lakecontract/layout_capacity_test.go": "b1b5b9de938b4eafd206250ee6fa83f065f7e8d05818641b2d62c189c7ae0a70",
+    "tests/lakecontract/layout_load_test.go": "7924aef3ec2b9dd8d9b99c9d46212f49255ec78893f637096d6d4765fcc7f456",
+    "tests/lakecontract/subtree_sustained_test.go": "d1a191e52f2dd52903ca06dac5896a6a083de3a4179cb8780436b873460fc292",
+    "tests/lakecontract/compose.yaml": "58d904ef34e146f4889146937b6cf54d5cf89a5b3d4c64c0ae3a1b160c57c2a3",
+    "scripts/run-layout-matching.mjs": "58334705e9cff89d5db525d29d53aa6d91912b06a797608ac95252e5bfe2729c"
+  },
+  "fresh_current": {"log":"matching-subtree-memory-byte-cache-current-2026-10-17.log","service_log":"matching-subtree-memory-byte-cache-current-2026-10-17-services.json","result":"PASS","records":33140,"exact":3,"count_ms":5730,"sum_ms":771,"raw_ms":913,"count":8286,"raw_count":1,"minio_restart_after_load":false,"note":"Fresh app process; first count initializes query engine, subsequent sum/raw reuse it. No OS/bucket cache clearing or profiling readiness wait."},
+  "post_correction_regressions": {
+    "PublishedSchemaProjectedNonblocking": {"result":"PASS","seconds":6.70,"warehouse":"preflight_1792248599349693390","note":"One rerun after the effective MinIO target change, not an unchanged retry; retain the earlier commit-verification failure, whose cause is not established by this pass."},
+    "lakecontract_component": "PASS 0.699s",
+    "vet": "PASS lakerecords and lakecontract",
+    "node_syntax": "PASS",
+    "fixture_final": {"records":33140,"schema_work":{"exhibitions":[804,804],"venues":[9,9],"sponsors":[10,10],"artifacts":[10,10]},"cache_rows":803,"cache_payload_bytes":343393},
+    "minio_after_current_and_regression": {"oom":0,"oom_kill":0,"memory_max_events":18093,"anon_bytes":314818560,"file_bytes":170512384,"kernel_bytes":49491968,"cumulative_major_faults":24,"cumulative_direct_reclaim_scans":1151040,"note":"These post-start cumulative counters include setup/current/regression and are not the workload interval deltas. Cache reclaim/cap pressure is not eliminated."}
+  },
+  "attribution_limits": "Cache fix and effective MinIO memory target jointly qualify the workflow. MinIO restarted before the admitted run; prior setup warmed some cache state. No claim that cache alone caused all timing differences, or that total app CPU fell: more schema builds completed.",
+  "runtime_restoration": {
+    "vm_cpus": 4,
+    "original_seven_services": "restarted",
+    "qualification_services": "stopped",
+    "qualification_app_cpu": 2,
+    "qualification_minio_postgres_cpu": 0.5,
+    "memory_caps_and_volumes": "unchanged",
+    "minio_config_correction": "Explicit --memlimit320MiB retained in Compose and stopped qualification container; bucket volume preserved"
+  },
+  "live_model_calls": 0
+}

@@ -1,0 +1,137 @@
+{
+  "date": "2026-09-09",
+  "scope": "Dedicated admitted read-only worker and bounded concurrency; full qualification incomplete",
+  "final_image": "sha256:8eaf484dd5ad0d6bb5e8f28cd6a99ada0665e302025756db4f9d0eb32d23450c",
+  "focused_pass_image": "sha256:c784e49eb443cb372bc0a2cb82a33fedffc77be03d86f6c2c2f8f81eb872a08d",
+  "initial_startup_failure_image": "sha256:3d6483f8931d41d8840885d9a2f119a9be2bfba802ae4c2d7fe5bd3a4e248c2e",
+  "verification": {
+    "host_race_exit": 0,
+    "changed_package_vet_exit": 0,
+    "focused_dedicated_worker_exit": 0,
+    "full_suite": "interrupted_linuxkit_rcu_stall",
+    "full_suite_exit": null,
+    "inventory": 34,
+    "started": 34,
+    "top_level_passed": 31,
+    "top_level_helper_skips": [
+      "TestAuthorityCrashProcess",
+      "TestAuthorityGuardReaderProcess"
+    ],
+    "incomplete": [
+      "TestAuthorityReaderGuardDedicatedWorker"
+    ],
+    "guarded_compound_query_passed_on_dedicated_worker": true,
+    "runner_safety_gate_shell_syntax_exit": 0,
+    "runner_without_ack_exit": 1,
+    "runner_without_ack_expected": true
+  },
+  "focused_waves": [
+    {
+      "workers": 1,
+      "peak_registered": 1,
+      "queries": 1,
+      "publications_while_registered": 1,
+      "elapsed_ms": 276,
+      "request_ms": [
+        276
+      ]
+    },
+    {
+      "workers": 2,
+      "peak_registered": 2,
+      "queries": 2,
+      "publications_while_registered": 1,
+      "elapsed_ms": 436,
+      "request_ms": [
+        436,
+        436
+      ]
+    },
+    {
+      "workers": 4,
+      "peak_registered": 4,
+      "queries": 4,
+      "publications_while_registered": 1,
+      "elapsed_ms": 785,
+      "request_ms": [
+        774,
+        778,
+        785,
+        785
+      ]
+    }
+  ],
+  "runtime": {
+    "duckdb": "v1.4.5",
+    "ducklake": "41255d47",
+    "httpfs": "8f21bb4",
+    "postgres_scanner": "b9fce43",
+    "linux_kernel": "6.10.14-linuxkit",
+    "native_threads_per_worker": 2,
+    "duckdb_memory_decimal_mb_per_worker": 256,
+    "go_max_procs_per_worker": 4,
+    "probe_cpu_quota": 4,
+    "probe_memory_gib": 2
+  },
+  "incident": {
+    "kernel_timestamp_utc": "2026-09-09T21:33:54Z",
+    "observation": "RCU self-detected stall; CPU backtraces named json-reader and included handle_softirqs and file reads",
+    "container": "json-storage-architecture-probe-run-7a44aca135a1",
+    "processes": "Four dedicated json-reader child processes observed",
+    "postgres_snapshot": "12 idle ClientRead, 1 idle-in-transaction ClientRead, 1 active diagnostic; no lock wait observed",
+    "docker_stats_sample": "276.7MiB / 2GiB; 156 PIDs; 0.00% CPU (single sample, not peak or root cause)",
+    "memory_events": "read did not complete",
+    "sigquit": "request accepted; no stack dump or termination observed",
+    "sigkill": "cannot kill container: tried to kill container, but did not receive an exit event",
+    "termination_confirmed": false,
+    "docker_desktop_restart": "subsequently authorized and completed; see recovery",
+    "original_app_readiness_last_checked_http": 200,
+    "volumes_deleted": false,
+    "root_cause_established": false
+  },
+  "recovery": {
+    "date": "2026-09-09",
+    "authorized": true,
+    "graceful_quit_completed": false,
+    "verified_docker_backend_and_ui_terminated": true,
+    "docker_relaunched": true,
+    "engine_version": "28.0.1",
+    "kernel_version": "6.10.14-linuxkit",
+    "stalled_probe_container_absent": true,
+    "qualification_services": "stopped",
+    "original_app_and_minio": "existing containers restarted; both healthy",
+    "original_app_readiness_http": 200,
+    "preserved_volumes": [
+      "json-storage_app-data",
+      "json-storage_minio-data",
+      "json-storage-architecture_object-data",
+      "json-storage-architecture_postgres-data"
+    ],
+    "available_disk_kib": 13812584,
+    "volumes_deleted": false,
+    "registrations_manually_cleared": false,
+    "concurrency_replayed": false,
+    "root_cause_fixed": false
+  },
+  "source_sha256": {
+    "internal/authority/reader_worker.go": "c360c209ee879b8e5b229d028f9e762fcd3e01e999d24460f7d8346118ad4b49",
+    "internal/authority/reader_client.go": "39510a9586175abb6d0359a97eb15d1ec5bf77c361956fab6a2ae55d47705fa0",
+    "internal/authority/reader_process.go": "53d24d79baef21af9734f0b6380433a927adcff0e5a90e0b1f0944d998f1f83d",
+    "internal/authority/query_session.go": "a9e20bae64d8cda92fbd93b297327ad4b6aede9e767a54bc95d4895cd8e443ab",
+    "internal/authority/reader_worker_test.go": "fe9b491ed7ad1b33b89d77f7d5da1a335cb47de71e6984f653d2aaf7c53586d3",
+    "cmd/json-reader/main.go": "b4e26b6bd6872e8c61ff4c937a59d73aac544616d2ab615b61749eb3070064ce",
+    "tests/architecture/reader_worker_test.go": "5c57ed8703f31d8849ea2a2d2b973e083a246a8140d873798f90fc2a8e7fe975",
+    "tests/architecture/reader_query_test.go": "a783355585fdc9b06214214827180b4d84eade4670462c200f9a092d55cbd556",
+    "tests/architecture/Dockerfile": "768fad8c6c008f34468e26359215e15ab6d56fb962ad59fa23d1acf2e1dddf4e",
+    "tests/architecture/compose.yaml": "da71167c350efea6a9f8f6099d4be0b224baf3addb3e70597abbef6156a0c0f9",
+    "tests/architecture/reader-policy.json": "320ce3dd7a78abb51805d056a3325916e4d411caa9c67de79fe6ff702b3694fc"
+  },
+  "limits": [
+    "Focused pass predates disabling runtime extension auto-install/autoload and moving the positive query-boundary fixture to the dedicated executable.",
+    "No all-reader migration, production deployment, workload capacity, HA, or model-accuracy qualification.",
+    "Dedicated executable intentionally uses query-local projections; restricted credentials cannot write durable-learning telemetry.",
+    "Local slots are fail-fast; shared guard capacity has no per-tenant fairness guarantee.",
+    "Physical cleanup remains disabled; process-generation orphan recovery and publisher/backup coordination remain open.",
+    "The prior two-process workaround did not suffice for the expanded suite. A restart alone is not approval for another shared-VM load replay."
+  ]
+}

@@ -1,0 +1,118 @@
+{
+  "date": "2026-11-07",
+  "gate": "T1 real in-flight count-host crash recovery",
+  "result": "PASS: seven SIGKILL boundaries, including two native RUNNING-query crashes; broad integrated race regression and adapter race regression pass",
+  "environment": {
+    "profile": "local PostgreSQL / Trino 483 / Lakekeeper / MinIO",
+    "docker_context": "colima-json-capacity",
+    "trino_cpus": 2,
+    "trino_memory_gib": 2,
+    "resource_caps_changed": false,
+    "coordinator_started_utc": "2026-11-08T02:13:36.315243034Z",
+    "coordinator_restarts": 0,
+    "oom_killed": false,
+    "aws_or_model_calls": 0,
+    "volumes_wiped": false,
+    "local_test_services_stopped_after_validation": true
+  },
+  "reproduced_failure": {
+    "query_id": "20261108_021600_00004_7j3aq",
+    "fixture": "task_control_1794104154839578000",
+    "observation": "After a real RUNNING-query worker SIGKILL, source protection was correct but the replacement could not drain within its 20-second deadline. The orphan reached FINISHING with unconsumed output and eventually FAILED/ABANDONED_QUERY at 32.12 seconds under the coordinator's 30-second client timeout.",
+    "safety": "No source holds were prematurely released and no incomplete result was published.",
+    "harness_corrections": [
+      "Treat initial query-info HTTP 410 as unavailable during wait-for-RUNNING: queued registration precedes full QueryInfo. Never treat it as completion.",
+      "Suppress the reverse proxy's default X-Forwarded-For header as in the existing fault proxy; otherwise coordinator qualification returns HTTP 406."
+    ]
+  },
+  "implementation": {
+    "client": "RetireTerminal reads validated query identity and retry policy; known active states receive a best-effort native DELETE. It returns unknown even on cancellation success. Only a later query-info lookup can produce valid terminal evidence.",
+    "host": "Unpublished retirement invokes this callback only after QuiesceSummaryJob has permanently fenced the job. Published cleanup and ordinary Terminal remain read-only.",
+    "unchanged": "No retry of old mutations, no cancellation-ack safety shortcut, no new service, no production SQL change, no query/source-limit increase, no default-engine switch.",
+    "unknown_history": "Missing identities or terminal history remain protected; this change does not recover lost coordinator history."
+  },
+  "test_boundary": {
+    "fixtures": "Four real occurrence collections on two physical Iceberg cuts, including shared identifiers, quoted names, empty collection and unadmitted same-shard data.",
+    "pause": "Temporary namespace-scoped PostgreSQL advisory-lock function wraps the source export view. A blocked native connector reader AND actual Trino RUNNING/nonfinal state are required before SIGKILL. Control tables are not locked.",
+    "recovery": "Fresh OS process runs the unchanged production queue/host. Natural lease expiry, automatic retirement, new admission and publication; no manual Begin, lease edits or test-side cancellation.",
+    "cancellation": "Replacement host cancellation pauses at a test proxy while protection is asserted; one variant hides the actual native success behind HTTP 503.",
+    "cleanup": "Exact export view restored; zero temporary gate functions remain.",
+    "exclusions": [
+      "Not a new HTTP ingestion/application image run",
+      "Not live-model accuracy",
+      "Not distributed throughput/capacity"
+    ]
+  },
+  "focused_run": {
+    "package_seconds": 20.459,
+    "cases_seconds": 18.47,
+    "cases": [
+      {
+        "name": "scope_running_cancel",
+        "seconds": 9.85,
+        "fixture": "task_control_1794104405281562000",
+        "query_id": "20261108_022009_00024_7j3aq"
+      },
+      {
+        "name": "scope_running_cancel_reply_lost",
+        "seconds": 8.62,
+        "fixture": "task_control_1794104415133724000",
+        "query_id": "20261108_022019_00050_7j3aq"
+      }
+    ]
+  },
+  "assertions": {
+    "actual_sigkill": true,
+    "query_state_at_kill": "RUNNING",
+    "replacement_job_fenced_while_query_running": true,
+    "holds_at_kill_and_fenced_takeover": 4,
+    "cleaned_at_takeover": 0,
+    "queue_completed_at_takeover": 0,
+    "terminal_state": "FAILED",
+    "terminal_final": true,
+    "terminal_retry_policy": "NONE",
+    "durable_terminal_receipt_before_source_release": true,
+    "old_admission_retired": true,
+    "new_admission_published": true,
+    "queue_fully_acknowledged": true,
+    "value_rows": 5,
+    "field_rows": 3,
+    "all_seven_statistics_exact": true,
+    "historical_readback_after_source_advance": true
+  },
+  "regressions": {
+    "integrated_selector": "^Test(TrinoSummary|FieldValueCaptureCollectionLocalCleanup$|CountSummaryPagedSourcesControl$)",
+    "integrated_race_seconds": 177.665,
+    "process_kill_cases": 7,
+    "process_kill_seconds": 60.22,
+    "process_kill_cases_seconds": {
+      "committed_reply": 6.59,
+      "before_dispatch": 10.9,
+      "registered_reply": 7.09,
+      "assembly_create_reply": 7.91,
+      "assembly_append_reply": 9.66,
+      "scope_running_cancel": 7.04,
+      "scope_running_cancel_reply_lost": 11.04
+    },
+    "large_source_fixture": "task_control_1794104565719991000",
+    "large_source_count": 513,
+    "large_source_seconds": 48.61,
+    "large_source_descriptor_bytes": 976,
+    "large_source_exact_set_difference": 0,
+    "current_and_historical_answers_preserved": true,
+    "adapter_race_seconds": 2.534,
+    "adapter_new_coverage": "Eleven cancellation/final-proof cases plus actual PostgreSQL journal fence, no receipt on cancellation acknowledgment and successful subsequent terminal proof.",
+    "go_vet": "internal/execution/trino and internal/lakerecords passed",
+    "skipped_optins": [
+      "35-batch native history",
+      "physical object inventory",
+      "Metaspace diagnostic"
+    ],
+    "native_history_and_physical_inventory": "Retain earlier passing evidence; not claimed as rerun here."
+  },
+  "next": "T1 count-runtime retirement/cutover dependency audit, then coordinated removal with retained lightweight profile tests. T2 query adapter and T3/T4 capacity/product gates remain.",
+  "sources": [
+    "https://github.com/trinodb/trino/blob/483/core/trino-main/src/main/java/io/trino/server/QueryResource.java#L103-L118",
+    "https://www.postgresql.org/docs/current/sql-lock.html"
+  ]
+}

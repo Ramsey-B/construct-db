@@ -1,0 +1,98 @@
+{
+  "date": "2026-11-05",
+  "gate": "P4.V step 5: durable captured-source enrollment and host binding",
+  "outcome": "PASS local enrollment controls and real bucket host gates; retained-volume deployment assembly remains next",
+  "implementation": {
+    "entry": "Admission.EnrollCountSummaryPipeline + CountSummaryEnrollmentCoordinator, optional CountSummaryPipelineHost enrollment stage",
+    "scope": "Complete published occurrence-source population for an immutable tenant request, not all collections regardless of occurrence coverage",
+    "atomicity": "Capture ordinal, build-owned source use, build registration and inventory scheduling commit together; bucket/catalog reads occur outside the transaction",
+    "completeness": "All sources captured before bounded contiguous ready-export pages seal existing source set; late finished collections cannot bypass unfinished sources",
+    "recovery": "Restart-safe request/config checks; competing captures fenced; source changes abandon the immutable attempt; cleanup releases also pre-export captures",
+    "fixes": [
+      "Protect build source ownership from initial enrollment rather than only after export binding",
+      "Apply existing 256 protected-cut limit per collection, not shared physical shard; add indexed scope lookup"
+    ],
+    "default_application_changed": false,
+    "volume_runner_deployed": false
+  },
+  "acceptance": {
+    "control_tests_native": 6,
+    "control_tests_race": 6,
+    "shared_shard": {
+      "collections": 258,
+      "physical_shards": 1,
+      "per_collection_limit": 256,
+      "same_collection_over_limit_rejected": true
+    },
+    "bucket_path": "Real local PostgreSQL, MinIO, Lakekeeper/Iceberg with production map/reduce/repair children and registrar",
+    "bucket_tests": [
+      "TestCountSummaryEnrolledHost",
+      "TestCountSummaryEnrolledRepairHost"
+    ],
+    "native_seconds": [
+      8.76,
+      9.81
+    ],
+    "race_seconds": [
+      18.55,
+      19.89
+    ],
+    "oracle": {
+      "memberships": 125,
+      "occurrences": 264,
+      "distinct_values": 59,
+      "overlap": 59
+    },
+    "controls": [
+      "Durable source capture through production enrollment coordinator",
+      "Host reconstructed after durable inventory progress",
+      "Foreground physical Iceberg append and pinned snapshot read",
+      "Autonomous export-source binding and publication",
+      "Pre/post commit lost acknowledgments recovered",
+      "Old pinned generation remains exact",
+      "Two real repair child launches in oversized arm",
+      "Pre-export cancellation rejected"
+    ],
+    "resources": {
+      "work_slots": 2,
+      "peak_children": 2,
+      "child_limit_bytes": 402653184,
+      "child_timeout_seconds": 20,
+      "registrar_timeout_seconds": 30,
+      "native_peak_child_bytes": [
+        28164096,
+        28602368
+      ],
+      "race_peak_child_bytes": [
+        177438720,
+        168198144
+      ],
+      "leaked_child_cgroups": 0
+    },
+    "regression": "Native lake-records suite passed in 57.400 s; all Go packages compile; go vet ./internal/lakerecords passed"
+  },
+  "boundaries": [
+    "Initial source capture and pipeline/publication phases are composed in the existing correctness fixture; this is not a deployed retained-volume runner",
+    "Foreground activity is physical Iceberg IO, not HTTP ingestion or live-model accuracy",
+    "258-collection case is a PostgreSQL control test, not a 258-collection payload/throughput qualification",
+    "No change to memory budgets, answer oracles, or default application activation",
+    "No AWS or model usage this turn"
+  ],
+  "artifacts": {
+    "native_test_sha256": "1f603074afbbc2ab47eaf0535c870c21f16f5306c2da5766e8c071822358e18e",
+    "race_test_sha256": "4895d0405418bb51590902dfdc5189a52dc76b0c1916428749e1e032a1e7f01f",
+    "worker_sha256": "e6505b640198338ac748f4b4bfffec7a05005196b978ad4cc3e9b76efb417289",
+    "race_worker_sha256": "80128902550008773fc215efc62d688021406cbace8586466c0a000c99aac01e"
+  },
+  "failed_evidence": "First bucket run exposed premature cancellation before source export binding; fixed the production ownership guard, preserving the test. Its second arm also tried to re-bootstrap an initialized disposable catalog; subsequent runs used bootstrap=0. An initial native regression attempt was blocked by the sandbox's loopback restriction; permission-enabled rerun passed.",
+  "next": "Bind enrollment-enabled host into retained-volume deployment entrypoint with fresh per-launch child credentials and registrar/process ownership; then retained readiness, exact-pair and frozen 17-question/oracle/replay gates.",
+  "logs": {
+    "native": "=== RUN   TestCountSummaryEnrolledHost\n    count_summary_inventory_test.go:492: autonomous_inventory_map_reduce_regroup_export=true host_restarted=true foreground_iceberg_write=true pinned_source_occurrences=264 peak_children=2 peak_child_bytes=28164096 repair_children=0\n    count_summary_inventory_test.go:493: autonomous_paged_publication=true pre_and_post_commit_loss_recovered=true\n    count_summary_inventory_test.go:493: generation_publication=true registration_calls=6 exact_values=59 exact_field_measures=[125 264 59] overlap=59 restart_every_turn=false pre_and_post_commit_loss=true old_pinned_read=true source_release_after_publication=true registrar_peak=21897216\n--- PASS: TestCountSummaryEnrolledHost (8.76s)\n=== RUN   TestCountSummaryEnrolledRepairHost\n    count_summary_inventory_test.go:492: autonomous_inventory_map_reduce_regroup_export=true host_restarted=true foreground_iceberg_write=true pinned_source_occurrences=264 peak_children=2 peak_child_bytes=28602368 repair_children=2\n    count_summary_inventory_test.go:493: autonomous_paged_publication=true pre_and_post_commit_loss_recovered=true\n    count_summary_inventory_test.go:493: generation_publication=true registration_calls=6 exact_values=59 exact_field_measures=[125 264 59] overlap=59 restart_every_turn=false pre_and_post_commit_loss=true old_pinned_read=true source_release_after_publication=true registrar_peak=21078016\n--- PASS: TestCountSummaryEnrolledRepairHost (9.81s)\nPASS\n",
+    "race": "=== RUN   TestCountSummaryEnrolledHost\n    count_summary_inventory_test.go:492: autonomous_inventory_map_reduce_regroup_export=true host_restarted=true foreground_iceberg_write=true pinned_source_occurrences=264 peak_children=2 peak_child_bytes=177438720 repair_children=0\n    count_summary_inventory_test.go:493: autonomous_paged_publication=true pre_and_post_commit_loss_recovered=true\n    count_summary_inventory_test.go:493: generation_publication=true registration_calls=6 exact_values=59 exact_field_measures=[125 264 59] overlap=59 restart_every_turn=false pre_and_post_commit_loss=true old_pinned_read=true source_release_after_publication=true registrar_peak=21426176\n--- PASS: TestCountSummaryEnrolledHost (18.55s)\n=== RUN   TestCountSummaryEnrolledRepairHost\n    count_summary_inventory_test.go:492: autonomous_inventory_map_reduce_regroup_export=true host_restarted=true foreground_iceberg_write=true pinned_source_occurrences=264 peak_children=2 peak_child_bytes=168198144 repair_children=2\n    count_summary_inventory_test.go:493: autonomous_paged_publication=true pre_and_post_commit_loss_recovered=true\n    count_summary_inventory_test.go:493: generation_publication=true registration_calls=6 exact_values=59 exact_field_measures=[125 264 59] overlap=59 restart_every_turn=false pre_and_post_commit_loss=true old_pinned_read=true source_release_after_publication=true registrar_peak=20643840\n--- PASS: TestCountSummaryEnrolledRepairHost (19.89s)\nPASS\n",
+    "control": "=== RUN   TestCountEnrollmentRestartAndCompletePopulation\n--- PASS: TestCountEnrollmentRestartAndCompletePopulation (0.11s)\n=== RUN   TestCountEnrollmentConcurrentCapture\n--- PASS: TestCountEnrollmentConcurrentCapture (0.04s)\n=== RUN   TestCountEnrollmentChangedSourceCleanup\n--- PASS: TestCountEnrollmentChangedSourceCleanup (0.04s)\n=== RUN   TestCountEnrollmentTransactionRollback\n--- PASS: TestCountEnrollmentTransactionRollback (0.02s)\n=== RUN   TestCountEnrollmentSourceChangesDuringCapture\n--- PASS: TestCountEnrollmentSourceChangesDuringCapture (0.02s)\n=== RUN   TestCountEnrollmentSharedShardBeyondProtectionBudget\n    count_summary_enrollment_test.go:270: enrolled_collections=258 shared_physical_shards=1 per_collection_pin_limit=256\n--- PASS: TestCountEnrollmentSharedShardBeyondProtectionBudget (10.64s)\nPASS\nok  \tjsonstorage/internal/lakerecords\t10.900s\n=== RUN   TestCountEnrollmentRestartAndCompletePopulation\n--- PASS: TestCountEnrollmentRestartAndCompletePopulation (0.14s)\n=== RUN   TestCountEnrollmentConcurrentCapture\n--- PASS: TestCountEnrollmentConcurrentCapture (0.07s)\n=== RUN   TestCountEnrollmentChangedSourceCleanup\n--- PASS: TestCountEnrollmentChangedSourceCleanup (0.06s)\n=== RUN   TestCountEnrollmentTransactionRollback\n--- PASS: TestCountEnrollmentTransactionRollback (0.03s)\n=== RUN   TestCountEnrollmentSourceChangesDuringCapture\n--- PASS: TestCountEnrollmentSourceChangesDuringCapture (0.04s)\n=== RUN   TestCountEnrollmentSharedShardBeyondProtectionBudget\n    count_summary_enrollment_test.go:270: enrolled_collections=258 shared_physical_shards=1 per_collection_pin_limit=256\n--- PASS: TestCountEnrollmentSharedShardBeyondProtectionBudget (5.99s)\nPASS\nok  \tjsonstorage/internal/lakerecords\t7.372s\n",
+    "initial_failure": "=== RUN   TestCountSummaryEnrolledHost\n    count_summary_inventory_test.go:492: autonomous_inventory_map_reduce_regroup_export=true host_restarted=true foreground_iceberg_write=true pinned_source_occurrences=264 peak_children=2 peak_child_bytes=57491456 repair_children=0\n    count_summary_inventory_test.go:493: canceled publishing source <nil>\n--- FAIL: TestCountSummaryEnrolledHost (10.08s)\n=== RUN   TestCountSummaryEnrolledRepairHost\n    count_summary_inventory_test.go:277: catalog /management/v1/bootstrap status=400 error=<nil> body={\"error\":{\"message\":\"Catalog is not open for bootstrap\",\"type\":\"CatalogAlreadyBootstrapped\",\"code\":400,\"stack\":[\"Error ID: 01a1ad3d-bd78-7e30-9271-a6c9cafa5f5c\"]}}\n--- FAIL: TestCountSummaryEnrolledRepairHost (0.02s)\nFAIL\n",
+    "regression": "ok  \tjsonstorage/internal/lakerecords\t57.400s\n",
+    "compile": "?   \tjsonstorage/cmd/constructdb-ui\t[no test files]\n?   \tjsonstorage/cmd/count-summary-worker\t[no test files]\nok  \tjsonstorage/cmd/distributed-qualify\t(cached) [no tests to run]\n?   \tjsonstorage/cmd/json-collections\t[no test files]\n?   \tjsonstorage/cmd/json-query\t[no test files]\n?   \tjsonstorage/cmd/json-reader\t[no test files]\n?   \tjsonstorage/cmd/json-reader-broker\t[no test files]\nok  \tjsonstorage/cmd/runtime-qualify\t(cached) [no tests to run]\nok  \tjsonstorage/cmd/ui-chat-fixture\t(cached) [no tests to run]\n?   \tjsonstorage/cmd/volume-baseline\t[no test files]\nok  \tjsonstorage/cmd/volume-question\t(cached) [no tests to run]\nok  \tjsonstorage/cmd/volume-stage\t(cached) [no tests to run]\n?   \tjsonstorage/cmd/volume-world\t[no test files]\nok  \tjsonstorage/internal/api\t(cached) [no tests to run]\nok  \tjsonstorage/internal/authority\t(cached) [no tests to run]\nok  \tjsonstorage/internal/backgroundwork\t(cached) [no tests to run]\nok  \tjsonstorage/internal/collectionapi\t(cached) [no tests to run]\nok  \tjsonstorage/internal/collectionhost\t0.804s [no tests to run]\nok  \tjsonstorage/internal/countworker\t(cached) [no tests to run]\nok  \tjsonstorage/internal/embeddingwire\t(cached) [no tests to run]\nok  \tjsonstorage/internal/execution/trino\t(cached) [no tests to run]\nok  \tjsonstorage/internal/fieldvalue\t(cached) [no tests to run]\nok  \tjsonstorage/internal/jsonprofile\t(cached) [no tests to run]\nok  \tjsonstorage/internal/lakerecords\t0.874s [no tests to run]\nok  \tjsonstorage/internal/metanav\t(cached) [no tests to run]\n?   \tjsonstorage/internal/metasemantic\t[no test files]\nok  \tjsonstorage/internal/modelwire\t(cached) [no tests to run]\nok  \tjsonstorage/internal/planner\t(cached) [no tests to run]\nok  \tjsonstorage/internal/queryspec\t(cached) [no tests to run]\nok  \tjsonstorage/internal/records\t(cached) [no tests to run]\nok  \tjsonstorage/internal/relationshipsketch\t(cached) [no tests to run]\nok  \tjsonstorage/internal/schemacatalog\t(cached) [no tests to run]\nok  \tjsonstorage/internal/schemapg\t(cached) [no tests to run]\nok  \tjsonstorage/internal/taskprocess\t(cached) [no tests to run]\nok  \tjsonstorage/internal/uihost\t(cached) [no tests to run]\nok  \tjsonstorage/internal/volumebaseline\t(cached) [no tests to run]\nok  \tjsonstorage/internal/volumeworld\t(cached) [no tests to run]\nok  \tjsonstorage/tests\t(cached) [no tests to run]\nok  \tjsonstorage/tests/architecture\t(cached) [no tests to run]\nok  \tjsonstorage/tests/distributed\t(cached) [no tests to run]\nok  \tjsonstorage/tests/lakecontract\t0.850s [no tests to run]\nok  \tjsonstorage/tests/schemafixture\t(cached) [no tests to run]\n?   \tjsonstorage/ui/node_modules/flatted/golang/pkg/flatted\t[no test files]\n",
+    "vet": ""
+  }
+}

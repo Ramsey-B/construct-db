@@ -1,0 +1,15 @@
+# Frozen engine screen: one DuckDB process has the same 3 CPU / 6 GiB
+# engine envelope as the coordinator plus two Trino workers combined.
+# Both arms retain all seven services; count their idle overhead too.
+# Total stack caps: 8 CPU / 13.75 GiB, within the existing 8 CPU / 16 GiB VM.
+services:
+  collections-trino:
+    image: json-storage-query-decision:local
+    environment:
+      # The HTTP test hosts share this warehouse with the application worker.
+      # Both must publish the candidate's typed-array layout; otherwise whichever
+      # worker claims a write first nondeterministically chooses scalar-only data.
+      COLLECTION_SUBTREE_PROJECTIONS: "1"
+    cpus: 3
+    mem_limit: 6g
+    memswap_limit: 6g

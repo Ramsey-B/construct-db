@@ -1,0 +1,44 @@
+{
+  "scope": "Local MinIO transport and typed preparation control. The production record API and Iceberg snapshot routing for external payloads are outside this run.",
+  "test": "../../internal/lakerecords/large_stream_live_test.go",
+  "build": {
+    "source_archive_sha256": "b2619ae9ba8095a8e7aba65772743d647d20b2241eaaca3b61276cd331201162",
+    "lake_test_sha256": "942fc8820fcfb05759d9e6f67f7d43c81e90f34b20ce98fc8fa0d773223354de",
+    "host_test_sha256": "0b24855253f8c61933b650839a6e22940c6efce928e333e103ff4f96b7770d9e"
+  },
+  "streamed_preparation": {
+    "status": "pass",
+    "raw_bytes": 1073741824,
+    "cpus": 1,
+    "memory_cap_bytes": 536870912,
+    "process_cgroup_peak_bytes": 18935808,
+    "oom_events": 0,
+    "swap_bytes": 0,
+    "duration_seconds": 25.44,
+    "successful_upload_seconds": 8.465543254,
+    "validation": "Bounded raw validation followed by two MinIO reads with full digest verification. Profiling finds late fields and records the uninspected wide string type.",
+    "interrupted_upload": "The second part's source read fails. The upload aborts with no readable object or pending parts under the test key. A retry succeeds on the same key.",
+    "parquet_occurrences": 4,
+    "duckdb_filter": "Select the red owner and its integer in the same array member.",
+    "matched_occurrences": 1,
+    "exact_sum": "9007199254740993"
+  },
+  "inline_api_regression": {
+    "status": "pass",
+    "raw_bytes": 33554432,
+    "duration_seconds": 9.21,
+    "verification": "Ordinary HTTP write, original byte retrieval, complete schema, exact sum and replacement."
+  },
+  "semantic_controls": {
+    "validator_fuzz_cases": 249950,
+    "validator_oracle": "utf8.Valid plus json.Valid",
+    "other_controls": ["buffered and streamed profile parity", "same-member lineage parity", "explicit refusal to omit a selected oversized value", "streamed schema page rejects digest failure"]
+  },
+  "open_release_checks": [
+    "Atomic operation receipt and Iceberg payload reference publication",
+    "Ordinary large PUT and GET, pinned replay after replacement and delete, and reference-safe reclamation",
+    "Planner and executor consume covered fields on mixed inline and external snapshots",
+    "Many-element streamed documents and unsupported-field exact fallback or explicit refusal",
+    "Shared semantics across DuckDB and Trino"
+  ]
+}

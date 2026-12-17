@@ -1,0 +1,77 @@
+{
+  "version": "field-value-fv2-capacity-evidence-v1",
+  "date": "2026-10-24",
+  "gate": "FV2 multi-worker added-resource capacity",
+  "status": "pass",
+  "test": "TestLakeFieldValueFV2CapacityArm",
+  "environment": "separate resource-bounded application containers against Docker Compose PostgreSQL + Lakekeeper + MinIO",
+  "fixture": {
+    "collections": 8,
+    "records_per_collection": 128,
+    "records": 1024,
+    "expected_occurrences": 2048,
+    "field_buckets_per_table": 16,
+    "physical_scope_shards": 8,
+    "collections_selected_on_distinct_shards": true
+  },
+  "failed_shared_table_arm": {
+    "one_worker_records_per_second": 299.354,
+    "two_workers_records_per_second": 343.504,
+    "scale_factor": 1.148,
+    "two_worker_commit_retries": 3,
+    "decision": "reject one global occurrence table as the deployment layout; Iceberg metadata commits conflict and serialize added application capacity"
+  },
+  "selected_changes": [
+    "Deterministically route tenant/namespace/collection scopes across bounded shared occurrence tables.",
+    "Retain field-ID hash buckets inside every shard; do not create a table per collection or field.",
+    "Bind coverage to the exact derived table name, table UUID and snapshot.",
+    "Combine scope reset and first-page insertion in one atomic Iceberg transaction."
+  ],
+  "final_arms": {
+    "one_worker": {
+      "application_cpus": 2,
+      "application_memory_gib": 2,
+      "minio_cpus": 0.5,
+      "postgres_cpus": 0.5,
+      "catalog_cpus": 1,
+      "elapsed_ms": 2781,
+      "records_per_second": 368.162,
+      "retries": 0,
+      "records_exact": 1024,
+      "occurrences_exact": 2048
+    },
+    "two_workers": {
+      "application_cpus": 4,
+      "application_memory_gib": 4,
+      "minio_cpus": 1,
+      "postgres_cpus": 1,
+      "catalog_cpus": 2,
+      "elapsed_ms": 1700,
+      "records_per_second": 602.014,
+      "retries": 0,
+      "records_exact": 1024,
+      "occurrences_exact": 2048
+    },
+    "scale_factor": 1.635,
+    "minimum_scale_factor": 1.5,
+    "per_worker_application_memory_gib": 2,
+    "answer_semantics_changed": false,
+    "distinct_coverage_shards": 8
+  },
+  "repeat_with_accumulated_local_catalog": {
+    "one_worker_records_per_second": 182.822,
+    "two_workers_records_per_second": 465.267,
+    "scale_factor": 2.545,
+    "retries": 0,
+    "records_exact_each_arm": 1024,
+    "occurrences_exact_each_arm": 2048,
+    "distinct_coverage_shards_each_arm": 8,
+    "interpretation": "confirms the threshold but demonstrates substantial absolute-rate variance in the retained local qualification catalog"
+  },
+  "limits": [
+    "This proves a local external-resource scale rung, not 5-TB, 50-TB, real-S3 or sustained mixed ingest/query capacity.",
+    "The fixture intentionally distributes collections across all eight shards; skew and hot-shard behavior require a separate qualification.",
+    "Object-store, catalog and control CPU must scale with application workers; doubling only application resources produced weak gains and is retained as diagnostic evidence.",
+    "Derived reclamation, real-S3 lifecycle, real-S3 capacity and hot-shard behavior were subsequently qualified by the linked canonical FV2 evidence."
+  ]
+}

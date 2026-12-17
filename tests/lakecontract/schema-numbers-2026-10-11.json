@@ -1,0 +1,72 @@
+{
+  "gate": "P3.S1 exact numeric evidence and inferred signed-integer queries; full S1 remains open",
+  "date": "2026-10-11 America/Boise",
+  "implementation": {
+    "profile_version": "json-profile-v2",
+    "private_evidence_version": "json-profile-kmv-v2",
+    "number_kinds": ["int64", "integer_out_of_range", "decimal", "exponent", "uninspected"],
+    "classification": "Exact per-token spelling counts; no float conversion, exponent expansion or scalar-value exposure",
+    "inferred_execution": "Only wholly signed-int64 non-null numeric populations resolve to integer capabilities. Mixed types or unsupported numeric spellings refuse casting. Existing array/null/missing semantics are retained.",
+    "migration": "Same-cut legacy collection catalogs automatically re-infer from raw records. Private v1 checkpoints refuse and require rebuild. Known v1 per-row structural profiles remain readable; unknown versions refuse. Stop old inference workers before upgrade; mixed-version writers are unsupported."
+  },
+  "bucket_tests": [
+    {
+      "test": "TestLakeCollectionHTTPWorkflow",
+      "seconds": [3.51, 4.39],
+      "numeric_subtest_seconds": [0.82, 1.22],
+      "warehouses": ["preflight_1791728145281517454", "preflight_1791728157982897300"],
+      "result": "pass twice, race-enabled",
+      "assertions": [
+        "All numeric records enter through HTTP operations/PUT and automatic publication/inference workers; fields come from the HTTP catalog, not caller-authored schema",
+        "Exact equality/greater-than distinguish 9007199254740993 from 9007199254740992 and return original bytes",
+        "Scalar/grouped sum is the exact string 9223372036854775809, wider than int64",
+        "Numeric and string predicates in one array match the same element, not different elements",
+        "Decimal, exponent, out-of-range and mixed-type fields return 422 for unsupported queries; unsafe predicate literals also refuse",
+        "Replacing an integer with a decimal invalidates the old generation and removes integer capability; deletion restores capability with the same field ID",
+        "Matched null sum input refuses the entire answer rather than silently dropping the record",
+        "Exact raw retrieval preserves all numeric spelling, including unsupported values",
+        "Existing tenant isolation, duplicate-key raw preservation/refusal, receipt, restart and generation-fencing checks still pass"
+      ]
+    },
+    {
+      "test": "TestLakeAutomaticSchemaQuery",
+      "seconds": [2.27, 2.29],
+      "warehouses": ["preflight_1791728154880509344", "preflight_1791728168546485669"],
+      "result": "pass twice; test-only stored row changed to genuine v1 shape without numeric counts, then queried through automatically inferred v2 numeric authority without raw rewrite"
+    },
+    {
+      "test": "TestLakeSchemaIncompleteRefuses",
+      "seconds": [0.83, 0.82],
+      "result": "pass twice; incomplete schema cannot authorize queries"
+    },
+    {
+      "test": "TestLakeQueryCoverageEvidence",
+      "seconds": [6.22, 6.31],
+      "result": "pass twice; 13 invalid-evidence cases, including unknown profile version, and actual malformed Unicode remain fail-closed"
+    },
+    {"test": "TestLakeQueryShapes", "seconds": 13.06, "result": "pass; 14 grouped/nested oracle plans"},
+    {"test": "TestLakeQuery", "seconds": 9.31, "result": "pass; 16 independent-oracle cases with replacements/deletes, including compound joins"},
+    {"test": "TestLakeQueryFailureAndRootArray", "seconds": 0.96, "result": "pass"}
+  ],
+  "component_checks": {
+    "numeric_tests": "Signed int64 extrema, adjacent out-of-range integers, huge exponent, decimals, scalar budget, public count copy isolation, aggregation/resume/replacement, malformed numeric evidence and legacy checkpoint refusal pass",
+    "catalog_tests": "Legacy catalog rebuild on unchanged source, nullable numeric resolution, mixed spelling/type refusal and stable field identity after conflicts retire pass",
+    "race": "jsonprofile, schemacatalog, collectionapi, lakerecords and modelwire pass. modelwire initially hit sandbox-denied loopback binding; rerun with local-listener permission passed using mocked providers, not live model calls.",
+    "vet": "Affected packages and lake integration tests pass",
+    "root_compile": "go test ./... -run '^$' passes; compile-only, not full-root tests",
+    "openapi": "YAML parses; six paths and 28 local references resolve"
+  },
+  "limits": [
+    "Decimal/exponent and wider-than-int64 execution remain unsupported, not coerced; array-valued sum/group keys remain unsupported",
+    "No additional catalog capacity: field search still reads a bounded payload, inference still rebuilds a bounded current cut",
+    "Next work is indexed catalog lookup, then resumable changed-partition inference",
+    "No live model or automatically discovered relationship was tested; existing compound joins were executor oracle regressions",
+    "HTTP handler and workers remain opt-in Go wiring, not mounted in the default application",
+    "Elapsed times cover fixtures/assertions and are not production request-latency benchmarks"
+  ],
+  "environment": {
+    "stack": "Existing isolated MinIO/Lakekeeper/PostgreSQL Docker stack; race-enabled test executable; reused cached runner, not a clean image rebuild",
+    "disk": "Docker VM available disk approximately 152 MiB before build and 134 MiB after tests; no fixture/volume deletion",
+    "cleanup": "The four test containers were returned to their initially stopped state; unrelated containers untouched"
+  }
+}

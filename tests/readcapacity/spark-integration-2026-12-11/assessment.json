@@ -1,0 +1,84 @@
+{
+  "decision": "REJECT fresh scale gate after publisher OOM. PASS incremental reuse and exact-query control.",
+  "protocol": "../large-mutation-protocol.json",
+  "previous_rejection": "../schema-groups-2026-12-11/assessment.json",
+  "isolated_spark_screen": "../spark-2026-12-11/assessment.json",
+  "runtime_profile": "Opt-in Spark scheduling of bounded physical projection tasks using the existing Go artifact builder. Ordinary Go publisher uploads, seals and publishes them. Other derivation stages use their existing paths.",
+  "resources": "Original publisher, reader and MinIO envelope and deadlines. Spark adds two 1-CPU/2-GiB workers, one 1-CPU/2-GiB driver and a 0.5-CPU/512-MiB master. All included in scheduled accounting.",
+  "fresh": {
+    "seed_records": 3145728,
+    "seed_raw_bytes": 775421952,
+    "seed_elapsed_seconds": 63.192387875,
+    "seed_cpu_seconds": 128.69815900000003,
+    "seed_accounting_valid": true,
+    "schema_ready_observed_by_seconds": 121.564,
+    "field_values_ready_observed_by_seconds": 441.533,
+    "membership_ready_observed_by_seconds": 533.051,
+    "typed_rows_sealed_when_publisher_stopped": 3006177,
+    "typed_units_sealed_when_publisher_stopped": 399,
+    "spark_successful_batch_responses": 68,
+    "spark_unit_completions_including_retries": 408,
+    "publisher_exit_code": 137,
+    "publisher_memory_cap_bytes": 2147483648,
+    "publisher_oom_killed": true,
+    "publisher_oom_seconds_after_disk_monitor_started": 612.194349,
+    "spark_final_cgroups": {
+      "spark-master": {
+        "peak_bytes": 189624320,
+        "swap_bytes": 0,
+        "oom_kills": 0
+      },
+      "driver": {
+        "peak_bytes": 454692864,
+        "swap_bytes": 0,
+        "oom_kills": 0
+      },
+      "worker1": {
+        "peak_bytes": 911699968,
+        "swap_bytes": 0,
+        "oom_kills": 0
+      },
+      "worker2": {
+        "peak_bytes": 891871232,
+        "swap_bytes": 0,
+        "oom_kills": 0
+      }
+    },
+    "count_pending_at_publisher_exit": true,
+    "runtime_evidence": "terminal-container-state.txt",
+    "progress_evidence": "sealed-progress.txt",
+    "interruption": "Stopped the test process after confirming the publisher OOM. Setup accounting did not close cleanly. The runtime exit is sufficient to fail readiness and no-OOM criteria."
+  },
+  "incremental": {
+    "decision": "PASS",
+    "operations": [
+      "replacement in small collection",
+      "replacement after growing collection",
+      "explicit deletion"
+    ],
+    "exact_dispatch_and_reuse": [
+      {
+        "changed_units": 2,
+        "unchanged_units_reused_without_dispatch": 2
+      },
+      {
+        "changed_units": 2,
+        "unchanged_units_reused_without_dispatch": 30
+      },
+      {
+        "changed_units": 2,
+        "unchanged_units_reused_without_dispatch": 34
+      }
+    ],
+    "exact_bucket_backed_current_and_historical_queries": true,
+    "evidence": "reuse.log"
+  },
+  "axes": {
+    "unrelated_growth": "Focused mutation/reuse control passes. It is not the production scale gate.",
+    "relevant_growth": "Fresh preparation REJECT at publisher OOM.",
+    "added_capacity": "Not repeated in the integrated build. The separate Spark preparation probe is retained.",
+    "concurrent_reads_and_writes": "Unrun because initial readiness failed.",
+    "real_model_accuracy": "Outside this scripted gate."
+  },
+  "remaining_decision": "The writer OOM happened while both count and typed work were outstanding. The run did not attribute the memory peak to one stage. Further architecture work should be evaluated against the same publisher cap."
+}

@@ -1,0 +1,73 @@
+{
+  "gate": "P3.S3 cold reader preparation and repeated raw pages",
+  "result": "FAIL: manifest repair passes, integrated old-cursor replay OOMs; repeated current-cursor diagnostic reproduces the integrity-phase OOM",
+  "inventory": {
+    "log": "scaleout-cold-inventory-complete-2026-10-18.log",
+    "initial_harness_failures": ["scaleout-cold-inventory-2026-10-18.log", "scaleout-cold-inventory-scoped-2026-10-18.log"],
+    "root_records": 33533,
+    "root_active_data_files": 1009,
+    "records_per_file": "1-64",
+    "sample_64_row_raw_column_compressed_bytes": 3158035,
+    "sample_64_row_raw_column_uncompressed_bytes": 4206439,
+    "sample_row_groups": 1,
+    "scope": "Only the four retained logical collections. Fifth unrelated physical table excluded. Inventory is read-only."
+  },
+  "manifest_repair": {
+    "protocol": "scaleout-cold-manifests-protocol-2026-10-18.json",
+    "log": "scaleout-cold-manifests-2026-10-18.log",
+    "result": "PASS existing bounded metadata-only CLI plus independent old/current live-file comparison",
+    "manifests_before": 1009,
+    "manifests_after": 1,
+    "unchanged_live_data_files": 1009,
+    "commits": 33,
+    "terminal_noop_jobs": 1,
+    "elapsed_seconds": 118.94,
+    "old_snapshot": "482528763018497822",
+    "new_snapshot": "2519629685367593235",
+    "writes": "Metadata only; no data rewrite, new record, expiration or object deletion",
+    "scope": "Explicit local test operation, not shipped automatic maintenance scheduling"
+  },
+  "cold_comparison": {
+    "result": "FAIL before after-compaction remote measurement",
+    "before_remote_ms": 19521,
+    "before_remote_requests": 7554,
+    "before_remote_download_bytes": 1707064910,
+    "before_remote_parquet_bytes": 1694502152,
+    "before_phase_ms": {"compact_stage":5598.903,"source_check":187.375,"page_integrity":11661.202,"matching_page":1809.784},
+    "failure": "After successful manifest repair and graceful remote restart, primary original-cursor replay returned 502 and Docker reported OOMKilled. Deferred cursor close also failed. Current-page and three final checks never ran.",
+    "terminal": "scaleout-cold-manifests-terminal-2026-10-18.json",
+    "traces": ["scaleout-cold-manifests-primary-2026-10-18.log", "scaleout-cold-manifests-remote-2026-10-18.log"],
+    "missing_evidence": "Original services.json is empty: driver attempted docker exec on stopped primary and lost interval samples. Not reconstructed. Driver now preserves inspect state and samples on exec failure; subsequent diagnostics verify that behavior.",
+    "acceptance_not_met": "No after-compaction cold latency/request ratio; old cursor API preservation failed despite verified old files. No cold-headroom pass."
+  },
+  "memory_attribution": {
+    "protocol": "scaleout-page-memory-protocol-2026-10-18.json",
+    "log": "scaleout-page-memory-2026-10-18.log",
+    "resources": "scaleout-page-memory-2026-10-18-services.json",
+    "trace": "scaleout-page-memory-primary-2026-10-18.log",
+    "result": "FAIL on first continuation after one exact initial page",
+    "first_page_ms": 9205.384,
+    "phase_at_kill": "page_integrity; matching_page never begins on failed request",
+    "sampled_peak_bytes": 1003524096,
+    "oom_killed": true,
+    "image": "sha256:4e78261246434d97f9f55b1e9688955f951b314f1441e011af775ac53dcbec5e",
+    "change": "Bounded opt-in phase-start logging only. Same query semantics and resource limits."
+  },
+  "rejected_cache_candidate": {
+    "protocol": "scaleout-page-cache-protocol-2026-10-18.json",
+    "log": "scaleout-page-cache-disabled-2026-10-18.log",
+    "resources": "scaleout-page-cache-disabled-2026-10-18-services.json",
+    "trace": "scaleout-page-cache-disabled-primary-2026-10-18.log",
+    "change": "Only SET enable_external_file_cache=false",
+    "result": "FAIL: exact start and first continuation, OOM on second continuation during page_integrity",
+    "first_continuation_ms": 10002,
+    "sampled_peak_bytes": 1064108032,
+    "oom_killed": true,
+    "image": "sha256:80703fff572e3906b5f72e66fd5ecd692c9465298d3bd6ba19a5e97f71449219",
+    "disposition": "Runtime setting reverted; original application image restored. Cache disabling alone does not fix memory growth."
+  },
+  "preserved_contract": "Every matched record, including outside the requested page, still passes raw integrity; no sampling, result truncation or schema barrier. Same 2CPU/1GiB query process, 256MB engine, 512MB spill, 20-second query deadline. No model calls or credential changes.",
+  "interpretation": "Manifest fragmentation was real and reduced without touching data files. Repeated raw-integrity execution remains unsafe at this profile. Exact native allocation/operator cause is not established; do not label it a cache-only bug or claim that one successful current first page proves cold/old-cursor acceptance.",
+  "verification": "go test ./internal/collectionhost ./tests/lakecontract -count=1 passes (0.601s, 1.067s; opt-in integration tests skip without flags). Targeted host query-trace race passes (1.577s). go vet for both packages and node --check scripts/run-scaleout.mjs pass. These checks do not override the three integrated OOM failures. Runtime cache candidate reverted.",
+  "cleanup": "Verified original application image restored; original-host guarded startup recovers crashed uses. Graceful shutdown leaves zero namespace query owners and zero uses. Seven original local services healthy; primary restored to 4CPU/16GiB, secondary restored to 8CPU/24GiB and stopped. Test infrastructure stopped; bucket/control quotas restored to 0.5CPU. Temporary host forwards 19000/15439/18092 and private guest relays 19010/18191/15449 no longer listen. All fixtures, old snapshots and original guard volumes retained."
+}

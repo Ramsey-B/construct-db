@@ -1,0 +1,66 @@
+{
+  "gate": "P0 catalog-backed engine preflight",
+  "result": "pass",
+  "scope": "synthetic engine capability and fault checks; not application integration or a capacity benchmark",
+  "docker_context": "colima-json-qualification",
+  "compose_project": "json-storage-lake-preflight",
+  "platform": "linux_arm64",
+  "duckdb": "v1.5.5",
+  "go_driver": "github.com/duckdb/duckdb-go/v2 v2.10505.0",
+  "postgres": "16.12",
+  "catalog": "Lakekeeper OSS v0.14.0",
+  "image": "json-storage-lake-preflight-preflight@sha256:3e79da7b4c9abafb4d3d1ae7886f289827552fd079168b998d68c8e5656d6ba9",
+  "source_sha256": {
+    "catalog_test.go": "471d4dd894e108fd96e04d926db84b7c81c354dd1f214340482601bd9cc40d29",
+    "compose.yaml": "1185f200076c3b0ce511609f3faefac92bfc2b6ab96c4d82615314d548b2d239",
+    "Dockerfile": "62a86767ea5d943dc1828302e8e12da7c08088a7c85c58d669bcbfffbf7ca988"
+  },
+  "extensions": {
+    "httpfs": {"revision": "827222f", "sha256": "eba6e263e395a83966090f1f11ade63630b1b21422f0f2813858d179d42ea1e9"},
+    "avro": {"revision": "f9d5902", "sha256": "3b914e31ca60e6866090a14a9fd8198574eef4898a3840547e2d2b660f7666fe"},
+    "iceberg": {"revision": "45163a28", "sha256": "84e53979bccccf99cb0ffb389a5d4396092660750e571d34dea8ed38ba58dc60"}
+  },
+  "runs": [
+    {"kind": "expanded_baseline", "warehouse": "preflight_1791578675074832859", "warehouse_id": "01a12269-1782-73c3-9e69-a17547ce05b0", "elapsed_seconds": 2.24, "result": "pass"},
+    {"kind": "unchanged_confirmation", "warehouse": "preflight_1791578719525545170", "warehouse_id": "01a12269-c525-78f1-a380-a056ffe48107", "elapsed_seconds": 2.03, "result": "pass"},
+    {"kind": "fresh_reader_after_postgres_and_catalog_restart", "warehouse": "preflight_1791578675074832859", "elapsed_seconds": 0.20, "result": "pass"}
+  ],
+  "assertions": [
+    "Iceberg format-version is 2",
+    "raw_bytes is Parquet BYTE_ARRAY with no converted text type and with a positive Iceberg field ID",
+    "all inspected first-file columns use ZSTD compression",
+    "insert, replacement, delete and recreation are visible to fresh independent DuckDB instances",
+    "raw bytes preserve whitespace, escaped Unicode and an integer larger than 2^53",
+    "replacement produces a live POSITION_DELETES manifest entry",
+    "snapshot-ID read returns original bytes after a newer replacement",
+    "MERGE matched-update executes through the REST catalog",
+    "same-element array filter excludes cross-element matches and counts duplicate child matches once per parent",
+    "reader sees the committed prior row while two conflicting updates are staged",
+    "second stale-base UPDATE commit fails with HTTP 409 CatalogCommitConflicts; winner remains visible",
+    "fault proxy forwards exactly one successful commit and drops its response; caller receives unknown-outcome error",
+    "independent reconciliation finds exactly one revision 6 with expected raw bytes after response loss",
+    "new reader container recovers the committed row after catalog and PostgreSQL restart"
+  ],
+  "configuration_decisions": [
+    "warehouse name, not UUID, is passed to DuckDB ATTACH; catalog supplies UUID prefix",
+    "ACCESS_DELEGATION_MODE none uses explicit local synthetic S3 credentials",
+    "REMOVE_FILES_ON_DELETE false avoids cleanup of potentially committed files after an unknown outcome",
+    "metadata-file deletion disabled pending query-aware maintenance qualification",
+    "http_retries zero in response-loss case isolates one commit request"
+  ],
+  "earlier_setup_failures_preserved": [
+    {"stage": "image_build", "observation": "Iceberg LOAD required missing avro extension with autoinstall disabled", "resolution": "explicit install and hash verification of avro"},
+    {"stage": "catalog_attach", "warehouse": "preflight_1791578320383915521", "observation": "UUID supplied as warehouse name caused 404", "resolution": "use verified name-based config lookup"},
+    {"stage": "first_insert", "warehouse": "preflight_1791578374795920331", "observation": "default delegated signing produced S3 403", "resolution": "explicit local credentials and ACCESS_DELEGATION_MODE none"},
+    {"stage": "metadata_assertion", "warehouse": "preflight_1791578522550395275", "observation": "test incorrectly assumed integer metadata enums", "resolution": "assert pinned extension's POSITION_DELETES and DELETED string values"}
+  ],
+  "not_qualified": [
+    "automatic durable application admission, deduplication, operation replay and ownership takeover fencing",
+    "concurrent inserts with the same caller identity or arbitrary concurrent schema evolution",
+    "bucket-partitioned mutation/pruning and bounded hot-collection metadata work",
+    "automatic compaction, orphan reclamation and snapshot retention",
+    "multi-collection joins, aggregates and inference through the product API",
+    "sustained concurrent throughput, added-resource scaling, Aurora or live-model answers"
+  ],
+  "retention": "test bucket/catalog volumes and failed-attempt warehouses retained; existing deployments unchanged"
+}

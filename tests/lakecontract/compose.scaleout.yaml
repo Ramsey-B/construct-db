@@ -1,0 +1,66 @@
+# Qualification only. The primary network is the existing private bucket stack.
+# Remote origins default to loopback forwards; private routed VM origins can be
+# supplied explicitly. No LAN listener. Never copy guards to another machine.
+name: collection-scaleout
+x-env: &env
+  COLLECTION_API_TOKEN: scaleout-local-qualification-token
+  COLLECTION_API_TENANT: acceptance-primary
+  COLLECTION_BACKGROUND_WORKERS: none
+  COLLECTION_QUERY_TRACE_LIMIT: ${COLLECTION_QUERY_TRACE_LIMIT:-0}
+  COLLECTION_GUARD_DIRECTORY: /var/lib/collection-runtime/guards
+  COLLECTION_SCALAR_PROJECTIONS: 16
+  COLLECTION_SUBTREE_PROJECTIONS: 1
+  COLLECTION_API_POLL: 20ms
+  PLANNER_PROVIDER: disabled
+  LAKE_WAREHOUSE: ${LAKE_SCALEOUT_WAREHOUSE:?explicit retained warehouse required}
+  LAKE_CONTROL_DSN: postgres://lake:lake-local-test@postgres:5432/lake_control?sslmode=disable
+  LAKE_CATALOG_URL: http://catalog:8181
+  LAKE_S3_ENDPOINT: http://lake-maintenance-handoff:19000
+  LAKE_S3_ACCESS_KEY: lake-local
+  LAKE_S3_SECRET_KEY: lake-local-test-password
+services:
+  background:
+    profiles: [primary]
+    image: json-storage-collections:local
+    environment:
+      <<: *env
+      COLLECTION_BACKGROUND_WORKERS: all
+      COLLECTION_GUARD_DOMAIN: scaleout_background
+    volumes: [background-guard:/var/lib/collection-runtime]
+    cpus: 4
+    mem_limit: 2g
+    stop_grace_period: 80s
+  query:
+    profiles: [primary]
+    image: json-storage-collections:local
+    environment:
+      <<: *env
+      COLLECTION_GUARD_DOMAIN: scaleout_primary
+    volumes: [query-guard:/var/lib/collection-runtime]
+    ports: ["127.0.0.1:18091:8080"]
+    cpus: 2
+    mem_limit: 1g
+    stop_grace_period: 80s
+  query-remote:
+    profiles: [remote]
+    image: json-storage-collections:local
+    network_mode: host
+    environment:
+      <<: *env
+      COLLECTION_GUARD_DOMAIN: scaleout_remote
+      COLLECTION_API_ADDR: 127.0.0.1:18090
+      LAKE_CONTROL_DSN: ${LAKE_SCALEOUT_REMOTE_DSN:-postgres://lake:lake-local-test@127.0.0.1:15439/lake_control?sslmode=disable}
+      LAKE_CATALOG_URL: ${LAKE_SCALEOUT_REMOTE_CATALOG:-http://127.0.0.1:18181}
+      LAKE_S3_ENDPOINT: ${LAKE_SCALEOUT_REMOTE_BUCKET:-http://127.0.0.1:19000}
+    volumes: [remote-guard:/var/lib/collection-runtime]
+    cpus: 2
+    mem_limit: 1g
+    stop_grace_period: 80s
+networks:
+  default:
+    external: true
+    name: json-storage-lake-preflight_default
+volumes:
+  background-guard:
+  query-guard:
+  remote-guard:

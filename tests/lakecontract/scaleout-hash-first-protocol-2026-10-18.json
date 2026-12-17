@@ -1,0 +1,8 @@
+{
+  "gate": "P3.S3 repeated reader memory correction",
+  "correction": "Remove the pre-hash membership join. Stream original payloads through SHA-256 before any join, materialize compact IDs/digests, then run the unchanged outer proof join for all matching records. Extra hashing of unrelated rows is intentional CPU work, not extra acceptance authority or a larger data result. No optimizer, cache, memory or deadline settings changed.",
+  "evidence": "Raw-only aggregate is bounded. SEMI/MARK/direct-raw join variants use roughly 0.9-1GiB or OOM; hash-before-join completes four exact checks with 446608-590036KiB post-query RSS. Same source and 1GiB container. Retained failed plan rules out assumed build-side reversal as the sole cause.",
+  "api_acceptance": "One TestLakeScaleoutPageMemory: exact initial raw page and three exact continuation replays, all on the same reused guarded primary. 33533 roots, four-collection array/relationship query. Unchanged 2CPU/1GiB reader, 256MB engine, 512MB spill, 20s query deadline. Require four exact pages and no cap/OOM counters.",
+  "profile": "Single-reader regression on original 4CPU/16GiB primary VM; 2CPU/512MiB MinIO, 1CPU/512MiB PostgreSQL, 1CPU/768MiB catalog, 4CPU/2GiB idle background host, 2CPU/2GiB traffic meter. Secondary VM stays stopped. Not a comparison with previous 8+2CPU capacity arms or cold cross-host qualification.",
+  "decision": "One candidate run. Preserve any failure; no unchanged retries. On pass require corruption/missing/null/off-page, hydration, physical-plan and bucket cursor regressions. Then resume distinct old/current and cold remote acceptance; no rerun of already-committed manifest repair."
+}

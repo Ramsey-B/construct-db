@@ -1,0 +1,62 @@
+{
+  "gate": "P4.V bounded subdivision: row-oversized data groups within the existing full-group byte envelope",
+  "status": "local_component_and_actual_bucket_integration_pass",
+  "scope": "Qualification-only count-task path. No new service, storage format, cloud/model calls or service activation. This completes the row-count subdivision case, not byte-oversized data/delete processing or efficient large-group IO.",
+  "implementation": {
+    "planner": "internal/lakerecords/count_summary_tasks.go",
+    "reader": "internal/lakerecords/count_summary_task_parquet.go",
+    "contract": "count-summary-row-slice-v2 tasks carry original group rows and group offset. Constant-size cursors can resume inside a group. Canonical limit-aligned slices preserve complete adjacent coverage and page-size-independent task IDs/root. Existing whole-group v1 serialized fields and hashes are unchanged through omitempty additions.",
+    "admission": "Each slice is charged the full physical group's compressed and uncompressed bytes, never prorated by row count. Byte-oversized groups still return ErrQueryBudget. Actual footer metadata, canonical slice shape, source binding and task hash are verified before reading.",
+    "execution": "Arrow batches are bounded to min(4096, task rows). Reader decodes the group's prefix, then emits only assigned original absolute row positions. Existing exact position deletion, collection filtering, provenance checks, worker limits, source-use protection and attempt fences remain unchanged.",
+    "rollout": "Slice-capable workers must precede planners emitting v2. Older workers reject the new task version. No existing source data or receipts are rewritten."
+  },
+  "component_gates": {
+    "planner": "Mixed whole groups and row slices: 38 rows across four groups become seven tasks. Page sizes 1/2/17/128 yield identical tasks/root, with durable mid-group resume, no gaps/overlaps and full group byte charges.",
+    "coverage": "1,024 physical rows in 64 groups become 192 slices at row limit seven. Independent local readers at concurrency 1/2/4 visit each position exactly once; footer-only planning reads zero payload bytes. This is local coverage/concurrency, not multi-host speedup evidence.",
+    "batch_boundary": "One 9,003-row group splits at row 5,000; exact original positions survive prefix discard and slice boundaries across Arrow batches, with no emitted batch larger than 4,096 rows.",
+    "negative": "Rehashed shifted offsets, altered group sizes/byte charges, missing/overlapping ranges, premature completion, changed source identity, callback errors and over-byte-budget groups reject."
+  },
+  "actual_iceberg": {
+    "data_files": 3,
+    "position_delete_files": 4,
+    "coordinator_turns": 32,
+    "tasks": 9,
+    "row_limit": 16,
+    "exact_memberships": 40,
+    "oracle": "Both independent Go expected counts and collection-filtered logical Iceberg reader. Coordinator recreated every turn; later catalog head ignored. Existing omitted-delete/skipped-file/premature-seal controls retained."
+  },
+  "bucket_crash_recovery": {
+    "source_rows": 128,
+    "source_row_groups": 8,
+    "tasks": 16,
+    "row_limit": 8,
+    "empty_slices": 2,
+    "exact_memberships": 45,
+    "crash": "Actual subprocess killed after verified membership upload but before PostgreSQL completion. Stale receipt rejected; leased retry produces one accepted completion. Exact aggregate map equals independent oracle after deletes and collection filtering.",
+    "unchanged_worker_settings": "DuckDB 128 MiB, spill 256 MiB, one thread; original read/delete/output limits unchanged. This run is macOS with component workers, not a new Linux cgroup/RSS qualification.",
+    "whole_group_source_range_bytes": 150794,
+    "sliced_source_range_bytes": 301588,
+    "read_amplification": 2,
+    "measurement_boundary": "Tracks data-object ranged bytes in the replacement-worker pass, excluding the killed attempt and metadata/delete/output IO. Same 78,161-byte source file and exact oracle in both arms."
+  },
+  "validation": {
+    "race": "PASS in 29.290s: physical planner/reader gates, actual and shared Iceberg inventories, row-slice Iceberg, both killed-worker bucket cases, inventory guards/enrollment. No integration skips or race reports. Existing macOS LC_DYSYMTAB linker warning only.",
+    "initial_failure_and_correction": "A new negative test rejected neither a rehashed one-row-shifted slice nor its callbacks. Enforced offset modulo row limit in task/cursor validation. Earlier compiled full/race runs retained this failure; final focused and combined race reruns pass without changing the oracle.",
+    "root_suite": "Final go test ./... -count=1 -timeout=8m PASS; lakerecords 41.279s, records 117.931s, architecture 7.684s. Environment-gated integrations were run separately in the combined race command above.",
+    "vet": "go vet ./internal/lakerecords PASS",
+    "docs": "Evidence JSON parses; 183 Markdown files / 3163 local destinations / zero broken local paths",
+    "cleanup": "Removed the four isolated compose test containers/network and discarded their synthetic tmpfs data (regenerable by tests). Existing application containers/data untouched. No AWS/model spending."
+  },
+  "repeat": {
+    "services": "tests/lakecontract/compose.count-summary-tasks.yaml --profile inventory; local colima-json-qualification, isolated PostgreSQL/MinIO/Lakekeeper fixtures with cached images",
+    "environment": "COUNT_TASK_CONTROL_TEST=1; COUNT_TASK_MINIO_ENDPOINT=http://127.0.0.1:<objects-port>; COUNT_TASK_CATALOG_ENDPOINT=http://127.0.0.1:<catalog-port>; LAKE_POSTGRES_DSN=postgres://lake:count-task-local-test@127.0.0.1:<control-port>/lake_control?sslmode=disable; LAKE_EXTENSION_DIRECTORY=<signed DuckDB 1.5.5 extensions>. Bootstrap catalog only once on a fresh runtime.",
+    "command": "go test -race ./internal/lakerecords -run '^TestCountSummary(Physical.*|RowSliceIcebergInventory|RowSliceBucketCrashRecovery|AutomaticIcebergInventory|SharedIcebergInventory|BucketExecutionAndCrashRecovery|InventoryGuards|InventoryEnrollmentPages)$' -count=1 -timeout=150s -v"
+  },
+  "remaining": [
+    "Bounded streaming/repacking of byte-oversized data groups with original-position-preserving delete semantics",
+    "Oversized deletion groups/candidate work subdivision",
+    "Avoid repeated group-prefix reads/decoding; do not treat row splitting alone as efficient physical scale-out",
+    "Mixed-collection execution reuse, distributed exact regrouping/publication and added-worker resource qualification",
+    "Reference-aware metadata cleanup and proven-quiescence orphan reclamation before service activation"
+  ]
+}

@@ -1,0 +1,11 @@
+#!/bin/bash
+set -euo pipefail
+
+dnf install -y docker awscli tar gzip
+systemctl enable --now docker
+mkdir -p /opt/json-storage-p4
+chmod 0755 /opt/json-storage-p4
+
+# Cost fuse: a lost client or failed qualification must not leave compute running.
+shutdown -h +${automatic_stop_minutes}
+touch /opt/json-storage-p4/host-ready

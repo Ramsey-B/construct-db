@@ -1,0 +1,58 @@
+{
+  "gate": "P3.S3 independent-host execution scale-out",
+  "state": "Protocol frozen before deployment changes; qualification not yet run",
+  "hypothesis": "Independent API/query replicas over the same control/catalog/bucket state add useful concurrent query capacity without multiplying publication/profiling work or changing exact-answer semantics",
+  "deployment_inspection": {
+    "foreground": "collectionhost.Config.Open constructs one protected, reused QueryReader; its engine gate is process-local and serial",
+    "single_query_boundary": "A complete query executes on one DuckDB worker. Replication scales concurrent queries, not distributed operators for a single query. The fixed per-query memory/spill limits and large individual scans/joins require separate volume qualification; this comparison cannot establish arbitrary-size single-query execution.",
+    "admission": "HTTP concurrency and connection limits are per API process; PostgreSQL write admission and snapshot/cursor quotas are shared",
+    "background": "json-collections currently always calls CollectionAPI.RunWorkers: publication, schema, process-local relationship warmup and cursor cleanup",
+    "recovery": "QueryProcessGuard exists but the collection host uses ordinary NewQueryReader; same-kernel guard recovery is not wired into API serving",
+    "portable_state": "Schema generations, job snapshots, cursor signing state and retained query state are in shared PostgreSQL; data is in the common bucket",
+    "network": "Current Compose service names and unpublished synthetic services are local-network endpoints, not automatically reachable from a second VM",
+    "available_runtime": "One running 4-vCPU/16-GiB qualification VM and a stopped 8-vCPU/24-GiB scaleout VM on one physical 10-core/64-GiB machine; no independent physical host configured"
+  },
+  "ordered_prerequisites": [
+    {
+      "name": "Independent query replica role",
+      "change": "Add explicit all/none background-worker selection to the existing binary and Compose configuration; all remains the default. API replicas still accept durable writes, but none never starts publishers, profilers, warmup or cleanup workers.",
+      "acceptance": "Config rejects invalid values; disabled workers create no resources and honor shutdown; two real HTTP hosts share bucket/control data, API-only writes remain pending without a worker, a background host publishes them and both return exact data. Do not count this same-host functional check as scale-out capacity."
+    },
+    {
+      "name": "Host recovery and private connectivity",
+      "change": "Wire the existing guarded local process lifecycle into the deployed host before killing an active reader; each VM retains its own original local guard directory. Establish private shared catalog/S3/control origins; never expose the synthetic allow-all stack publicly.",
+      "acceptance": "Kill a reader during registered execution; surviving reader continues, original-host recovery retires only proven-exited uses. Lost/unreachable host retains protection until safe reconciliation; no timer-based unpinning, copied guard directories or PID-only proof."
+    }
+  ],
+  "capacity_comparison": {
+    "corpus": "Retained four-collection compact-subtree fixture, initially 33200 records; freeze each arm's exact initial state and oracle before execution, record any additions explicitly",
+    "baseline": "One query replica with 2 CPU / 1 GiB; one unchanged background-worker host; unchanged bucket/catalog/control allocations",
+    "added": "Two query replicas, each 2 CPU / 1 GiB, on separate kernels with distinct local spill/guard state; no additional background worker set",
+    "engine": "2 threads, 256 MB engine memory, 512 MB spill per replica; no changed query/schema deadlines",
+    "schedule": "60 published writes at one per second; baseline 15 waves of count/sum/raw (45 reads), added 30 waves (90 reads), evenly routed across replicas over the same 60 seconds; no retry catch-up traffic",
+    "oracles": ["Snapshot-bound exact count", "Exact integer sum", "Original JSON bytes", "Four-collection compound joins with correlated arrays", "Fresh current answers after writes", "Retained continuation served by a different replica"],
+    "acceptance": {
+      "wrong_answers": 0,
+      "baseline_exact_reads": 45,
+      "added_exact_reads": 90,
+      "published_writes_per_arm": 60,
+      "fresh_exact_answers_per_replica": 3,
+      "query_timeout_seconds": 20,
+      "max_publication_age_seconds": 15,
+      "max_schema_age_seconds": 30,
+      "max_drain_seconds": 15,
+      "oom_events": 0
+    },
+    "measurements": ["Useful exact answers per second and allocated CPU", "Per-host CPU-seconds, memory, spill and cap events", "Bucket requests/bytes/CPU", "Control/catalog CPU and connection counts", "Admission latency and publication/schema backlog", "Read p50/p95/max and fresh-result latency"],
+    "failure_phase": "Separate finite 30-second lane at baseline offered rate; kill one active reader once, route subsequent requests to the survivor, require exact successful results and explicit failure of the killed request, then verify original-host safe cleanup and restart. Never count the killed request as an answered query."
+  },
+  "stop_rules": [
+    "Do not start capacity runs until both prerequisites pass",
+    "One baseline and one added-capacity arm; preserve failures and diagnose before rerunning",
+    "No larger model, longer deadline, larger per-worker memory or schema-readiness wait to force a pass",
+    "No cloud spend, external host provisioning, credential changes or publicly exposed test services",
+    "Local VMs qualify cross-kernel deployment and failure isolation only; shared physical CPU/disk do not establish independent-hardware throughput or host-loss recovery"
+  ],
+  "model_scope": "Returned-query execution replay, no new model calls; prior model-accuracy evidence remains separate",
+  "architecture": "Existing Go semantic layer and DuckDB adapter over shared Iceberg/Parquet/MinIO; no new engine, distributed SQL system or RPC query DSL"
+}

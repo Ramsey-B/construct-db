@@ -1,0 +1,39 @@
+{
+  "gate": "FV4 hosted provider-shaped relationship selection and rollout",
+  "date": "2026-10-25",
+  "provider": "openai",
+  "model": "gpt-4.1-mini",
+  "prompt_version": "collection-question-v2",
+  "policy": {"id": "direct-association-v2", "version": "weighted-association-evidence-v4", "digest": "f62a2f9d41aec5c1f0a3d99084cff5912903d76de934cc79cc5e41574d488690"},
+  "pre_fix_trials": {
+    "passed": 3,
+    "total": 5,
+    "failures": ["one application-invalid structured proposal", "one HTTP-200 provider response stopped at the output-token boundary; it was classified retryable but returned before the transport retry loop"],
+    "decision": "not release quality; diagnose rather than average away failures"
+  },
+  "fix": {
+    "component": "internal/modelwire HTTPProvider",
+    "behavior": "an incomplete HTTP-200 model response receives at most one identical encoded-request retry, sharing the existing two-wire-attempt bound",
+    "semantic_changes": false,
+    "validation_weakened": false,
+    "regressions": ["TestBoundedIncompleteResponseRetry", "TestDiscoveryProviderProtocols/openai-retry-incomplete", "TestDiscoveryProviderProtocols/llama_cpp-retry-incomplete"]
+  },
+  "post_fix_unchanged_trials": [
+    {"passed": true, "seconds": 61.10, "candidate_recall": "39/39", "first_usable_direct_ms": 599.715, "all_direct_seconds": 27.799, "compound_seconds": 28.088, "exact_answers_and_replays": "7/7", "input_tokens": 54393, "output_tokens": 688},
+    {"passed": true, "seconds": 65.80, "candidate_recall": "39/39", "first_usable_direct_ms": 490.035, "all_direct_seconds": 32.219, "compound_seconds": 32.781, "exact_answers_and_replays": "7/7", "input_tokens": 54421, "output_tokens": 685},
+    {"passed": true, "seconds": 61.96, "candidate_recall": "39/39", "first_usable_direct_ms": 469.504, "all_direct_seconds": 33.741, "compound_seconds": 33.897, "exact_answers_and_replays": "7/7", "input_tokens": 54437, "output_tokens": 682}
+  ],
+  "post_fix_totals": {"trials": "3/3", "candidate_recall": "117/117", "exact_answers_and_replays": "21/21", "input_tokens": 163251, "output_tokens": 2055},
+  "families": ["differently named scalar owner", "nested array membership", "non-ID categorical association", "autonomously completed two-field compound", "AWS ARN-derived source scope", "Azure resource-ID-derived source scope", "GCP resource-name-derived source scope"],
+  "existing_catalog_rollout": {
+    "default_enabled": true,
+    "explicit_disable_value": "disabled",
+    "page_size_collections": 100,
+    "durable_restartable": true,
+    "policy_change_fenced": true,
+    "integrated_test": "TestLakeRelationshipPolicyBackfillsExistingCatalog",
+    "integrated_seconds": 2.16,
+    "behavior": "a previously drained unchanged catalog was upgraded without another record write or schema refresh; the relationship was re-nominated, exactly measured at eight matched distinct keys, and persisted under the v4 policy digest"
+  },
+  "limits": ["This is a synthetic provider-shaped gate, not a measured live-estate error rate.", "Observation-equivalent copied namespaces remain visible hypotheses and still require question/context selection or abstention.", "This gate does not qualify 5/50-TB scan throughput or Aurora execution."]
+}

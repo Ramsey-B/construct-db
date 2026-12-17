@@ -1,0 +1,132 @@
+{
+  "date": "2026-11-15",
+  "gate": "P4.V architecture acceptance prerequisite",
+  "decision": "posting compaction correction and frozen baseline pass; full growth pair rejected on larger ingestion timeout",
+  "observed_defect": "Sorted posting maintenance treated disjoint ranges as settled even when every file was tiny. Its consolidation writer also always emitted digest-range files.",
+  "inventory": {
+    "before_files": 500,
+    "after_files": 32,
+    "before_bytes": 2049307,
+    "after_bytes": 261051,
+    "physical_rows": 19025,
+    "partitions": 32,
+    "all_rows_byte_identical": true,
+    "query_sources": [
+      "20261115_110952_02275_ng6k4",
+      "20261115_112513_02279_ng6k4"
+    ]
+  },
+  "correction": [
+    "Pack only adjacent small disjoint ranges in the same partition, stopping at healthy files.",
+    "Limit candidate runs to the existing minimum file bytes and one output row group of physical rows; unchanged execution IO/memory/spill caps.",
+    "Select contiguous range prefixes under partial IO budgets; keep widest-range selection for overlapping generations.",
+    "Use single-file sorted output for small groups; larger overlapping inputs retain bounded range output."
+  ],
+  "validation": {
+    "regression_before": "fails: both tiny-file cases select zero groups",
+    "maintenance_suite": "pass",
+    "scoped_commit_race_suite": "pass",
+    "http_bucket": {
+      "result": "pass",
+      "seconds": 50.85,
+      "query_cases": 15,
+      "final_metadata_drain_ms": 7186,
+      "current_after_delete_count": 0,
+      "retained_count": 1,
+      "retained_sum": 7
+    },
+    "retained_rewrite": {
+      "first_turn_removed": 256,
+      "first_turn_added": 16,
+      "recovered_state": "idle, not due, generation 37",
+      "exact_rows": 19025
+    }
+  },
+  "build": {
+    "source_archive_sha256": "54343c4a0b5a5fdf8c0314bf5e79ce3678cebcd1dc7e6931b9542dc64206ba2e",
+    "api_sha256": "ba5d29c60f7f16b921815855d14aa4c819da3c1afa3203c559c436cdd612eff7",
+    "builder_image": "sha256:43fcc9c259c47e433837c10fc9336a5a0ef1774584d967fb7ef799bd0b69d777",
+    "source_copy": "full_inventory_and_byte_comparison_passed",
+    "build_directory": "/build/source",
+    "command": "go build -o /tmp/capacity-app ./cmd/json-collections",
+    "maintenance_sha256": "d6d690bbb82cd5da1b205496e905eaa9546451eae0679c5f646dad20c0bd7109"
+  },
+  "environment_event": "Docker disk exhaustion paused publisher between bounded turns. Removed disposable build cache and four unused superseded count-test images; archived old verified-approval image to host before removal. No volumes or bucket data deleted. Normal fenced compaction recovered on restart.",
+  "cost_limits": [
+    "No AWS or model calls.",
+    "Full-row scan timings are diagnostics, not a controlled speed comparison.",
+    "No claim that this alone resolves ingestion throughput or the full scaling gate.",
+    "HTTP regression uses a separate control database and synthetic records."
+  ],
+  "reports": {
+    "small": "../growth-small-pack-2026-11-15.json",
+    "large": "../growth-large-pack-2026-11-15.json",
+    "pair": "../growth-pair-pack-2026-11-15.json"
+  },
+  "small_arm": {
+    "Pass": true,
+    "SeedAdmitted": 296,
+    "SetupSeconds": 81.981146916,
+    "SetupRequests": {
+      "POST": {
+        "Calls": 6,
+        "TotalSeconds": 3.056522168,
+        "MaxSeconds": 1.496850167
+      },
+      "PUT": {
+        "Calls": 298,
+        "TotalSeconds": 22.223787053000013,
+        "MaxSeconds": 0.804339542
+      },
+      "operation_token": {
+        "Calls": 296,
+        "TotalSeconds": 7.758371116999998,
+        "MaxSeconds": 1.301676666
+      },
+      "schema_visibility": {
+        "Calls": 40,
+        "TotalSeconds": 21.982960914,
+        "MaxSeconds": 1.344440583
+      }
+    },
+    "ExactQPS": 22.733333333333334,
+    "P95MS": 363,
+    "SuccessFraction": 1,
+    "Drained": true,
+    "exact_queries": 1367,
+    "total_queries": 1367,
+    "max_visibility_ms": 11929
+  },
+  "diagnostic_caution": "Native snapshot counts on the inspected growing occurrence/posting shards were 193/168, below the 256-snapshot reclamation cap. Do not attribute their repeated reclamation logs to that cap without stage-specific evidence.",
+  "large_arm": {
+    "Pass": false,
+    "SeedAdmitted": 4491,
+    "SeedRecords": 4736,
+    "SetupSeconds": 900.012129458,
+    "SetupRequests": {
+      "PUT": {
+        "Calls": 4492,
+        "TotalSeconds": 334.776549932999,
+        "MaxSeconds": 1.735426583
+      },
+      "operation_token": {
+        "Calls": 4492,
+        "TotalSeconds": 70.02550176300007,
+        "MaxSeconds": 0.883910917
+      },
+      "schema_visibility": {
+        "Calls": 667,
+        "TotalSeconds": 345.3062072509999,
+        "MaxSeconds": 2.051493667
+      }
+    },
+    "SetupError": "Put \"http://127.0.0.1:19093/v2/collections/owners/records/s12o11\": context deadline exceeded",
+    "cost_valid": true,
+    "whole_stack_cpu_seconds": 1660.9248519999999,
+    "writer_cpu_seconds": 882.728595,
+    "writer_peak_bytes_including_cache": 625233920,
+    "query_phase_executed": false,
+    "unattributed_setup_wall_seconds": 149.90387051100106
+  },
+  "next": "Profile explicit read-after schema visibility: Schema(after) captures a fresh protected cut, reads receipts individually, and validates record revisions from the bucket before checking the schema header. Evaluate batching receipt lookup and reusing successful verification only for an identical immutable cut and identical revision requirements; preserve explicit after semantics, deletion/replacement checks, and tenant isolation. No unchanged full-pair rerun."
+}

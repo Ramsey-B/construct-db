@@ -1,0 +1,93 @@
+{
+  "gate": "P3.S3 corrective metadata navigation under load",
+  "protocol": "questions-retrieval-navigation-protocol-2026-10-15.json",
+  "result": "OPEN. Initial scripted correction passes 20/20, but live remains 2/10 (only one exact answer overlaps writes). Final rollback verification passes the literal lane but fails all four offered opaque loaded questions with schema_not_ready. No final live confirmation was run because scripted acceptance failed.",
+  "implemented": [
+    "Inspect every match in a small complete description-search page, plus one bounded neighbor frontier, atomically under existing context/replay budgets and a shared 500ms staging deadline. No candidate ranking or implicit scope selection.",
+    "Offer selected-scope plus field/prose handoff after inspection even if the candidate set exceeds the selected-scope policy. Actual execution scope is still limited and validated.",
+    "If field notes fill an inspection page, retain that page and add a bounded collection/subset note page. Broad meaning no longer disappears behind field notes; incomplete flags and replay remain.",
+    "After the initial empty name search, try the same literal term in versioned scoped descriptions without extra inference, retaining both the original negative page and fallback result as evidence.",
+    "Test-only search-filter and field/prose-lookup traces diagnose navigation. Live proposals remain unmodified. No credential changes."
+  ],
+  "first_scripted": {
+    "log": "questions-growth-scripted-retrieval-navigation-2026-10-15.log",
+    "elapsed_seconds": 175.86,
+    "exact_answers": 20,
+    "exact_loaded_answers": 16,
+    "recovery_answers_and_replays": 4,
+    "admitted_writes": 90,
+    "calls_per_question": 3,
+    "loaded_latency_ms": {"min": 5935, "max": 8012},
+    "lanes": [
+      {"name":"literal","warehouse":"preflight_1792101556075887662","loaded_calls":24,"admission_p95_ms":57.277,"schedule_lag_p95_ms":1.099,"publication_pending_peak":1,"schema_pending_peak":2,"schema_age_peak_ms":652,"drain_ms":1,"sampled_memory_peak_bytes":292835328},
+      {"name":"described","warehouse":"preflight_1792101642991858154","loaded_calls":24,"admission_p95_ms":62.878,"schedule_lag_p95_ms":1.196,"publication_pending_peak":1,"schema_pending_peak":1,"schema_age_peak_ms":405,"drain_ms":0,"sampled_memory_peak_bytes":304910336}
+    ],
+    "comparison": "Earlier scripted preflight used five/six steps and 42 loaded calls per lane. This preflight uses a business-description search, so the reduction includes a changed scripted navigation path; it is not live-model evidence."
+  },
+  "first_live": {
+    "log": "questions-growth-live-retrieval-navigation-2026-10-15.log",
+    "warehouse": "preflight_1792101780490493556",
+    "elapsed_seconds": 139.16,
+    "exact_answers": 2,
+    "exact_answers_overlapping_writes": 1,
+    "timeouts": 7,
+    "insufficient_context_refusals": 1,
+    "wrong_accepted_answers": 0,
+    "admitted_writes": 30,
+    "scheduled_first_lane_writes": 45,
+    "opaque_lane": "skipped by stop rule",
+    "calls_including_recovery": 31,
+    "input_tokens": 60726,
+    "output_tokens": 13351,
+    "loaded_calls": 26,
+    "loaded_executor_calls": 2,
+    "executor_ms": 86,
+    "catalog_ms": 446,
+    "db_wait_ms": 0,
+    "cpu_throttled_us": 0,
+    "admission_p95_ms": 9.808,
+    "schema_age_peak_ms": 400,
+    "drain_ms": 1,
+    "diagnosis": "Filters show business meanings searched as collection-name text, including an ANDed name/prose recovery miss. Successful cold-chain description searches directly expose the bounded candidate/neighbor inspections. The following field handoff still takes 16.6s on one raw query and 20.8s on a multi-join query; another multi-join handoff times out after 22.8s. Most questions never execute. This is still a planning latency failure, not a capacity pass."
+  },
+  "rejected_preparation_experiment": {
+    "log": "questions-growth-scripted-retrieval-navigation-corrected-2026-10-15.log",
+    "warehouse": "preflight_1792102259481563240",
+    "elapsed_seconds": 52.10,
+    "offered_loaded_questions": 4,
+    "exact_loaded_answers": 2,
+    "schema_not_ready": 2,
+    "exact_recovery_answers_and_replays": 2,
+    "admitted_writes_before_stop": 8,
+    "schema_age_peak_ms": 1592,
+    "change_attempted": "Allow field preparation over twenty retrieved candidates independently of selected scope; reuse complete compact field pages across search terms under the existing twenty-read budget.",
+    "observation": "Preparation still does not remove a call on the successful loaded requests (three calls each), while two questions return schema_not_ready. Wider speculative readiness work is unsuitable on this path; exact attribution within preparation was not instrumented.",
+    "decision": "Removed the experimental candidate expansion, compact-page helper and its tests. Restored the prior production preparation bounds. Failed log and source fingerprints retained. Guarded name-to-meaning fallback is separate and remains. No live run of the rejected preparation."
+  },
+  "final_scripted_after_rollback": {
+    "log": "questions-growth-scripted-retrieval-navigation-final-2026-10-15.log",
+    "elapsed_seconds": 140.20,
+    "exact_answers": 12,
+    "offered_answers_including_recovery": 16,
+    "planned_answers": 20,
+    "exact_loaded_answers": 8,
+    "schema_not_ready": 4,
+    "exact_recovery_answers_and_replays": 4,
+    "admitted_writes": 52,
+    "planned_writes": 90,
+    "literal": {"warehouse":"preflight_1792102491980287380","result":"PASS 10/10 exact; 45/45 writes","loaded_calls":24,"calls_per_question":3,"admission_p95_ms":50.849,"schema_age_peak_ms":647,"drain_ms":1},
+    "opaque": {"warehouse":"preflight_1792102580018157847","result":"FAIL 0/4 offered loaded answers; 2/2 recovery exact; second wave not offered after stop","admitted_writes":7,"loaded_calls":11,"executor_calls":0,"catalog_ms":5337,"schema_age_peak_ms":2792,"schema_pending_peak":3,"db_wait_ms":0,"cpu_throttled_us":0,"drain_ms":204},
+    "decision": "No further live spend after failed preflight. Wider preparation was removed, yet readiness errors recur, so that experiment alone cannot explain this failure. Metadata preparation and final binding use current-data Schema readiness with one shared twenty-poll allowance. Instrument the failing boundary and separate published metadata navigation from selected-query data readiness without weakening execution freshness. Do not raise the allowance or repeat unchanged traffic."
+  },
+  "checks": {
+    "final_host_packages": "PASS collectionapi 13.623s; lakecontract 0.646s (integration opt-ins skipped)",
+    "final_focused_race": "PASS 1.869s",
+    "earlier_full_race": "PASS collectionapi 16.433s and lakecontract 1.764s before guarded name fallback; existing macOS LC_DYSYMTAB warning",
+    "safety": "Unused field/meaning drift, ambiguity, complete-page fallback, staged failure/timeout/cancellation, context overflow, incomplete-neighborhood flags, candidate counts beyond selected-scope policy, broad-note visibility/replay and original negative-name-page drift covered.",
+    "go_vet": "PASS collectionapi and lakecontract"
+  },
+  "environment": "Same 2CPU/2GiB isolated local runner, GOMAXPROCS=2, DuckDB256MB; gpt-5.4-2026-03-05 medium/4096, 28s provider/30s API. Fresh synthetic-only warehouses; independent original-byte/native-snapshot result oracle. Approved relationships; no new services, storage changes or model changes.",
+  "cleanup": "Stopped only the four qualification containers; all warehouses, volumes, logs, prior failures and credentials retained. Experimental compact-preparation code removed, not left as dead code.",
+  "next": "P3.S3: instrument readiness spending by planning versus final binding; introduce/reuse a bounded published-metadata view for discovery while preserving negative-candidate/meaning revalidation and strict selected-query source coverage. Component acceptance must prove navigation during profile lag, compatible binding without extra inference, and rejection of changed types/arrays/meaning/unready execution. Then freeze a new integrated/live experiment; this trial budget is exhausted.",
+  "method_reference": "https://developers.openai.com/api/docs/guides/evaluation-best-practices"
+}

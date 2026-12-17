@@ -1,0 +1,62 @@
+{
+  "decision": "REJECT fresh large-collection readiness. Four preparation lanes completed. The publisher was OOM-killed during exact count reduction.",
+  "protocol": "../large-mutation-protocol.json",
+  "previous_attempt": "../spark-integration-2026-12-11/assessment.json",
+  "candidate": "Stream Spark Parquet frames to publisher scratch files and verify the whole batch before reserving or uploading objects. Close the protected-source engine before reducing local count partitions in a separate engine instance.",
+  "resources": {
+    "publisher_cpus": 1,
+    "publisher_memory_cap_bytes": 2147483648,
+    "reader_cpus": 1,
+    "reader_memory_cap_bytes": 1073741824,
+    "spark_workers": 2,
+    "spark_worker_cpus_each": 1,
+    "spark_worker_memory_cap_bytes_each": 2147483648,
+    "local_vm_cpus": 8,
+    "local_vm_memory_gib": 16,
+    "local_vm_disk_gib": 108,
+    "previous_local_vm_disk_gib": 96,
+    "minimum_disk_free_kib_during_setup": 9437948
+  },
+  "seed": {
+    "records": 3145728,
+    "raw_bytes": 775421952,
+    "elapsed_seconds": 59.33,
+    "accounting_valid": true,
+    "whole_stack_cpu_seconds": 121.451475
+  },
+  "setup": {
+    "schema_ready_observed_by_seconds": 121.421,
+    "field_values_ready_observed_by_seconds": 394.965,
+    "membership_ready_observed_by_seconds": 455.837,
+    "typed_ready_observed_by_seconds": 501.427,
+    "typed_artifacts_current": 417,
+    "typed_records_current": 3145728,
+    "spark_batch_responses": 72,
+    "spark_unit_completions_including_retries": 429,
+    "count_scan_and_route_completed_in_seconds": 121.157,
+    "count_reduction_started_utc": "2026-12-11T22:32:12Z",
+    "publisher_anonymous_bytes_at_reducer_start_sample": 743452672,
+    "publisher_anonymous_bytes_ten_seconds_later": 1826406400,
+    "publisher_anonymous_bytes_last_live_sample": 2077757440,
+    "publisher_oom_anonymous_rss_kib": 2087636,
+    "publisher_oom_seconds_after_container_start": 525.33,
+    "publisher_oom_killed": true,
+    "publisher_exit_code": 137,
+    "count_pending_at_exit": true,
+    "cost_ledger_closed": false,
+    "interpretation": "The memory surge began in local count reduction after source routing completed and the source engine closed. Individual allocator and statement attribution remain unresolved."
+  },
+  "concurrent_reads_and_writes": "Unrun because setup failed. The test process was interrupted after preserving kernel and container evidence.",
+  "counter_preflight": "The first launch stopped before generating data because MinIO omitted read-side counters following the VM restart. An authenticated one-object listing initialized the metrics outside timing. The same build and thresholds were used for the fresh attempt.",
+  "incremental": {
+    "decision": "PASS",
+    "elapsed_seconds": 55.45,
+    "operations": ["small collection replacement", "replacement after collection growth", "explicit deletion"],
+    "dispatched_per_operation": [2, 2, 2],
+    "reused_unchanged_without_dispatch": [2, 30, 34],
+    "exact_current_and_pinned_queries": true,
+    "evidence": "reuse.log"
+  },
+  "validation": "Root go test ./... passed. Both Spark executor images match the receipted API executable. The independent bucket-backed incremental test was rebuilt from the same application source snapshot.",
+  "disposition": "The local runner restored the previous reader and writer containers and removed the temporary Spark containers. All bucket data and failed evidence were retained."
+}

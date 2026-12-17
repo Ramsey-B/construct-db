@@ -1,0 +1,13 @@
+{
+  "gate": "P4.V sustained growth with active cleanup",
+  "inherits": "live-growth-protocol.json",
+  "arms": ["one", "two", "growth"],
+  "window_seconds": 1080,
+  "period_seconds": 15,
+  "bursts": 72,
+  "operations_per_burst": 5,
+  "question_bursts": [0, 1, 31, 48, 64],
+  "load": "Keep the three live growth arms, resource limits, seed, independent readers, timing and accuracy thresholds. Each unit runs its two HTTP loops and its large spill worker for the full 18 minutes. Schedule the fixed-population replacements, inserts and deletes independently of all reads. Initial and final queue checks remain mandatory. Sample all five queues every half second and report the actual final drain.",
+  "checks": "All receipts, current joined sums, previous snapshot sums and every original matching record must pass. Close superseded pins after active readers finish. Include all pages and close in the 15-second scheduled answer deadline. Any missing burst, missing original, failed replay, wrong source, wrong answer, OOM or swap fails. Keep successful trailing work out of throughput. Count provider calls separately. Use identical questions in order at setup completion and after the named verified bursts.",
+  "limits": "Keep the original setup allowance of 900 seconds and 90 seconds for final drain. One run per arm. Stop on loss of source integrity or the existing disk and OOM limits. Retain failed observations."
+}

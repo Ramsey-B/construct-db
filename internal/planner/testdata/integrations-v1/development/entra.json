@@ -1,0 +1,176 @@
+{
+  "version": "integration-pack-v1",
+  "id": "entra",
+  "split": "development",
+  "reference_date": "2026-09-08",
+  "source_urls": [
+    "https://learn.microsoft.com/en-us/graph/api/resources/user?view=graph-rest-1.0",
+    "https://learn.microsoft.com/en-us/graph/api/resources/assignedplan?view=graph-rest-1.0"
+  ],
+  "description": "Synthetic selected Entra user properties. No user/license identifiers or names are taken from a real tenant.",
+  "records": [
+    {
+      "id": "10000000-0000-0000-0000-000000000001",
+      "accountEnabled": true,
+      "userType": "Member",
+      "department": "Finance",
+      "assignedPlans": [
+        {
+          "service": "exchange",
+          "capabilityStatus": "Suspended"
+        },
+        {
+          "service": "microsoftStream",
+          "capabilityStatus": "Enabled"
+        }
+      ]
+    },
+    {
+      "id": "10000000-0000-0000-0000-000000000002",
+      "accountEnabled": false,
+      "userType": "Guest",
+      "department": "Finance",
+      "assignedPlans": [
+        {
+          "service": "exchange",
+          "capabilityStatus": "Enabled"
+        },
+        {
+          "service": "exchange",
+          "capabilityStatus": "Warning"
+        }
+      ]
+    },
+    {
+      "id": "10000000-0000-0000-0000-000000000003",
+      "accountEnabled": true,
+      "userType": "Member",
+      "department": "Engineering",
+      "assignedPlans": [
+        {
+          "service": "microsoftStream",
+          "capabilityStatus": "Suspended"
+        }
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "id": "enabled",
+      "family": "enabled-state",
+      "tier": 1,
+      "question": "How many users have accountEnabled equal to true?",
+      "expected": {
+        "aggregate": {
+          "op": "record_count"
+        },
+        "where": {
+          "field_id": "$[\"accountEnabled\"]",
+          "op": "eq",
+          "value": true
+        }
+      },
+      "count": 2
+    },
+    {
+      "id": "disabled-guests",
+      "family": "guest-state",
+      "tier": 2,
+      "question": "Count users where userType is Guest and accountEnabled is false.",
+      "expected": {
+        "aggregate": {
+          "op": "record_count"
+        },
+        "where": {
+          "and": [
+            {
+              "field_id": "$[\"userType\"]",
+              "op": "eq",
+              "value": "Guest"
+            },
+            {
+              "field_id": "$[\"accountEnabled\"]",
+              "op": "eq",
+              "value": false
+            }
+          ]
+        }
+      },
+      "count": 1
+    },
+    {
+      "id": "same-plan",
+      "family": "plan-correlation",
+      "tier": 3,
+      "question": "Count users having an assignedPlans element with service exchange and capabilityStatus Enabled in that same element.",
+      "expected": {
+        "aggregate": {
+          "op": "record_count"
+        },
+        "where": {
+          "array_any": {
+            "array_field_id": "$[\"assignedPlans\"]",
+            "where": {
+              "and": [
+                {
+                  "field_id": "$[\"assignedPlans\"][*][\"service\"]",
+                  "op": "eq",
+                  "value": "exchange"
+                },
+                {
+                  "field_id": "$[\"assignedPlans\"][*][\"capabilityStatus\"]",
+                  "op": "eq",
+                  "value": "Enabled"
+                }
+              ]
+            }
+          }
+        }
+      },
+      "count": 1
+    },
+    {
+      "id": "independent-plans",
+      "family": "plan-correlation",
+      "tier": 3,
+      "question": "Count users with an assignedPlans service exchange and an assignedPlans capabilityStatus Enabled, allowing different elements.",
+      "expected": {
+        "aggregate": {
+          "op": "record_count"
+        },
+        "where": {
+          "and": [
+            {
+              "array_any": {
+                "array_field_id": "$[\"assignedPlans\"]",
+                "where": {
+                  "field_id": "$[\"assignedPlans\"][*][\"service\"]",
+                  "op": "eq",
+                  "value": "exchange"
+                }
+              }
+            },
+            {
+              "array_any": {
+                "array_field_id": "$[\"assignedPlans\"]",
+                "where": {
+                  "field_id": "$[\"assignedPlans\"][*][\"capabilityStatus\"]",
+                  "op": "eq",
+                  "value": "Enabled"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "count": 2
+    },
+    {
+      "id": "join-device-owner",
+      "family": "cross-integration-join",
+      "tier": 4,
+      "question": "Join these Entra users to Intune devices by user ID and count users owning a noncompliant device.",
+      "abstention": "unsupported_request"
+    }
+  ]
+}

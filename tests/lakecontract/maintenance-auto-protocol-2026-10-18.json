@@ -1,0 +1,15 @@
+{
+  "gate": "P3.S3 bounded automatic maintenance selection/enqueue",
+  "hypothesis": "The existing collection host can discover small-write layout pressure and autonomously run distinct manifest/data jobs without manual requests, rewrite churn, read barriers or weakened immutable-job recovery.",
+  "policy": "Explicit automatic mode, default remains disabled. Indexed collection keyset pages of at most 32; at most one metadata probe or workflow transition per turn. Current catalog file-count hints select candidates at eight files; exact file eligibility and all rewrite correctness stay with the existing compactor. Eight new publication-batch IDs or a sixty-second audit make idle collections eligible. Stop on unchanged snapshot, deterministic no-op or non-decreasing file count. No raw-data discovery scans or model calls.",
+  "durability": "One bounded selection checkpoint per collection. Short fenced scheduling claims; no database lock across catalog I/O. Selection checkpoint and next durable maintenance generation commit atomically. Manifest prerequisite and data rewrite remain separate generations. Unresolved/manual jobs are never replaced. Existing publication fairness and child guards stay enabled.",
+  "limits": {"container_cpus": 2, "container_memory_bytes": 2147483648, "worker_attempt_seconds": 10, "test_timeout_seconds": 180},
+  "acceptance": [
+    "Real built host automatically compacts repeated small writes without RequestMaintenance or direct control-table job insertion by the test.",
+    "Replacement/delete/insert admission and exact HTTP raw/count answers during a held rewrite; queued writes publish and counts/raw bytes remain exact afterward.",
+    "Restart between manifest prerequisite and data job preserves workflow; two competing automatic hosts cannot enqueue duplicate or replace unresolved generations.",
+    "Unchanged settled layout remains idle across repeated selector passes and host restart; deterministic no-op/no-progress policy is covered explicitly.",
+    "Full-column fingerprint equality at the rewrite snapshot, no remaining owners/uses, unchanged caps, and finite metadata paging/decision-fence component tests."
+  ],
+  "decision": "Wrong answers, duplicate workflow generations, unresolved-job replacement, leaked protection or unchanged-layout rewrite churn fail the gate. Retain failed evidence and change only the identified cause before a bounded confirmation. This is not adaptive policy learning, a throughput benchmark, single-query scale qualification or expiry."
+}

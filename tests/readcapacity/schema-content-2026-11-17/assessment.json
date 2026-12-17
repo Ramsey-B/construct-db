@@ -1,0 +1,926 @@
+{
+  "gate": "P4.V architecture acceptance",
+  "candidate": "Verified content-bound schema identity with physical read pins",
+  "previous_failure": "../schema-refresh-2026-11-17/assessment.json",
+  "implementation": {
+    "raw_maintenance_binding": "One current row per collection; same-UUID direct-parent exact-record proof, native operation identity and fenced completion",
+    "native_control_gap": "Active owned native rewrite may bind prior content before completion; wrong operation/parent/UUID/marker cannot",
+    "schema_requests": "Certified content-equivalent rewrite retains existing schema generation and pending work; real mutations retain notifications",
+    "field_sources": "Physical source plus optional schema content identity persisted consistently through field/count/membership/relationship bindings",
+    "typed_artifacts": "Still physically bound; ordinary existing rebuild/registration path preserved",
+    "resources_changed": false,
+    "correctness_or_thresholds_weakened": false,
+    "physical_inventory": "Native inventory keys explicitly use physical UUID/snapshot, independently of schema content identity; old physical v3 checkpoints retain their keys.",
+    "nomination_preflight": "Background single/batch nomination supplies expected schema source; protected source mismatch returns before native domain scan. Existing post-scan source revalidation remains. Matching/current and unbound legacy discovery still run normally.",
+    "frozen_reclaim_reads": "Exact UUID/snapshot/generation set frozen atomically with shard fence; retained cuts may acquire pins and Trino enrollment during expiration. Writes and all other cuts remain fenced; indexed lookup, no history/plan scan.",
+    "idle_schema_audit": "Compare bounded complete/version/limit/discovery header with fresh catalog source identity before opening a protected data reader. Only idle audits with no retained job qualify; changes/upgrades/incomplete/error cases retain inference/failure. Completion cannot acknowledge a concurrent new notification.",
+    "catalog_cause_preservation": "Index catalog transport failures keep original cause plus independent pin-cleanup failure, without inventing ErrQueryVisibility. UUID mismatch stays strict. REST response-body IO errors retain typed cause; malformed/oversized metadata stays strict.",
+    "schema_observation_cache": "Fixed 128-entry, non-sliding 5s metadata-only hints; each hit first reads fresh schema notification, active batch and maintenance generation/state from control. Any counter change invalidates immediately. No hit participates in Capture, successful read-after visibility, execution or retention.",
+    "native_manifest_visibility": "Positive read-after proofs use same native snapshot UUID/ID plus same-snapshot immutable manifest identity across metadata-only commits; unknown/historical/adapters retain metadata-location key. Every capture still resolves receipt/head/pins; no weaker identity key or blanket error fallback."
+  },
+  "validation": {
+    "components": "components.log",
+    "control": "control-isolated-race.log",
+    "nonzero_source_propagation": "content-binding-final-race.log",
+    "root": "PASS manifest-proof-root.log",
+    "physical_inventory": "PASS physical-inventory-race.log",
+    "physical_prerequisite": {
+      "evidence": "content-physical-trace.log",
+      "test_process": "PASS exactness and availability",
+      "visibility_ms": [
+        13337,
+        13430,
+        15538,
+        15299
+      ],
+      "frozen_15s_prerequisite": "FAIL two bursts; no full pair launched on this build"
+    },
+    "nomination_preflight": "PASS nomination-race.log",
+    "nomination_prerequisite": {
+      "evidence": "content-nomination-trace.log",
+      "visibility_ms": [
+        14582,
+        12291,
+        12536,
+        12705
+      ],
+      "exactness_and_active_query_availability": "PASS",
+      "decision": "PASS all four <15000 ms"
+    },
+    "int64": "PASS int64-finish-after.log",
+    "int64_prerequisite": {
+      "evidence": "content-int64-trace.log",
+      "process": "PASS exactness/availability",
+      "visibility_ms": [
+        12981,
+        16615
+      ],
+      "decision": "FAIL visibility prerequisite; preserve full log; no fresh pair run on this build"
+    },
+    "polling_prerequisite": {
+      "evidence": "content-polling-recovered-trace.log",
+      "decision": "PASS",
+      "visibility_ms": [
+        8520,
+        9902,
+        10620,
+        11351
+      ],
+      "exactness_and_active_query_availability": "PASS",
+      "infrastructure": "3.4GiB reclaimed before run; existing PostgreSQL WAL recovery completed; no data/queue reset"
+    },
+    "warm_prerequisite": {
+      "decision": "PASS",
+      "evidence": "reclaim-warm-trace.log",
+      "visibility_ms": [
+        11613,
+        10120,
+        10114,
+        8594
+      ],
+      "exactness_and_active_query_availability": "PASS"
+    },
+    "retained_reclaim_read_controls": "PASS reclaim-read-control.log; fresh service capture/use/enrollment, writer exclusion, wrong UUID/snapshot/generation; existing replay/fencing/handoff controls",
+    "retained_reader_prerequisite": {
+      "decision": "FAIL; no full pair launched",
+      "evidence": "reclaim-read-trace.log",
+      "visibility_ms": [
+        16313,
+        14449,
+        17174,
+        16195
+      ],
+      "reason": "visibility >15000 ms; preserve failure"
+    },
+    "schema_audit_component": "PASS audit-component-after.log; retained compile typo audit-component.log",
+    "schema_audit_control": "PASS audit-control.log; audit/dirty fallback classification, newer write notification retained, prior snapshot retention and corruption controls",
+    "schema_audit_prerequisite": {
+      "decision": "FAIL retained-reader HTTP 409; no growth pair launched",
+      "evidence": "schema-audit-trace.log",
+      "visibility_ms": [
+        11975,
+        13128,
+        13718,
+        14822
+      ],
+      "reader_error": "write_not_visible during retained execution; exact underlying type lost at public mapping"
+    },
+    "catalog_deadline_before": "EXPECTED FAIL catalog-deadline-before-final.log against prior source archive; pure timeout wrongly joined to visibility, body cancellation replaced by query-cut error; UUID and combined-integrity controls pass",
+    "catalog_deadline_after": "PASS catalog-deadline-control-after.log; original fixture active-pin assertion corrected; first test log retained",
+    "catalog_deadline_prerequisite": {
+      "decision": "FAIL visibility; exact/no active reader errors",
+      "evidence": "catalog-deadline-trace.log",
+      "visibility_ms": [
+        15041,
+        10547,
+        16090,
+        19136
+      ],
+      "full_pair_launched": false
+    },
+    "schema_observation_cache": "PASS observation-cache-control-after.log (including protected capture bypass, publication invalidation, bounded size/expiry, receipt and audit regressions). Earlier bad fixture path preserved.",
+    "observation_cache_prerequisite": {
+      "decision": "FAIL one visibility burst >15000 ms; no full pair launched",
+      "evidence": "observation-cache-trace.log",
+      "visibility_ms": [
+        15292,
+        11624,
+        14937,
+        14016
+      ],
+      "exactness_and_active_reader_availability": "PASS"
+    },
+    "native_manifest_visibility": "PASS manifest-proof-native.log and manifest-proof-control.log; actual native verification scan counts plus identity/unknown/corruption boundaries",
+    "native_manifest_prerequisite": {
+      "decision": "PASS",
+      "visibility_ms": [
+        11491,
+        9093,
+        9008,
+        7389
+      ],
+      "process_pass": true,
+      "full_pair_authorized": true
+    },
+    "source_at_finish": {
+      "tested_archive": "/tmp/constructdb-manifest-proof-20261118/source.tar",
+      "differences": []
+    },
+    "documentation": "PASS manifest-proof-doc-links.log; short STATUS scorecard, former narrative archived with relocated links"
+  },
+  "retained_test_failures": {
+    "control-race.log": "Global control DDL deadlocked with idle runtime background transactions. Writer stopped for isolated migration tests; production concurrency still requires bucket integration.",
+    "content-binding-race.log": "Initial test attempted direct comparison of slice-bearing coverage; corrected to full deep equality.",
+    "content-trace.log": "Diagnostic expected completed four-mutation fixture but selected failed setup tenant with untouched records. Its initial 2048 count matches that untouched fixture, versus the wrongly assumed 2057 oracle; no writes ran. Next diagnostic uses the completed schemaoverlap tenant."
+  },
+  "decision": "PASS frozen concurrent corpus-growth subgate on the named fixed-resource profile: both normal-HTTP arms, 1671 exact answers, zero errors, all visibility/read/growth/drain/accounting bounds. Broader P4.V retains separate out-of-core, added-capacity and loaded/live-model obligations.",
+  "build": {
+    "source_archive_sha256": "5349e319fe64cb2002f203d91fff110a4696167f7d7692ad50554802efcae084",
+    "api_sha256": "aa480640af92345fbcc0c344f4064454482a13a62cbdfa0c80221dd76f0f0bbe",
+    "builder_image": "sha256:43fcc9c259c47e433837c10fc9336a5a0ef1774584d967fb7ef799bd0b69d777",
+    "source_copy": "full_inventory_and_byte_comparison_passed",
+    "build_directory": "/build/source",
+    "command": "go build -o /tmp/capacity-app ./cmd/json-collections",
+    "lake_test_sha256": "4af3221b91a66c47f94cdf8f06cbca52d60b7bf837fb9e3f73c91a88143ef634",
+    "maintenance_source": "byte_identical_to_observation_cache_archive",
+    "maintenance_sha256": "626a7760bca9e0b75fc56de97c11c0852237158af80f9d26e4029ba6f7e80fe3"
+  },
+  "initial_build": {
+    "source_archive_sha256": "e85099d4a59b1a5fc40b7373e09deffecaca343a3132655e9dfc0eee53f41f55",
+    "api_sha256": "6dbacdfeda5089e9e8cf47e8e4ddfbca19fd229e35cc0978cb61bbce322776cb",
+    "builder_image": "sha256:43fcc9c259c47e433837c10fc9336a5a0ef1774584d967fb7ef799bd0b69d777",
+    "source_copy": "full_inventory_and_byte_comparison_passed",
+    "build_directory": "/build/source",
+    "command": "go build -o /tmp/capacity-app ./cmd/json-collections",
+    "lake_test_sha256": "b77c751d864ca212cdc85a274e2a929f47a2149e1c2188f80e4da56ddba77a83",
+    "maintenance_source": "byte_identical_to_schema_batch_archive",
+    "maintenance_sha256": "626a7760bca9e0b75fc56de97c11c0852237158af80f9d26e4029ba6f7e80fe3"
+  },
+  "physical_only_build": {
+    "source_archive_sha256": "cda580a364642bc650e8c37cc4fcc2d0fefced4a1cb4aa7d45bbb3017ad84498",
+    "api_sha256": "4a6220bdf13e6efa1b5f543c59816c46231ff2e86c6cb3b6629a52c662ddb609",
+    "builder_image": "sha256:43fcc9c259c47e433837c10fc9336a5a0ef1774584d967fb7ef799bd0b69d777",
+    "source_copy": "full_inventory_and_byte_comparison_passed",
+    "build_directory": "/build/source",
+    "command": "go build -o /tmp/capacity-app ./cmd/json-collections",
+    "lake_test_sha256": "1702ab89926b050f359b8738464addc80ed0a48ab2512cb958f3107126f44f71",
+    "maintenance_source": "byte_identical_to_schema_batch_archive",
+    "maintenance_sha256": "626a7760bca9e0b75fc56de97c11c0852237158af80f9d26e4029ba6f7e80fe3"
+  },
+  "axes": {
+    "frozen_concurrent_growth": "PASS",
+    "relevant_out_of_core": "NOT RUN on this build; prior gate remains open",
+    "added_capacity": "NOT RUN on this build",
+    "live_model_accuracy": "NOT RUN; scripted plans over real bucket-backed records"
+  },
+  "int64_publication_correction": {
+    "retained_failure": "failed-field-job.log; items requested=125 completed=116, retained job=125, schema ID=5457319322960875167",
+    "reproduction": "int64-finish-before.log: 9007199254740993 inferred as int4 OID 23 in NULLIF($18,0), rejected before publication",
+    "fix": "NULLIF($18::bigint,0); zero remains NULL, every positive native int64 ID is preserved exactly",
+    "recovery_control": "int64-finish-after.log; existing lease/retry/stale/lost-COMMIT test with exact ID above 2^53",
+    "integrated_status": "PENDING retained-job automatic recovery and same frozen prerequisite/pair",
+    "retained_recovery": "PASS int64-retained-recovery.log; items 125/125, groups 5/5, owners 18/18, no retained jobs"
+  },
+  "int4_rejected_build": {
+    "source_archive_sha256": "86d23be203034f10195c8ccf07a2587d7d1e52bf74c21bd860e46de90e398746",
+    "api_sha256": "0fe68bcf1267dc9f6e85306e0f6a61ad2e5e55f07890cc2a586eb7f156ac3bd4",
+    "builder_image": "sha256:43fcc9c259c47e433837c10fc9336a5a0ef1774584d967fb7ef799bd0b69d777",
+    "source_copy": "full_inventory_and_byte_comparison_passed",
+    "build_directory": "/build/source",
+    "command": "go build -o /tmp/capacity-app ./cmd/json-collections",
+    "lake_test_sha256": "15582c24adb3ef30bc4a189c312b0a5a4af45f01b6487bb1f23a302cd8dca7f6",
+    "maintenance_source": "byte_identical_to_schema_batch_archive",
+    "maintenance_sha256": "626a7760bca9e0b75fc56de97c11c0852237158af80f9d26e4029ba6f7e80fe3"
+  },
+  "rejected_int4_growth": {
+    "decision": "REJECT",
+    "both_arms_executed": true,
+    "protocol": "../growth-protocol.json",
+    "arms": {
+      "small": {
+        "report": "tests/readcapacity/growth-small-schemacontent-2026-11-17.json",
+        "pass": true,
+        "admitted": 296,
+        "expected_records": 296,
+        "setup_seconds": 70.720252833,
+        "setup_error": "",
+        "queries": 1164,
+        "exact": 1164,
+        "wrong": 0,
+        "errors": {},
+        "qps": 19.333333333333332,
+        "p95_ms": 427,
+        "visibility_ms": [
+          9076,
+          9791,
+          9973,
+          9086
+        ],
+        "all_queues_drained": true,
+        "final_backlog": {
+          "AtMS": 69908,
+          "Schema": 0,
+          "Fields": 0,
+          "Typed": 0,
+          "Counts": 0,
+          "Membership": 0
+        },
+        "setup_cost_valid": true,
+        "measurement_cost_valid": true,
+        "cost": {
+          "SetupCost": {
+            "elapsed_seconds": 71.422377709,
+            "whole_stack_cpu_seconds": 145.317798,
+            "whole_stack_sampled_peak_bytes_including_cache": 5046902784,
+            "max_clock_discontinuity_seconds": 0.004883292
+          },
+          "MeasurementCost": {
+            "elapsed_seconds": 69.931438167,
+            "whole_stack_cpu_seconds": 237.37109600000002,
+            "whole_stack_sampled_peak_bytes_including_cache": 5279789056,
+            "max_clock_discontinuity_seconds": 0.004798376
+          }
+        },
+        "phase_ms": {
+          "source_domain": {
+            "count": 44,
+            "sum": 39910,
+            "max": 1863
+          },
+          "membership_scan": {
+            "count": 29,
+            "sum": 24042,
+            "max": 1886
+          },
+          "membership_build": {
+            "count": 20,
+            "sum": 54010,
+            "max": 6159
+          },
+          "field_value_incremental_replace": {
+            "count": 17,
+            "sum": 52682,
+            "max": 5113
+          },
+          "posting_scan": {
+            "count": 5,
+            "sum": 6829,
+            "max": 3956
+          }
+        }
+      },
+      "large": {
+        "report": "tests/readcapacity/growth-large-schemacontent-2026-11-17.json",
+        "pass": false,
+        "admitted": 4736,
+        "expected_records": 4736,
+        "setup_seconds": 602.795220334,
+        "setup_error": "setup derivation did not drain: {AtMS:602748 Schema:0 Fields:1 Typed:0 Counts:1 Membership:0 Error:}",
+        "queries": 0,
+        "exact": 0,
+        "wrong": 0,
+        "errors": {},
+        "qps": 0,
+        "p95_ms": 0,
+        "visibility_ms": [],
+        "all_queues_drained": false,
+        "final_backlog": null,
+        "setup_cost_valid": true,
+        "measurement_cost_valid": null,
+        "cost": {
+          "SetupCost": {
+            "elapsed_seconds": 602.676298667,
+            "whole_stack_cpu_seconds": 1121.674559,
+            "whole_stack_sampled_peak_bytes_including_cache": 5195718656,
+            "max_clock_discontinuity_seconds": 0.011163294
+          }
+        },
+        "phase_ms": {
+          "source_domain": {
+            "count": 65,
+            "sum": 55495,
+            "max": 3201
+          },
+          "membership_scan": {
+            "count": 35,
+            "sum": 33777,
+            "max": 2212
+          },
+          "membership_build": {
+            "count": 42,
+            "sum": 148418,
+            "max": 9902
+          },
+          "field_value_incremental_replace": {
+            "count": 78,
+            "sum": 106967,
+            "max": 5302
+          },
+          "posting_scan": {
+            "count": 23,
+            "sum": 18948,
+            "max": 3959
+          },
+          "field_compaction_execute": {
+            "count": 23,
+            "sum": 51559,
+            "max": 7991
+          }
+        }
+      }
+    },
+    "selective_p95_growth": null,
+    "qps_retention": null,
+    "pair_report": "tests/readcapacity/growth-pair-schemacontent-2026-11-17.json"
+  },
+  "polling_correction": {
+    "observed": "After-bound pending schema polls repeatedly execute physical read-after capture before noticing schema is stale; 20 polls at 0.3\u20130.8s compete with preparation in the failed burst",
+    "change": "Observe metadata/header first. Pending after requests validate receipt identity/completion and fail closed with not-ready, without native pins/scans. Every successful after-bound response still performs original protected capture/minimum-revision checks. No-after reads preserve stale/missing/incomplete state access.",
+    "validation": "polling-guard-race.log",
+    "scope": "No deadline, resource, query oracle or successful read-after guarantee relaxed",
+    "interrupted_prerequisite": {
+      "evidence": "content-polling-trace.log",
+      "classification": "INFRASTRUCTURE FAILURE: VM disk full, PostgreSQL PANIC/recovery; no pooling performance verdict",
+      "cleanup": "Unused build cache plus six superseded capacity images removed; source/binaries/receipts retained on host; no volumes or bucket/control data deleted",
+      "free_after_cleanup_mib": 3412,
+      "restart": "Existing PostgreSQL container restarted for ordinary WAL recovery, no reinitialization"
+    }
+  },
+  "int64_only_build": {
+    "source_archive_sha256": "b7ef3365abc8b1c73b648ae0a777422516832d1cb87c91c6a99359cb84eb0ac0",
+    "api_sha256": "9b87c68e8ee0dc146874a800b40cd174b7615f157ebe4da7b7e86dbe8bb73bdd",
+    "builder_image": "sha256:43fcc9c259c47e433837c10fc9336a5a0ef1774584d967fb7ef799bd0b69d777",
+    "source_copy": "full_inventory_and_byte_comparison_passed",
+    "build_directory": "/build/source",
+    "command": "go build -o /tmp/capacity-app ./cmd/json-collections",
+    "lake_test_sha256": "64275c18009572199346873429d7e08f6b9023e445167930182bd19806e6af28",
+    "maintenance_source": "byte_identical_to_schema_batch_archive",
+    "maintenance_sha256": "626a7760bca9e0b75fc56de97c11c0852237158af80f9d26e4029ba6f7e80fe3"
+  },
+  "rejected_polling_growth": {
+    "decision": "REJECT",
+    "both_arms_executed": true,
+    "protocol": "../growth-protocol.json",
+    "arms": {
+      "small": {
+        "report": "tests/readcapacity/growth-small-schemapoll-2026-11-17.json",
+        "pass": false,
+        "admitted": 296,
+        "expected_records": 296,
+        "setup_seconds": 58.074842875,
+        "setup_error": "setup derivation did not drain: {AtMS:57974 Schema:0 Fields:1 Typed:0 Counts:1 Membership:0 Error:}",
+        "queries": 0,
+        "exact": 0,
+        "wrong": 0,
+        "errors": {},
+        "qps": 0,
+        "p95_ms": 0,
+        "visibility_ms": [],
+        "all_queues_drained": false,
+        "final_backlog": null,
+        "setup_cost_valid": true,
+        "measurement_cost_valid": null,
+        "cost": {
+          "SetupCost": {
+            "elapsed_seconds": 58.024248584,
+            "whole_stack_cpu_seconds": 131.750114,
+            "whole_stack_sampled_peak_bytes_including_cache": 4560621568,
+            "max_clock_discontinuity_seconds": 0.012813166
+          }
+        },
+        "phase_ms": {
+          "source_domain": {
+            "count": 38,
+            "sum": 60028,
+            "max": 5165
+          },
+          "membership_scan": {
+            "count": 27,
+            "sum": 27149,
+            "max": 1880
+          },
+          "field_value_incremental_replace": {
+            "count": 66,
+            "sum": 1634,
+            "max": 308
+          },
+          "membership_build": {
+            "count": 3,
+            "sum": 9224,
+            "max": 4098
+          }
+        }
+      },
+      "large": {
+        "report": "tests/readcapacity/growth-large-schemapoll-2026-11-17.json",
+        "pass": false,
+        "admitted": 4736,
+        "expected_records": 4736,
+        "setup_seconds": 602.080195333,
+        "setup_error": "setup derivation did not drain: {AtMS:602045 Schema:0 Fields:0 Typed:0 Counts:1 Membership:1 Error:}",
+        "queries": 0,
+        "exact": 0,
+        "wrong": 0,
+        "errors": {},
+        "qps": 0,
+        "p95_ms": 0,
+        "visibility_ms": [],
+        "all_queues_drained": false,
+        "final_backlog": null,
+        "setup_cost_valid": true,
+        "measurement_cost_valid": null,
+        "cost": {
+          "SetupCost": {
+            "elapsed_seconds": 602.0207825,
+            "whole_stack_cpu_seconds": 1140.1741940000002,
+            "whole_stack_sampled_peak_bytes_including_cache": 5259202560,
+            "max_clock_discontinuity_seconds": 0.038638833
+          }
+        },
+        "phase_ms": {
+          "source_domain": {
+            "count": 69,
+            "sum": 94972,
+            "max": 3989
+          },
+          "membership_build": {
+            "count": 38,
+            "sum": 148785,
+            "max": 7499
+          },
+          "field_value_incremental_replace": {
+            "count": 68,
+            "sum": 114637,
+            "max": 7671
+          },
+          "membership_scan": {
+            "count": 41,
+            "sum": 45247,
+            "max": 3384
+          },
+          "posting_scan": {
+            "count": 17,
+            "sum": 29621,
+            "max": 5875
+          },
+          "field_compaction_execute": {
+            "count": 4,
+            "sum": 7857,
+            "max": 6210
+          }
+        }
+      }
+    },
+    "selective_p95_growth": null,
+    "qps_retention": null,
+    "pair_report": "tests/readcapacity/growth-pair-schemapoll-2026-11-17.json"
+  },
+  "reclaim_warm_correction": {
+    "observed": "Small arm field writes denied while field_reclaim_plan held fence for 44.476 seconds; both arms miss readiness; full failed pair preserved",
+    "change": "Read-only scratch warm-up before the shard fence. Its result is discarded. Acquire existing fence, reload live base/protections, recompute full proof and persist exactly as before. Only validated immutable manifest-list pages are reused.",
+    "cache": "Operation-local bounded maxRetentionMetadataBytes; key table UUID/path/keyset cursor/object size; fresh presence/size checks and same observation budgets; no errors/absence cached",
+    "scope": "No deletion/pin/unknown-commit authority from warmup; no service, engine profile, resource or oracle change",
+    "tests": "PASS reclaim-warm-race.log including new-during-warm pin, concurrent write, missing/changed page and existing manifest graph oracles",
+    "integration": "PENDING verified build/prerequisite"
+  },
+  "polling_guard_build": {
+    "source_archive_sha256": "1499e6b607cc8d80c05d9f884a5b1fcb16ec0ea5f2e77b0a2e6c591f6bfbfbca",
+    "api_sha256": "43999bbb22f70190f7bee823f5072862dad81e44208802ffdc7d857cf60092cb",
+    "builder_image": "sha256:43fcc9c259c47e433837c10fc9336a5a0ef1774584d967fb7ef799bd0b69d777",
+    "source_copy": "full_inventory_and_byte_comparison_passed",
+    "build_directory": "/build/source",
+    "command": "go build -o /tmp/capacity-app ./cmd/json-collections",
+    "lake_test_sha256": "b7a9ee4197554615bd179eb37668b98797ea620b1da03bd0499f6378198ff9d1",
+    "maintenance_source": "byte_identical_to_schema_batch_archive",
+    "maintenance_sha256": "626a7760bca9e0b75fc56de97c11c0852237158af80f9d26e4029ba6f7e80fe3"
+  },
+  "rejected_warm_growth": {
+    "decision": "REJECT",
+    "both_arms_executed": true,
+    "protocol": "../growth-protocol.json",
+    "arms": {
+      "small": {
+        "report": "tests/readcapacity/growth-small-reclaimwarm-2026-11-17.json",
+        "pass": false,
+        "admitted": 296,
+        "expected_records": 296,
+        "setup_seconds": 55.612111958,
+        "setup_error": "",
+        "queries": 1069,
+        "exact": 1069,
+        "wrong": 0,
+        "errors": {},
+        "qps": 17.75,
+        "p95_ms": 399,
+        "visibility_ms": [
+          9487,
+          5938,
+          6947,
+          8039
+        ],
+        "all_queues_drained": false,
+        "final_backlog": {
+          "AtMS": 90079,
+          "Schema": 0,
+          "Fields": 0,
+          "Typed": 0,
+          "Counts": 0,
+          "Membership": 0,
+          "Error": "context deadline exceeded"
+        },
+        "setup_cost_valid": true,
+        "measurement_cost_valid": true,
+        "cost": {
+          "SetupCost": {
+            "elapsed_seconds": 56.410309416,
+            "whole_stack_cpu_seconds": 122.36433800000002,
+            "whole_stack_sampled_peak_bytes_including_cache": 4650070016,
+            "max_clock_discontinuity_seconds": 0.004079166
+          },
+          "MeasurementCost": {
+            "elapsed_seconds": 90.087142625,
+            "whole_stack_cpu_seconds": 287.9271949999999,
+            "whole_stack_sampled_peak_bytes_including_cache": 5321338880,
+            "max_clock_discontinuity_seconds": 0.004999041
+          }
+        },
+        "phase_ms": {
+          "source_domain": {
+            "count": 48,
+            "sum": 61605,
+            "max": 3655
+          },
+          "membership_scan": {
+            "count": 36,
+            "sum": 35749,
+            "max": 3646
+          },
+          "membership_build": {
+            "count": 16,
+            "sum": 65515,
+            "max": 9350
+          },
+          "field_value_incremental_replace": {
+            "count": 25,
+            "sum": 60097,
+            "max": 6725
+          },
+          "posting_scan": {
+            "count": 1,
+            "sum": 4315,
+            "max": 4315
+          },
+          "field_compaction_execute": {
+            "count": 12,
+            "sum": 60616,
+            "max": 18744
+          }
+        }
+      },
+      "large": {
+        "report": "tests/readcapacity/growth-large-reclaimwarm-2026-11-17.json",
+        "pass": true,
+        "admitted": 4736,
+        "expected_records": 4736,
+        "setup_seconds": 575.858144458,
+        "setup_error": "",
+        "queries": 900,
+        "exact": 900,
+        "wrong": 0,
+        "errors": {},
+        "qps": 14.933333333333334,
+        "p95_ms": 511,
+        "visibility_ms": [
+          12934,
+          14307,
+          10767,
+          12151
+        ],
+        "all_queues_drained": true,
+        "final_backlog": {
+          "AtMS": 82769,
+          "Schema": 0,
+          "Fields": 0,
+          "Typed": 0,
+          "Counts": 0,
+          "Membership": 0
+        },
+        "setup_cost_valid": true,
+        "measurement_cost_valid": true,
+        "cost": {
+          "SetupCost": {
+            "elapsed_seconds": 576.522100875,
+            "whole_stack_cpu_seconds": 1110.358502,
+            "whole_stack_sampled_peak_bytes_including_cache": 5404553216,
+            "max_clock_discontinuity_seconds": 0.006481624
+          },
+          "MeasurementCost": {
+            "elapsed_seconds": 82.791331625,
+            "whole_stack_cpu_seconds": 273.339136,
+            "whole_stack_sampled_peak_bytes_including_cache": 5738995712,
+            "max_clock_discontinuity_seconds": 0.005996416
+          }
+        },
+        "phase_ms": {
+          "field_compaction_execute": {
+            "count": 51,
+            "sum": 209284,
+            "max": 27192
+          },
+          "source_domain": {
+            "count": 82,
+            "sum": 39309,
+            "max": 1604
+          },
+          "membership_scan": {
+            "count": 28,
+            "sum": 18264,
+            "max": 1515
+          },
+          "membership_build": {
+            "count": 62,
+            "sum": 187669,
+            "max": 20509
+          },
+          "field_value_incremental_replace": {
+            "count": 136,
+            "sum": 159295,
+            "max": 7480
+          },
+          "posting_scan": {
+            "count": 40,
+            "sum": 42193,
+            "max": 7185
+          }
+        }
+      }
+    },
+    "selective_p95_growth": 1.6092233009708738,
+    "qps_retention": 0.8413145539906104,
+    "pair_report": "tests/readcapacity/growth-pair-reclaimwarm-2026-11-17.json"
+  },
+  "rejected_warm_build": {
+    "source_archive_sha256": "b5c6f05fb77e12d4c2bd2c11c3cb3c17eaaec6a3f53754a41ba0cf2c2c2e76c0",
+    "api_sha256": "ef4221242c3015f62d4e7f60e72b8a11f5e53eb63b53e168546a3d205665b30e",
+    "builder_image": "sha256:43fcc9c259c47e433837c10fc9336a5a0ef1774584d967fb7ef799bd0b69d777",
+    "source_copy": "full_inventory_and_byte_comparison_passed",
+    "build_directory": "/build/source",
+    "command": "go build -o /tmp/capacity-app ./cmd/json-collections",
+    "lake_test_sha256": "42ff941393ab93f7abd841fc41d4da48fa0732e021b5e4248a44a7dade413885",
+    "maintenance_source": "byte_identical_to_schema_batch_archive",
+    "maintenance_sha256": "626a7760bca9e0b75fc56de97c11c0852237158af80f9d26e4029ba6f7e80fe3"
+  },
+  "rejected_retained_read_build": {
+    "source_archive_sha256": "7dc0214b06e71c465179fca2e8c850ff82da71cc082af273e649012c53276349",
+    "api_sha256": "d390dd71f3417c52d345bc5f283a88aa1c96921e9b4b7f48847d132a76dbd5f6",
+    "builder_image": "sha256:43fcc9c259c47e433837c10fc9336a5a0ef1774584d967fb7ef799bd0b69d777",
+    "source_copy": "full_inventory_and_byte_comparison_passed",
+    "build_directory": "/build/source",
+    "command": "go build -o /tmp/capacity-app ./cmd/json-collections",
+    "lake_test_sha256": "55d9aadcee800c7dba01fb232aedaa4b73c589cc9285788b7c40e25cfdecbb87",
+    "maintenance_source": "byte_identical_to_reclaim_warm_archive",
+    "maintenance_sha256": "626a7760bca9e0b75fc56de97c11c0852237158af80f9d26e4029ba6f7e80fe3"
+  },
+  "rejected_schema_audit_build": {
+    "source_archive_sha256": "ab8ffe9630643d1c76f45b9f58270a88678791a0c930f97319c9c2498a055e2c",
+    "api_sha256": "27fc95003ffc791d8a9ef4d98f220ae1853a60bc787e10b9577f81f3484f0097",
+    "builder_image": "sha256:43fcc9c259c47e433837c10fc9336a5a0ef1774584d967fb7ef799bd0b69d777",
+    "source_copy": "full_inventory_and_byte_comparison_passed",
+    "build_directory": "/build/source",
+    "command": "go build -o /tmp/capacity-app ./cmd/json-collections",
+    "lake_test_sha256": "9aa69edabd19187e23550ef548659372e15abe4fe113a2788f785c36fa8870aa",
+    "maintenance_source": "byte_identical_to_reclaim_read_archive",
+    "maintenance_sha256": "626a7760bca9e0b75fc56de97c11c0852237158af80f9d26e4029ba6f7e80fe3"
+  },
+  "rejected_catalog_deadline_build": {
+    "source_archive_sha256": "91a309c7ad761fbb4609f3f072c54802c78a19de43fb28ada8ce51ffb45f1df9",
+    "api_sha256": "66635808ce734ca389778c573af7731ef2ec209223b2241582bb68b9a48612f4",
+    "builder_image": "sha256:43fcc9c259c47e433837c10fc9336a5a0ef1774584d967fb7ef799bd0b69d777",
+    "source_copy": "full_inventory_and_byte_comparison_passed",
+    "build_directory": "/build/source",
+    "command": "go build -o /tmp/capacity-app ./cmd/json-collections",
+    "lake_test_sha256": "47a19751d60f07bf26863f973d77fa29ca7fb62c352c6ab2e1a834591f3fbc0b",
+    "maintenance_source": "byte_identical_to_schema_audit_archive",
+    "maintenance_sha256": "626a7760bca9e0b75fc56de97c11c0852237158af80f9d26e4029ba6f7e80fe3"
+  },
+  "rejected_observation_cache_build": {
+    "source_archive_sha256": "55975bf0af022bd8a139615fffe11aa16cfcaa77d2d83bb10c49125bf1665183",
+    "api_sha256": "d919ac4a9e7d65f2d8fb20d1598c6f9eeb331a023d4b985e77b6e35c54cbbc04",
+    "builder_image": "sha256:43fcc9c259c47e433837c10fc9336a5a0ef1774584d967fb7ef799bd0b69d777",
+    "source_copy": "full_inventory_and_byte_comparison_passed",
+    "build_directory": "/build/source",
+    "command": "go build -o /tmp/capacity-app ./cmd/json-collections",
+    "lake_test_sha256": "65fdfbab63767f3fec88f2888898c8764c0d5f15e37499cccbf8025f4cd77069",
+    "maintenance_source": "byte_identical_to_catalog_deadline_archive",
+    "maintenance_sha256": "626a7760bca9e0b75fc56de97c11c0852237158af80f9d26e4029ba6f7e80fe3"
+  },
+  "infrastructure_before_growth": {
+    "decision": "No arm launched before disk guard; same-build retry after disposable image/cache recovery",
+    "evidence": "manifest-growth/launcher-before-disk-recovery.log",
+    "free_mib_before": 447,
+    "free_mib_after": 3576,
+    "data_or_queue_reset": false,
+    "source_or_binary_changed": false
+  },
+  "current_small_arm": {
+    "report": "tests/readcapacity/growth-small-manifestproof-2026-11-17.json",
+    "decision": "PASS",
+    "exact": 936,
+    "query_errors": 0,
+    "setup_seconds": 33.801965209,
+    "p95_ms": 407,
+    "qps": 15.533333333333333,
+    "visibility_ms": [
+      6187,
+      8800,
+      5229,
+      9985
+    ],
+    "all_queues_drained": true,
+    "drain_at_ms": 70120
+  },
+  "integrated_growth": {
+    "decision": "PASS",
+    "both_arms_executed": true,
+    "protocol": "../growth-protocol.json",
+    "arms": {
+      "small": {
+        "report": "tests/readcapacity/growth-small-manifestproof-2026-11-17.json",
+        "pass": true,
+        "admitted": 296,
+        "expected_records": 296,
+        "setup_seconds": 33.801965209,
+        "setup_error": "",
+        "queries": 936,
+        "exact": 936,
+        "wrong": 0,
+        "errors": {},
+        "qps": 15.533333333333333,
+        "p95_ms": 407,
+        "visibility_ms": [
+          6187,
+          8800,
+          5229,
+          9985
+        ],
+        "all_queues_drained": true,
+        "final_backlog": {
+          "AtMS": 70120,
+          "Schema": 0,
+          "Fields": 0,
+          "Typed": 0,
+          "Counts": 0,
+          "Membership": 0
+        },
+        "setup_cost_valid": true,
+        "measurement_cost_valid": true,
+        "cost": {
+          "SetupCost": {
+            "elapsed_seconds": 34.615871542,
+            "whole_stack_cpu_seconds": 78.396188,
+            "whole_stack_sampled_peak_bytes_including_cache": 4737691648,
+            "max_clock_discontinuity_seconds": 0.006667252
+          },
+          "MeasurementCost": {
+            "elapsed_seconds": 70.139078125,
+            "whole_stack_cpu_seconds": 232.69785499999998,
+            "whole_stack_sampled_peak_bytes_including_cache": 5032914944,
+            "max_clock_discontinuity_seconds": 0.009485417
+          }
+        },
+        "phase_ms": {
+          "source_domain": {
+            "count": 53,
+            "sum": 51418,
+            "max": 2113
+          },
+          "membership_scan": {
+            "count": 36,
+            "sum": 32970,
+            "max": 1820
+          },
+          "posting_scan": {
+            "count": 6,
+            "sum": 8440,
+            "max": 2282
+          },
+          "membership_build": {
+            "count": 16,
+            "sum": 40557,
+            "max": 5044
+          },
+          "field_value_incremental_replace": {
+            "count": 29,
+            "sum": 44765,
+            "max": 5286
+          },
+          "field_compaction_execute": {
+            "count": 10,
+            "sum": 71875,
+            "max": 16052
+          }
+        }
+      },
+      "large": {
+        "report": "tests/readcapacity/growth-large-manifestproof-2026-11-17.json",
+        "pass": true,
+        "admitted": 4736,
+        "expected_records": 4736,
+        "setup_seconds": 508.951448,
+        "setup_error": "",
+        "queries": 735,
+        "exact": 735,
+        "wrong": 0,
+        "errors": {},
+        "qps": 12.183333333333334,
+        "p95_ms": 698,
+        "visibility_ms": [
+          14461,
+          12054,
+          13457,
+          12048
+        ],
+        "all_queues_drained": true,
+        "final_backlog": {
+          "AtMS": 71909,
+          "Schema": 0,
+          "Fields": 0,
+          "Typed": 0,
+          "Counts": 0,
+          "Membership": 0
+        },
+        "setup_cost_valid": true,
+        "measurement_cost_valid": true,
+        "cost": {
+          "SetupCost": {
+            "elapsed_seconds": 509.704787875,
+            "whole_stack_cpu_seconds": 1107.0552050000001,
+            "whole_stack_sampled_peak_bytes_including_cache": 5423034368,
+            "max_clock_discontinuity_seconds": 0.015357251
+          },
+          "MeasurementCost": {
+            "elapsed_seconds": 71.933458458,
+            "whole_stack_cpu_seconds": 230.80014799999998,
+            "whole_stack_sampled_peak_bytes_including_cache": 5534920704,
+            "max_clock_discontinuity_seconds": 0.002368793
+          }
+        },
+        "phase_ms": {
+          "source_domain": {
+            "count": 91,
+            "sum": 88625,
+            "max": 4963
+          },
+          "membership_scan": {
+            "count": 35,
+            "sum": 46840,
+            "max": 4084
+          },
+          "field_compaction_execute": {
+            "count": 24,
+            "sum": 86278,
+            "max": 11018
+          },
+          "membership_build": {
+            "count": 53,
+            "sum": 251678,
+            "max": 12316
+          },
+          "field_value_incremental_replace": {
+            "count": 105,
+            "sum": 164187,
+            "max": 5781
+          },
+          "posting_scan": {
+            "count": 40,
+            "sum": 41391,
+            "max": 4197
+          }
+        }
+      }
+    },
+    "selective_p95_growth": 1.8878281622911695,
+    "qps_retention": 0.7843347639484979,
+    "pair_report": "tests/readcapacity/growth-pair-manifestproof-2026-11-17.json"
+  }
+}

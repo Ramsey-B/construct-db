@@ -1,0 +1,71 @@
+{
+  "date": "2026-11-05",
+  "gate": "P4.V step 5 bounded prepared-footer task planning",
+  "outcome": "PASS local component cost reduction and guarded MinIO/Iceberg exact-result/recovery regressions; retained AWS readiness/answer gate not rerun",
+  "implementation": {
+    "file": "internal/lakerecords/count_summary_footer_planning.go",
+    "behavior": "Batch byte-admissible original groups into the existing task-page transaction; reuse verified directory nodes and the current group's reader for row-only slices",
+    "maximum_tasks_per_page": 128,
+    "qualified_runtime_tasks_per_page": 8,
+    "directory_cache_max_entries": 64,
+    "directory_cache_max_serialized_bytes": 262144,
+    "cache_lifetime": "One coordinator turn; no persistent process cache or collection-sized directory",
+    "read_budget": "One unchanged executor read allowance across the entire page, including fallback",
+    "oversized_groups": "Commit any safe ordinary prefix; first oversized group retains existing header/repair ownership routing",
+    "unchanged": ["Task IDs/order/root", "Source and deletion coordinates", "Task memory/row/byte limits", "Complete collection enrollment before claims", "Complete-generation publication", "Application default remains gated"]
+  },
+  "component_fanout": [
+    {"groups":64,"consumers":1,"rows_per_task":16,"tasks_per_consumer":64,"before":{"turns":64,"bind_calls":128,"opens":320,"range_reads":192,"read_bytes":831251},"after":{"turns":8,"bind_calls":16,"opens":144,"range_reads":80,"read_bytes":210771}},
+    {"groups":512,"consumers":3,"rows_per_task":16,"tasks_per_consumer":512,"before":{"turns":1536,"bind_calls":6144,"opens":10752,"range_reads":7680,"read_bytes":37000341},"after":{"turns":192,"bind_calls":768,"opens":3840,"range_reads":2304,"read_bytes":7203525}},
+    {"groups":64,"consumers":1,"rows_per_task":7,"tasks_per_consumer":192,"before":{"turns":192,"bind_calls":384,"opens":960,"range_reads":576,"read_bytes":2493753},"after":{"turns":24,"bind_calls":48,"opens":208,"range_reads":128,"read_bytes":418579}}
+  ],
+  "retained_footer_only": {
+    "scope": "Four original saved AWS footers; no network or source-payload scan, not an AWS throughput run",
+    "source_footer_bytes": [1242342,1516452,2469964,3770977],
+    "source_groups": [468,582,930,1264],
+    "exact_tasks_compared": 3244,
+    "task_limits": {"rows":8192,"groups":1,"compressed_bytes":2097152,"uncompressed_bytes":4194304},
+    "before": {"turns":3244,"bind_calls":17024,"range_reads":20268,"read_bytes":68897882},
+    "after": {"turns":407,"bind_calls":2185,"range_reads":5429,"read_bytes":16946785},
+    "elapsed_seconds": 2.12
+  },
+  "component_controls": [
+    "Recreate planner every page; all task definitions and final roots identical",
+    "Every generated page passes existing durable commit validation",
+    "Reject any source-payload read in metadata-only comparison",
+    "Read-budget exhaustion returns only already validated prefix; first-task failure remains an error",
+    "Oversized group remains for established repair routing",
+    "Canceled calls and corrupted manifest rejected; no warm cache hides corruption"
+  ],
+  "integrated": {
+    "context": "colima-json-capacity",
+    "image": "count-pipeline-deployment:local@sha256:a1e20bfd8fb578a08b37a88cf38066aa2dd00df745d6ca6286c96a815171e347",
+    "test_image": "count-runtime-test:local@sha256:d919c4e6718ed0c7d2ff41e18325487d6af62b42132ebab20b97f62ba0e185a6",
+    "container": "count-footer-planning-20261105",
+    "ordinary": {"test":"TestCountSummaryLargeFooterEnrolledHost","seconds":32.00,"durable_task_pages":9,"tasks":65,"peak_child_bytes":33140736,"exact_values_memberships_occurrences":[59,503,1050]},
+    "repair": {"test":"TestCountSummaryLargeFooterEnrolledRepairHost","seconds":76.05,"repair_children":65,"peak_child_bytes":20869120,"exact_values_memberships_occurrences":[59,503,1050]},
+    "operator": {"test":"TestCountSummaryDeploymentOperator","seconds":3.46,"exact_values_memberships_occurrences":[59,125,264],"same_generation_replay":true,"registrar_uses":0},
+    "controls": ["Automatic durable footer preparation", "Host restart", "Foreground writes and pinned-source reads", "Position deletes and replacement", "Pre/post-commit lost acknowledgments", "Protected old reader", "Source release only after publication"],
+    "container_cpus":2,
+    "container_memory_limit_bytes":2147483648,
+    "container_peak_bytes":211906560,
+    "peak_children":2,
+    "oom_events":0,
+    "limits_raised":false
+  },
+  "regression": {
+    "affected_packages": "PASS: lakerecords 72.767s, countworker 0.824s, collectionhost 0.913s",
+    "vet_affected_packages": "PASS",
+    "all_packages_compile": "PASS",
+    "fixture_correction": "Initial boundary fixture's repeated long strings dictionary-compressed below its test byte threshold. Lowered only that unit-test threshold to exercise oversized routing; no production bound changed."
+  },
+  "reproduction": [
+    "GOCACHE=/tmp/json-storage-go-cache go test ./internal/lakerecords -run '^TestCountSummaryFooterPlanning' -count=1 -v",
+    "COUNT_SUMMARY_RETAINED_FOOTERS=<saved-footer-directory> GOCACHE=/tmp/json-storage-go-cache go test ./internal/lakerecords -run '^TestCountSummaryFooterPlanningRetainedAWS$' -count=1 -v",
+    "Build and run the guarded images as in count-summary-footer-image-2026-11-05.json; test selector unchanged"
+  ],
+  "interpretation": "These are measured call/turn reductions, not an eightfold end-to-end speedup claim. Binding/preparation, SQL statement latency, queue waits, shared-consumer contention and full-volume map/reduction throughput are not isolated by this experiment.",
+  "remaining": "Attribute remaining bind/preparation/enrollment and queue latency before the next finite retained readiness/exact-pair/17-question retry; retain unchanged acceptance budgets and no automatic default activation.",
+  "aws_resources_started": false,
+  "model_calls": 0
+}

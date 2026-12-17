@@ -1,0 +1,187 @@
+{
+  "date": "2026-11-17",
+  "version": "aster-integrations-v1",
+  "scope": "Synthetic integration demo; separate from core scale acceptance and U14",
+  "generator_tests": {
+    "passed": 4,
+    "command": "make demo-test"
+  },
+  "ordinary_v2_publication_and_all_raw_record_bytes": {
+    "demo_entra_users": {
+      "records": 60,
+      "generation": 11,
+      "all_raw_bytes_match": true
+    },
+    "demo_entra_devices": {
+      "records": 84,
+      "generation": 19,
+      "all_raw_bytes_match": true
+    },
+    "demo_okta_users": {
+      "records": 56,
+      "generation": 14,
+      "all_raw_bytes_match": true
+    },
+    "demo_okta_groups": {
+      "records": 10,
+      "generation": 2,
+      "all_raw_bytes_match": true
+    },
+    "demo_okta_group_memberships": {
+      "records": 155,
+      "generation": 30,
+      "all_raw_bytes_match": true
+    },
+    "demo_intune_devices": {
+      "records": 72,
+      "generation": 15,
+      "all_raw_bytes_match": true
+    },
+    "demo_intune_detected_apps": {
+      "records": 24,
+      "generation": 5,
+      "all_raw_bytes_match": true
+    },
+    "demo_intune_app_devices": {
+      "records": 242,
+      "generation": 36,
+      "all_raw_bytes_match": true
+    },
+    "demo_defender_machines": {
+      "records": 76,
+      "generation": 14,
+      "all_raw_bytes_match": true
+    },
+    "demo_defender_alerts": {
+      "records": 96,
+      "generation": 17,
+      "all_raw_bytes_match": true
+    }
+  },
+  "total_records": 875,
+  "admission_note": "An initial concurrent load hit HTTP 429. Serial admission with bounded backoff completed without changing service limits.",
+  "provider_sources": "See README.md and generator SOURCES; no production connector is implied.",
+  "real_model_dashboard": {
+    "dashboard_id": "dash_1cab92c150f75d6304240b41",
+    "url": "http://127.0.0.1:8092/dashboards/dash_1cab92c150f75d6304240b41",
+    "validated_panels": {
+      "Managed devices": {
+        "widget_id": "dwidget_864a3c18e59693273fc03aaf",
+        "kind": "stat",
+        "expected": 72,
+        "passed": true
+      },
+      "Protected machines": {
+        "widget_id": "dwidget_73f1d90691aab286846aa041",
+        "kind": "stat",
+        "expected": 76,
+        "passed": true
+      },
+      "Open alerts": {
+        "widget_id": "dwidget_cb85bbcd3b42bfb663ce582d",
+        "kind": "stat",
+        "expected": 38,
+        "passed": true
+      },
+      "High severity \u00b7 open": {
+        "widget_id": "dwidget_add8b82cae70d4d55b083c27",
+        "kind": "stat",
+        "expected": 11,
+        "passed": true
+      },
+      "High-severity open alerts": {
+        "widget_id": "dwidget_5ae9509828a835df64780229",
+        "kind": "table",
+        "expected": [
+          "da134000000030000000_100003",
+          "da134000000130000000_100013",
+          "da134000000240000000_100024",
+          "da134000000340000000_100034",
+          "da134000000380000000_100038",
+          "da134000000480000000_100048",
+          "da134000000590000000_100059",
+          "da134000000690000000_100069",
+          "da134000000730000000_100073",
+          "da134000000830000000_100083",
+          "da134000000940000000_100094"
+        ],
+        "passed": true
+      },
+      "About this dataset": {
+        "widget_id": "dwidget_f8682fb3dc27c707d16c2219",
+        "kind": "text",
+        "expected": null,
+        "passed": true
+      }
+    },
+    "browser_reload": [
+      {
+        "name": "Managed devices",
+        "kind": "stat",
+        "state": "ready",
+        "count": 72,
+        "rows": 1
+      },
+      {
+        "name": "Protected machines",
+        "kind": "stat",
+        "state": "ready",
+        "count": 76,
+        "rows": 1
+      },
+      {
+        "name": "Open alerts",
+        "kind": "stat",
+        "state": "ready",
+        "count": 38,
+        "rows": 1
+      },
+      {
+        "name": "High severity \u00b7 open",
+        "kind": "stat",
+        "state": "ready",
+        "count": 11,
+        "rows": 1
+      },
+      {
+        "name": "High-severity open alerts",
+        "kind": "table",
+        "state": "ready",
+        "count": 11,
+        "rows": 11
+      },
+      {
+        "name": "About this dataset",
+        "kind": "text",
+        "state": "ready"
+      }
+    ],
+    "failed_queries": {
+      "Alerts by severity": {
+        "request": {
+          "name": "Alerts by severity",
+          "kind": "bar",
+          "collection": "demo_defender_alerts",
+          "question": "Count all alerts grouped by severity.",
+          "layout_hint": "half"
+        },
+        "http_status": 422,
+        "code": "panel_query_failed",
+        "message": "ConstructDB needs clarification: The proposed query requires unsupported execution semantics."
+      },
+      "Compliant devices / 72": {
+        "request": {
+          "name": "Compliant devices / 72",
+          "kind": "gauge",
+          "collection": "demo_intune_devices",
+          "question": "Count devices where complianceState equals compliant.",
+          "layout_hint": "half",
+          "min": 0,
+          "max": 72
+        },
+        "error": "POST /ui/dashboards/dash_1cab92c150f75d6304240b41/widgets/create: HTTP 422: {\"code\":\"panel_query_failed\",\"message\":\"ConstructDB needs clarification: The model did not produce a supported, metadata-bound query.\"}\n"
+      }
+    },
+    "scope": "Five data panels matched independent oracles on creation; table checked exact record IDs. Browser reload returned all six panels ready, with the same counts. Two rejected panel queries retained; no fabricated fallback. No general automatic join accuracy claim."
+  }
+}

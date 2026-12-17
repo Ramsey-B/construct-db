@@ -1,0 +1,52 @@
+{
+  "profile": "paged-relationship-fields-verification-v3",
+  "production_qualified": false,
+  "candidate_publisher_integrated": false,
+  "hosted_model_calls": 0,
+  "runs": [
+    {
+      "gate": "initial-field-pages-integration",
+      "command": "go test -race . -run '^TestNativeRelationshipFieldPages$' -count=1 -v",
+      "enabled": ["DORIS_RELATIONSHIP_FIELD_PAGES"],
+      "passed": true,
+      "seconds": 38.126
+    },
+    {
+      "gate": "expanded-single-node-native-race-suite",
+      "command": "go test -race ./... -count=1",
+      "enabled": ["DORIS_RELATIONSHIP_FIELD_PAGES", "DORIS_RELATIONSHIP_ADAPTIVE", "DORIS_RELATIONSHIP_SKETCHES", "DORIS_AUTHORITY", "DORIS_RELATIONSHIPS", "DORIS_COLLECTION_DISCOVERY", "DORIS_FIELD_CATALOG"],
+      "passed": true,
+      "seconds": 311.888,
+      "scope": "Includes expanded page/parent fault checks and existing write/query regressions. Compiled before the field-growth test was added. Historical v2 adaptive tests explicitly retain their old refresh function; the public worker now uses v3."
+    },
+    {
+      "gate": "final-field-pages-and-growth",
+      "command": "go test -race . -run '^Test(NativeRelationshipFieldPages|NativeRelationshipFieldPageGrowth|RelationshipRecordFieldPages)$' -count=1 -v",
+      "enabled": ["DORIS_RELATIONSHIP_FIELD_PAGES"],
+      "passed": true,
+      "seconds": 75.670,
+      "scope": "1,001-to-10,001-field growth, exact per-field oracle checks, escaped/nested path pagination, durable resume, stale lease/page/parent rejection, deletion/type handling, cleanup and byte-triggered splitting."
+    },
+    {
+      "gate": "replicated-batch-native-race-suite",
+      "command": "go test -race ./... -count=1",
+      "enabled": ["DORIS_AUTHORITY_BATCH"],
+      "fixture": "one FE, three BEs with uniquely named disposable volumes; existing local control PostgreSQL",
+      "passed": true,
+      "seconds": 44.391,
+      "scope": "Existing replicated batch, reservation, cancellation, takeover, receipts, partial publication and crash-recovery regressions. Not a process-kill test at the new paged-summary boundaries."
+    },
+    {
+      "gate": "root-sketch-core",
+      "command": "go test -race ./internal/relationshipsketch -count=1",
+      "passed": true,
+      "seconds": 4.815
+    }
+  ],
+  "vet": {"root_sketch_package": "passed", "native_module": "passed"},
+  "limitations": [
+    "Summaries still terminate at partition roots, not collection-wide relationship candidates.",
+    "Wide-record reread amplification, saturated-sketch storage economics, scheduling fairness and sustained refresh availability are not qualified.",
+    "Small-source/large-target discovery recall and live-model accuracy remain open."
+  ]
+}

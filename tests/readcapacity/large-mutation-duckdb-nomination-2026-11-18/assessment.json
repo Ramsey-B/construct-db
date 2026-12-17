@@ -1,0 +1,41 @@
+{
+  "decision": "PASS resumed count publication, REJECT full API gate at the initial pinned aggregate. No timed writes ran.",
+  "protocol": "protocol.json",
+  "prepared_seed_and_prior_oom": "../large-mutation-duckdb-2026-11-18/assessment.json",
+  "source": {
+    "tenant_and_warehouse": "large_mutation_1795019755",
+    "raw_snapshot": "1221550932103605969",
+    "records": 3145728,
+    "no_manual_queue_or_authority_changes": true
+  },
+  "resumed_setup": {
+    "all_five_queues_drained_seconds": 244.174,
+    "count_attempt": 2,
+    "whole_stage_seconds": 265.717435792,
+    "whole_stack_cpu_seconds": 460.45014,
+    "accounting_valid": true,
+    "writer_oom_kills": 0,
+    "writer_swap": 0,
+    "reader_oom_kills": 0,
+    "reader_swap": 0,
+    "source_domain_scan_events": 0,
+    "timed_crud_unrun": true,
+    "evidence": ["api.log", "count-work-observations.txt", "capacity-writer-cgroup.txt", "capacity-reader1-cgroup.txt", "publisher.log"]
+  },
+  "pinned_aggregate": {
+    "failure": "Initial ordinary snapshot-start aggregate timed out awaiting headers at the frozen 20-second client deadline.",
+    "diagnostic": "Single traced snapshot start on the same prepared source, with one CPU and 1 GiB, no swap. The diagnostic client waited to observe the server deadline. The failed parser preflight did not submit an aggregate and is retained.",
+    "http_status": 504,
+    "elapsed_server_seconds": 20.589617,
+    "source_check_seconds": 9.9644,
+    "matching_seconds_before_cancel": 10.523,
+    "reader_peak_bytes_including_cache": 676519936,
+    "evidence": ["aggregate-trace-client.log", "aggregate-trace.log", "aggregate-trace-profile.txt", "aggregate-trace-cgroup.txt", "aggregate-trace-preflight-rejected.log"]
+  },
+  "corrections": {
+    "posting_nomination": "For background batch nomination, skip the reference-domain scan when the only published schema is the reference collection. The normal two-collection path still scans and hydrates the same candidates.",
+    "schema_enrollment": "An unsealed private enrollment can adopt the exact completed public catalog. PostgreSQL verifies the corrected handoff and wide protected recovery. The previous rule fails by rereading the protected source. Cold integration timing for this correction is unmeasured.",
+    "controls": ["nomination-controls.log", "schema-postgres-regression.log", "schema-original-regression.log"]
+  },
+  "next_replay": "../large-mutation-duckdb-aggregate-2026-11-18/protocol.json"
+}

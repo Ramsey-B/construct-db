@@ -1,0 +1,63 @@
+{
+  "date": "2026-11-11",
+  "result": "PASS_EXACT_DISJOINT_RANGE_FAST_PATH_GENERAL_UNIQUENESS_OPEN",
+  "scope": "Publication-time proof of cross-unit record-ID uniqueness for disjoint validated ID ranges; not architecture acceptance or general random-ID uniqueness",
+  "implementation": {
+    "bounds": "Collect byte-exact min/max record IDs, including tombstones, in the existing engine-owned staged validation aggregate. Successful immutable child sealing stores bounds and record-id-byte-range-v1 atomically with its count and existing unit-validation marker.",
+    "proof": "After full ordered file-set reconciliation under the publication work fence, PostgreSQL compares each lower bound with the maximum upper bound of every preceding nonempty range using C ordering. Within-unit uniqueness and strict range separation establish global uniqueness. The exact root owner records disjoint-unit-id-ranges-v1.",
+    "unknown": "Overlapping/touching/nested ranges, legacy/missing bounds and malformed bounds receive no proof. Unknown clears any previous proof and does not reject otherwise valid data. No fallback data scan or forced legacy rebuild.",
+    "work": "No extra source query: min/max extends existing changed-unit aggregation. Per-file control metadata plus O(F log F) PostgreSQL sort/window; no per-record Go/PG index. Unchanged files retain their original range evidence.",
+    "guards": "All existing foreground guards remain. This marker alone is not trusted-read authorization. Random/interleaved ID files commonly overlap and require verified writer/snapshot lineage or exact indexed membership for a general proof."
+  },
+  "component_checks": {
+    "stage_command": "go test ./internal/lakerecords -run 'TestProjectionIdentityRangeStage|TestProjectionArtifactWriterValidation' -count=1 -timeout=90s",
+    "stage_seconds": 1.749,
+    "stage_cases": ["exact UTF-8 byte ordering including case", "tombstones included", "singleton", "empty unit", "duplicate stage rejected without emitting a range", "existing scalar and typed writer negative/positive cases"],
+    "postgres_command": "LAKE_INTEGRATION=1 LAKE_TEST_CONTROL_DSN=<existing local test database> go test ./internal/lakerecords -run 'TestProjection(DisjointRecordIdentity|FileCoverage|FilesInterruptedPublication|ManifestReclamationPages|ArtifactReclamation)' -count=1 -v -timeout=90s",
+    "postgres_seconds": 2.830,
+    "identity_cases": 14,
+    "identity_cases_include": ["disjoint ranges in arbitrary file order", "shared endpoint", "nested ranges requiring running maximum", "distinct IDs with overlapping ranges remain unknown", "duplicate singleton", "case and Unicode ordering", "empty units", "legacy marker", "missing bounds", "reversed bounds", "impossible singleton/unique population", "empty unit with bounds", "stale proof cleared"],
+    "packages": {"lakerecords_seconds": 54.962, "collectionhost_seconds": 1.653, "collectionapi_seconds": 8.986, "architecture_seconds": 5.846, "result": "all pass"},
+    "vet": "go vet ./internal/lakerecords ./internal/collectionhost passed"
+  },
+  "bucket_reuse": {
+    "test": "TestLakeProjectionFilesReuseAndReclamation",
+    "change_to_oracle": "Every publication must carry the exact disjoint-range proof, including replacement and unchanged-unit reuse. Existing traffic/current/historical/reclamation assertions retained.",
+    "runner": "Local existing MinIO/Iceberg/PostgreSQL services; disposable container 2 CPUs/2 GiB; engine 256 MiB and spill limit 512 MiB; no resource increases",
+    "warehouse": "preflight_1794409306580381942",
+    "seconds": 19.52,
+    "arms": [
+      {"unchanged_units": 2, "unchanged_source_or_output_requests": 0, "rewritten_units": 0, "preparation_bucket_requests": 25, "response_bytes": 24557, "preparation_ms": 286},
+      {"unchanged_units": 30, "unchanged_source_or_output_requests": 0, "rewritten_units": 0, "preparation_bucket_requests": 25, "response_bytes": 32429, "preparation_ms": 475}
+    ],
+    "peak_test_process_rss_kib_including_setup": 169556,
+    "sampled_peak_engine_temp_bytes": 0,
+    "sample_interval_ms": 20,
+    "reclaimed_objects": 5,
+    "maintenance_bucket_requests": 10,
+    "eligible_reclamation_backlog": 0,
+    "exact_current_and_historical_answers": true,
+    "limit": "Single-record source units and finite explicit worker steps; not a random-ID multi-record-layout, sustained-load, out-of-core or scale-out qualification"
+  },
+  "deployed_http": {
+    "test": "TestPreparedHostHTTP",
+    "seconds": 33.23,
+    "profiles": [
+      {"executor": "duckdb", "seconds": 9.05, "tenant": "prepared_host_1794409368323664579", "exact_query_results": 12},
+      {"executor": "trino", "seconds": 24.18, "tenant": "prepared_host_1794409377371232761", "exact_query_results": 12}
+    ],
+    "checks": "24 exact query results, six HTTP mutations, six raw GET checks, concurrent reads/replacement, original pinned JSON after replacement/deletion, current empty membership and zero unreferenced artifact objects in both scopes",
+    "observations": "Registration deferred/cancellation messages at shutdown; both drain assertions passed. Durations are full lifecycle times, not per-query latency."
+  },
+  "deployment": {
+    "context": "colima-json-capacity",
+    "container": "json-storage-count-stream-test-collections-trino-1",
+    "image": "sha256:038eafb3b63cc37fc9ef6cf847ea29a4944625c1d31c106e87e466604559982c",
+    "application_sha256": "2cda0e3a226ed4479840ef1e8dbdb7d7d0f77a21914ec7a1d6334146b58bc90d",
+    "host_test_sha256": "04c83ddc48048fde66605cb98d4d96ad549089cd6d0136d82a50e1997073774f",
+    "lake_test_sha256": "34a8670077024726ebe51b406c1ad48added3b98b0db1c7c9a7b601fc0c661af",
+    "default_executor": "duckdb",
+    "aws_or_model_calls": 0,
+    "retained_data_deleted": false
+  }
+}

@@ -1,0 +1,67 @@
+# Test-only process separation. Uses the retained local lake services, no .env.
+# Build Dockerfile with a directory containing the Linux capacity-app executable.
+x-environment: &environment
+  COLLECTION_API_TOKEN: trino-application-local-test-token
+  COLLECTION_API_TENANT: ${CAPACITY_TENANT:?set a fresh tenant for each arm}
+  COLLECTION_QUERY_EXECUTOR: duckdb
+  COLLECTION_COUNT_SUMMARY_WORKER: trino
+  COLLECTION_TRINO_ENDPOINT: http://trino:8080
+  COLLECTION_TRINO_CONTROL_CATALOG: control
+  COLLECTION_TRINO_QUERY_USER: constructdb_reader
+  COLLECTION_SUBTREE_PROJECTIONS: "1"
+  # Sustained ordinary writes need the existing bounded Iceberg file-maintenance
+  # worker. Its CPU/I/O and catch-up cost stay inside the publisher's fixed cap.
+  COLLECTION_MAINTENANCE_WORKER: automatic
+  LAKE_CONTROL_DSN: postgres://lake:count-task-local-test@control:5432/lake_control?sslmode=disable
+  LAKE_CATALOG_URL: http://catalog:8181
+  LAKE_WAREHOUSE: trino_application
+  LAKE_BUCKET: trino-application
+  LAKE_S3_ENDPOINT: http://objects:9000
+  LAKE_S3_REGION: us-east-1
+  LAKE_S3_ACCESS_KEY: count-task-test
+  LAKE_S3_SECRET_KEY: count-task-local-test
+  LAKE_QUERY_S3_ACCESS_KEY: constructdb-reader-test
+  LAKE_QUERY_S3_SECRET_KEY: constructdb-reader-local-test
+  LAKE_EXTENSION_DIRECTORY: /opt/duckdb/extensions
+  PLANNER_PROVIDER: disabled
+  EMBEDDING_PROVIDER: disabled
+  GOMAXPROCS: "1"
+x-base: &base
+  image: json-storage-reader-capacity:local
+  entrypoint: [/capacity-app]
+  networks: [lake]
+  stop_grace_period: 30s
+services:
+  writer:
+    <<: *base
+    container_name: capacity-writer
+    environment: *environment
+    cpus: 1
+    mem_limit: 2g
+    memswap_limit: 2g
+    ports: ["127.0.0.1:19093:8080"]
+  reader1:
+    <<: *base
+    container_name: capacity-reader1
+    environment:
+      <<: *environment
+      COLLECTION_BACKGROUND_WORKERS: none
+    cpus: 1
+    mem_limit: 1g
+    memswap_limit: 1g
+    ports: ["127.0.0.1:19094:8080"]
+  reader2:
+    <<: *base
+    container_name: capacity-reader2
+    profiles: [two]
+    environment:
+      <<: *environment
+      COLLECTION_BACKGROUND_WORKERS: none
+    cpus: 1
+    mem_limit: 1g
+    memswap_limit: 1g
+    ports: ["127.0.0.1:19095:8080"]
+networks:
+  lake:
+    external: true
+    name: json-storage-count-stream-test_default

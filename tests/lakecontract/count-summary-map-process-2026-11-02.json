@@ -1,0 +1,108 @@
+{
+  "date": "2026-11-02",
+  "gate": "P4.V bounded metadata reduction: selective v2 captured-Iceberg/process integration",
+  "result": "pass_local_integration_not_throughput_qualification",
+  "scope": {
+    "authority": "Captured Iceberg v2 snapshot, standard Parquet and position deletes in MinIO",
+    "control": "Real isolated PostgreSQL; automatic inventory supplies map keys, not seeded task hints",
+    "execution": "Linux cgroup-v2 Go test subprocesses under race detector; existing private DuckDB limits",
+    "child_memory_bytes": 402653184,
+    "child_pids": 128,
+    "child_deadline_seconds": 20,
+    "transport_input_bytes": 262144,
+    "transport_output_bytes": 65536,
+    "service_enabled": false,
+    "aws_or_model_calls": false
+  },
+  "implementation": {
+    "protocol": "count-summary-task-map-v1",
+    "before_launch": "Host resolves indexed physical identity and durably reserves upload ownership under live task lease",
+    "child": "Receives bounded reservation or ready descriptor; stages publication locally; no control database access required",
+    "acceptance": "Successful exit plus empty cgroup, strict complete response validation, then host live-attempt publication",
+    "warm": "Ready map sent to fresh child; original-position deletes and per-collection provenance still independently checked",
+    "ownership": "Failed upload attempts retained; lease expiry does not authorize artifact cleanup"
+  },
+  "final_runs": [
+    {
+      "test": "TestCountSummaryMappedIcebergInventory",
+      "seconds": 12.00,
+      "package_seconds": 13.052,
+      "data_files": 3,
+      "delete_files": 4,
+      "delete_links": 4,
+      "first_inventory_turns": 26,
+      "cold_tasks": 3,
+      "late_tasks": 3,
+      "ready_maps": 3,
+      "retained_upload_owners": 4,
+      "late_build_created_after_producer_release": true,
+      "late_host_control_adapter_recreated": true,
+      "late_children_require_ready_maps": true,
+      "late_children_original_data_opens_forbidden": true,
+      "late_original_data_opens": 0,
+      "late_inventory_repeated_discovery_reads": 0,
+      "late_inventory_calls": 11,
+      "exact_memberships_per_collection": 40,
+      "healthy_peak_memory_bytes": 137383936,
+      "post_upload_oom": {
+        "peak_memory_bytes": 402653184,
+        "oom_kills": 2,
+        "accepted_maps": 0,
+        "accepted_task_receipts": 0,
+        "retry_tasks": 1,
+        "retries_per_affected_task": 1
+      }
+    },
+    {
+      "test": "TestCountSummaryMappedBatchIcebergInventory",
+      "seconds": 30.35,
+      "package_seconds": 31.395,
+      "data_files": 3,
+      "delete_files": 4,
+      "delete_links": 4,
+      "first_inventory_turns": 39,
+      "collection_tasks": 36,
+      "successful_shared_processes": 18,
+      "collections_per_shared_process": 2,
+      "ready_maps": 18,
+      "retained_upload_owners": 19,
+      "exact_memberships_per_collection": 40,
+      "healthy_peak_memory_bytes": 134995968,
+      "post_upload_oom": {
+        "peak_memory_bytes": 402653184,
+        "oom_kills": 2,
+        "accepted_maps": 0,
+        "accepted_task_receipts": 0,
+        "retry_tasks": 2,
+        "retries_per_affected_task": 1
+      }
+    }
+  ],
+  "oracles_and_guards": [
+    "Independent expected membership/count map; original collection also matches unchanged iceberg_scan logical reader",
+    "Nested membership path, repeated values/parents and intentionally overlapping cross-collection IDs with different counts",
+    "Captured snapshot remains exact despite a newer catalog head during discovery",
+    "Inventory coordinator recreated every turn; missing-delete links, skipped files and premature sealing rejected",
+    "Verified map and result objects exist before injected OOM; no ready map or accepted receipt before child exit or after OOM",
+    "Every claimed collection retains a source use until child reaping; no leaked runtime uses after OOM",
+    "Wrong/missing descriptor, receipt, attempt, key, directory, version, trailing JSON and oversize response rejected before publication",
+    "Ready maps are not republished; publication conflict returns no task receipts",
+    "Real PostgreSQL ownership test resolves indexed keys via PreparePhysicalMap and fences expired producer takeover"
+  ],
+  "verification": {
+    "full_go_test": "pass; internal/lakerecords 54.565s",
+    "go_vet_internal_lakerecords": "pass",
+    "macos_race_protocol_and_pg_ownership": "pass; 2.250s; existing LC_DYSYMTAB linker warning",
+    "linux_race_integrated": "both final runs pass",
+    "additional_batch_control_race": "pass; 3.629s; concurrent workers, source lifetime, fallback, independent completion and invalid receipts",
+    "doc_links": "pass; 183 Markdown files, 3217 local destinations, zero broken paths"
+  },
+  "retained_limits": [
+    "Small integrated windows qualify correctness and lifecycle, not many-collection wide-window memory or added-worker throughput",
+    "No throughput comparison or end-to-end IO accounting is claimed for these fault-injection runs",
+    "Earlier wide selective byte/decode comparison and small-window cost regression remain separate component evidence",
+    "No unbounded fan-out, extra authoritative data plane, larger resource caps or automatic artifact GC",
+    "Distributed reduction/publication and service activation remain gated"
+  ],
+  "next": "Compare one versus added bounded workers across multiple captured windows and more than eight recipients, including cold/warm IO, sort/decode and upload verification, before exact distributed reduction/publication."
+}

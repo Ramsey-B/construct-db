@@ -1,0 +1,58 @@
+{
+  "date": "2026-11-07",
+  "gate": "T1 published-generation scratch maintenance",
+  "outcome": "pass",
+  "hypothesis": "After durable publication and job quiescence, scope/index/batch tables can be reclaimed in bounded background turns without changing current or pinned historical results.",
+  "implementation": {
+    "entry_point": "Admission.AdvanceTrinoSummaryPublishedCleanup",
+    "scheduler": "existing TrinoSummaryHost after source-hold release",
+    "work_bound": "one job-quiescence step OR one owned scratch table per maintenance turn",
+    "ownership": "immutable job definition, binding/schema/owner marker, durable UUID checkpoint and CAS progress",
+    "publication_state": "remains published; never retired by scratch maintenance",
+    "retained": ["assembled values table", "assembled fields table", "all serving snapshots", "immutable source-reference control entries", "publication receipts"],
+    "removed": ["scope table", "physical-cut index", "per-batch members/values/fields tables"],
+    "upgrade": "partial-index idle-time backfill requeues one older completed published admission per turn",
+    "new_services": 0,
+    "production_object_enumeration": false,
+    "production_direct_object_deletion": false
+  },
+  "profile": {
+    "docker_context": "colima-json-capacity",
+    "coordinator": "Trino 483, selected Iceberg/PostgreSQL/geospatial native plugins",
+    "container_id": "ffac6a902ebba36ae364c7c835699f35433b8ee0781653ae1ca26a9272659a57",
+    "started_at_utc": "2026-11-08T01:30:06.910135109Z",
+    "restart_count_at_end": 0,
+    "cpu_limit": 2,
+    "memory_limit_bytes": 2147483648,
+    "heap_mib": 768,
+    "metaspace_mib": 256,
+    "resources_increased": false,
+    "bucket": "isolated unversioned MinIO trino-summary warehouse, native catalog hard deletion",
+    "aws_or_model_calls": 0
+  },
+  "physical_lifecycle": {
+    "command": "go test -race ./internal/lakerecords -run '^TestTrinoSummaryPhysicalReclamation$' -count=1 -v -timeout=240s",
+    "environment": "explicit COUNT_TASK_CONTROL_TEST, LAKE_POSTGRES_DSN, COUNT_TASK_CATALOG_ENDPOINT, TRINO_SUMMARY_TEST_ENDPOINT and TRINO_SUMMARY_TEST_OBJECTS; reproduction in trino-summary/README.md",
+    "fixture": "task_control_1794101545955038000",
+    "collections": 513,
+    "admission_definition_bytes": 4514604,
+    "test_seconds": 75.03,
+    "package_seconds": 76.996,
+    "published_generations": [
+      {"role": "historical, actively held pin", "scratch_tables": 5, "objects": 26, "parquet_files": 5, "bytes": 148972, "remaining_objects": 0, "native_purge_wait_seconds": 9.360},
+      {"role": "current, pinned", "scratch_tables": 5, "objects": 26, "parquet_files": 5, "bytes": 149169, "remaining_objects": 0, "native_purge_wait_seconds": 8.890}
+    ],
+    "published_total": {"tables": 10, "objects": 52, "parquet_files": 10, "bytes": 298141},
+    "retired_unpublished_regression": {"tables": 10, "objects": 61, "parquet_files": 12, "bytes": 284439, "remaining_objects": 0, "native_purge_wait_seconds": 5.940},
+    "faults": ["ownership checkpoint COMMIT failure before purge", "native purge succeeds but reply is lost", "progress COMMIT failure after purge", "fresh Admission instance on every retry"],
+    "assertions": ["no deletion before all jobs quiesce", "at most one table per cleanup turn", "current/historical source references remain exact", "expired pin with active use survives", "current and historical snapshot query results remain exact", "protected serving object keys/sizes/ETags unchanged", "old publication replay cannot replace current publication", "unregistered probe within each owned root reclaimed natively", "two hosts automatically finish 513-source publication and scratch cleanup", "autonomous values and all field-statistic rows equal independently staged output"]
+  },
+  "regressions": [
+    {"command": "go test -race ./internal/lakerecords -run '^TestTrinoSummary(PublishedCleanup|HostPublicationParity|OutputCleanup)' -count=1 -v -timeout=180s", "package_seconds": 19.599, "result": "pass"},
+    {"command": "go test -race ./internal/lakerecords -run '^Test(TrinoSummary|FieldValueCaptureCollectionLocalCleanup$|CountSummaryPagedSourcesControl$)' -count=1 -v -timeout=360s", "package_seconds": 132.541, "result": "pass", "scope_lifecycle_seconds": 38.24, "all_five_sigkill_cases_seconds": 31.32, "new_guard_checks": ["unpublished and unreleased generations cannot authorize scratch deletion", "completed cleanup performs no catalog IO", "old execution is fenced", "published generation still cannot enter retirement", "idle upgrade backfill runs once"], "explicit_skips": ["opt-in Metaspace diagnostic", "separately run physical-object inventory gate", "child-process entry point outside child mode"]},
+    {"command": "go test -race ./internal/execution/trino -count=1 -timeout=90s", "control_database_enabled": true, "package_seconds": 2.262, "result": "pass"},
+    {"command": "go vet ./internal/lakerecords ./internal/execution/trino", "result": "pass"}
+  ],
+  "limits": ["Native assembly snapshot-history maintenance remains unimplemented; REST metadata retains its 8-MiB cap.", "No historical serving-generation reclamation is authorized by this change.", "Physical reclamation is qualified only for the isolated hard-delete unversioned bucket profile, not versioned S3.", "This is integrated deterministic lifecycle/recovery evidence, not a live-model or distributed capacity measurement.", "The application image was not rebuilt or its HTTP-ingestion gate rerun this turn; production host/control source paths were exercised directly.", "Upgrade backfill is idle-priority; new publications always include cleanup in their normal host lifecycle."],
+  "cleanup": "Only regenerable synthetic scratch/retired test outputs were purged. Serving data, source data and volumes are retained. The isolated services are stopped after verification."
+}

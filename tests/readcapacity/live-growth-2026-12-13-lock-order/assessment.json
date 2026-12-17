@@ -1,0 +1,37 @@
+{
+  "decision": "REJECT",
+  "date_mountain": "2026-12-13",
+  "protocol": "../live-growth-protocol.json",
+  "protocol_sha256": "6a663114e02288cea9267201c052b2e3faeb5c2e57bf028c162dcd68fe4be6b9",
+  "baseline": "../live-growth-2026-12-13-matches/assessment.json",
+  "profile": "Fresh local MinIO/Iceberg warehouses, DuckDB, Go publisher, Spark preparation, test-only Gemini 2.5 Flash JSON relay. The 16x change is the HTTP corpus, 345 to 5520 records. Each independent large reader still queried the same 5767168 records under 512 MiB and one CPU. Model inference and host harness are outside Docker accounting.",
+  "changes": [
+    "Adopt newly sealed artifacts for exact cursor snapshots. Reuse the reader digest implementation for framed subtree checks. See ../live-growth-2026-12-13-readwork/diagnostics/README.md and its rejected measurement.",
+    "Prefer a guarded direct scan on small prepared joins. Preserve both actual and expected collection identities. Permit one final budgeted model attempt after consecutive 503s. See ../live-growth-2026-12-13-scan/diagnostics/README.md and its interrupted comparison.",
+    "Lock the collection parent before the count transition work row and shard. A deterministic PostgreSQL collision failed before the fix with 40P01 and passed 10/10 after. See diagnostics/p4-lock-before.log and diagnostics/p4-lock-after.log. Zero deadlocks logged in the final run. The 30 s seed publication deadline and all comparison gates are unchanged."
+  ],
+  "axes": {
+    "unrelated_growth": {
+      "decision": "FAIL",
+      "evidence": "Growth completed 1146 of 2224 small-arm equivalent answers in-window, 51.53% vs 50% required and 855/1823 previously. Mean growth sum fell from 249.4 to 164.9 ms and records from 309.5 to 252.4 ms. Mixed bucket traffic per completion was 1.991x. Selective records p95 rose from 198 to 893 ms, 4.510x vs maximum 4x. Of 576 selective attempts, 37 exceeded 792 ms, 16 of those before the first burst became visible. This mixed measurement cannot certify isolated physical pruning."
+    },
+    "relevant_growth": {
+      "decision": "PASS",
+      "evidence": "Finite spill screen only. 27/27 large queries correct within 20 seconds including trailing responses. Longest 13.418 seconds. The live growth sum matched 268837 across 2057 qualifying parents."
+    },
+    "added_capacity": {
+      "decision": "FAIL",
+      "evidence": "Scripted 990 to 2224 exact completions (2.246x). Large 6 to 8 (1.333x, minimum 1.5x). The two fifth completions at 60669 and 60668 ms are excluded by the 60 s window."
+    },
+    "sustained_reads_and_writes": {
+      "decision": "PASS",
+      "evidence": "Short windows only. 4370/4370 scripted responses exact, 60 writes visible in at most 9.284 s per burst. All five queues empty within 5.786, 0.690 and 3.908 s after each window. No conclusion about long-duration retention."
+    },
+    "intelligence_and_accuracy": {
+      "decision": "FAIL",
+      "evidence": "15/15 plans correct, 14/15 exact answers at required sources. Growth question 2 began at 9284 ms and finished at 25281 ms after a 503 and retry. It returned 2057. Every actual collection ID and source pair matches burst 2, visible at 23944 ms. Burst 1 at launch expected 2016. See growth/report.json, Live.Questions[1] and API.Batches[0:2]. The later result earns no credit. 18 provider attempts. The consecutive-503 recovery case was tested with a simulated transport."
+    }
+  },
+  "accounting": "Valid setup and measurement accounting in each arm. Peak independent reader memory 443826176 bytes and peak spill 233144320 bytes. Minimum free 2314140 KiB. See inventory.json for manifest coverage. No deletion of old objects inferred safe.",
+  "consequence": "Keep the lock-order correction and read improvements. Require stable question source identity under delayed inference, selective tail latency and independent large throughput on one build. Do not rerun unchanged or combine passing arms across runs."
+}

@@ -1,0 +1,143 @@
+{
+  "gate": "P3.S3 independent-write discovery and opaque-description latency",
+  "protocol": "questions-prose-prefetch-protocol-2026-10-13.json",
+  "baseline": "questions-readiness-fix-2026-10-13.json",
+  "implementation": "Optional DescriptionTermReader behind existing metadata interfaces: bounded literal-OR question words, existing SQL indexes, exact inferred-field hydration with all conflicting field notes, complete match pages only, no ranking/embeddings/new service. Query responses expose any_text provenance. Existing typed execution, source/authority/revision, array and exact-aggregate guards remain.",
+  "first_scripted": {
+    "log": "questions-growth-scripted-prose-prefetch-first-2026-10-13.log",
+    "loaded_exact": "8/8",
+    "recovery_exact_replays": "6/6",
+    "independent_writes": 51,
+    "stub_calls": 39,
+    "elapsed_seconds": 88.62
+  },
+  "first_live": {
+    "log": "questions-growth-live-prose-prefetch-first-2026-10-13.log",
+    "verdict": "FAIL retained: six of eight loaded answers exact; two loaded deadlines, all recovery exact",
+    "model": "gpt-5.4-2026-03-05",
+    "reasoning": "medium",
+    "output_tokens": 4096,
+    "provider_deadline_seconds": 28,
+    "api_deadline_seconds": 30,
+    "loaded_exact": "6/8",
+    "quiescent_exact_replays": "4/4",
+    "post_lag_exact_replays": "2/2",
+    "accepted_wrong_answers": 0,
+    "independent_writes": 150,
+    "additional_paused_profile_writes": 2,
+    "readiness_ms": {"min": 625, "max": 929},
+    "provider_calls": 38,
+    "reported_tokens": {"input": 113107, "output": 14397},
+    "usage_caveat": "Canceled calls may have unreported usage; not a billing total.",
+    "literal_loaded": [
+      {"case": "array", "status": 504, "ms": 30003, "provider_attempts": 5},
+      {"case": "multi-join-sum", "exact": true, "ms": 12199, "calls": 2},
+      {"case": "zero", "exact": true, "ms": 14363, "calls": 4},
+      {"case": "discovered-array", "exact": true, "ms": 10238, "calls": 2}
+    ],
+    "opaque_loaded": [
+      {"case": "array", "exact": true, "ms": 24084, "calls": 4},
+      {"case": "multi-join-sum", "status": 504, "ms": 30002, "provider_attempts": 3},
+      {"case": "zero", "exact": true, "ms": 7395, "calls": 2},
+      {"case": "discovered-array", "exact": true, "ms": 20206, "calls": 4}
+    ],
+    "opaque_recovery_ms": [11542, 13555, 11993],
+    "opaque_recovery_calls_per_question": 2,
+    "literal_catalog": {"schema_reads": 1658, "field_page_reads": 127, "exact_field_reads": 0, "catalog_ms": 26354, "cache_hits": 12, "cache_misses": 46},
+    "opaque_catalog": {"schema_reads": 1863, "field_page_reads": 87, "exact_field_reads": 33, "catalog_ms": 30601, "cache_hits": 1, "cache_misses": 6},
+    "counter_scope": "Catalog-port counters include setup, readiness polling and recovery; not SQL statement counts or isolated query cost. Sequential one-reader/one-writer lanes, not multi-reader capacity."
+  },
+  "diagnosed_corrections": [
+    "Initial collection-search miss followed by a unique match skipped prefetch because eligibility was fixed to turn 1. Allow the first unique complete root after prior complete misses, once only; guard the negative pages, reject prior ambiguous/incomplete pages. Deterministic miss-resolve-query case now takes three model calls.",
+    "Optional 500-ms candidate staging expired before shared profile catch-up could finish; its generation wrapper also rejected forward publication. The single candidate opportunity now gets 500 ms plus only the remaining shared readiness allowance (<=2.5 seconds, unchanged API deadline), with at most three forward-publication restagings and complete discovery-evidence rechecks. No-progress inconsistent indexes reject without further inference. A 700-ms stale-profile test stays on a two-call query path at the new generation.",
+    "Development-only test failures: initial wrapper hid optional exact FieldLookup; fixed by preserving that capability. A fake collection page lacked required coverage/freshness fields; corrected fixture. Earlier rejection of a permanently inconsistent index intentionally changes the stale-discovery test from two model calls to one, still requiring conflict and zero execution."
+  ],
+  "catchup_scripted_failure": {
+    "log": "questions-growth-scripted-prose-prefetch-catchup-2026-10-13.log",
+    "loaded_exact": "7/8",
+    "failure": "Literal discovered-array conflicts after the first model call during speculative candidate preparation; all six recovery/replays pass",
+    "correction": "No-progress detection compared only admitted generations. A speculative frontier neighbor can publish while admitted root/neighbor generations remain unchanged. Restage that bounded frontier instead of declaring the whole index permanently inconsistent. A deterministic leaf-publication regression verifies the case with two model calls, retaining all ordinary drift/authority checks."
+  },
+  "corrected_scripted": {
+    "log": "questions-growth-scripted-prose-prefetch-frontier-2026-10-13.log",
+    "loaded_exact": "8/8",
+    "quiescent_exact_replays": "4/4",
+    "post_lag_exact_replays": "2/2",
+    "model_stub_calls": 28,
+    "calls_per_question": 2,
+    "independent_writes": 36,
+    "readiness_ms": {"min": 628, "max": 856},
+    "elapsed_seconds": 73.21,
+    "literal_catalog": {"schema_reads": 647, "field_page_reads": 125, "exact_field_reads": 0, "catalog_ms": 9015, "cache_hits": 17, "cache_misses": 44},
+    "opaque_catalog": {"schema_reads": 658, "field_page_reads": 87, "exact_field_reads": 37, "catalog_ms": 9688, "cache_hits": 4, "cache_misses": 6}
+  },
+  "frontier_live_failure": {
+    "log": "questions-growth-live-prose-prefetch-frontier-2026-10-13.log",
+    "loaded_exact": "7/8",
+    "recovery_exact_replays": "6/6",
+    "independent_writes": 126,
+    "accepted_wrong_answers": 0,
+    "reported_tokens": {"input": 108556, "output": 14469},
+    "failure": "Opaque array times out at 30002 ms: search 5030 ms, inspect 7173 ms, select_descriptions 12713 ms, canceled query 2376 ms. The other loaded answers take 9244–20473 ms. Literal post-lag recovery uses three calls and 25186 ms; other recovery questions use two calls.",
+    "correction": "Do not permanently disqualify metadata preparation when optional inspection fails: allow the same once-only opportunity after successful explicit inspection of the unique root. Deterministic injected-failure regression passes in three calls. Previous stage logging cannot establish why this particular optional inspection failed; add bounded counts and synthetic search diagnostics, not an unsupported causal claim. Existing fallback tests now expect one additional bounded frontier read; safety and model-call assertions are unchanged.",
+    "elapsed_seconds": 228.35
+  },
+  "inspection_recovery_scripted": {
+    "log": "questions-growth-scripted-prose-prefetch-inspection-2026-10-13.log",
+    "loaded_exact": "8/8",
+    "recovery_exact_replays": "6/6",
+    "model_stub_calls": 28,
+    "independent_writes": 36,
+    "elapsed_seconds": 73.90,
+    "scope": "After explicit-inspection eligibility correction; precedes the subsequent enumeration compatibility fix, whose deterministic regression checks ordinary continuation and duplicate rejection after OR prefetch.",
+    "observation": "One worker commit-outcome verification retry reconciled successfully; all exact source-ledger answers and recovery checks passed. No query-oracle or budget change."
+  },
+  "checks": [
+    "Final API/catalog/query race suites and static checks pass; bounded terms, cancellation, partial-page fallback, unmatched conflicting notes, competing field retention, field/meaning drift and forged-ID rejection. Explicit inspection recovery, speculative forward-neighbor restaging and ordinary description pagination after term prefetch are covered.",
+    "Real SQL term-OR union, deduplication, literal wildcard/SQL-injection escaping, tenant/collection isolation, keyset paging and revision fence pass",
+    "Final-source real SQL description pages, eleven existing bucket-backed wide/paged-description cases and the independent exact array/compound/integer oracle pass sequentially; API and lake go vet pass.",
+    "One non-escalated local race invocation was blocked by sandbox localhost restrictions; the authorized localhost-enabled final race suite passes. No suite claim for legacy internal/records tests.",
+    "Markdown local-path checker: 181 files, zero broken paths; evidence/protocol JSON parsed."
+  ],
+  "final_live": {
+    "log": "questions-growth-live-prose-prefetch-inspection-2026-10-13.log",
+    "verdict": "PASS: eight loaded answers and all six recovery/replays exact; no wrong accepted answers, supported refusals, readiness failures or timeouts",
+    "model": "gpt-5.4-2026-03-05",
+    "reasoning": "medium",
+    "output_tokens": 4096,
+    "provider_deadline_seconds": 28,
+    "api_deadline_seconds": 30,
+    "loaded_exact": "8/8",
+    "quiescent_exact_replays": "4/4",
+    "post_lag_exact_replays": "2/2",
+    "accepted_wrong_answers": 0,
+    "independent_writes": 98,
+    "additional_paused_profile_writes": 2,
+    "readiness_ms": {"min": 619, "max": 1071},
+    "provider_calls": 29,
+    "call_distribution": {"two_calls": 13, "three_calls": 1},
+    "reported_tokens": {"input": 108789, "output": 12187},
+    "literal_loaded": [
+      {"case": "array", "exact": true, "ms": 20925, "calls": 3},
+      {"case": "multi-join-sum", "exact": true, "ms": 10152, "calls": 2},
+      {"case": "zero", "exact": true, "ms": 9399, "calls": 2},
+      {"case": "discovered-array", "exact": true, "ms": 12434, "calls": 2}
+    ],
+    "opaque_loaded": [
+      {"case": "array", "exact": true, "ms": 10959, "calls": 2},
+      {"case": "multi-join-sum", "exact": true, "ms": 12200, "calls": 2},
+      {"case": "zero", "exact": true, "ms": 9278, "calls": 2},
+      {"case": "discovered-array", "exact": true, "ms": 10292, "calls": 2}
+    ],
+    "literal_recovery_ms": [12634, 13486, 10518],
+    "opaque_recovery_ms": [13461, 19603, 11499],
+    "recovery_calls_per_question": 2,
+    "paused_profile": {"status": [409, 409], "ms": [2381, 2361], "model_calls": 0, "accepted_answers": 0},
+    "literal_catalog": {"schema_reads": 1331, "field_page_reads": 134, "exact_field_reads": 0, "catalog_ms": 21536, "cache_hits": 14, "cache_misses": 53, "cache_entries": 53, "cache_bytes": 245310},
+    "opaque_catalog": {"schema_reads": 1146, "field_page_reads": 87, "exact_field_reads": 40, "catalog_ms": 17283, "cache_hits": 3, "cache_misses": 6, "cache_entries": 6, "cache_bytes": 217702},
+    "elapsed_seconds": 194.93,
+    "scope": "Sequential one-reader/one-independent-writer lanes, unchanged fixed synthetic cases and independent source-ledger exact grading. Counters include setup, readiness and recovery, not isolated SQL/query cost. Finite regression pass, not general recall or multi-reader/added-resource qualification. The literal array exercises initial-miss recovery; transient explicit-inspection recovery is covered deterministically, not established as exercised in this live trial."
+  },
+  "cleanup": "Four isolated qualification containers stopped and verified exited; volumes, synthetic data and all evidence preserved.",
+  "final_result": "Reproduced P3.S3 single-reader discovery availability gate passes on final source. Preserve every failed trial; next is frozen multi-reader/added-resource qualification, not an unchanged favorable rerun."
+}

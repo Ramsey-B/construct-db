@@ -1,0 +1,87 @@
+{
+  "date": "2026-11-08",
+  "gate": "T2.C foreground executor port, protected record pages and startup recovery",
+  "status": "pass_opt_in_application_slice_full_T2_exit_matrix_pending",
+  "subsequent_correction": "trino-query-api-2026-11-08.json discovered and fixed an ordinary single-collection QueryExecutor bypass. This historical run proves answer/cursor behavior but its aggregate namespace journal check did not prove those ordinary queries ran on Trino. The later per-query matrix supersedes that routing claim.",
+  "implementation": {
+    "foreground_selector": "COLLECTION_QUERY_EXECUTOR=trino; default duckdb; independent of COLLECTION_COUNT_SUMMARY_WORKER",
+    "port": "CollectionAPI.QueryExecutor dispatches ordinary, inferred, tree, snapshot and page reads; capture/authority/cursor logic stays shared",
+    "pagination": "Whole-source guards unchanged; distinct matching keys, UTF-8 byte order, rows+1 candidates, contiguous raw-byte prefix; no full-result count or OFFSET",
+    "decoding": "Terminal shape, row/byte reconciliation, original SHA-256 hashes, strict cursor progression; no partial output or oversized-record skipping",
+    "cursor_protocol": "Existing persisted signed cursor format, tenant/authority checks, fixed five-minute lifetime and exact snapshot pins",
+    "recovery": "Explicit foreground host runs periodic recovery even with optional discovery disabled; cancellation/shutdown never substitute for final remote proof",
+    "closed_journal_cleanup": "Bounded locked batches after one-hour grace; indexed pin/execution hold check; unknown/active/closing executions never age out",
+    "fallback": false,
+    "remaining_duckdb_roles": "Lightweight default; ingestion, profiling, occurrence work and capture read-after-write checks remain unchanged. Initial Trino reads authoritative raw columns, not scalar artifacts."
+  },
+  "native_protected_gate": {
+    "command": "TRINO_SUMMARY_TEST_CONTROL=<local-test-postgres> TRINO_SUMMARY_TEST_ENDPOINT=http://127.0.0.1:18080 TRINO_SUMMARY_TEST_CATALOG=http://127.0.0.1:18181 go test -race ./internal/lakerecords -run '^TestTrinoQuery' -count=1 -timeout=120s",
+    "result": "pass",
+    "elapsed_seconds": 10.294,
+    "cases": [
+      "original raw/count/sum after replacement/deletion during protected use",
+      "existing registered-before-dispatch child SIGKILL and remote retirement",
+      "signed continuation after deletion and reconstruction in a fresh reader/API instance",
+      "exact replay, Unicode ordering, empty terminal page",
+      "tampered signature, foreign tenant and closed cursor rejection",
+      "contiguous byte-budget prefix and oversized-first-record error",
+      "bounded closed journal cleanup and unknown-remote preservation"
+    ],
+    "final_cleanup_refinement": "Hold lookup now uses existing namespace/token/execution index, avoiding a namespace-wide use scan.",
+    "final_control_regression_seconds": 3.980,
+    "final_control_command": "TRINO_SUMMARY_TEST_CONTROL=<local-test-postgres> go test -race ./internal/lakerecords -run '^TestTrinoQuery(ClosedCleanup|Journal|AutomaticRecovery|Rejects)' -count=1 -timeout=60s"
+  },
+  "native_semantic_oracles": {
+    "command": "TRINO_SUMMARY_TEST_ENDPOINT=http://127.0.0.1:18080 TRINO_SUMMARY_TEST_CATALOG=http://127.0.0.1:18181 TRINO_SUMMARY_TEST_OBJECTS=http://127.0.0.1:19000 go test -race ./internal/execution/trino -run '^TestQuery(Plan|RecoveredPlan)TrinoIceberg$' -count=1 -timeout=240s",
+    "result": "pass",
+    "elapsed_seconds": 66.881,
+    "coverage": "Existing 14 shared plans twice, complete/incomplete profiles and typed groups; all record-plan cases additionally traversed as one-record pages, exact IDs/raw bytes and identical guard SQL required"
+  },
+  "built_application": {
+    "tenant": "trino-foreground-20261108a",
+    "collection_prefix": "foreground_20261108a",
+    "warehouse": "trino_application",
+    "coordinator_image": "sha256:a3a7d922f8b6370f00647d34fe242254922f7d2e9cd5fc17499b416e030c3e5e",
+    "final_application_image": "sha256:4afac07c6d458be76c1ab59b5f453659347cfea95f89b6d2f8feed54dd0b9cae",
+    "resources_each": {"cpus": 2, "memory_bytes": 2147483648, "oom_killed": false, "restart_count": 0},
+    "coordinator_pids_limit": 512,
+    "limits_increased": false,
+    "full_gate": {
+      "command": "TRINO_APPLICATION_TEST=1 TRINO_APPLICATION_TENANT=trino-foreground-20261108a TRINO_APPLICATION_PREFIX=foreground_20261108a TRINO_APPLICATION_EXPECT_QUERY_EXECUTOR=trino go test -race ./tests/lakecontract/trinoapplication -count=1 -v -timeout=360s",
+      "elapsed_seconds": 72.044,
+      "result": "pass",
+      "coverage": "HTTP-only writes/idempotent retries; automatic schemas/occurrences/count publication; exact raw GET/count/query and signed-page union; replacement and deletion; foreground execution journal must advance",
+      "before_final_cleanup_lookup_refinement": true
+    },
+    "final_image_prepare": {
+      "elapsed_seconds": 5.615,
+      "result": "pass; verify-only fresh queries and signed pages, unchanged published generation; outstanding public cursor saved in exclusive private synthetic test artifact"
+    },
+    "final_image_restart": {
+      "elapsed_seconds": 4.067,
+      "result": "pass after force-recreating application container; exact saved outstanding cursor response replayed then closed; no record writes",
+      "generation_unchanged": "trino_dfcdcb91742f65428243ad288c7630c195cd96b8835fd88a11221edcfa943c9c",
+      "reproduction": "Use TRINO_APPLICATION_VERIFY_ONLY=1 and TRINO_APPLICATION_CURSOR_FILE=/tmp/<unique>.json in both phases; add TRINO_APPLICATION_CURSOR_PREPARE=1 only before recreation. Keep the same tenant/prefix/EXPECT_QUERY_EXECUTOR and finish inside five minutes."
+    }
+  },
+  "regressions": [
+    {"suite": "Trino/queryspec/API/host race tests, no live services enabled", "result": "pass", "trino_seconds": 2.083, "api_seconds": 49.007, "host_seconds": 2.067},
+    {"suite": "DuckDB shared query/array/tree/cursor regression", "result": "pass", "elapsed_seconds": 22.694},
+    {"suite": "root go test ./... -run '^$'", "result": "pass; compile only"},
+    {"suite": "go vet execution/trino, lakerecords, collectionhost, json-collections and application harness", "result": "pass"},
+    {"suite": "documentation links", "result": "184 Markdown files, 3574 local destinations, zero broken paths; retired implementation links changed to explicitly historical text"}
+  ],
+  "setup_failures": [
+    "First shared native-oracle invocation omitted the mandatory explicit MinIO endpoint; rejected before SQL. Corrected invocation passed unchanged.",
+    "Sandboxed broad regression could not bind httptest loopback listeners; rerun with loopback permission passed. No product behavior was changed for this."
+  ],
+  "remaining": [
+    "Full selected-profile API replay/array/join/group/schema-refetch-replan exit matrix and explicit raw/projection-layout comparison",
+    "T3 resource/cost and distributed capacity qualification",
+    "T4 live-model/product qualification"
+  ],
+  "default_foreground_engine_changed": false,
+  "test_services_stopped_after_completion": true,
+  "volumes_and_failed_evidence_preserved": true,
+  "aws_or_model_calls": 0
+}

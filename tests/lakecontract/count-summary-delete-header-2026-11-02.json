@@ -1,0 +1,63 @@
+{
+  "gate": "P4.V bounded unindexed deletion groups through discovery and worker execution",
+  "status": "local_projection_inventory_and_worker_exactness_pass",
+  "hypothesis": "Reconstruct and persist indexes for only file_path,pos once per oversized unindexed deletion group, then reuse them across discovery windows and workers without decoding prefixes or nested deleted payloads, weakening deletion semantics, or raising limits.",
+  "scope": "Qualification count-task path. MinIO/PostgreSQL fixtures seed captured physical inputs; real Iceberg snapshot discovery is a separate regression. No new service, source rewrite, AWS resources, model calls or service activation.",
+  "contract": {
+    "projection": "Projected v2 manifest binds canonical column ordinals, snapshot/object/group interpretation proof, immutable object identity, original footer, wire lengths and hashes. Unselected columns have zero lengths and no private index pointers. Existing all-column v1 artifacts remain readable with unchanged encoding.",
+    "inventory": "Shared physical owner commits before PUT; ready reference commits with the durable cursor after verification. Links commit to the reference through their identity and range-tree hashes. Group completion clears the cursor reference. Original owner prefix survives cancellation and takeover by another protected build.",
+    "budgets": "Initial preflight, footer reopen, header reconstruction and artifact reads share the existing per-turn read allowance. Worker index/tree/footer/preflight/payload reads share its deletion-read allowance. Selected rows count toward the delete-row cap; projection does not raise 16-MiB page-work, 1-MiB offset-index or 64-KiB manifest bounds. Upload/verification IO is separately bounded by artifact size, not counted as source read traffic.",
+    "failure": "Missing/corrupt/mismatched metadata rejects; workers never silently reconstruct or drop deletes. Single oversized pages/dictionaries still reject. No automatic artifact reclamation or lease-expiry deletion is enabled.",
+    "compatibility": "New HeaderIndex fields omit zero values, preserving legacy cursor/link JSON and keys. Projected links require upgraded coordinators/workers together; older workers cannot admit the unindexed byte-oversized source. Small unindexed row windows retain their original prefix-decoding behavior."
+  },
+  "nested_payload_component": {
+    "test": "TestCountSummaryDeleteHeaderProjection",
+    "page_versions": ["V1", "V2"],
+    "rows_each": 8192,
+    "windows_each": 2,
+    "unique_positions_each": 4096,
+    "boundary_positions": 12,
+    "payload_reads": 0,
+    "header_reads_each": 385,
+    "index_bytes_each": 717,
+    "checks": "A reader rejects any access into the nested/repeated payload chunk. All unique positions and a cross-window query are exact. Wrong/empty/duplicate/reordered projections reject. A second-window query fits a 4096-row allowance without prefix charging; 4095 rejects. One-under measured aggregate read allowance rejects, including artifacts. Missing manifest rejects."
+  },
+  "minio": {
+    "test": "TestCountSummaryDeleteIndexBucket/byte-pages-unindexed-v1 and v2",
+    "per_fixture": {"source_groups": 1, "source_rows": 32768, "windows": 2, "inventory_turns": 7, "binding_turns": 1, "exact_queried_positions": 128, "owner_rows": 1, "ready_rows": 1},
+    "v1": {"inventory_read_bytes": 249066, "full_scan_worker_read_bytes": 48987, "indexed_worker_read_bytes": 51512},
+    "v2": {"inventory_read_bytes": 254396, "full_scan_worker_read_bytes": 50291, "indexed_worker_read_bytes": 52807},
+    "cost_interpretation": "Worker source/index reads are about 5% higher than a full scan on these very compressed fixtures. This qualifies bounded subdivision and exactness, not a speedup. Discovery reads are separate; upload verification and control traffic are not included in these read counters.",
+    "checks": "Reload durable inventory every turn, replay uncommitted window checkpoints, exact independent position oracle, duplicates, full-range/boundary/tail queries, range-tree validation and forged-charge rejection."
+  },
+  "shared_recovery": {
+    "test": "TestCountSummaryDeleteHeaderSharedRecovery",
+    "environment": "Real PostgreSQL shared physical inventory with in-memory immutable bucket port; separate from the MinIO gate",
+    "sequence": "Commit owner without uploads; cancel original build; replace build with a different output prefix; lose acknowledgement after successful manifest upload; resume same original prefix and finish discovery.",
+    "index_put_attempts": 4,
+    "lost_upload_acknowledgements": 1,
+    "links": 2,
+    "exact_delete_rows": 8192,
+    "ownership": "Every PUT queries PostgreSQL and requires a committed owner. No further PUT occurs during decoding. Source protection is held during each turn."
+  },
+  "validation": {
+    "component": "Nested-payload projection and worker guards PASS for both page versions; shared recovery PASS. Initial shared fixture used a nonconforming task prefix and correctly failed validation; fixed fixture prefix without weakening the guard.",
+    "real_iceberg": "Automatic captured-snapshot discovery PASS: 3 data files, 4 delete files, 3 tasks, 40 exact memberships, coordinator recreated every turn and newer catalog head ignored.",
+    "vet": "go vet ./internal/lakerecords PASS",
+    "race": "PASS 137.008s: all eleven deletion bucket modes, nested-payload projection, shared-owner recovery, durable index guards/process restore, real-Iceberg/shared-inventory regressions and unindexed data worker crash. No race reports or selected-test skips; existing macOS LC_DYSYMTAB linker warning only.",
+    "full_suite": "go test ./... -count=1 -timeout=8m PASS: lakerecords 49.872s, records 143.911s, architecture 9.079s. External-service gates run separately with the explicit fixture environment.",
+    "documentation": "183 Markdown files / 3187 local destinations / zero broken paths; evidence JSON valid."
+  },
+  "repeat": {
+    "services": "tests/lakecontract/compose.count-summary-tasks.yaml --profile inventory, isolated local MinIO/PostgreSQL/Lakekeeper; bootstrap fresh catalog once",
+    "environment": "COUNT_TASK_CONTROL_TEST=1 COUNT_TASK_MINIO_ENDPOINT=http://127.0.0.1:<objects> COUNT_TASK_CATALOG_ENDPOINT=http://127.0.0.1:<catalog> LAKE_POSTGRES_DSN=<disposable DSN> LAKE_EXTENSION_DIRECTORY=<qualified extensions>",
+    "command": "go test -race ./internal/lakerecords -run '^TestCountSummary(DeleteHeader.*|DeleteIndexBucket|DeleteIndexGroupGuards|DeletePage.*|HeaderIndexDurable.*|AutomaticIcebergInventory|SharedIcebergInventory|UnindexedBucketCrashRecovery)$' -count=1 -v -timeout=240s"
+  },
+  "cleanup": "Removed only the isolated count-task Compose containers/network and regenerable tmpfs test data. All six pre-existing application containers remain running. No AWS/model spend.",
+  "remaining": [
+    "Individually oversized pages/dictionaries and process-allocation qualification",
+    "Source-aware artifact reclamation with proven reader quiescence",
+    "Collection-specific execution reuse, distributed reduction/publication and added-worker throughput",
+    "Service activation remains gated on the complete bounded task pipeline"
+  ]
+}

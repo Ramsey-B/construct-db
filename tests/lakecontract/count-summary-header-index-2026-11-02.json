@@ -1,0 +1,47 @@
+{
+  "gate": "P4.V source-position-preserving handling of unindexed byte-oversized physical groups",
+  "status": "qualification_adapter_pass; automatic_inventory_and_durable_reuse_not_implemented",
+  "hypothesis": "Bounded page-header traversal can reconstruct standard offset indexes without decoding prefixes or rewriting bucket objects; one cold late-window read should preserve exact rows and reduce source bytes at least 3x, counting reconstruction. Report request amplification separately.",
+  "implementation": {
+    "file": "internal/lakerecords/count_summary_header_index.go",
+    "contract": "One flat physical group; immutable source borrowed from guarded caller, footer cloned, standard index bytes exposed only through a private lazy reader. No bucket mutation or source-position renumbering.",
+    "limits": "Existing 64-KiB header / 1-MiB index bounds; 32767 total group page headers; caller-bounded header reads and footer; existing task byte limits unchanged. Encoded page work is not an Arrow RSS guarantee.",
+    "guards": "Header/chunk/row/decoded-total consistency; malformed/truncated source; cancellation; footer and one-under aggregate read limits; source replacement; eager partially indexed reader; indivisible page admission. Repeated levels, encryption and external chunks reject.",
+    "lifecycle": "Prepared readers borrow and never close caller inputs or mutate shared metadata. No automatic per-task reconstruction: durable source-bound reuse is the next gate. No service activation."
+  },
+  "local_exactness": {
+    "v1": {"rows": 32768, "tasks": 20, "source_bytes": 2316101},
+    "v2": {"rows": 32768, "tasks": 24, "source_bytes": 2264140},
+    "each_fixture": {"groups": 2, "header_reads": 102, "header_bytes": 34304, "index_bytes": 857, "task_compressed_cap": 204800, "task_decoded_cap": 358400},
+    "oracle": "Every original physical position and deterministic value, including nullable/dictionary columns; exact full coverage, deterministic index wire/checkpoint replay and unchanged complete source bytes."
+  },
+  "minio_cold_slice": {
+    "original_offset": 12544,
+    "exact_rows": 960,
+    "baseline_bytes": 1162962,
+    "baseline_requests": 6,
+    "reconstructed_bytes": 155726,
+    "reconstructed_requests": 67,
+    "byte_reduction": 7.468,
+    "scope": "Includes cold footer, one-group reconstruction, page preflight and payload. Excludes fixture upload/control traffic. Baseline is the retained old eager/prefix test reader, not a newly admitted oversized production task. This is a component bucket path, not automatic Iceberg discovery or model accuracy.",
+    "decision": "Reader mechanism passes; do not activate repeated reconstruction. Requests increase substantially, so persist/reuse source-bound indexes before automatic task enrollment. No latency or scale-out throughput claim."
+  },
+  "validation": {
+    "initial_local": "Both page versions and malformed/budget guards pass.",
+    "first_race": "PASS 30.308s: header-index components and real MinIO slice, existing page budgets and bucket seek regressions; no race reports. Existing macOS LC_DYSYMTAB linker warning.",
+    "full_suite": "go test ./... -count=1 -timeout=8m PASS: lakerecords 46.453s, records 141.286s, architecture 8.790s. Final lazy-reader safety guard and indivisible-page assertion verified by subsequent package/race reruns.",
+    "final_checks": "Final package PASS 40.769s. Final expanded race gate PASS 34.306s, including real MinIO, page-budget, mixed-index and deletion-window regressions; no race reports or selected-test skips. go vet PASS. 183 Markdown files / 3178 local destinations / zero broken paths; evidence JSON parses.",
+    "sandbox": "Initial full-package attempt could not bind a loopback httptest listener; rerun with local-network permission, without changing code or assertions.",
+    "cleanup": "Removed only the disposable test MinIO container/network and regenerable tmpfs test data. All six pre-existing application containers remain running. No AWS or model resources used."
+  },
+  "repeat": {
+    "services": "Only objects from tests/lakecontract/compose.count-summary-tasks.yaml; isolated colima-json-qualification context with disposable tmpfs data",
+    "command": "COUNT_TASK_MINIO_ENDPOINT=http://127.0.0.1:<objects> go test -race ./internal/lakerecords -run '^TestCountSummary(HeaderIndex.*|ByteOversizedPageTasks|Page.*|BucketPageSeeking)$' -count=1 -v -timeout=120s"
+  },
+  "remaining": [
+    "Durable captured-object-bound index reuse, recovery/cleanup and automatic inventory integration",
+    "Unindexed deletion-file integration and projected optional-payload handling",
+    "Individually oversized pages/dictionaries and groups exceeding reconstruction metadata/read budgets",
+    "Process allocation, request-cost and added-worker throughput qualification before activation"
+  ]
+}

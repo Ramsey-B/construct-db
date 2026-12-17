@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://constructdb.local/schemas/ui-command-v1.json",
+  "title": "UiCommand v1",
+  "oneOf": [
+    { "$ref": "#/$defs/navigate" },
+    { "$ref": "#/$defs/selection" },
+    { "$ref": "#/$defs/edgeFilter" },
+    { "$ref": "#/$defs/simple" },
+    { "$ref": "#/$defs/widget" },
+    { "$ref": "#/$defs/confirmation" }
+  ],
+  "$defs": {
+    "base": {
+      "type": "object",
+      "required": ["version", "command_id", "kind"],
+      "properties": {
+        "version": { "const": "ui-command-v1" },
+        "command_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "kind": { "type": "string" }
+      }
+    },
+    "navigate": {
+      "allOf": [
+        { "$ref": "#/$defs/base" },
+        { "type": "object", "additionalProperties": false, "required": ["version", "command_id", "kind", "to"], "properties": { "version": { "const": "ui-command-v1" }, "command_id": { "type": "string" }, "kind": { "const": "navigate" }, "to": { "type": "string", "pattern": "^/" } } }
+      ]
+    },
+    "selection": {
+      "allOf": [
+        { "$ref": "#/$defs/base" },
+        { "type": "object", "additionalProperties": false, "required": ["version", "command_id", "kind", "id"], "properties": { "version": { "const": "ui-command-v1" }, "command_id": { "type": "string" }, "kind": { "enum": ["select_collection", "select_field", "select_relationship"] }, "id": { "type": "string", "minLength": 1, "maxLength": 512 } } }
+      ]
+    },
+    "edgeFilter": {
+      "allOf": [
+        { "$ref": "#/$defs/base" },
+        { "type": "object", "additionalProperties": false, "required": ["version", "command_id", "kind", "value"], "properties": { "version": { "const": "ui-command-v1" }, "command_id": { "type": "string" }, "kind": { "const": "set_edge_filter" }, "value": { "enum": ["confirmed", "unconfirmed", "all"] } } }
+      ]
+    },
+    "simple": {
+      "allOf": [
+        { "$ref": "#/$defs/base" },
+        { "type": "object", "additionalProperties": false, "required": ["version", "command_id", "kind"], "properties": { "version": { "const": "ui-command-v1" }, "command_id": { "type": "string" }, "kind": { "enum": ["open_details", "close_details"] } } }
+      ]
+    },
+    "widget": {
+      "allOf": [
+        { "$ref": "#/$defs/base" },
+        { "type": "object", "additionalProperties": false, "required": ["version", "command_id", "kind", "widget_id"], "properties": { "version": { "const": "ui-command-v1" }, "command_id": { "type": "string" }, "kind": { "enum": ["focus_widget", "pin_widget", "unpin_widget"] }, "widget_id": { "type": "string", "minLength": 1, "maxLength": 128 }, "dashboard_id": { "type": "string", "maxLength": 128 } } }
+      ]
+    },
+    "confirmation": {
+      "allOf": [
+        { "$ref": "#/$defs/base" },
+        { "type": "object", "additionalProperties": false, "required": ["version", "command_id", "kind", "confirmation_id", "title", "payload"], "properties": { "version": { "const": "ui-command-v1" }, "command_id": { "type": "string" }, "kind": { "const": "request_confirmation" }, "confirmation_id": { "type": "string", "maxLength": 128 }, "title": { "type": "string", "maxLength": 256 }, "payload": { "type": "object" } } }
+      ]
+    }
+  }
+}

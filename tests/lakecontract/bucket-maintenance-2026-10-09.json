@@ -1,0 +1,3828 @@
+{
+  "date": "2026-10-09",
+  "gate": "P1 bucket-preserving combined data/manifest maintenance",
+  "decision": "Baseline and unchanged confirmation pass. Bucket clustering preserves scoped planning/commit pruning over two cycles and skips already-optimal unrelated buckets. Next qualify maintenance during foreground traffic; default layout/scheduler/API unchanged.",
+  "previous_report": "scoped-commit-2026-10-09.json",
+  "environment": {
+    "docker_context": "colima-json-qualification",
+    "compose": "tests/lakecontract/compose.yaml",
+    "base_image": "sha256:32a3ce23a18e3cad98b29848c5ded9eb9867706f0ccc7501518e7cc44b42798d",
+    "test_binary_sha256": "71b9ffa95279e7abc4030ac65e39d66e6d17298559581b312cfcf8651c5a21cf",
+    "maintenance_binary_sha256": "081024ab5b8b7b8d1ee3bf4b98478e1c4a00595231ab9fbc9b07c28ed1163323",
+    "runner_cpu": 2,
+    "runner_memory_bytes": 2147483648,
+    "runner_mounts": [],
+    "duckdb": "1.5.5",
+    "duckdb_threads": 2,
+    "duckdb_memory": "256MB",
+    "iceberg_extension": "45163a28",
+    "iceberg_sha256": "84e53979bccccf99cb0ffb389a5d4396092660750e571d34dea8ed38ba58dc60",
+    "lakekeeper": "0.14.0",
+    "catalog_cpu": 1,
+    "catalog_memory": "768MiB",
+    "postgres_cpu": 0.5,
+    "postgres_memory": "512MiB",
+    "minio_cpu": 0.5,
+    "minio_memory": "512MiB",
+    "toolchain": "go1.26.8",
+    "maintenance_upstream": "iceberg-go v0.7.0 + unchanged hash-locked scoped-commit patch",
+    "race_instrumented": true,
+    "build": "Reused pinned runner image, copied current sources, generated dependency copy with cmd/scoped-module -out /tmp/bucket-module; built -race -tags scopedcommit -modfile /tmp/bucket-module/go.mod. Root dependencies, module cache, Compose resources and scoped dependency patch unchanged."
+  },
+  "frozen_experiment": {
+    "command": "LAKE_SCOPED_COMPACTION=1 LAKE_SCOPED_COMMIT=1 LAKE_BUCKET_MANIFESTS=1 GOMAXPROCS=2 lake-test -test.run '^TestLakeBucket(Maintenance|MaintenanceFaults)$' -test.v -test.timeout 300s",
+    "target_records": 64,
+    "target_seed_files": 4,
+    "target_eligible_files_first_round": 5,
+    "shared_position_delete_files": 4,
+    "logical_tombstones": 1,
+    "unrelated_partitions": [
+      1,
+      10
+    ],
+    "unrelated_files": [
+      4,
+      40
+    ],
+    "records_per_unrelated_file": 4,
+    "layout": "Qualification-only bucket[16](record_id), spec 0; fixed IDs from testdata/scoped-ids.json.",
+    "cycles": 2,
+    "data_inputs_per_job": 2,
+    "steps": [
+      "Size-only merge deliberately creates a wide manifest; timed separately as make-wide.",
+      "Upstream clustering repairs wide/duplicate bucket groups; timed as repair-wide.",
+      "Two rounds: scoped data rewrite, bucket-manifests consolidation, exact current/held rows and three query oracles on both cuts, no-op and data-job replay.",
+      "Post-maintenance DuckDB replacement/deletion verifies changed records and every unaffected row fingerprint.",
+      "Both actions face concurrent replacement/delete conflict and dropped successful commit response."
+    ],
+    "gates": {
+      "planning_bytes_growth_max": 2,
+      "planning_opens_growth_max": 2,
+      "commit_bytes_growth_max": 2,
+      "commit_opens_growth_max": 2,
+      "wrong_accepted_answers": 0
+    },
+    "limits": {
+      "deadline_seconds": 30,
+      "file_opens": 256,
+      "read_bytes": 67108864,
+      "metadata_bytes": 8388608,
+      "write_bytes": 33554432,
+      "input_bytes": 8388608,
+      "data_files": 32,
+      "delete_files": 64,
+      "manifest_inputs": 32,
+      "selected_manifest_bytes": 1048576,
+      "each_selected_manifest_max_bytes": 262144,
+      "output_bucket_groups": 32,
+      "live_manifest_entries": 10000,
+      "catalog_requests": 16,
+      "catalog_response_bytes": 4194304,
+      "go_memory_soft_limit_bytes": 268435456
+    },
+    "allowed_runs": 2
+  },
+  "implementation": {
+    "action": "-kind bucket-manifests (explicit opt-in in existing executable)",
+    "selection": "Use native manifest-list summaries to select wide/unknown or overlapping/duplicate bucket groups; skip already-pure unique buckets before entry IO. Sorted wide-interval prefixes, not all-pairs comparison. Existing selected manifest/byte caps apply.",
+    "validation": "Read actual selected live entries before writing; require current single-bucket spec, data files, non-null int32 bucket in range. Cap distinct keys before upstream writers open. Compare complete file identities, effective sequences and v2 statistics before publication, then verify output bucket purity and exact native bounds.",
+    "publication": "Unchanged native Iceberg serialization, strict snapshot CAS/no-rebase, explicit action-bound snapshot job marker and response-loss reconciliation. No file deletion/expiry; scoped data jobs retain all delete files.",
+    "noop": "Already-optimal bounded groups do not stage a snapshot; manifest count may increase when a wide manifest splits into buckets.",
+    "phase_accounting": "Manifest jobs now expose planning/rewrite/commit deltas in addition to total IO."
+  },
+  "measurement_semantics": "Consumed bounded FileIO, not S3 wire bytes; catalog HTTP separately bounded. ManifestListBytes is a subset of consumed reads. CLI milliseconds include process startup and race-runtime exit delay. Make-wide is deliberate fixture setup and repair-wide is one-time repair; both are retained and charged separately. Steady cycle figures include one data job plus its following consolidation, not diagnostic no-op/replay calls.",
+  "runs": {
+    "baseline": {
+      "exit_code": 0,
+      "warehouses": [
+        "preflight_1791607678531864937",
+        "preflight_1791607705780792348",
+        "preflight_1791607755534734260",
+        "preflight_1791607765948051793",
+        "preflight_1791607776910238404",
+        "preflight_1791607785232640644"
+      ],
+      "costs": [
+        {
+          "result": {
+            "CommitMode": "bucket-exclusive",
+            "Kind": "data",
+            "Scope": "snapshot=7927233221719674797;spec=0;bucket=0",
+            "PlannedManifests": 0,
+            "SelectedManifests": 0,
+            "RemovedManifests": 0,
+            "AddedManifests": 0,
+            "VerifiedManifestFiles": 0,
+            "PlanningIO": {
+              "Opens": 3,
+              "ReadBytes": 16901,
+              "MetadataBytes": 16901,
+              "WriteBytes": 0,
+              "ManifestListBytes": 2299
+            },
+            "RewriteIO": {
+              "Opens": 6,
+              "ReadBytes": 43188,
+              "MetadataBytes": 0,
+              "WriteBytes": 31195,
+              "ManifestListBytes": 0
+            },
+            "CommitIO": {
+              "Opens": 5,
+              "ReadBytes": 23217,
+              "MetadataBytes": 23217,
+              "WriteBytes": 23390,
+              "ManifestListBytes": 6897
+            },
+            "TotalIO": {
+              "Opens": 14,
+              "ReadBytes": 83306,
+              "MetadataBytes": 40118,
+              "WriteBytes": 54585,
+              "ManifestListBytes": 9196
+            },
+            "Operation": "combined-data-0",
+            "Before": "7927233221719674797",
+            "After": "8514145881839468400",
+            "Replayed": false,
+            "Noop": false,
+            "PlannedDataFiles": 5,
+            "PlannedDeleteFiles": 4,
+            "RemovedDataFiles": 2,
+            "AddedDataFiles": 1,
+            "RemovedDeleteFiles": 0,
+            "InputBytes": 45147,
+            "OutputBytes": 31195
+          },
+          "round": 0,
+          "unrelated_files": 4,
+          "warehouse": "preflight_1791607678531864937"
+        },
+        {
+          "result": {
+            "CommitMode": "bucket-exclusive",
+            "Kind": "data",
+            "Scope": "snapshot=4492980621031466282;spec=0;bucket=0",
+            "PlannedManifests": 0,
+            "SelectedManifests": 0,
+            "RemovedManifests": 0,
+            "AddedManifests": 0,
+            "VerifiedManifestFiles": 0,
+            "PlanningIO": {
+              "Opens": 3,
+              "ReadBytes": 16900,
+              "MetadataBytes": 16900,
+              "WriteBytes": 0,
+              "ManifestListBytes": 2329
+            },
+            "RewriteIO": {
+              "Opens": 6,
+              "ReadBytes": 54594,
+              "MetadataBytes": 0,
+              "WriteBytes": 37831,
+              "ManifestListBytes": 0
+            },
+            "CommitIO": {
+              "Opens": 5,
+              "ReadBytes": 23245,
+              "MetadataBytes": 23245,
+              "WriteBytes": 23337,
+              "ManifestListBytes": 6987
+            },
+            "TotalIO": {
+              "Opens": 14,
+              "ReadBytes": 94739,
+              "MetadataBytes": 40145,
+              "WriteBytes": 61168,
+              "ManifestListBytes": 9316
+            },
+            "Operation": "combined-data-1",
+            "Before": "4492980621031466282",
+            "After": "1995110766469447379",
+            "Replayed": false,
+            "Noop": false,
+            "PlannedDataFiles": 4,
+            "PlannedDeleteFiles": 4,
+            "RemovedDataFiles": 2,
+            "AddedDataFiles": 1,
+            "RemovedDeleteFiles": 0,
+            "InputBytes": 56016,
+            "OutputBytes": 37831
+          },
+          "round": 1,
+          "unrelated_files": 4,
+          "warehouse": "preflight_1791607678531864937"
+        },
+        {
+          "result": {
+            "CommitMode": "bucket-exclusive",
+            "Kind": "data",
+            "Scope": "snapshot=2999203488771956767;spec=0;bucket=0",
+            "PlannedManifests": 0,
+            "SelectedManifests": 0,
+            "RemovedManifests": 0,
+            "AddedManifests": 0,
+            "VerifiedManifestFiles": 0,
+            "PlanningIO": {
+              "Opens": 3,
+              "ReadBytes": 17045,
+              "MetadataBytes": 17045,
+              "WriteBytes": 0,
+              "ManifestListBytes": 2438
+            },
+            "RewriteIO": {
+              "Opens": 6,
+              "ReadBytes": 43207,
+              "MetadataBytes": 0,
+              "WriteBytes": 31178,
+              "ManifestListBytes": 0
+            },
+            "CommitIO": {
+              "Opens": 5,
+              "ReadBytes": 23644,
+              "MetadataBytes": 23644,
+              "WriteBytes": 23538,
+              "ManifestListBytes": 7314
+            },
+            "TotalIO": {
+              "Opens": 14,
+              "ReadBytes": 83896,
+              "MetadataBytes": 40689,
+              "WriteBytes": 54716,
+              "ManifestListBytes": 9752
+            },
+            "Operation": "combined-data-0",
+            "Before": "2999203488771956767",
+            "After": "1026326026219689914",
+            "Replayed": false,
+            "Noop": false,
+            "PlannedDataFiles": 5,
+            "PlannedDeleteFiles": 4,
+            "RemovedDataFiles": 2,
+            "AddedDataFiles": 1,
+            "RemovedDeleteFiles": 0,
+            "InputBytes": 45165,
+            "OutputBytes": 31178
+          },
+          "round": 0,
+          "unrelated_files": 40,
+          "warehouse": "preflight_1791607705780792348"
+        },
+        {
+          "result": {
+            "CommitMode": "bucket-exclusive",
+            "Kind": "data",
+            "Scope": "snapshot=1386671175791084832;spec=0;bucket=0",
+            "PlannedManifests": 0,
+            "SelectedManifests": 0,
+            "RemovedManifests": 0,
+            "AddedManifests": 0,
+            "VerifiedManifestFiles": 0,
+            "PlanningIO": {
+              "Opens": 3,
+              "ReadBytes": 17067,
+              "MetadataBytes": 17067,
+              "WriteBytes": 0,
+              "ManifestListBytes": 2473
+            },
+            "RewriteIO": {
+              "Opens": 6,
+              "ReadBytes": 54572,
+              "MetadataBytes": 0,
+              "WriteBytes": 37794,
+              "ManifestListBytes": 0
+            },
+            "CommitIO": {
+              "Opens": 5,
+              "ReadBytes": 23723,
+              "MetadataBytes": 23723,
+              "WriteBytes": 23480,
+              "ManifestListBytes": 7419
+            },
+            "TotalIO": {
+              "Opens": 14,
+              "ReadBytes": 95362,
+              "MetadataBytes": 40790,
+              "WriteBytes": 61274,
+              "ManifestListBytes": 9892
+            },
+            "Operation": "combined-data-1",
+            "Before": "1386671175791084832",
+            "After": "5765637188117728678",
+            "Replayed": false,
+            "Noop": false,
+            "PlannedDataFiles": 4,
+            "PlannedDeleteFiles": 4,
+            "RemovedDataFiles": 2,
+            "AddedDataFiles": 1,
+            "RemovedDeleteFiles": 0,
+            "InputBytes": 55993,
+            "OutputBytes": 37794
+          },
+          "round": 1,
+          "unrelated_files": 40,
+          "warehouse": "preflight_1791607705780792348"
+        }
+      ],
+      "jobs": [
+        {
+          "warehouse": "preflight_1791607678531864937",
+          "job": "make-wide",
+          "cli_wall_ms": 1649.733051,
+          "result": {
+            "CommitMode": "upstream-global",
+            "Kind": "manifests",
+            "Scope": "",
+            "PlannedManifests": 10,
+            "SelectedManifests": 9,
+            "RemovedManifests": 9,
+            "AddedManifests": 1,
+            "VerifiedManifestFiles": 9,
+            "PlanningIO": {
+              "Opens": 1,
+              "ReadBytes": 3219,
+              "MetadataBytes": 3219,
+              "WriteBytes": 0,
+              "ManifestListBytes": 3219
+            },
+            "RewriteIO": {
+              "Opens": 20,
+              "ReadBytes": 126302,
+              "MetadataBytes": 126302,
+              "WriteBytes": 11818,
+              "ManifestListBytes": 3219
+            },
+            "CommitIO": {
+              "Opens": 0,
+              "ReadBytes": 0,
+              "MetadataBytes": 0,
+              "WriteBytes": 0,
+              "ManifestListBytes": 0
+            },
+            "TotalIO": {
+              "Opens": 21,
+              "ReadBytes": 129521,
+              "MetadataBytes": 129521,
+              "WriteBytes": 11818,
+              "ManifestListBytes": 6438
+            },
+            "Operation": "make-wide",
+            "Before": "8570205828645931923",
+            "After": "445216638974633890",
+            "Replayed": false,
+            "Noop": false,
+            "PlannedDataFiles": 0,
+            "PlannedDeleteFiles": 0,
+            "RemovedDataFiles": 0,
+            "AddedDataFiles": 0,
+            "RemovedDeleteFiles": 0,
+            "InputBytes": 0,
+            "OutputBytes": 0
+          }
+        },
+        {
+          "warehouse": "preflight_1791607678531864937",
+          "job": "repair-wide",
+          "cli_wall_ms": 1620.509201,
+          "result": {
+            "CommitMode": "upstream-global",
+            "Kind": "bucket-manifests",
+            "Scope": "",
+            "PlannedManifests": 2,
+            "SelectedManifests": 1,
+            "RemovedManifests": 1,
+            "AddedManifests": 2,
+            "VerifiedManifestFiles": 9,
+            "PlanningIO": {
+              "Opens": 2,
+              "ReadBytes": 11818,
+              "MetadataBytes": 11818,
+              "WriteBytes": 0,
+              "ManifestListBytes": 2277
+            },
+            "RewriteIO": {
+              "Opens": 7,
+              "ReadBytes": 53229,
+              "MetadataBytes": 53229,
+              "WriteBytes": 18234,
+              "ManifestListBytes": 2277
+            },
+            "CommitIO": {
+              "Opens": 0,
+              "ReadBytes": 0,
+              "MetadataBytes": 0,
+              "WriteBytes": 0,
+              "ManifestListBytes": 0
+            },
+            "TotalIO": {
+              "Opens": 9,
+              "ReadBytes": 65047,
+              "MetadataBytes": 65047,
+              "WriteBytes": 18234,
+              "ManifestListBytes": 4554
+            },
+            "Operation": "repair-wide",
+            "Before": "445216638974633890",
+            "After": "7927233221719674797",
+            "Replayed": false,
+            "Noop": false,
+            "PlannedDataFiles": 0,
+            "PlannedDeleteFiles": 0,
+            "RemovedDataFiles": 0,
+            "AddedDataFiles": 0,
+            "RemovedDeleteFiles": 0,
+            "InputBytes": 0,
+            "OutputBytes": 0
+          }
+        },
+        {
+          "warehouse": "preflight_1791607678531864937",
+          "job": "combined-data-0",
+          "cli_wall_ms": 1812.000655,
+          "result": {
+            "CommitMode": "bucket-exclusive",
+            "Kind": "data",
+            "Scope": "snapshot=7927233221719674797;spec=0;bucket=0",
+            "PlannedManifests": 0,
+            "SelectedManifests": 0,
+            "RemovedManifests": 0,
+            "AddedManifests": 0,
+            "VerifiedManifestFiles": 0,
+            "PlanningIO": {
+              "Opens": 3,
+              "ReadBytes": 16901,
+              "MetadataBytes": 16901,
+              "WriteBytes": 0,
+              "ManifestListBytes": 2299
+            },
+            "RewriteIO": {
+              "Opens": 6,
+              "ReadBytes": 43188,
+              "MetadataBytes": 0,
+              "WriteBytes": 31195,
+              "ManifestListBytes": 0
+            },
+            "CommitIO": {
+              "Opens": 5,
+              "ReadBytes": 23217,
+              "MetadataBytes": 23217,
+              "WriteBytes": 23390,
+              "ManifestListBytes": 6897
+            },
+            "TotalIO": {
+              "Opens": 14,
+              "ReadBytes": 83306,
+              "MetadataBytes": 40118,
+              "WriteBytes": 54585,
+              "ManifestListBytes": 9196
+            },
+            "Operation": "combined-data-0",
+            "Before": "7927233221719674797",
+            "After": "8514145881839468400",
+            "Replayed": false,
+            "Noop": false,
+            "PlannedDataFiles": 5,
+            "PlannedDeleteFiles": 4,
+            "RemovedDataFiles": 2,
+            "AddedDataFiles": 1,
+            "RemovedDeleteFiles": 0,
+            "InputBytes": 45147,
+            "OutputBytes": 31195
+          }
+        },
+        {
+          "warehouse": "preflight_1791607678531864937",
+          "job": "combine-0",
+          "cli_wall_ms": 1635.003086,
+          "result": {
+            "CommitMode": "upstream-global",
+            "Kind": "bucket-manifests",
+            "Scope": "",
+            "PlannedManifests": 5,
+            "SelectedManifests": 3,
+            "RemovedManifests": 3,
+            "AddedManifests": 1,
+            "VerifiedManifestFiles": 4,
+            "PlanningIO": {
+              "Opens": 4,
+              "ReadBytes": 23390,
+              "MetadataBytes": 23390,
+              "WriteBytes": 0,
+              "ManifestListBytes": 2370
+            },
+            "RewriteIO": {
+              "Opens": 9,
+              "ReadBytes": 60668,
+              "MetadataBytes": 60668,
+              "WriteBytes": 10458,
+              "ManifestListBytes": 2370
+            },
+            "CommitIO": {
+              "Opens": 0,
+              "ReadBytes": 0,
+              "MetadataBytes": 0,
+              "WriteBytes": 0,
+              "ManifestListBytes": 0
+            },
+            "TotalIO": {
+              "Opens": 13,
+              "ReadBytes": 84058,
+              "MetadataBytes": 84058,
+              "WriteBytes": 10458,
+              "ManifestListBytes": 4740
+            },
+            "Operation": "combine-0",
+            "Before": "8514145881839468400",
+            "After": "4492980621031466282",
+            "Replayed": false,
+            "Noop": false,
+            "PlannedDataFiles": 0,
+            "PlannedDeleteFiles": 0,
+            "RemovedDataFiles": 0,
+            "AddedDataFiles": 0,
+            "RemovedDeleteFiles": 0,
+            "InputBytes": 0,
+            "OutputBytes": 0
+          }
+        },
+        {
+          "warehouse": "preflight_1791607678531864937",
+          "job": "optimal-0",
+          "cli_wall_ms": 1465.719921,
+          "result": {
+            "CommitMode": "upstream-global",
+            "Kind": "bucket-manifests",
+            "Scope": "",
+            "PlannedManifests": 3,
+            "SelectedManifests": 0,
+            "RemovedManifests": 0,
+            "AddedManifests": 0,
+            "VerifiedManifestFiles": 0,
+            "PlanningIO": {
+              "Opens": 1,
+              "ReadBytes": 2329,
+              "MetadataBytes": 2329,
+              "WriteBytes": 0,
+              "ManifestListBytes": 2329
+            },
+            "RewriteIO": {
+              "Opens": 0,
+              "ReadBytes": 0,
+              "MetadataBytes": 0,
+              "WriteBytes": 0,
+              "ManifestListBytes": 0
+            },
+            "CommitIO": {
+              "Opens": 0,
+              "ReadBytes": 0,
+              "MetadataBytes": 0,
+              "WriteBytes": 0,
+              "ManifestListBytes": 0
+            },
+            "TotalIO": {
+              "Opens": 1,
+              "ReadBytes": 2329,
+              "MetadataBytes": 2329,
+              "WriteBytes": 0,
+              "ManifestListBytes": 2329
+            },
+            "Operation": "optimal-0",
+            "Before": "4492980621031466282",
+            "After": "4492980621031466282",
+            "Replayed": false,
+            "Noop": true,
+            "PlannedDataFiles": 0,
+            "PlannedDeleteFiles": 0,
+            "RemovedDataFiles": 0,
+            "AddedDataFiles": 0,
+            "RemovedDeleteFiles": 0,
+            "InputBytes": 0,
+            "OutputBytes": 0
+          }
+        },
+        {
+          "warehouse": "preflight_1791607678531864937",
+          "job": "combined-data-0",
+          "cli_wall_ms": 1439.169466,
+          "result": {
+            "CommitMode": "bucket-exclusive",
+            "Kind": "data",
+            "Scope": "snapshot=7927233221719674797;spec=0;bucket=0",
+            "PlannedManifests": 0,
+            "SelectedManifests": 0,
+            "RemovedManifests": 0,
+            "AddedManifests": 0,
+            "VerifiedManifestFiles": 0,
+            "PlanningIO": {
+              "Opens": 0,
+              "ReadBytes": 0,
+              "MetadataBytes": 0,
+              "WriteBytes": 0,
+              "ManifestListBytes": 0
+            },
+            "RewriteIO": {
+              "Opens": 0,
+              "ReadBytes": 0,
+              "MetadataBytes": 0,
+              "WriteBytes": 0,
+              "ManifestListBytes": 0
+            },
+            "CommitIO": {
+              "Opens": 0,
+              "ReadBytes": 0,
+              "MetadataBytes": 0,
+              "WriteBytes": 0,
+              "ManifestListBytes": 0
+            },
+            "TotalIO": {
+              "Opens": 0,
+              "ReadBytes": 0,
+              "MetadataBytes": 0,
+              "WriteBytes": 0,
+              "ManifestListBytes": 0
+            },
+            "Operation": "combined-data-0",
+            "Before": "0",
+            "After": "8514145881839468400",
+            "Replayed": true,
+            "Noop": false,
+            "PlannedDataFiles": 0,
+            "PlannedDeleteFiles": 0,
+            "RemovedDataFiles": 0,
+            "AddedDataFiles": 0,
+            "RemovedDeleteFiles": 0,
+            "InputBytes": 0,
+            "OutputBytes": 0
+          }
+        },
+        {
+          "warehouse": "preflight_1791607678531864937",
+          "job": "combined-data-1",
+          "cli_wall_ms": 1787.645476,
+          "result": {
+            "CommitMode": "bucket-exclusive",
+            "Kind": "data",
+            "Scope": "snapshot=4492980621031466282;spec=0;bucket=0",
+            "PlannedManifests": 0,
+            "SelectedManifests": 0,
+            "RemovedManifests": 0,
+            "AddedManifests": 0,
+            "VerifiedManifestFiles": 0,
+            "PlanningIO": {
+              "Opens": 3,
+              "ReadBytes": 16900,
+              "MetadataBytes": 16900,
+              "WriteBytes": 0,
+              "ManifestListBytes": 2329
+            },
+            "RewriteIO": {
+              "Opens": 6,
+              "ReadBytes": 54594,
+              "MetadataBytes": 0,
+              "WriteBytes": 37831,
+              "ManifestListBytes": 0
+            },
+            "CommitIO": {
+              "Opens": 5,
+              "ReadBytes": 23245,
+              "MetadataBytes": 23245,
+              "WriteBytes": 23337,
+              "ManifestListBytes": 6987
+            },
+            "TotalIO": {
+              "Opens": 14,
+              "ReadBytes": 94739,
+              "MetadataBytes": 40145,
+              "WriteBytes": 61168,
+              "ManifestListBytes": 9316
+            },
+            "Operation": "combined-data-1",
+            "Before": "4492980621031466282",
+            "After": "1995110766469447379",
+            "Replayed": false,
+            "Noop": false,
+            "PlannedDataFiles": 4,
+            "PlannedDeleteFiles": 4,
+            "RemovedDataFiles": 2,
+            "AddedDataFiles": 1,
+            "RemovedDeleteFiles": 0,
+            "InputBytes": 56016,
+            "OutputBytes": 37831
+          }
+        },
+        {
+          "warehouse": "preflight_1791607678531864937",
+          "job": "combine-1",
+          "cli_wall_ms": 1626.259678,
+          "result": {
+            "CommitMode": "upstream-global",
+            "Kind": "bucket-manifests",
+            "Scope": "",
+            "PlannedManifests": 5,
+            "SelectedManifests": 3,
+            "RemovedManifests": 3,
+            "AddedManifests": 1,
+            "VerifiedManifestFiles": 3,
+            "PlanningIO": {
+              "Opens": 4,
+              "ReadBytes": 23337,
+              "MetadataBytes": 23337,
+              "WriteBytes": 0,
+              "ManifestListBytes": 2366
+            },
+            "RewriteIO": {
+              "Opens": 9,
+              "ReadBytes": 59842,
+              "MetadataBytes": 59842,
+              "WriteBytes": 10100,
+              "ManifestListBytes": 2366
+            },
+            "CommitIO": {
+              "Opens": 0,
+              "ReadBytes": 0,
+              "MetadataBytes": 0,
+              "WriteBytes": 0,
+              "ManifestListBytes": 0
+            },
+            "TotalIO": {
+              "Opens": 13,
+              "ReadBytes": 83179,
+              "MetadataBytes": 83179,
+              "WriteBytes": 10100,
+              "ManifestListBytes": 4732
+            },
+            "Operation": "combine-1",
+            "Before": "1995110766469447379",
+            "After": "288608532931735868",
+            "Replayed": false,
+            "Noop": false,
+            "PlannedDataFiles": 0,
+            "PlannedDeleteFiles": 0,
+            "RemovedDataFiles": 0,
+            "AddedDataFiles": 0,
+            "RemovedDeleteFiles": 0,
+            "InputBytes": 0,
+            "OutputBytes": 0
+          }
+        },
+        {
+          "warehouse": "preflight_1791607678531864937",
+          "job": "optimal-1",
+          "cli_wall_ms": 1444.662437,
+          "result": {
+            "CommitMode": "upstream-global",
+            "Kind": "bucket-manifests",
+            "Scope": "",
+            "PlannedManifests": 3,
+            "SelectedManifests": 0,
+            "RemovedManifests": 0,
+            "AddedManifests": 0,
+            "VerifiedManifestFiles": 0,
+            "PlanningIO": {
+              "Opens": 1,
+              "ReadBytes": 2333,
+              "MetadataBytes": 2333,
+              "WriteBytes": 0,
+              "ManifestListBytes": 2333
+            },
+            "RewriteIO": {
+              "Opens": 0,
+              "ReadBytes": 0,
+              "MetadataBytes": 0,
+              "WriteBytes": 0,
+              "ManifestListBytes": 0
+            },
+            "CommitIO": {
+              "Opens": 0,
+              "ReadBytes": 0,
+              "MetadataBytes": 0,
+              "WriteBytes": 0,
+              "ManifestListBytes": 0
+            },
+            "TotalIO": {
+              "Opens": 1,
+              "ReadBytes": 2333,
+              "MetadataBytes": 2333,
+              "WriteBytes": 0,
+              "ManifestListBytes": 2333
+            },
+            "Operation": "optimal-1",
+            "Before": "288608532931735868",
+            "After": "288608532931735868",
+            "Replayed": false,
+            "Noop": true,
+            "PlannedDataFiles": 0,
+            "PlannedDeleteFiles": 0,
+            "RemovedDataFiles": 0,
+            "AddedDataFiles": 0,
+            "RemovedDeleteFiles": 0,
+            "InputBytes": 0,
+            "OutputBytes": 0
+          }
+        },
+        {
+          "warehouse": "preflight_1791607678531864937",
+          "job": "combined-data-1",
+          "cli_wall_ms": 1461.687342,
+          "result": {
+            "CommitMode": "bucket-exclusive",
+            "Kind": "data",
+            "Scope": "snapshot=4492980621031466282;spec=0;bucket=0",
+            "PlannedManifests": 0,
+            "SelectedManifests": 0,
+            "RemovedManifests": 0,
+            "AddedManifests": 0,
+            "VerifiedManifestFiles": 0,
+            "PlanningIO": {
+              "Opens": 0,
+              "ReadBytes": 0,
+              "MetadataBytes": 0,
+              "WriteBytes": 0,
+              "ManifestListBytes": 0
+            },
+            "RewriteIO": {
+              "Opens": 0,
+              "ReadBytes": 0,
+              "MetadataBytes": 0,
+              "WriteBytes": 0,
+              "ManifestListBytes": 0
+            },
+            "CommitIO": {
+              "Opens": 0,
+              "ReadBytes": 0,
+              "MetadataBytes": 0,
+              "WriteBytes": 0,
+              "ManifestListBytes": 0
+            },
+            "TotalIO": {
+              "Opens": 0,
+              "ReadBytes": 0,
+              "MetadataBytes": 0,
+              "WriteBytes": 0,
+              "ManifestListBytes": 0
+            },
+            "Operation": "combined-data-1",
+            "Before": "0",
+            "After": "1995110766469447379",
+            "Replayed": true,
+            "Noop": false,
+            "PlannedDataFiles": 0,
+            "PlannedDeleteFiles": 0,
+            "RemovedDataFiles": 0,
+            "AddedDataFiles": 0,
+            "RemovedDeleteFiles": 0,
+            "InputBytes": 0,
+            "OutputBytes": 0
+          }
+        },
+        {
+          "warehouse": "preflight_1791607705780792348",
+          "job": "make-wide",
+          "cli_wall_ms": 1827.642014,
+          "result": {
+            "CommitMode": "upstream-global",
+            "Kind": "manifests",
+            "Scope": "",
+            "PlannedManifests": 46,
+            "SelectedManifests": 32,
+            "RemovedManifests": 32,
+            "AddedManifests": 1,
+            "VerifiedManifestFiles": 32,
+            "PlanningIO": {
+              "Opens": 1,
+              "ReadBytes": 9748,
+              "MetadataBytes": 9748,
+              "WriteBytes": 0,
+              "ManifestListBytes": 9748
+            },
+            "RewriteIO": {
+              "Opens": 66,
+              "ReadBytes": 432296,
+              "MetadataBytes": 432296,
+              "WriteBytes": 19084,
+              "ManifestListBytes": 9748
+            },
+            "CommitIO": {
+              "Opens": 0,
+              "ReadBytes": 0,
+              "MetadataBytes": 0,
+              "WriteBytes": 0,
+              "ManifestListBytes": 0
+            },
+            "TotalIO": {
+              "Opens": 67,
+              "ReadBytes": 442044,
+              "MetadataBytes": 442044,
+              "WriteBytes": 19084,
+              "ManifestListBytes": 19496
+            },
+            "Operation": "make-wide",
+            "Before": "9013616493876103665",
+            "After": "6502551595486300303",
+            "Replayed": false,
+            "Noop": false,
+            "PlannedDataFiles": 0,
+            "PlannedDeleteFiles": 0,
+            "RemovedDataFiles": 0,
+            "AddedDataFiles": 0,
+            "RemovedDeleteFiles": 0,
+            "InputBytes": 0,
+            "OutputBytes": 0
+          }
+        },
+        {
+          "warehouse": "preflight_1791607705780792348",
+          "job": "repair-wide",
+          "cli_wall_ms": 1982.901908,
+          "result": {
+            "CommitMode": "upstream-global",
+            "Kind": "bucket-manifests",
+            "Scope": "",
+            "PlannedManifests": 15,
+            "SelectedManifests": 14,
+            "RemovedManifests": 14,
+            "AddedManifests": 11,
+            "VerifiedManifestFiles": 45,
+            "PlanningIO": {
+              "Opens": 15,
+              "ReadBytes": 101833,
+              "MetadataBytes": 101833,
+              "WriteBytes": 0,
+              "ManifestListBytes": 2868
+            },
+            "RewriteIO": {
+              "Opens": 51,
+              "ReadBytes": 372572,
+              "MetadataBytes": 372572,
+              "WriteBytes": 88325,
+              "ManifestListBytes": 2868
+            },
+            "CommitIO": {
+              "Opens": 0,
+              "ReadBytes": 0,
+              "MetadataBytes": 0,
+              "WriteBytes": 0,
+              "ManifestListBytes": 0
+            },
+            "TotalIO": {
+              "Opens": 66,
+              "ReadBytes": 474405,
+              "MetadataBytes": 474405,
+              "WriteBytes": 88325,
+              "ManifestListBytes": 5736
+            },
+            "Operation": "repair-wide",
+            "Before": "6502551595486300303",
+            "After": "2999203488771956767",
+            "Replayed": false,
+            "Noop": false,
+            "PlannedDataFiles": 0,
+            "PlannedDeleteFiles": 0,
+            "RemovedDataFiles": 0,
+            "AddedDataFiles": 0,
+            "RemovedDeleteFiles": 0,
+            "InputBytes": 0,
+            "OutputBytes": 0
+          }
+        },
+        {
+          "warehouse": "preflight_1791607705780792348",
+          "job": "combined-data-0",
+          "cli_wall_ms": 1817.228258,
+          "result": {
+            "CommitMode": "bucket-exclusive",
+            "Kind": "data",
+            "Scope": "snapshot=2999203488771956767;spec=0;bucket=0",
+            "PlannedManifests": 0,
+            "SelectedManifests": 0,
+            "RemovedManifests": 0,
+            "AddedManifests": 0,
+            "VerifiedManifestFiles": 0,
+            "PlanningIO": {
+              "Opens": 3,
+              "ReadBytes": 17045,
+              "MetadataBytes": 17045,
+              "WriteBytes": 0,
+              "ManifestListBytes": 2438
+            },
+            "RewriteIO": {
+              "Opens": 6,
+              "ReadBytes": 43207,
+              "MetadataBytes": 0,
+              "WriteBytes": 31178,
+              "ManifestListBytes": 0
+            },
+            "CommitIO": {
+              "Opens": 5,
+              "ReadBytes": 23644,
+              "MetadataBytes": 23644,
+              "WriteBytes": 23538,
+              "ManifestListBytes": 7314
+            },
+            "TotalIO": {
+              "Opens": 14,
+              "ReadBytes": 83896,
+              "MetadataBytes": 40689,
+              "WriteBytes": 54716,
+              "ManifestListBytes": 9752
+            },
+            "Operation": "combined-data-0",
+            "Before": "2999203488771956767",
+            "After": "1026326026219689914",
+            "Replayed": false,
+            "Noop": false,
+            "PlannedDataFiles": 5,
+            "PlannedDeleteFiles": 4,
+            "RemovedDataFiles": 2,
+            "AddedDataFiles": 1,
+            "RemovedDeleteFiles": 0,
+            "InputBytes": 45165,
+            "OutputBytes": 31178
+          }
+        },
+        {
+          "warehouse": "preflight_1791607705780792348",
+          "job": "combine-0",
+          "cli_wall_ms": 1674.471353,
+          "result": {
+            "CommitMode": "upstream-global",
+            "Kind": "bucket-manifests",
+            "Scope": "",
+            "PlannedManifests": 14,
+            "SelectedManifests": 3,
+            "RemovedManifests": 3,
+            "AddedManifests": 1,
+            "VerifiedManifestFiles": 4,
+            "PlanningIO": {
+              "Opens": 4,
+              "ReadBytes": 23538,
+              "MetadataBytes": 23538,
+              "WriteBytes": 0,
+              "ManifestListBytes": 2506
+            },
+            "RewriteIO": {
+              "Opens": 9,
+              "ReadBytes": 60874,
+              "MetadataBytes": 60874,
+              "WriteBytes": 10625,
+              "ManifestListBytes": 2506
+            },
+            "CommitIO": {
+              "Opens": 0,
+              "ReadBytes": 0,
+              "MetadataBytes": 0,
+              "WriteBytes": 0,
+              "ManifestListBytes": 0
+            },
+            "TotalIO": {
+              "Opens": 13,
+              "ReadBytes": 84412,
+              "MetadataBytes": 84412,
+              "WriteBytes": 10625,
+              "ManifestListBytes": 5012
+            },
+            "Operation": "combine-0",
+            "Before": "1026326026219689914",
+            "After": "1386671175791084832",
+            "Replayed": false,
+            "Noop": false,
+            "PlannedDataFiles": 0,
+            "PlannedDeleteFiles": 0,
+            "RemovedDataFiles": 0,
+            "AddedDataFiles": 0,
+            "RemovedDeleteFiles": 0,
+            "InputBytes": 0,
+            "OutputBytes": 0
+          }
+        },
+        {
+          "warehouse": "preflight_1791607705780792348",
+          "job": "optimal-0",
+          "cli_wall_ms": 1471.312048,
+          "result": {
+            "CommitMode": "upstream-global",
+            "Kind": "bucket-manifests",
+            "Scope": "",
+            "PlannedManifests": 12,
+            "SelectedManifests": 0,
+            "RemovedManifests": 0,
+            "AddedManifests": 0,
+            "VerifiedManifestFiles": 0,
+            "PlanningIO": {
+              "Opens": 1,
+              "ReadBytes": 2473,
+              "MetadataBytes": 2473,
+              "WriteBytes": 0,
+              "ManifestListBytes": 2473
+            },
+            "RewriteIO": {
+              "Opens": 0,
+              "ReadBytes": 0,
+              "MetadataBytes": 0,
+              "WriteBytes": 0,
+              "ManifestListBytes": 0
+            },
+            "CommitIO": {
+              "Opens": 0,
+              "ReadBytes": 0,
+              "MetadataBytes": 0,
+              "WriteBytes": 0,
+              "ManifestListBytes": 0
+            },
+            "TotalIO": {
+              "Opens": 1,
+              "ReadBytes": 2473,
+              "MetadataBytes": 2473,
+              "WriteBytes": 0,
+              "ManifestListBytes": 2473
+            },
+            "Operation": "optimal-0",
+            "Before": "1386671175791084832",
+            "After": "1386671175791084832",
+            "Replayed": false,
+            "Noop": true,
+            "PlannedDataFiles": 0,
+            "PlannedDeleteFiles": 0,
+            "RemovedDataFiles": 0,
+            "AddedDataFiles": 0,
+            "RemovedDeleteFiles": 0,
+            "InputBytes": 0,
+            "OutputBytes": 0
+          }
+        },
+        {
+          "warehouse": "preflight_1791607705780792348",
+          "job": "combined-data-0",
+          "cli_wall_ms": 1472.513125,
+          "result": {
+            "CommitMode": "bucket-exclusive",
+            "Kind": "data",
+            "Scope": "snapshot=2999203488771956767;spec=0;bucket=0",
+            "PlannedManifests": 0,
+            "SelectedManifests": 0,
+            "RemovedManifests": 0,
+            "AddedManifests": 0,
+            "VerifiedManifestFiles": 0,
+            "PlanningIO": {
+              "Opens": 0,
+              "ReadBytes": 0,
+              "MetadataBytes": 0,
+              "WriteBytes": 0,
+              "ManifestListBytes": 0
+            },
+            "RewriteIO": {
+              "Opens": 0,
+              "ReadBytes": 0,
+              "MetadataBytes": 0,
+              "WriteBytes": 0,
+              "ManifestListBytes": 0
+            },
+            "CommitIO": {
+              "Opens": 0,
+              "ReadBytes": 0,
+              "MetadataBytes": 0,
+              "WriteBytes": 0,
+              "ManifestListBytes": 0
+            },
+            "TotalIO": {
+              "Opens": 0,
+              "ReadBytes": 0,
+              "MetadataBytes": 0,
+              "WriteBytes": 0,
+              "ManifestListBytes": 0
+            },
+            "Operation": "combined-data-0",
+            "Before": "0",
+            "After": "1026326026219689914",
+            "Replayed": true,
+            "Noop": false,
+            "PlannedDataFiles": 0,
+            "PlannedDeleteFiles": 0,
+            "RemovedDataFiles": 0,
+            "AddedDataFiles": 0,
+            "RemovedDeleteFiles": 0,
+            "InputBytes": 0,
+            "OutputBytes": 0
+          }
+        },
+        {
+          "warehouse": "preflight_1791607705780792348",
+          "job": "combined-data-1",
+          "cli_wall_ms": 1822.115962,
+          "result": {
+            "CommitMode": "bucket-exclusive",
+            "Kind": "data",
+            "Scope": "snapshot=1386671175791084832;spec=0;bucket=0",
+            "PlannedManifests": 0,
+            "SelectedManifests": 0,
+            "RemovedManifests": 0,
+            "AddedManifests": 0,
+            "VerifiedManifestFiles": 0,
+            "PlanningIO": {
+              "Opens": 3,
+              "ReadBytes": 17067,
+              "MetadataBytes": 17067,
+              "WriteBytes": 0,
+              "ManifestListBytes": 2473
+            },
+            "RewriteIO": {
+              "Opens": 6,
+              "ReadBytes": 54572,
+              "MetadataBytes": 0,
+              "WriteBytes": 37794,
+              "ManifestListBytes": 0
+            },
+            "CommitIO": {
+              "Opens": 5,
+              "ReadBytes": 23723,
+              "MetadataBytes": 23723,
+              "WriteBytes": 23480,
+              "ManifestListBytes": 7419
+            },
+            "TotalIO": {
+              "Opens": 14,
+              "ReadBytes": 95362,
+              "MetadataBytes": 40790,
+              "WriteBytes": 61274,
+              "ManifestListBytes": 9892
+            },
+            "Operation": "combined-data-1",
+            "Before": "1386671175791084832",
+            "After": "5765637188117728678",
+            "Replayed": false,
+            "Noop": false,
+            "PlannedDataFiles": 4,
+            "PlannedDeleteFiles": 4,
+            "RemovedDataFiles": 2,
+            "AddedDataFiles": 1,
+            "RemovedDeleteFiles": 0,
+            "InputBytes": 55993,
+            "OutputBytes": 37794
+          }
+        },
+        {
+          "warehouse": "preflight_1791607705780792348",
+          "job": "combine-1",
+          "cli_wall_ms": 1697.386728,
+          "result": {
+            "CommitMode": "upstream-global",
+            "Kind": "bucket-manifests",
+            "Scope": "",
+            "PlannedManifests": 14,
+            "SelectedManifests": 3,
+            "RemovedManifests": 3,
+            "AddedManifests": 1,
+            "VerifiedManifestFiles": 3,
+            "PlanningIO": {
+              "Opens": 4,
+              "ReadBytes": 23480,
+              "MetadataBytes": 23480,
+              "WriteBytes": 0,
+              "ManifestListBytes": 2503
+            },
+            "RewriteIO": {
+              "Opens": 9,
+              "ReadBytes": 59985,
+              "MetadataBytes": 59985,
+              "WriteBytes": 10237,
+              "ManifestListBytes": 2503
+            },
+            "CommitIO": {
+              "Opens": 0,
+              "ReadBytes": 0,
+              "MetadataBytes": 0,
+              "WriteBytes": 0,
+              "ManifestListBytes": 0
+            },
+            "TotalIO": {
+              "Opens": 13,
+              "ReadBytes": 83465,
+              "MetadataBytes": 83465,
+              "WriteBytes": 10237,
+              "ManifestListBytes": 5006
+            },
+            "Operation": "combine-1",
+            "Before": "5765637188117728678",
+            "After": "6459937492228466105",
+            "Replayed": false,
+            "Noop": false,
+            "PlannedDataFiles": 0,
+            "PlannedDeleteFiles": 0,
+            "RemovedDataFiles": 0,
+            "AddedDataFiles": 0,
+            "RemovedDeleteFiles": 0,
+            "InputBytes": 0,
+            "OutputBytes": 0
+          }
+        },
+        {
+          "warehouse": "preflight_1791607705780792348",
+          "job": "optimal-1",
+          "cli_wall_ms": 1468.08243,
+          "result": {
+            "CommitMode": "upstream-global",
+            "Kind": "bucket-manifests",
+            "Scope": "",
+            "PlannedManifests": 12,
+            "SelectedManifests": 0,
+            "RemovedManifests": 0,
+            "AddedManifests": 0,
+            "VerifiedManifestFiles": 0,
+            "PlanningIO": {
+              "Opens": 1,
+              "ReadBytes": 2473,
+              "MetadataBytes": 2473,
+              "WriteBytes": 0,
+              "ManifestListBytes": 2473
+            },
+            "RewriteIO": {
+              "Opens": 0,
+              "ReadBytes": 0,
+              "MetadataBytes": 0,
+              "WriteBytes": 0,
+              "ManifestListBytes": 0
+            },
+            "CommitIO": {
+              "Opens": 0,
+              "ReadBytes": 0,
+              "MetadataBytes": 0,
+              "WriteBytes": 0,
+              "ManifestListBytes": 0
+            },
+            "TotalIO": {
+              "Opens": 1,
+              "ReadBytes": 2473,
+              "MetadataBytes": 2473,
+              "WriteBytes": 0,
+              "ManifestListBytes": 2473
+            },
+            "Operation": "optimal-1",
+            "Before": "6459937492228466105",
+            "After": "6459937492228466105",
+            "Replayed": false,
+            "Noop": true,
+            "PlannedDataFiles": 0,
+            "PlannedDeleteFiles": 0,
+            "RemovedDataFiles": 0,
+            "AddedDataFiles": 0,
+            "RemovedDeleteFiles": 0,
+            "InputBytes": 0,
+            "OutputBytes": 0
+          }
+        },
+        {
+          "warehouse": "preflight_1791607705780792348",
+          "job": "combined-data-1",
+          "cli_wall_ms": 1462.455456,
+          "result": {
+            "CommitMode": "bucket-exclusive",
+            "Kind": "data",
+            "Scope": "snapshot=1386671175791084832;spec=0;bucket=0",
+            "PlannedManifests": 0,
+            "SelectedManifests": 0,
+            "RemovedManifests": 0,
+            "AddedManifests": 0,
+            "VerifiedManifestFiles": 0,
+            "PlanningIO": {
+              "Opens": 0,
+              "ReadBytes": 0,
+              "MetadataBytes": 0,
+              "WriteBytes": 0,
+              "ManifestListBytes": 0
+            },
+            "RewriteIO": {
+              "Opens": 0,
+              "ReadBytes": 0,
+              "MetadataBytes": 0,
+              "WriteBytes": 0,
+              "ManifestListBytes": 0
+            },
+            "CommitIO": {
+              "Opens": 0,
+              "ReadBytes": 0,
+              "MetadataBytes": 0,
+              "WriteBytes": 0,
+              "ManifestListBytes": 0
+            },
+            "TotalIO": {
+              "Opens": 0,
+              "ReadBytes": 0,
+              "MetadataBytes": 0,
+              "WriteBytes": 0,
+              "ManifestListBytes": 0
+            },
+            "Operation": "combined-data-1",
+            "Before": "0",
+            "After": "5765637188117728678",
+            "Replayed": true,
+            "Noop": false,
+            "PlannedDataFiles": 0,
+            "PlannedDeleteFiles": 0,
+            "RemovedDataFiles": 0,
+            "AddedDataFiles": 0,
+            "RemovedDeleteFiles": 0,
+            "InputBytes": 0,
+            "OutputBytes": 0
+          }
+        },
+        {
+          "warehouse": "preflight_1791607755534734260",
+          "job": "make-wide",
+          "cli_wall_ms": 1625.780765,
+          "result": {
+            "CommitMode": "upstream-global",
+            "Kind": "manifests",
+            "Scope": "",
+            "PlannedManifests": 10,
+            "SelectedManifests": 9,
+            "RemovedManifests": 9,
+            "AddedManifests": 1,
+            "VerifiedManifestFiles": 9,
+            "PlanningIO": {
+              "Opens": 1,
+              "ReadBytes": 3214,
+              "MetadataBytes": 3214,
+              "WriteBytes": 0,
+              "ManifestListBytes": 3214
+            },
+            "RewriteIO": {
+              "Opens": 20,
+              "ReadBytes": 126299,
+              "MetadataBytes": 126299,
+              "WriteBytes": 11816,
+              "ManifestListBytes": 3214
+            },
+            "CommitIO": {
+              "Opens": 0,
+              "ReadBytes": 0,
+              "MetadataBytes": 0,
+              "WriteBytes": 0,
+              "ManifestListBytes": 0
+            },
+            "TotalIO": {
+              "Opens": 21,
+              "ReadBytes": 129513,
+              "MetadataBytes": 129513,
+              "WriteBytes": 11816,
+              "ManifestListBytes": 6428
+            },
+            "Operation": "make-wide",
+            "Before": "2578332025651807684",
+            "After": "3952238440902347838",
+            "Replayed": false,
+            "Noop": false,
+            "PlannedDataFiles": 0,
+            "PlannedDeleteFiles": 0,
+            "RemovedDataFiles": 0,
+            "AddedDataFiles": 0,
+            "RemovedDeleteFiles": 0,
+            "InputBytes": 0,
+            "OutputBytes": 0
+          }
+        },
+        {
+          "warehouse": "preflight_1791607755534734260",
+          "job": "repair-wide",
+          "cli_wall_ms": 1616.601701,
+          "result": {
+            "CommitMode": "upstream-global",
+            "Kind": "bucket-manifests",
+            "Scope": "",
+            "PlannedManifests": 2,
+            "SelectedManifests": 1,
+            "RemovedManifests": 1,
+            "AddedManifests": 2,
+            "VerifiedManifestFiles": 9,
+            "PlanningIO": {
+              "Opens": 2,
+              "ReadBytes": 11816,
+              "MetadataBytes": 11816,
+              "WriteBytes": 0,
+              "ManifestListBytes": 2273
+            },
+            "RewriteIO": {
+              "Opens": 7,
+              "ReadBytes": 53213,
+              "MetadataBytes": 53213,
+              "WriteBytes": 18224,
+              "ManifestListBytes": 2273
+            },
+            "CommitIO": {
+              "Opens": 0,
+              "ReadBytes": 0,
+              "MetadataBytes": 0,
+              "WriteBytes": 0,
+              "ManifestListBytes": 0
+            },
+            "TotalIO": {
+              "Opens": 9,
+              "ReadBytes": 65029,
+              "MetadataBytes": 65029,
+              "WriteBytes": 18224,
+              "ManifestListBytes": 4546
+            },
+            "Operation": "repair-wide",
+            "Before": "3952238440902347838",
+            "After": "5924131577067793047",
+            "Replayed": false,
+            "Noop": false,
+            "PlannedDataFiles": 0,
+            "PlannedDeleteFiles": 0,
+            "RemovedDataFiles": 0,
+            "AddedDataFiles": 0,
+            "RemovedDeleteFiles": 0,
+            "InputBytes": 0,
+            "OutputBytes": 0
+          }
+        },
+        {
+          "warehouse": "preflight_1791607765948051793",
+          "job": "make-wide",
+          "cli_wall_ms": 1624.09378,
+          "result": {
+            "CommitMode": "upstream-global",
+            "Kind": "manifests",
+            "Scope": "",
+            "PlannedManifests": 10,
+            "SelectedManifests": 9,
+            "RemovedManifests": 9,
+            "AddedManifests": 1,
+            "VerifiedManifestFiles": 9,
+            "PlanningIO": {
+              "Opens": 1,
+              "ReadBytes": 3216,
+              "MetadataBytes": 3216,
+              "WriteBytes": 0,
+              "ManifestListBytes": 3216
+            },
+            "RewriteIO": {
+              "Opens": 20,
+              "ReadBytes": 126298,
+              "MetadataBytes": 126298,
+              "WriteBytes": 11818,
+              "ManifestListBytes": 3216
+            },
+            "CommitIO": {
+              "Opens": 0,
+              "ReadBytes": 0,
+              "MetadataBytes": 0,
+              "WriteBytes": 0,
+              "ManifestListBytes": 0
+            },
+            "TotalIO": {
+              "Opens": 21,
+              "ReadBytes": 129514,
+              "MetadataBytes": 129514,
+              "WriteBytes": 11818,
+              "ManifestListBytes": 6432
+            },
+            "Operation": "make-wide",
+            "Before": "2984178341635313226",
+            "After": "7438680811899778359",
+            "Replayed": false,
+            "Noop": false,
+            "PlannedDataFiles": 0,
+            "PlannedDeleteFiles": 0,
+            "RemovedDataFiles": 0,
+            "AddedDataFiles": 0,
+            "RemovedDeleteFiles": 0,
+            "InputBytes": 0,
+            "OutputBytes": 0
+          }
+        },
+        {
+          "warehouse": "preflight_1791607765948051793",
+          "job": "repair-wide",
+          "cli_wall_ms": 1628.35403,
+          "result": {
+            "CommitMode": "upstream-global",
+            "Kind": "bucket-manifests",
+            "Scope": "",
+            "PlannedManifests": 2,
+            "SelectedManifests": 1,
+            "RemovedManifests": 1,
+            "AddedManifests": 2,
+            "VerifiedManifestFiles": 9,
+            "PlanningIO": {
+              "Opens": 2,
+              "ReadBytes": 11818,
+              "MetadataBytes": 11818,
+              "WriteBytes": 0,
+              "ManifestListBytes": 2278
+            },
+            "RewriteIO": {
+              "Opens": 7,
+              "ReadBytes": 53220,
+              "MetadataBytes": 53220,
+              "WriteBytes": 18230,
+              "ManifestListBytes": 2278
+            },
+            "CommitIO": {
+              "Opens": 0,
+              "ReadBytes": 0,
+              "MetadataBytes": 0,
+              "WriteBytes": 0,
+              "ManifestListBytes": 0
+            },
+            "TotalIO": {
+              "Opens": 9,
+              "ReadBytes": 65038,
+              "MetadataBytes": 65038,
+              "WriteBytes": 18230,
+              "ManifestListBytes": 4556
+            },
+            "Operation": "repair-wide",
+            "Before": "7438680811899778359",
+            "After": "6271819341997606269",
+            "Replayed": false,
+            "Noop": false,
+            "PlannedDataFiles": 0,
+            "PlannedDeleteFiles": 0,
+            "RemovedDataFiles": 0,
+            "AddedDataFiles": 0,
+            "RemovedDeleteFiles": 0,
+            "InputBytes": 0,
+            "OutputBytes": 0
+          }
+        },
+        {
+          "warehouse": "preflight_1791607765948051793",
+          "job": "fault",
+          "cli_wall_ms": 1444.814753,
+          "result": {
+            "CommitMode": "bucket-exclusive",
+            "Kind": "data",
+            "Scope": "snapshot=6271819341997606269;spec=0;bucket=0",
+            "PlannedManifests": 0,
+            "SelectedManifests": 0,
+            "RemovedManifests": 0,
+            "AddedManifests": 0,
+            "VerifiedManifestFiles": 0,
+            "PlanningIO": {
+              "Opens": 0,
+              "ReadBytes": 0,
+              "MetadataBytes": 0,
+              "WriteBytes": 0,
+              "ManifestListBytes": 0
+            },
+            "RewriteIO": {
+              "Opens": 0,
+              "ReadBytes": 0,
+              "MetadataBytes": 0,
+              "WriteBytes": 0,
+              "ManifestListBytes": 0
+            },
+            "CommitIO": {
+              "Opens": 0,
+              "ReadBytes": 0,
+              "MetadataBytes": 0,
+              "WriteBytes": 0,
+              "ManifestListBytes": 0
+            },
+            "TotalIO": {
+              "Opens": 0,
+              "ReadBytes": 0,
+              "MetadataBytes": 0,
+              "WriteBytes": 0,
+              "ManifestListBytes": 0
+            },
+            "Operation": "fault",
+            "Before": "0",
+            "After": "3120742598569349532",
+            "Replayed": true,
+            "Noop": false,
+            "PlannedDataFiles": 0,
+            "PlannedDeleteFiles": 0,
+            "RemovedDataFiles": 0,
+            "AddedDataFiles": 0,
+            "RemovedDeleteFiles": 0,
+            "InputBytes": 0,
+            "OutputBytes": 0
+          }
+        },
+        {
+          "warehouse": "preflight_1791607776910238404",
+          "job": "make-wide",
+          "cli_wall_ms": 1633.207658,
+          "result": {
+            "CommitMode": "upstream-global",
+            "Kind": "manifests",
+            "Scope": "",
+            "PlannedManifests": 10,
+            "SelectedManifests": 9,
+            "RemovedManifests": 9,
+            "AddedManifests": 1,
+            "VerifiedManifestFiles": 9,
+            "PlanningIO": {
+              "Opens": 1,
+              "ReadBytes": 3216,
+              "MetadataBytes": 3216,
+              "WriteBytes": 0,
+              "ManifestListBytes": 3216
+            },
+            "RewriteIO": {
+              "Opens": 20,
+              "ReadBytes": 126295,
+              "MetadataBytes": 126295,
+              "WriteBytes": 11810,
+              "ManifestListBytes": 3216
+            },
+            "CommitIO": {
+              "Opens": 0,
+              "ReadBytes": 0,
+              "MetadataBytes": 0,
+              "WriteBytes": 0,
+              "ManifestListBytes": 0
+            },
+            "TotalIO": {
+              "Opens": 21,
+              "ReadBytes": 129511,
+              "MetadataBytes": 129511,
+              "WriteBytes": 11810,
+              "ManifestListBytes": 6432
+            },
+            "Operation": "make-wide",
+            "Before": "741999214452426826",
+            "After": "7294568394043519143",
+            "Replayed": false,
+            "Noop": false,
+            "PlannedDataFiles": 0,
+            "PlannedDeleteFiles": 0,
+            "RemovedDataFiles": 0,
+            "AddedDataFiles": 0,
+            "RemovedDeleteFiles": 0,
+            "InputBytes": 0,
+            "OutputBytes": 0
+          }
+        },
+        {
+          "warehouse": "preflight_1791607785232640644",
+          "job": "make-wide",
+          "cli_wall_ms": 1647.202762,
+          "result": {
+            "CommitMode": "upstream-global",
+            "Kind": "manifests",
+            "Scope": "",
+            "PlannedManifests": 10,
+            "SelectedManifests": 9,
+            "RemovedManifests": 9,
+            "AddedManifests": 1,
+            "VerifiedManifestFiles": 9,
+            "PlanningIO": {
+              "Opens": 1,
+              "ReadBytes": 3219,
+              "MetadataBytes": 3219,
+              "WriteBytes": 0,
+              "ManifestListBytes": 3219
+            },
+            "RewriteIO": {
+              "Opens": 20,
+              "ReadBytes": 126316,
+              "MetadataBytes": 126316,
+              "WriteBytes": 11832,
+              "ManifestListBytes": 3219
+            },
+            "CommitIO": {
+              "Opens": 0,
+              "ReadBytes": 0,
+              "MetadataBytes": 0,
+              "WriteBytes": 0,
+              "ManifestListBytes": 0
+            },
+            "TotalIO": {
+              "Opens": 21,
+              "ReadBytes": 129535,
+              "MetadataBytes": 129535,
+              "WriteBytes": 11832,
+              "ManifestListBytes": 6438
+            },
+            "Operation": "make-wide",
+            "Before": "6269148662098315027",
+            "After": "8762462317823728889",
+            "Replayed": false,
+            "Noop": false,
+            "PlannedDataFiles": 0,
+            "PlannedDeleteFiles": 0,
+            "RemovedDataFiles": 0,
+            "AddedDataFiles": 0,
+            "RemovedDeleteFiles": 0,
+            "InputBytes": 0,
+            "OutputBytes": 0
+          }
+        },
+        {
+          "warehouse": "preflight_1791607785232640644",
+          "job": "fault",
+          "cli_wall_ms": 1442.82752,
+          "result": {
+            "CommitMode": "upstream-global",
+            "Kind": "bucket-manifests",
+            "Scope": "",
+            "PlannedManifests": 0,
+            "SelectedManifests": 0,
+            "RemovedManifests": 0,
+            "AddedManifests": 0,
+            "VerifiedManifestFiles": 0,
+            "PlanningIO": {
+              "Opens": 0,
+              "ReadBytes": 0,
+              "MetadataBytes": 0,
+              "WriteBytes": 0,
+              "ManifestListBytes": 0
+            },
+            "RewriteIO": {
+              "Opens": 0,
+              "ReadBytes": 0,
+              "MetadataBytes": 0,
+              "WriteBytes": 0,
+              "ManifestListBytes": 0
+            },
+            "CommitIO": {
+              "Opens": 0,
+              "ReadBytes": 0,
+              "MetadataBytes": 0,
+              "WriteBytes": 0,
+              "ManifestListBytes": 0
+            },
+            "TotalIO": {
+              "Opens": 0,
+              "ReadBytes": 0,
+              "MetadataBytes": 0,
+              "WriteBytes": 0,
+              "ManifestListBytes": 0
+            },
+            "Operation": "fault",
+            "Before": "0",
+            "After": "7968875791580886316",
+            "Replayed": true,
+            "Noop": false,
+            "PlannedDataFiles": 0,
+            "PlannedDeleteFiles": 0,
+            "RemovedDataFiles": 0,
+            "AddedDataFiles": 0,
+            "RemovedDeleteFiles": 0,
+            "InputBytes": 0,
+            "OutputBytes": 0
+          }
+        }
+      ],
+      "passes": [
+        "--- PASS: TestLakeBucketMaintenance (77.33s)",
+        "    --- PASS: TestLakeBucketMaintenance/1 (27.36s)",
+        "    --- PASS: TestLakeBucketMaintenance/10 (49.97s)",
+        "--- PASS: TestLakeBucketMaintenanceFaults (38.84s)",
+        "    --- PASS: TestLakeBucketMaintenanceFaults/data/false (10.52s)",
+        "    --- PASS: TestLakeBucketMaintenanceFaults/data/true (10.96s)",
+        "    --- PASS: TestLakeBucketMaintenanceFaults/bucket-manifests/false (8.32s)",
+        "    --- PASS: TestLakeBucketMaintenanceFaults/bucket-manifests/true (9.03s)",
+        "PASS"
+      ]
+    },
+    "confirmation": {
+      "exit_code": 0,
+      "warehouses": [
+        "preflight_1791607811422373272",
+        "preflight_1791607838133620092",
+        "preflight_1791607887588216161",
+        "preflight_1791607897795040434",
+        "preflight_1791607908842977829",
+        "preflight_1791607917704876246"
+      ],
+      "costs": [
+        {
+          "result": {
+            "CommitMode": "bucket-exclusive",
+            "Kind": "data",
+            "Scope": "snapshot=7183591305983744446;spec=0;bucket=0",
+            "PlannedManifests": 0,
+            "SelectedManifests": 0,
+            "RemovedManifests": 0,
+            "AddedManifests": 0,
+            "VerifiedManifestFiles": 0,
+            "PlanningIO": {
+              "Opens": 3,
+              "ReadBytes": 16896,
+              "MetadataBytes": 16896,
+              "WriteBytes": 0,
+              "ManifestListBytes": 2297
+            },
+            "RewriteIO": {
+              "Opens": 6,
+              "ReadBytes": 43180,
+              "MetadataBytes": 0,
+              "WriteBytes": 31178,
+              "ManifestListBytes": 0
+            },
+            "CommitIO": {
+              "Opens": 5,
+              "ReadBytes": 23205,
+              "MetadataBytes": 23205,
+              "WriteBytes": 23394,
+              "ManifestListBytes": 6891
+            },
+            "TotalIO": {
+              "Opens": 14,
+              "ReadBytes": 83281,
+              "MetadataBytes": 40101,
+              "WriteBytes": 54572,
+              "ManifestListBytes": 9188
+            },
+            "Operation": "combined-data-0",
+            "Before": "7183591305983744446",
+            "After": "2532008975445715847",
+            "Replayed": false,
+            "Noop": false,
+            "PlannedDataFiles": 5,
+            "PlannedDeleteFiles": 4,
+            "RemovedDataFiles": 2,
+            "AddedDataFiles": 1,
+            "RemovedDeleteFiles": 0,
+            "InputBytes": 45139,
+            "OutputBytes": 31178
+          },
+          "round": 0,
+          "unrelated_files": 4,
+          "warehouse": "preflight_1791607811422373272"
+        },
+        {
+          "result": {
+            "CommitMode": "bucket-exclusive",
+            "Kind": "data",
+            "Scope": "snapshot=4504558469030189672;spec=0;bucket=0",
+            "PlannedManifests": 0,
+            "SelectedManifests": 0,
+            "RemovedManifests": 0,
+            "AddedManifests": 0,
+            "VerifiedManifestFiles": 0,
+            "PlanningIO": {
+              "Opens": 3,
+              "ReadBytes": 16921,
+              "MetadataBytes": 16921,
+              "WriteBytes": 0,
+              "ManifestListBytes": 2334
+            },
+            "RewriteIO": {
+              "Opens": 6,
+              "ReadBytes": 54578,
+              "MetadataBytes": 0,
+              "WriteBytes": 37882,
+              "ManifestListBytes": 0
+            },
+            "CommitIO": {
+              "Opens": 5,
+              "ReadBytes": 23292,
+              "MetadataBytes": 23292,
+              "WriteBytes": 23345,
+              "ManifestListBytes": 7002
+            },
+            "TotalIO": {
+              "Opens": 14,
+              "ReadBytes": 94791,
+              "MetadataBytes": 40213,
+              "WriteBytes": 61227,
+              "ManifestListBytes": 9336
+            },
+            "Operation": "combined-data-1",
+            "Before": "4504558469030189672",
+            "After": "1024177684146636297",
+            "Replayed": false,
+            "Noop": false,
+            "PlannedDataFiles": 4,
+            "PlannedDeleteFiles": 4,
+            "RemovedDataFiles": 2,
+            "AddedDataFiles": 1,
+            "RemovedDeleteFiles": 0,
+            "InputBytes": 56000,
+            "OutputBytes": 37882
+          },
+          "round": 1,
+          "unrelated_files": 4,
+          "warehouse": "preflight_1791607811422373272"
+        },
+        {
+          "result": {
+            "CommitMode": "bucket-exclusive",
+            "Kind": "data",
+            "Scope": "snapshot=2260950576232424876;spec=0;bucket=0",
+            "PlannedManifests": 0,
+            "SelectedManifests": 0,
+            "RemovedManifests": 0,
+            "AddedManifests": 0,
+            "VerifiedManifestFiles": 0,
+            "PlanningIO": {
+              "Opens": 3,
+              "ReadBytes": 17032,
+              "MetadataBytes": 17032,
+              "WriteBytes": 0,
+              "ManifestListBytes": 2438
+            },
+            "RewriteIO": {
+              "Opens": 6,
+              "ReadBytes": 43175,
+              "MetadataBytes": 0,
+              "WriteBytes": 31225,
+              "ManifestListBytes": 0
+            },
+            "CommitIO": {
+              "Opens": 5,
+              "ReadBytes": 23618,
+              "MetadataBytes": 23618,
+              "WriteBytes": 23516,
+              "ManifestListBytes": 7314
+            },
+            "TotalIO": {
+              "Opens": 14,
+              "ReadBytes": 83825,
+              "MetadataBytes": 40650,
+              "WriteBytes": 54741,
+              "ManifestListBytes": 9752
+            },
+            "Operation": "combined-data-0",
+            "Before": "2260950576232424876",
+            "After": "774575165452149949",
+            "Replayed": false,
+            "Noop": false,
+            "PlannedDataFiles": 5,
+            "PlannedDeleteFiles": 4,
+            "RemovedDataFiles": 2,
+            "AddedDataFiles": 1,
+            "RemovedDeleteFiles": 0,
+            "InputBytes": 45133,
+            "OutputBytes": 31225
+          },
+          "round": 0,
+          "unrelated_files": 40,
+          "warehouse": "preflight_1791607838133620092"
+        },
+        {
+          "result": {
+            "CommitMode": "bucket-exclusive",
+            "Kind": "data",
+            "Scope": "snapshot=4537611471942477221;spec=0;bucket=0",
+            "PlannedManifests": 0,
+            "SelectedManifests": 0,
+            "RemovedManifests": 0,
+            "AddedManifests": 0,
+            "VerifiedManifestFiles": 0,
+            "PlanningIO": {
+              "Opens": 3,
+              "ReadBytes": 17053,
+              "MetadataBytes": 17053,
+              "WriteBytes": 0,
+              "ManifestListBytes": 2474
+            },
+            "RewriteIO": {
+              "Opens": 6,
+              "ReadBytes": 54631,
+              "MetadataBytes": 0,
+              "WriteBytes": 37924,
+              "ManifestListBytes": 0
+            },
+            "CommitIO": {
+              "Opens": 5,
+              "ReadBytes": 23696,
+              "MetadataBytes": 23696,
+              "WriteBytes": 23480,
+              "ManifestListBytes": 7422
+            },
+            "TotalIO": {
+              "Opens": 14,
+              "ReadBytes": 95380,
+              "MetadataBytes": 40749,
+              "WriteBytes": 61404,
+              "ManifestListBytes": 9896
+            },
+            "Operation": "combined-data-1",
+            "Before": "4537611471942477221",
+            "After": "9129967636171844622",
+            "Replayed": false,
+            "Noop": false,
+            "PlannedDataFiles": 4,
+            "PlannedDeleteFiles": 4,
+            "RemovedDataFiles": 2,
+            "AddedDataFiles": 1,
+            "RemovedDeleteFiles": 0,
+            "InputBytes": 56052,
+            "OutputBytes": 37924
+          },
+          "round": 1,
+          "unrelated_files": 40,
+          "warehouse": "preflight_1791607838133620092"
+        }
+      ],
+      "jobs": [
+        {
+          "warehouse": "preflight_1791607811422373272",
+          "job": "make-wide",
+          "cli_wall_ms": 1635.829322,
+          "result": {
+            "CommitMode": "upstream-global",
+            "Kind": "manifests",
+            "Scope": "",
+            "PlannedManifests": 10,
+            "SelectedManifests": 9,
+            "RemovedManifests": 9,
+            "AddedManifests": 1,
+            "VerifiedManifestFiles": 9,
+            "PlanningIO": {
+              "Opens": 1,
+              "ReadBytes": 3216,
+              "MetadataBytes": 3216,
+              "WriteBytes": 0,
+              "ManifestListBytes": 3216
+            },
+            "RewriteIO": {
+              "Opens": 20,
+              "ReadBytes": 126301,
+              "MetadataBytes": 126301,
+              "WriteBytes": 11820,
+              "ManifestListBytes": 3216
+            },
+            "CommitIO": {
+              "Opens": 0,
+              "ReadBytes": 0,
+              "MetadataBytes": 0,
+              "WriteBytes": 0,
+              "ManifestListBytes": 0
+            },
+            "TotalIO": {
+              "Opens": 21,
+              "ReadBytes": 129517,
+              "MetadataBytes": 129517,
+              "WriteBytes": 11820,
+              "ManifestListBytes": 6432
+            },
+            "Operation": "make-wide",
+            "Before": "3105433067119726308",
+            "After": "5941055214944847712",
+            "Replayed": false,
+            "Noop": false,
+            "PlannedDataFiles": 0,
+            "PlannedDeleteFiles": 0,
+            "RemovedDataFiles": 0,
+            "AddedDataFiles": 0,
+            "RemovedDeleteFiles": 0,
+            "InputBytes": 0,
+            "OutputBytes": 0
+          }
+        },
+        {
+          "warehouse": "preflight_1791607811422373272",
+          "job": "repair-wide",
+          "cli_wall_ms": 1644.687007,
+          "result": {
+            "CommitMode": "upstream-global",
+            "Kind": "bucket-manifests",
+            "Scope": "",
+            "PlannedManifests": 2,
+            "SelectedManifests": 1,
+            "RemovedManifests": 1,
+            "AddedManifests": 2,
+            "VerifiedManifestFiles": 9,
+            "PlanningIO": {
+              "Opens": 2,
+              "ReadBytes": 11820,
+              "MetadataBytes": 11820,
+              "WriteBytes": 0,
+              "ManifestListBytes": 2277
+            },
+            "RewriteIO": {
+              "Opens": 7,
+              "ReadBytes": 53217,
+              "MetadataBytes": 53217,
+              "WriteBytes": 18224,
+              "ManifestListBytes": 2277
+            },
+            "CommitIO": {
+              "Opens": 0,
+              "ReadBytes": 0,
+              "MetadataBytes": 0,
+              "WriteBytes": 0,
+              "ManifestListBytes": 0
+            },
+            "TotalIO": {
+              "Opens": 9,
+              "ReadBytes": 65037,
+              "MetadataBytes": 65037,
+              "WriteBytes": 18224,
+              "ManifestListBytes": 4554
+            },
+            "Operation": "repair-wide",
+            "Before": "5941055214944847712",
+            "After": "7183591305983744446",
+            "Replayed": false,
+            "Noop": false,
+            "PlannedDataFiles": 0,
+            "PlannedDeleteFiles": 0,
+            "RemovedDataFiles": 0,
+            "AddedDataFiles": 0,
+            "RemovedDeleteFiles": 0,
+            "InputBytes": 0,
+            "OutputBytes": 0
+          }
+        },
+        {
+          "warehouse": "preflight_1791607811422373272",
+          "job": "combined-data-0",
+          "cli_wall_ms": 1805.576211,
+          "result": {
+            "CommitMode": "bucket-exclusive",
+            "Kind": "data",
+            "Scope": "snapshot=7183591305983744446;spec=0;bucket=0",
+            "PlannedManifests": 0,
+            "SelectedManifests": 0,
+            "RemovedManifests": 0,
+            "AddedManifests": 0,
+            "VerifiedManifestFiles": 0,
+            "PlanningIO": {
+              "Opens": 3,
+              "ReadBytes": 16896,
+              "MetadataBytes": 16896,
+              "WriteBytes": 0,
+              "ManifestListBytes": 2297
+            },
+            "RewriteIO": {
+              "Opens": 6,
+              "ReadBytes": 43180,
+              "MetadataBytes": 0,
+              "WriteBytes": 31178,
+              "ManifestListBytes": 0
+            },
+            "CommitIO": {
+              "Opens": 5,
+              "ReadBytes": 23205,
+              "MetadataBytes": 23205,
+              "WriteBytes": 23394,
+              "ManifestListBytes": 6891
+            },
+            "TotalIO": {
+              "Opens": 14,
+              "ReadBytes": 83281,
+              "MetadataBytes": 40101,
+              "WriteBytes": 54572,
+              "ManifestListBytes": 9188
+            },
+            "Operation": "combined-data-0",
+            "Before": "7183591305983744446",
+            "After": "2532008975445715847",
+            "Replayed": false,
+            "Noop": false,
+            "PlannedDataFiles": 5,
+            "PlannedDeleteFiles": 4,
+            "RemovedDataFiles": 2,
+            "AddedDataFiles": 1,
+            "RemovedDeleteFiles": 0,
+            "InputBytes": 45139,
+            "OutputBytes": 31178
+          }
+        },
+        {
+          "warehouse": "preflight_1791607811422373272",
+          "job": "combine-0",
+          "cli_wall_ms": 1635.289881,
+          "result": {
+            "CommitMode": "upstream-global",
+            "Kind": "bucket-manifests",
+            "Scope": "",
+            "PlannedManifests": 5,
+            "SelectedManifests": 3,
+            "RemovedManifests": 3,
+            "AddedManifests": 1,
+            "VerifiedManifestFiles": 4,
+            "PlanningIO": {
+              "Opens": 4,
+              "ReadBytes": 23394,
+              "MetadataBytes": 23394,
+              "WriteBytes": 0,
+              "ManifestListBytes": 2367
+            },
+            "RewriteIO": {
+              "Opens": 9,
+              "ReadBytes": 60711,
+              "MetadataBytes": 60711,
+              "WriteBytes": 10479,
+              "ManifestListBytes": 2367
+            },
+            "CommitIO": {
+              "Opens": 0,
+              "ReadBytes": 0,
+              "MetadataBytes": 0,
+              "WriteBytes": 0,
+              "ManifestListBytes": 0
+            },
+            "TotalIO": {
+              "Opens": 13,
+              "ReadBytes": 84105,
+              "MetadataBytes": 84105,
+              "WriteBytes": 10479,
+              "ManifestListBytes": 4734
+            },
+            "Operation": "combine-0",
+            "Before": "2532008975445715847",
+            "After": "4504558469030189672",
+            "Replayed": false,
+            "Noop": false,
+            "PlannedDataFiles": 0,
+            "PlannedDeleteFiles": 0,
+            "RemovedDataFiles": 0,
+            "AddedDataFiles": 0,
+            "RemovedDeleteFiles": 0,
+            "InputBytes": 0,
+            "OutputBytes": 0
+          }
+        },
+        {
+          "warehouse": "preflight_1791607811422373272",
+          "job": "optimal-0",
+          "cli_wall_ms": 1451.018944,
+          "result": {
+            "CommitMode": "upstream-global",
+            "Kind": "bucket-manifests",
+            "Scope": "",
+            "PlannedManifests": 3,
+            "SelectedManifests": 0,
+            "RemovedManifests": 0,
+            "AddedManifests": 0,
+            "VerifiedManifestFiles": 0,
+            "PlanningIO": {
+              "Opens": 1,
+              "ReadBytes": 2334,
+              "MetadataBytes": 2334,
+              "WriteBytes": 0,
+              "ManifestListBytes": 2334
+            },
+            "RewriteIO": {
+              "Opens": 0,
+              "ReadBytes": 0,
+              "MetadataBytes": 0,
+              "WriteBytes": 0,
+              "ManifestListBytes": 0
+            },
+            "CommitIO": {
+              "Opens": 0,
+              "ReadBytes": 0,
+              "MetadataBytes": 0,
+              "WriteBytes": 0,
+              "ManifestListBytes": 0
+            },
+            "TotalIO": {
+              "Opens": 1,
+              "ReadBytes": 2334,
+              "MetadataBytes": 2334,
+              "WriteBytes": 0,
+              "ManifestListBytes": 2334
+            },
+            "Operation": "optimal-0",
+            "Before": "4504558469030189672",
+            "After": "4504558469030189672",
+            "Replayed": false,
+            "Noop": true,
+            "PlannedDataFiles": 0,
+            "PlannedDeleteFiles": 0,
+            "RemovedDataFiles": 0,
+            "AddedDataFiles": 0,
+            "RemovedDeleteFiles": 0,
+            "InputBytes": 0,
+            "OutputBytes": 0
+          }
+        },
+        {
+          "warehouse": "preflight_1791607811422373272",
+          "job": "combined-data-0",
+          "cli_wall_ms": 1451.50887,
+          "result": {
+            "CommitMode": "bucket-exclusive",
+            "Kind": "data",
+            "Scope": "snapshot=7183591305983744446;spec=0;bucket=0",
+            "PlannedManifests": 0,
+            "SelectedManifests": 0,
+            "RemovedManifests": 0,
+            "AddedManifests": 0,
+            "VerifiedManifestFiles": 0,
+            "PlanningIO": {
+              "Opens": 0,
+              "ReadBytes": 0,
+              "MetadataBytes": 0,
+              "WriteBytes": 0,
+              "ManifestListBytes": 0
+            },
+            "RewriteIO": {
+              "Opens": 0,
+              "ReadBytes": 0,
+              "MetadataBytes": 0,
+              "WriteBytes": 0,
+              "ManifestListBytes": 0
+            },
+            "CommitIO": {
+              "Opens": 0,
+              "ReadBytes": 0,
+              "MetadataBytes": 0,
+              "WriteBytes": 0,
+              "ManifestListBytes": 0
+            },
+            "TotalIO": {
+              "Opens": 0,
+              "ReadBytes": 0,
+              "MetadataBytes": 0,
+              "WriteBytes": 0,
+              "ManifestListBytes": 0
+            },
+            "Operation": "combined-data-0",
+            "Before": "0",
+            "After": "2532008975445715847",
+            "Replayed": true,
+            "Noop": false,
+            "PlannedDataFiles": 0,
+            "PlannedDeleteFiles": 0,
+            "RemovedDataFiles": 0,
+            "AddedDataFiles": 0,
+            "RemovedDeleteFiles": 0,
+            "InputBytes": 0,
+            "OutputBytes": 0
+          }
+        },
+        {
+          "warehouse": "preflight_1791607811422373272",
+          "job": "combined-data-1",
+          "cli_wall_ms": 1776.167285,
+          "result": {
+            "CommitMode": "bucket-exclusive",
+            "Kind": "data",
+            "Scope": "snapshot=4504558469030189672;spec=0;bucket=0",
+            "PlannedManifests": 0,
+            "SelectedManifests": 0,
+            "RemovedManifests": 0,
+            "AddedManifests": 0,
+            "VerifiedManifestFiles": 0,
+            "PlanningIO": {
+              "Opens": 3,
+              "ReadBytes": 16921,
+              "MetadataBytes": 16921,
+              "WriteBytes": 0,
+              "ManifestListBytes": 2334
+            },
+            "RewriteIO": {
+              "Opens": 6,
+              "ReadBytes": 54578,
+              "MetadataBytes": 0,
+              "WriteBytes": 37882,
+              "ManifestListBytes": 0
+            },
+            "CommitIO": {
+              "Opens": 5,
+              "ReadBytes": 23292,
+              "MetadataBytes": 23292,
+              "WriteBytes": 23345,
+              "ManifestListBytes": 7002
+            },
+            "TotalIO": {
+              "Opens": 14,
+              "ReadBytes": 94791,
+              "MetadataBytes": 40213,
+              "WriteBytes": 61227,
+              "ManifestListBytes": 9336
+            },
+            "Operation": "combined-data-1",
+            "Before": "4504558469030189672",
+            "After": "1024177684146636297",
+            "Replayed": false,
+            "Noop": false,
+            "PlannedDataFiles": 4,
+            "PlannedDeleteFiles": 4,
+            "RemovedDataFiles": 2,
+            "AddedDataFiles": 1,
+            "RemovedDeleteFiles": 0,
+            "InputBytes": 56000,
+            "OutputBytes": 37882
+          }
+        },
+        {
+          "warehouse": "preflight_1791607811422373272",
+          "job": "combine-1",
+          "cli_wall_ms": 1632.819875,
+          "result": {
+            "CommitMode": "upstream-global",
+            "Kind": "bucket-manifests",
+            "Scope": "",
+            "PlannedManifests": 5,
+            "SelectedManifests": 3,
+            "RemovedManifests": 3,
+            "AddedManifests": 1,
+            "VerifiedManifestFiles": 3,
+            "PlanningIO": {
+              "Opens": 4,
+              "ReadBytes": 23345,
+              "MetadataBytes": 23345,
+              "WriteBytes": 0,
+              "ManifestListBytes": 2372
+            },
+            "RewriteIO": {
+              "Opens": 9,
+              "ReadBytes": 59832,
+              "MetadataBytes": 59832,
+              "WriteBytes": 10094,
+              "ManifestListBytes": 2372
+            },
+            "CommitIO": {
+              "Opens": 0,
+              "ReadBytes": 0,
+              "MetadataBytes": 0,
+              "WriteBytes": 0,
+              "ManifestListBytes": 0
+            },
+            "TotalIO": {
+              "Opens": 13,
+              "ReadBytes": 83177,
+              "MetadataBytes": 83177,
+              "WriteBytes": 10094,
+              "ManifestListBytes": 4744
+            },
+            "Operation": "combine-1",
+            "Before": "1024177684146636297",
+            "After": "7778062122071024426",
+            "Replayed": false,
+            "Noop": false,
+            "PlannedDataFiles": 0,
+            "PlannedDeleteFiles": 0,
+            "RemovedDataFiles": 0,
+            "AddedDataFiles": 0,
+            "RemovedDeleteFiles": 0,
+            "InputBytes": 0,
+            "OutputBytes": 0
+          }
+        },
+        {
+          "warehouse": "preflight_1791607811422373272",
+          "job": "optimal-1",
+          "cli_wall_ms": 1441.467523,
+          "result": {
+            "CommitMode": "upstream-global",
+            "Kind": "bucket-manifests",
+            "Scope": "",
+            "PlannedManifests": 3,
+            "SelectedManifests": 0,
+            "RemovedManifests": 0,
+            "AddedManifests": 0,
+            "VerifiedManifestFiles": 0,
+            "PlanningIO": {
+              "Opens": 1,
+              "ReadBytes": 2337,
+              "MetadataBytes": 2337,
+              "WriteBytes": 0,
+              "ManifestListBytes": 2337
+            },
+            "RewriteIO": {
+              "Opens": 0,
+              "ReadBytes": 0,
+              "MetadataBytes": 0,
+              "WriteBytes": 0,
+              "ManifestListBytes": 0
+            },
+            "CommitIO": {
+              "Opens": 0,
+              "ReadBytes": 0,
+              "MetadataBytes": 0,
+              "WriteBytes": 0,
+              "ManifestListBytes": 0
+            },
+            "TotalIO": {
+              "Opens": 1,
+              "ReadBytes": 2337,
+              "MetadataBytes": 2337,
+              "WriteBytes": 0,
+              "ManifestListBytes": 2337
+            },
+            "Operation": "optimal-1",
+            "Before": "7778062122071024426",
+            "After": "7778062122071024426",
+            "Replayed": false,
+            "Noop": true,
+            "PlannedDataFiles": 0,
+            "PlannedDeleteFiles": 0,
+            "RemovedDataFiles": 0,
+            "AddedDataFiles": 0,
+            "RemovedDeleteFiles": 0,
+            "InputBytes": 0,
+            "OutputBytes": 0
+          }
+        },
+        {
+          "warehouse": "preflight_1791607811422373272",
+          "job": "combined-data-1",
+          "cli_wall_ms": 1442.753292,
+          "result": {
+            "CommitMode": "bucket-exclusive",
+            "Kind": "data",
+            "Scope": "snapshot=4504558469030189672;spec=0;bucket=0",
+            "PlannedManifests": 0,
+            "SelectedManifests": 0,
+            "RemovedManifests": 0,
+            "AddedManifests": 0,
+            "VerifiedManifestFiles": 0,
+            "PlanningIO": {
+              "Opens": 0,
+              "ReadBytes": 0,
+              "MetadataBytes": 0,
+              "WriteBytes": 0,
+              "ManifestListBytes": 0
+            },
+            "RewriteIO": {
+              "Opens": 0,
+              "ReadBytes": 0,
+              "MetadataBytes": 0,
+              "WriteBytes": 0,
+              "ManifestListBytes": 0
+            },
+            "CommitIO": {
+              "Opens": 0,
+              "ReadBytes": 0,
+              "MetadataBytes": 0,
+              "WriteBytes": 0,
+              "ManifestListBytes": 0
+            },
+            "TotalIO": {
+              "Opens": 0,
+              "ReadBytes": 0,
+              "MetadataBytes": 0,
+              "WriteBytes": 0,
+              "ManifestListBytes": 0
+            },
+            "Operation": "combined-data-1",
+            "Before": "0",
+            "After": "1024177684146636297",
+            "Replayed": true,
+            "Noop": false,
+            "PlannedDataFiles": 0,
+            "PlannedDeleteFiles": 0,
+            "RemovedDataFiles": 0,
+            "AddedDataFiles": 0,
+            "RemovedDeleteFiles": 0,
+            "InputBytes": 0,
+            "OutputBytes": 0
+          }
+        },
+        {
+          "warehouse": "preflight_1791607838133620092",
+          "job": "make-wide",
+          "cli_wall_ms": 1821.760019,
+          "result": {
+            "CommitMode": "upstream-global",
+            "Kind": "manifests",
+            "Scope": "",
+            "PlannedManifests": 46,
+            "SelectedManifests": 32,
+            "RemovedManifests": 32,
+            "AddedManifests": 1,
+            "VerifiedManifestFiles": 32,
+            "PlanningIO": {
+              "Opens": 1,
+              "ReadBytes": 9754,
+              "MetadataBytes": 9754,
+              "WriteBytes": 0,
+              "ManifestListBytes": 9754
+            },
+            "RewriteIO": {
+              "Opens": 66,
+              "ReadBytes": 432371,
+              "MetadataBytes": 432371,
+              "WriteBytes": 19149,
+              "ManifestListBytes": 9754
+            },
+            "CommitIO": {
+              "Opens": 0,
+              "ReadBytes": 0,
+              "MetadataBytes": 0,
+              "WriteBytes": 0,
+              "ManifestListBytes": 0
+            },
+            "TotalIO": {
+              "Opens": 67,
+              "ReadBytes": 442125,
+              "MetadataBytes": 442125,
+              "WriteBytes": 19149,
+              "ManifestListBytes": 19508
+            },
+            "Operation": "make-wide",
+            "Before": "6894103825328786722",
+            "After": "2816153590243329450",
+            "Replayed": false,
+            "Noop": false,
+            "PlannedDataFiles": 0,
+            "PlannedDeleteFiles": 0,
+            "RemovedDataFiles": 0,
+            "AddedDataFiles": 0,
+            "RemovedDeleteFiles": 0,
+            "InputBytes": 0,
+            "OutputBytes": 0
+          }
+        },
+        {
+          "warehouse": "preflight_1791607838133620092",
+          "job": "repair-wide",
+          "cli_wall_ms": 1973.814149,
+          "result": {
+            "CommitMode": "upstream-global",
+            "Kind": "bucket-manifests",
+            "Scope": "",
+            "PlannedManifests": 15,
+            "SelectedManifests": 14,
+            "RemovedManifests": 14,
+            "AddedManifests": 11,
+            "VerifiedManifestFiles": 45,
+            "PlanningIO": {
+              "Opens": 15,
+              "ReadBytes": 101898,
+              "MetadataBytes": 101898,
+              "WriteBytes": 0,
+              "ManifestListBytes": 2864
+            },
+            "RewriteIO": {
+              "Opens": 51,
+              "ReadBytes": 372668,
+              "MetadataBytes": 372668,
+              "WriteBytes": 88306,
+              "ManifestListBytes": 2864
+            },
+            "CommitIO": {
+              "Opens": 0,
+              "ReadBytes": 0,
+              "MetadataBytes": 0,
+              "WriteBytes": 0,
+              "ManifestListBytes": 0
+            },
+            "TotalIO": {
+              "Opens": 66,
+              "ReadBytes": 474566,
+              "MetadataBytes": 474566,
+              "WriteBytes": 88306,
+              "ManifestListBytes": 5728
+            },
+            "Operation": "repair-wide",
+            "Before": "2816153590243329450",
+            "After": "2260950576232424876",
+            "Replayed": false,
+            "Noop": false,
+            "PlannedDataFiles": 0,
+            "PlannedDeleteFiles": 0,
+            "RemovedDataFiles": 0,
+            "AddedDataFiles": 0,
+            "RemovedDeleteFiles": 0,
+            "InputBytes": 0,
+            "OutputBytes": 0
+          }
+        },
+        {
+          "warehouse": "preflight_1791607838133620092",
+          "job": "combined-data-0",
+          "cli_wall_ms": 1819.454936,
+          "result": {
+            "CommitMode": "bucket-exclusive",
+            "Kind": "data",
+            "Scope": "snapshot=2260950576232424876;spec=0;bucket=0",
+            "PlannedManifests": 0,
+            "SelectedManifests": 0,
+            "RemovedManifests": 0,
+            "AddedManifests": 0,
+            "VerifiedManifestFiles": 0,
+            "PlanningIO": {
+              "Opens": 3,
+              "ReadBytes": 17032,
+              "MetadataBytes": 17032,
+              "WriteBytes": 0,
+              "ManifestListBytes": 2438
+            },
+            "RewriteIO": {
+              "Opens": 6,
+              "ReadBytes": 43175,
+              "MetadataBytes": 0,
+              "WriteBytes": 31225,
+              "ManifestListBytes": 0
+            },
+            "CommitIO": {
+              "Opens": 5,
+              "ReadBytes": 23618,
+              "MetadataBytes": 23618,
+              "WriteBytes": 23516,
+              "ManifestListBytes": 7314
+            },
+            "TotalIO": {
+              "Opens": 14,
+              "ReadBytes": 83825,
+              "MetadataBytes": 40650,
+              "WriteBytes": 54741,
+              "ManifestListBytes": 9752
+            },
+            "Operation": "combined-data-0",
+            "Before": "2260950576232424876",
+            "After": "774575165452149949",
+            "Replayed": false,
+            "Noop": false,
+            "PlannedDataFiles": 5,
+            "PlannedDeleteFiles": 4,
+            "RemovedDataFiles": 2,
+            "AddedDataFiles": 1,
+            "RemovedDeleteFiles": 0,
+            "InputBytes": 45133,
+            "OutputBytes": 31225
+          }
+        },
+        {
+          "warehouse": "preflight_1791607838133620092",
+          "job": "combine-0",
+          "cli_wall_ms": 1694.013585,
+          "result": {
+            "CommitMode": "upstream-global",
+            "Kind": "bucket-manifests",
+            "Scope": "",
+            "PlannedManifests": 14,
+            "SelectedManifests": 3,
+            "RemovedManifests": 3,
+            "AddedManifests": 1,
+            "VerifiedManifestFiles": 4,
+            "PlanningIO": {
+              "Opens": 4,
+              "ReadBytes": 23516,
+              "MetadataBytes": 23516,
+              "WriteBytes": 0,
+              "ManifestListBytes": 2504
+            },
+            "RewriteIO": {
+              "Opens": 9,
+              "ReadBytes": 60802,
+              "MetadataBytes": 60802,
+              "WriteBytes": 10611,
+              "ManifestListBytes": 2504
+            },
+            "CommitIO": {
+              "Opens": 0,
+              "ReadBytes": 0,
+              "MetadataBytes": 0,
+              "WriteBytes": 0,
+              "ManifestListBytes": 0
+            },
+            "TotalIO": {
+              "Opens": 13,
+              "ReadBytes": 84318,
+              "MetadataBytes": 84318,
+              "WriteBytes": 10611,
+              "ManifestListBytes": 5008
+            },
+            "Operation": "combine-0",
+            "Before": "774575165452149949",
+            "After": "4537611471942477221",
+            "Replayed": false,
+            "Noop": false,
+            "PlannedDataFiles": 0,
+            "PlannedDeleteFiles": 0,
+            "RemovedDataFiles": 0,
+            "AddedDataFiles": 0,
+            "RemovedDeleteFiles": 0,
+            "InputBytes": 0,
+            "OutputBytes": 0
+          }
+        },
+        {
+          "warehouse": "preflight_1791607838133620092",
+          "job": "optimal-0",
+          "cli_wall_ms": 1462.593685,
+          "result": {
+            "CommitMode": "upstream-global",
+            "Kind": "bucket-manifests",
+            "Scope": "",
+            "PlannedManifests": 12,
+            "SelectedManifests": 0,
+            "RemovedManifests": 0,
+            "AddedManifests": 0,
+            "VerifiedManifestFiles": 0,
+            "PlanningIO": {
+              "Opens": 1,
+              "ReadBytes": 2474,
+              "MetadataBytes": 2474,
+              "WriteBytes": 0,
+              "ManifestListBytes": 2474
+            },
+            "RewriteIO": {
+              "Opens": 0,
+              "ReadBytes": 0,
+              "MetadataBytes": 0,
+              "WriteBytes": 0,
+              "ManifestListBytes": 0
+            },
+            "CommitIO": {
+              "Opens": 0,
+              "ReadBytes": 0,
+              "MetadataBytes": 0,
+              "WriteBytes": 0,
+              "ManifestListBytes": 0
+            },
+            "TotalIO": {
+              "Opens": 1,
+              "ReadBytes": 2474,
+              "MetadataBytes": 2474,
+              "WriteBytes": 0,
+              "ManifestListBytes": 2474
+            },
+            "Operation": "optimal-0",
+            "Before": "4537611471942477221",
+            "After": "4537611471942477221",
+            "Replayed": false,
+            "Noop": true,
+            "PlannedDataFiles": 0,
+            "PlannedDeleteFiles": 0,
+            "RemovedDataFiles": 0,
+            "AddedDataFiles": 0,
+            "RemovedDeleteFiles": 0,
+            "InputBytes": 0,
+            "OutputBytes": 0
+          }
+        },
+        {
+          "warehouse": "preflight_1791607838133620092",
+          "job": "combined-data-0",
+          "cli_wall_ms": 1460.611893,
+          "result": {
+            "CommitMode": "bucket-exclusive",
+            "Kind": "data",
+            "Scope": "snapshot=2260950576232424876;spec=0;bucket=0",
+            "PlannedManifests": 0,
+            "SelectedManifests": 0,
+            "RemovedManifests": 0,
+            "AddedManifests": 0,
+            "VerifiedManifestFiles": 0,
+            "PlanningIO": {
+              "Opens": 0,
+              "ReadBytes": 0,
+              "MetadataBytes": 0,
+              "WriteBytes": 0,
+              "ManifestListBytes": 0
+            },
+            "RewriteIO": {
+              "Opens": 0,
+              "ReadBytes": 0,
+              "MetadataBytes": 0,
+              "WriteBytes": 0,
+              "ManifestListBytes": 0
+            },
+            "CommitIO": {
+              "Opens": 0,
+              "ReadBytes": 0,
+              "MetadataBytes": 0,
+              "WriteBytes": 0,
+              "ManifestListBytes": 0
+            },
+            "TotalIO": {
+              "Opens": 0,
+              "ReadBytes": 0,
+              "MetadataBytes": 0,
+              "WriteBytes": 0,
+              "ManifestListBytes": 0
+            },
+            "Operation": "combined-data-0",
+            "Before": "0",
+            "After": "774575165452149949",
+            "Replayed": true,
+            "Noop": false,
+            "PlannedDataFiles": 0,
+            "PlannedDeleteFiles": 0,
+            "RemovedDataFiles": 0,
+            "AddedDataFiles": 0,
+            "RemovedDeleteFiles": 0,
+            "InputBytes": 0,
+            "OutputBytes": 0
+          }
+        },
+        {
+          "warehouse": "preflight_1791607838133620092",
+          "job": "combined-data-1",
+          "cli_wall_ms": 1848.209346,
+          "result": {
+            "CommitMode": "bucket-exclusive",
+            "Kind": "data",
+            "Scope": "snapshot=4537611471942477221;spec=0;bucket=0",
+            "PlannedManifests": 0,
+            "SelectedManifests": 0,
+            "RemovedManifests": 0,
+            "AddedManifests": 0,
+            "VerifiedManifestFiles": 0,
+            "PlanningIO": {
+              "Opens": 3,
+              "ReadBytes": 17053,
+              "MetadataBytes": 17053,
+              "WriteBytes": 0,
+              "ManifestListBytes": 2474
+            },
+            "RewriteIO": {
+              "Opens": 6,
+              "ReadBytes": 54631,
+              "MetadataBytes": 0,
+              "WriteBytes": 37924,
+              "ManifestListBytes": 0
+            },
+            "CommitIO": {
+              "Opens": 5,
+              "ReadBytes": 23696,
+              "MetadataBytes": 23696,
+              "WriteBytes": 23480,
+              "ManifestListBytes": 7422
+            },
+            "TotalIO": {
+              "Opens": 14,
+              "ReadBytes": 95380,
+              "MetadataBytes": 40749,
+              "WriteBytes": 61404,
+              "ManifestListBytes": 9896
+            },
+            "Operation": "combined-data-1",
+            "Before": "4537611471942477221",
+            "After": "9129967636171844622",
+            "Replayed": false,
+            "Noop": false,
+            "PlannedDataFiles": 4,
+            "PlannedDeleteFiles": 4,
+            "RemovedDataFiles": 2,
+            "AddedDataFiles": 1,
+            "RemovedDeleteFiles": 0,
+            "InputBytes": 56052,
+            "OutputBytes": 37924
+          }
+        },
+        {
+          "warehouse": "preflight_1791607838133620092",
+          "job": "combine-1",
+          "cli_wall_ms": 1695.249015,
+          "result": {
+            "CommitMode": "upstream-global",
+            "Kind": "bucket-manifests",
+            "Scope": "",
+            "PlannedManifests": 14,
+            "SelectedManifests": 3,
+            "RemovedManifests": 3,
+            "AddedManifests": 1,
+            "VerifiedManifestFiles": 3,
+            "PlanningIO": {
+              "Opens": 4,
+              "ReadBytes": 23480,
+              "MetadataBytes": 23480,
+              "WriteBytes": 0,
+              "ManifestListBytes": 2504
+            },
+            "RewriteIO": {
+              "Opens": 9,
+              "ReadBytes": 59988,
+              "MetadataBytes": 59988,
+              "WriteBytes": 10240,
+              "ManifestListBytes": 2504
+            },
+            "CommitIO": {
+              "Opens": 0,
+              "ReadBytes": 0,
+              "MetadataBytes": 0,
+              "WriteBytes": 0,
+              "ManifestListBytes": 0
+            },
+            "TotalIO": {
+              "Opens": 13,
+              "ReadBytes": 83468,
+              "MetadataBytes": 83468,
+              "WriteBytes": 10240,
+              "ManifestListBytes": 5008
+            },
+            "Operation": "combine-1",
+            "Before": "9129967636171844622",
+            "After": "4460127992307197198",
+            "Replayed": false,
+            "Noop": false,
+            "PlannedDataFiles": 0,
+            "PlannedDeleteFiles": 0,
+            "RemovedDataFiles": 0,
+            "AddedDataFiles": 0,
+            "RemovedDeleteFiles": 0,
+            "InputBytes": 0,
+            "OutputBytes": 0
+          }
+        },
+        {
+          "warehouse": "preflight_1791607838133620092",
+          "job": "optimal-1",
+          "cli_wall_ms": 1524.818067,
+          "result": {
+            "CommitMode": "upstream-global",
+            "Kind": "bucket-manifests",
+            "Scope": "",
+            "PlannedManifests": 12,
+            "SelectedManifests": 0,
+            "RemovedManifests": 0,
+            "AddedManifests": 0,
+            "VerifiedManifestFiles": 0,
+            "PlanningIO": {
+              "Opens": 1,
+              "ReadBytes": 2474,
+              "MetadataBytes": 2474,
+              "WriteBytes": 0,
+              "ManifestListBytes": 2474
+            },
+            "RewriteIO": {
+              "Opens": 0,
+              "ReadBytes": 0,
+              "MetadataBytes": 0,
+              "WriteBytes": 0,
+              "ManifestListBytes": 0
+            },
+            "CommitIO": {
+              "Opens": 0,
+              "ReadBytes": 0,
+              "MetadataBytes": 0,
+              "WriteBytes": 0,
+              "ManifestListBytes": 0
+            },
+            "TotalIO": {
+              "Opens": 1,
+              "ReadBytes": 2474,
+              "MetadataBytes": 2474,
+              "WriteBytes": 0,
+              "ManifestListBytes": 2474
+            },
+            "Operation": "optimal-1",
+            "Before": "4460127992307197198",
+            "After": "4460127992307197198",
+            "Replayed": false,
+            "Noop": true,
+            "PlannedDataFiles": 0,
+            "PlannedDeleteFiles": 0,
+            "RemovedDataFiles": 0,
+            "AddedDataFiles": 0,
+            "RemovedDeleteFiles": 0,
+            "InputBytes": 0,
+            "OutputBytes": 0
+          }
+        },
+        {
+          "warehouse": "preflight_1791607838133620092",
+          "job": "combined-data-1",
+          "cli_wall_ms": 1470.745221,
+          "result": {
+            "CommitMode": "bucket-exclusive",
+            "Kind": "data",
+            "Scope": "snapshot=4537611471942477221;spec=0;bucket=0",
+            "PlannedManifests": 0,
+            "SelectedManifests": 0,
+            "RemovedManifests": 0,
+            "AddedManifests": 0,
+            "VerifiedManifestFiles": 0,
+            "PlanningIO": {
+              "Opens": 0,
+              "ReadBytes": 0,
+              "MetadataBytes": 0,
+              "WriteBytes": 0,
+              "ManifestListBytes": 0
+            },
+            "RewriteIO": {
+              "Opens": 0,
+              "ReadBytes": 0,
+              "MetadataBytes": 0,
+              "WriteBytes": 0,
+              "ManifestListBytes": 0
+            },
+            "CommitIO": {
+              "Opens": 0,
+              "ReadBytes": 0,
+              "MetadataBytes": 0,
+              "WriteBytes": 0,
+              "ManifestListBytes": 0
+            },
+            "TotalIO": {
+              "Opens": 0,
+              "ReadBytes": 0,
+              "MetadataBytes": 0,
+              "WriteBytes": 0,
+              "ManifestListBytes": 0
+            },
+            "Operation": "combined-data-1",
+            "Before": "0",
+            "After": "9129967636171844622",
+            "Replayed": true,
+            "Noop": false,
+            "PlannedDataFiles": 0,
+            "PlannedDeleteFiles": 0,
+            "RemovedDataFiles": 0,
+            "AddedDataFiles": 0,
+            "RemovedDeleteFiles": 0,
+            "InputBytes": 0,
+            "OutputBytes": 0
+          }
+        },
+        {
+          "warehouse": "preflight_1791607887588216161",
+          "job": "make-wide",
+          "cli_wall_ms": 1630.159877,
+          "result": {
+            "CommitMode": "upstream-global",
+            "Kind": "manifests",
+            "Scope": "",
+            "PlannedManifests": 10,
+            "SelectedManifests": 9,
+            "RemovedManifests": 9,
+            "AddedManifests": 1,
+            "VerifiedManifestFiles": 9,
+            "PlanningIO": {
+              "Opens": 1,
+              "ReadBytes": 3216,
+              "MetadataBytes": 3216,
+              "WriteBytes": 0,
+              "ManifestListBytes": 3216
+            },
+            "RewriteIO": {
+              "Opens": 20,
+              "ReadBytes": 126303,
+              "MetadataBytes": 126303,
+              "WriteBytes": 11820,
+              "ManifestListBytes": 3216
+            },
+            "CommitIO": {
+              "Opens": 0,
+              "ReadBytes": 0,
+              "MetadataBytes": 0,
+              "WriteBytes": 0,
+              "ManifestListBytes": 0
+            },
+            "TotalIO": {
+              "Opens": 21,
+              "ReadBytes": 129519,
+              "MetadataBytes": 129519,
+              "WriteBytes": 11820,
+              "ManifestListBytes": 6432
+            },
+            "Operation": "make-wide",
+            "Before": "2016479104490881807",
+            "After": "4442895909260073083",
+            "Replayed": false,
+            "Noop": false,
+            "PlannedDataFiles": 0,
+            "PlannedDeleteFiles": 0,
+            "RemovedDataFiles": 0,
+            "AddedDataFiles": 0,
+            "RemovedDeleteFiles": 0,
+            "InputBytes": 0,
+            "OutputBytes": 0
+          }
+        },
+        {
+          "warehouse": "preflight_1791607887588216161",
+          "job": "repair-wide",
+          "cli_wall_ms": 1632.087139,
+          "result": {
+            "CommitMode": "upstream-global",
+            "Kind": "bucket-manifests",
+            "Scope": "",
+            "PlannedManifests": 2,
+            "SelectedManifests": 1,
+            "RemovedManifests": 1,
+            "AddedManifests": 2,
+            "VerifiedManifestFiles": 9,
+            "PlanningIO": {
+              "Opens": 2,
+              "ReadBytes": 11820,
+              "MetadataBytes": 11820,
+              "WriteBytes": 0,
+              "ManifestListBytes": 2275
+            },
+            "RewriteIO": {
+              "Opens": 7,
+              "ReadBytes": 53219,
+              "MetadataBytes": 53219,
+              "WriteBytes": 18221,
+              "ManifestListBytes": 2275
+            },
+            "CommitIO": {
+              "Opens": 0,
+              "ReadBytes": 0,
+              "MetadataBytes": 0,
+              "WriteBytes": 0,
+              "ManifestListBytes": 0
+            },
+            "TotalIO": {
+              "Opens": 9,
+              "ReadBytes": 65039,
+              "MetadataBytes": 65039,
+              "WriteBytes": 18221,
+              "ManifestListBytes": 4550
+            },
+            "Operation": "repair-wide",
+            "Before": "4442895909260073083",
+            "After": "5766625705352521141",
+            "Replayed": false,
+            "Noop": false,
+            "PlannedDataFiles": 0,
+            "PlannedDeleteFiles": 0,
+            "RemovedDataFiles": 0,
+            "AddedDataFiles": 0,
+            "RemovedDeleteFiles": 0,
+            "InputBytes": 0,
+            "OutputBytes": 0
+          }
+        },
+        {
+          "warehouse": "preflight_1791607897795040434",
+          "job": "make-wide",
+          "cli_wall_ms": 1643.202933,
+          "result": {
+            "CommitMode": "upstream-global",
+            "Kind": "manifests",
+            "Scope": "",
+            "PlannedManifests": 10,
+            "SelectedManifests": 9,
+            "RemovedManifests": 9,
+            "AddedManifests": 1,
+            "VerifiedManifestFiles": 9,
+            "PlanningIO": {
+              "Opens": 1,
+              "ReadBytes": 3215,
+              "MetadataBytes": 3215,
+              "WriteBytes": 0,
+              "ManifestListBytes": 3215
+            },
+            "RewriteIO": {
+              "Opens": 20,
+              "ReadBytes": 126316,
+              "MetadataBytes": 126316,
+              "WriteBytes": 11836,
+              "ManifestListBytes": 3215
+            },
+            "CommitIO": {
+              "Opens": 0,
+              "ReadBytes": 0,
+              "MetadataBytes": 0,
+              "WriteBytes": 0,
+              "ManifestListBytes": 0
+            },
+            "TotalIO": {
+              "Opens": 21,
+              "ReadBytes": 129531,
+              "MetadataBytes": 129531,
+              "WriteBytes": 11836,
+              "ManifestListBytes": 6430
+            },
+            "Operation": "make-wide",
+            "Before": "3099136991613896353",
+            "After": "5696450313318206292",
+            "Replayed": false,
+            "Noop": false,
+            "PlannedDataFiles": 0,
+            "PlannedDeleteFiles": 0,
+            "RemovedDataFiles": 0,
+            "AddedDataFiles": 0,
+            "RemovedDeleteFiles": 0,
+            "InputBytes": 0,
+            "OutputBytes": 0
+          }
+        },
+        {
+          "warehouse": "preflight_1791607897795040434",
+          "job": "repair-wide",
+          "cli_wall_ms": 1656.680138,
+          "result": {
+            "CommitMode": "upstream-global",
+            "Kind": "bucket-manifests",
+            "Scope": "",
+            "PlannedManifests": 2,
+            "SelectedManifests": 1,
+            "RemovedManifests": 1,
+            "AddedManifests": 2,
+            "VerifiedManifestFiles": 9,
+            "PlanningIO": {
+              "Opens": 2,
+              "ReadBytes": 11836,
+              "MetadataBytes": 11836,
+              "WriteBytes": 0,
+              "ManifestListBytes": 2277
+            },
+            "RewriteIO": {
+              "Opens": 7,
+              "ReadBytes": 53269,
+              "MetadataBytes": 53269,
+              "WriteBytes": 18235,
+              "ManifestListBytes": 2277
+            },
+            "CommitIO": {
+              "Opens": 0,
+              "ReadBytes": 0,
+              "MetadataBytes": 0,
+              "WriteBytes": 0,
+              "ManifestListBytes": 0
+            },
+            "TotalIO": {
+              "Opens": 9,
+              "ReadBytes": 65105,
+              "MetadataBytes": 65105,
+              "WriteBytes": 18235,
+              "ManifestListBytes": 4554
+            },
+            "Operation": "repair-wide",
+            "Before": "5696450313318206292",
+            "After": "6583684970210426812",
+            "Replayed": false,
+            "Noop": false,
+            "PlannedDataFiles": 0,
+            "PlannedDeleteFiles": 0,
+            "RemovedDataFiles": 0,
+            "AddedDataFiles": 0,
+            "RemovedDeleteFiles": 0,
+            "InputBytes": 0,
+            "OutputBytes": 0
+          }
+        },
+        {
+          "warehouse": "preflight_1791607897795040434",
+          "job": "fault",
+          "cli_wall_ms": 1441.913827,
+          "result": {
+            "CommitMode": "bucket-exclusive",
+            "Kind": "data",
+            "Scope": "snapshot=6583684970210426812;spec=0;bucket=0",
+            "PlannedManifests": 0,
+            "SelectedManifests": 0,
+            "RemovedManifests": 0,
+            "AddedManifests": 0,
+            "VerifiedManifestFiles": 0,
+            "PlanningIO": {
+              "Opens": 0,
+              "ReadBytes": 0,
+              "MetadataBytes": 0,
+              "WriteBytes": 0,
+              "ManifestListBytes": 0
+            },
+            "RewriteIO": {
+              "Opens": 0,
+              "ReadBytes": 0,
+              "MetadataBytes": 0,
+              "WriteBytes": 0,
+              "ManifestListBytes": 0
+            },
+            "CommitIO": {
+              "Opens": 0,
+              "ReadBytes": 0,
+              "MetadataBytes": 0,
+              "WriteBytes": 0,
+              "ManifestListBytes": 0
+            },
+            "TotalIO": {
+              "Opens": 0,
+              "ReadBytes": 0,
+              "MetadataBytes": 0,
+              "WriteBytes": 0,
+              "ManifestListBytes": 0
+            },
+            "Operation": "fault",
+            "Before": "0",
+            "After": "2624437017591500580",
+            "Replayed": true,
+            "Noop": false,
+            "PlannedDataFiles": 0,
+            "PlannedDeleteFiles": 0,
+            "RemovedDataFiles": 0,
+            "AddedDataFiles": 0,
+            "RemovedDeleteFiles": 0,
+            "InputBytes": 0,
+            "OutputBytes": 0
+          }
+        },
+        {
+          "warehouse": "preflight_1791607908842977829",
+          "job": "make-wide",
+          "cli_wall_ms": 1625.616469,
+          "result": {
+            "CommitMode": "upstream-global",
+            "Kind": "manifests",
+            "Scope": "",
+            "PlannedManifests": 10,
+            "SelectedManifests": 9,
+            "RemovedManifests": 9,
+            "AddedManifests": 1,
+            "VerifiedManifestFiles": 9,
+            "PlanningIO": {
+              "Opens": 1,
+              "ReadBytes": 3217,
+              "MetadataBytes": 3217,
+              "WriteBytes": 0,
+              "ManifestListBytes": 3217
+            },
+            "RewriteIO": {
+              "Opens": 20,
+              "ReadBytes": 126306,
+              "MetadataBytes": 126306,
+              "WriteBytes": 11820,
+              "ManifestListBytes": 3217
+            },
+            "CommitIO": {
+              "Opens": 0,
+              "ReadBytes": 0,
+              "MetadataBytes": 0,
+              "WriteBytes": 0,
+              "ManifestListBytes": 0
+            },
+            "TotalIO": {
+              "Opens": 21,
+              "ReadBytes": 129523,
+              "MetadataBytes": 129523,
+              "WriteBytes": 11820,
+              "ManifestListBytes": 6434
+            },
+            "Operation": "make-wide",
+            "Before": "8804172216377690656",
+            "After": "8408407154008319017",
+            "Replayed": false,
+            "Noop": false,
+            "PlannedDataFiles": 0,
+            "PlannedDeleteFiles": 0,
+            "RemovedDataFiles": 0,
+            "AddedDataFiles": 0,
+            "RemovedDeleteFiles": 0,
+            "InputBytes": 0,
+            "OutputBytes": 0
+          }
+        },
+        {
+          "warehouse": "preflight_1791607917704876246",
+          "job": "make-wide",
+          "cli_wall_ms": 1645.368285,
+          "result": {
+            "CommitMode": "upstream-global",
+            "Kind": "manifests",
+            "Scope": "",
+            "PlannedManifests": 10,
+            "SelectedManifests": 9,
+            "RemovedManifests": 9,
+            "AddedManifests": 1,
+            "VerifiedManifestFiles": 9,
+            "PlanningIO": {
+              "Opens": 1,
+              "ReadBytes": 3215,
+              "MetadataBytes": 3215,
+              "WriteBytes": 0,
+              "ManifestListBytes": 3215
+            },
+            "RewriteIO": {
+              "Opens": 20,
+              "ReadBytes": 126294,
+              "MetadataBytes": 126294,
+              "WriteBytes": 11814,
+              "ManifestListBytes": 3215
+            },
+            "CommitIO": {
+              "Opens": 0,
+              "ReadBytes": 0,
+              "MetadataBytes": 0,
+              "WriteBytes": 0,
+              "ManifestListBytes": 0
+            },
+            "TotalIO": {
+              "Opens": 21,
+              "ReadBytes": 129509,
+              "MetadataBytes": 129509,
+              "WriteBytes": 11814,
+              "ManifestListBytes": 6430
+            },
+            "Operation": "make-wide",
+            "Before": "4220875241081358967",
+            "After": "6575531687511462432",
+            "Replayed": false,
+            "Noop": false,
+            "PlannedDataFiles": 0,
+            "PlannedDeleteFiles": 0,
+            "RemovedDataFiles": 0,
+            "AddedDataFiles": 0,
+            "RemovedDeleteFiles": 0,
+            "InputBytes": 0,
+            "OutputBytes": 0
+          }
+        },
+        {
+          "warehouse": "preflight_1791607917704876246",
+          "job": "fault",
+          "cli_wall_ms": 1434.846739,
+          "result": {
+            "CommitMode": "upstream-global",
+            "Kind": "bucket-manifests",
+            "Scope": "",
+            "PlannedManifests": 0,
+            "SelectedManifests": 0,
+            "RemovedManifests": 0,
+            "AddedManifests": 0,
+            "VerifiedManifestFiles": 0,
+            "PlanningIO": {
+              "Opens": 0,
+              "ReadBytes": 0,
+              "MetadataBytes": 0,
+              "WriteBytes": 0,
+              "ManifestListBytes": 0
+            },
+            "RewriteIO": {
+              "Opens": 0,
+              "ReadBytes": 0,
+              "MetadataBytes": 0,
+              "WriteBytes": 0,
+              "ManifestListBytes": 0
+            },
+            "CommitIO": {
+              "Opens": 0,
+              "ReadBytes": 0,
+              "MetadataBytes": 0,
+              "WriteBytes": 0,
+              "ManifestListBytes": 0
+            },
+            "TotalIO": {
+              "Opens": 0,
+              "ReadBytes": 0,
+              "MetadataBytes": 0,
+              "WriteBytes": 0,
+              "ManifestListBytes": 0
+            },
+            "Operation": "fault",
+            "Before": "0",
+            "After": "1731332077707204580",
+            "Replayed": true,
+            "Noop": false,
+            "PlannedDataFiles": 0,
+            "PlannedDeleteFiles": 0,
+            "RemovedDataFiles": 0,
+            "AddedDataFiles": 0,
+            "RemovedDeleteFiles": 0,
+            "InputBytes": 0,
+            "OutputBytes": 0
+          }
+        }
+      ],
+      "passes": [
+        "--- PASS: TestLakeBucketMaintenance (76.60s)",
+        "    --- PASS: TestLakeBucketMaintenance/1 (26.93s)",
+        "    --- PASS: TestLakeBucketMaintenance/10 (49.67s)",
+        "--- PASS: TestLakeBucketMaintenanceFaults (39.37s)",
+        "    --- PASS: TestLakeBucketMaintenanceFaults/data/false (10.32s)",
+        "    --- PASS: TestLakeBucketMaintenanceFaults/data/true (11.05s)",
+        "    --- PASS: TestLakeBucketMaintenanceFaults/bucket-manifests/false (8.97s)",
+        "    --- PASS: TestLakeBucketMaintenanceFaults/bucket-manifests/true (9.03s)",
+        "PASS"
+      ]
+    }
+  },
+  "validation": {
+    "host_default_maintenance_race": "pass",
+    "host_patched_maintenance_race": "pass",
+    "host_default_and_patched_maintenance_vet": "pass",
+    "linux_patched_maintenance_race": "pass",
+    "host_affected_packages_race_and_vet": "pass",
+    "root_compile_only": "pass",
+    "additional_unit_cases": [
+      "Single wide native manifest splits 1->2 and converges to no-op, preserving all metadata.",
+      "33 distinct bucket keys refuse before output creation/commit.",
+      "Null bucket refuses before output creation/commit.",
+      "Invalid value types/ranges, wrong spec, delete content rejected.",
+      "40 already-pure unrelated bucket manifests excluded; duplicate target selected.",
+      "Nested wide ranges include all overlap, unknown bounds conservative, 32-input cap retained."
+    ],
+    "integration_regressions": {
+      "exit_code": 0,
+      "command": "LAKE_SCOPED_COMPACTION=1 LAKE_SCOPED_COMMIT=1 GOMAXPROCS=2 lake-test -test.run '^TestLake(ManifestRewrite|ManifestConflictAndRecovery|Compaction|CompactionConflictAndRecovery|BatchAdapter|QueryShapes|ScopedCompaction|ScopedCompactionFaults)$' -test.v -test.timeout 300s",
+      "passes": [
+        "--- PASS: TestLakeBatchAdapter (2.77s)",
+        "--- PASS: TestLakeCompaction (14.92s)",
+        "--- PASS: TestLakeManifestRewrite (13.44s)",
+        "--- PASS: TestLakeCompactionConflictAndRecovery (9.71s)",
+        "    --- PASS: TestLakeCompactionConflictAndRecovery/lost=false (5.33s)",
+        "    --- PASS: TestLakeCompactionConflictAndRecovery/lost=true (4.37s)",
+        "--- PASS: TestLakeManifestConflictAndRecovery (9.49s)",
+        "    --- PASS: TestLakeManifestConflictAndRecovery/lost=false (5.19s)",
+        "    --- PASS: TestLakeManifestConflictAndRecovery/lost=true (4.30s)",
+        "--- PASS: TestLakeQueryShapes (13.26s)",
+        "--- PASS: TestLakeScopedCompaction (42.32s)",
+        "    --- PASS: TestLakeScopedCompaction/1 (10.92s)",
+        "    --- PASS: TestLakeScopedCompaction/10 (31.40s)",
+        "--- PASS: TestLakeScopedCompactionFaults (14.27s)",
+        "    --- PASS: TestLakeScopedCompactionFaults/data/false (6.78s)",
+        "    --- PASS: TestLakeScopedCompactionFaults/data/true (7.49s)",
+        "PASS"
+      ],
+      "warehouses": [
+        "preflight_1791607947161338879",
+        "preflight_1791607949927713301",
+        "preflight_1791607964845780638",
+        "preflight_1791607978172636206",
+        "preflight_1791607983509693454",
+        "preflight_1791607987880576637",
+        "preflight_1791607993073196628",
+        "preflight_1791607997266683109",
+        "preflight_1791608010524243365",
+        "preflight_1791608021447782424",
+        "preflight_1791608052629693072",
+        "preflight_1791608059409478732"
+      ]
+    },
+    "documentation_links": "pass: 178 Markdown files, 2304 local destinations, zero broken paths; anchors/remote URLs not checked",
+    "evidence_consistency": "All recorded source hashes, phase IO sums, growth gates and exact 64-bit snapshot IDs verified",
+    "known_host_warning": "Existing macOS native-link LC_DYSYMTAB warning; builds/tests exit successfully."
+  },
+  "retained_receipts": {
+    "combined_fixtures": [
+      {
+        "namespace": "preflight_1791607678531864937",
+        "complete": 86,
+        "pending": 0
+      },
+      {
+        "namespace": "preflight_1791607705780792348",
+        "complete": 230,
+        "pending": 0
+      },
+      {
+        "namespace": "preflight_1791607755534734260",
+        "complete": 86,
+        "pending": 0
+      },
+      {
+        "namespace": "preflight_1791607765948051793",
+        "complete": 84,
+        "pending": 0
+      },
+      {
+        "namespace": "preflight_1791607776910238404",
+        "complete": 86,
+        "pending": 0
+      },
+      {
+        "namespace": "preflight_1791607785232640644",
+        "complete": 84,
+        "pending": 0
+      },
+      {
+        "namespace": "preflight_1791607811422373272",
+        "complete": 86,
+        "pending": 0
+      },
+      {
+        "namespace": "preflight_1791607838133620092",
+        "complete": 230,
+        "pending": 0
+      },
+      {
+        "namespace": "preflight_1791607887588216161",
+        "complete": 86,
+        "pending": 0
+      },
+      {
+        "namespace": "preflight_1791607897795040434",
+        "complete": 84,
+        "pending": 0
+      },
+      {
+        "namespace": "preflight_1791607908842977829",
+        "complete": 86,
+        "pending": 0
+      },
+      {
+        "namespace": "preflight_1791607917704876246",
+        "complete": 84,
+        "pending": 0
+      }
+    ],
+    "prior_failed_queues": [
+      {
+        "namespace": "preflight_1791588692070316003",
+        "complete": 12013,
+        "pending": 95
+      },
+      {
+        "namespace": "preflight_1791589981762797431",
+        "complete": 12046,
+        "pending": 93
+      },
+      {
+        "namespace": "preflight_1791596645494720007",
+        "complete": 8,
+        "pending": 8
+      }
+    ]
+  },
+  "boundaries": [
+    "No automatic scheduling/default bucketing, foreground capacity/adoption pass, public API cutover, metadata/model integration or Aurora call.",
+    "Manifest-list enumeration and retained history remain table-wide; bounded selection alone does not establish fairness or arbitrarily scalable maintenance availability.",
+    "Initial wide-manifest repair is larger at more unrelated data; steady selective-cost results do not make repair free.",
+    "Mixed partition specs remain unqualified for scoped data commits; arbitrary imports/corrupt dangling references remain outside exclusive-writer contract.",
+    "Snapshot expiry, active-cut durable protection, orphan reclamation and wide-update payload/delete fan-out remain open."
+  ],
+  "source_sha256": {
+    "internal/lakemaintenance/compact.go": "3d219ca8b121459a6d9e0e833d40c3654f6e8dc6281f89a7728dcb5acba0234d",
+    "internal/lakemaintenance/manifests.go": "2c27badae34013cc514164d95b41b19a266e611da3850b0a6c6c2e4493dbb183",
+    "internal/lakemaintenance/manifest_buckets.go": "26e330545f775882d1be667c44a572ccf0a9dc8797861417f93a02ec830cbcae",
+    "internal/lakemaintenance/manifests_test.go": "ba12e62abb45460373d4c15d993b5bbb94c897dc2fb21b1bce86b1a0ed2cefc0",
+    "internal/lakemaintenance/manifest_buckets_patch_test.go": "2af5aed76a7543a3803be32531c9b5f3641deb2a1fdc44650b0f1852cf48c748",
+    "internal/lakemaintenance/cmd/lake-compact/main.go": "941bba9ecdc5ee0e69221aab9919e4c2ec0c029ab694cca40600b92bab5495f4",
+    "internal/lakemaintenance/cmd/scoped-module/main.go": "0ba0d34f654be566b69c665b8be1da711465d73eb6ccaf8f2ddb49516b7d76a2",
+    "internal/lakemaintenance/upstream/bucket_rewrite.go.txt": "223d8c352c0d23fca09e291bac3365b0685c141f2af86bb5c547f9f28837d141",
+    "tests/lakecontract/bucket_maintenance_test.go": "506ba88fb9f8d06f0e914d336c8236c114f0c32df529b3cfa37dc60955955e81",
+    "tests/lakecontract/scoped_compaction_test.go": "79097a366993de67ce350119b6642ac54796076c4515c9cdef7c14c9fb55da76",
+    "tests/lakecontract/batch_test.go": "7b955a2d375feee398fcdd387d42658e566f37a9f1185dc795bb084df1809272",
+    "tests/lakecontract/compose.yaml": "1185f200076c3b0ce511609f3faefac92bfc2b6ab96c4d82615314d548b2d239",
+    "tests/lakecontract/Dockerfile": "27d92d1b9e4e322221a3fd586b1cc974db39e0cc04ab1df232cd341c192980c0"
+  },
+  "cleanup": "Stopped and removed the disposable lake-bucket-maintenance runner (verified mounts=[]); stopped only isolated catalog/postgres/minio. Bucket/catalog volumes, snapshots, all new fixtures and old failed queues retained. No image/build-cache pruning or unrelated service changes."
+}

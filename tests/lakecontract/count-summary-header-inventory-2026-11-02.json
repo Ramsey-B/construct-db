@@ -1,0 +1,63 @@
+{
+  "gate": "P4.V automatic reconstructed-index enrollment and worker handoff",
+  "status": "local_inventory_handoff_and_crash_recovery_pass",
+  "hypothesis": "An unindexed byte-oversized data group can enter bounded durable tasks automatically, retain exact original row/deletion semantics, and recover unknown uploads and worker loss without rebuilding an index per task or relaxing resource limits.",
+  "scope": "Local PostgreSQL/MinIO qualification task path. The new unindexed fixture seeds a captured, already-bound physical input; real Iceberg snapshot discovery is a separate regression. No service activation, AWS resources or model calls.",
+  "contract": {
+    "ownership": "Existing inventory checkpoints immutable source/cut/file/group/prefix ownership before any index PUT. Verified ready reference is checkpointed before task emission. Unknown upload outcomes reuse identical content-addressed keys.",
+    "handoff": "V4 task identity and continuation bind manifest URI/hash/length. Registration checks the captured input, owner and ready reference inside the task/cursor transaction. Zero-valued fields are omitted from legacy task/cursor JSON.",
+    "worker": "Restores durable metadata under source protection and the shared footer/artifact/preflight/payload allowance; independently measures selected page costs. Missing or corrupt artifacts fail without hidden reconstruction.",
+    "retention": "Cancellation rejects further coordinator commits but preserves owner records and active source uses. No TTL deletion, orphan reclamation or automatic repair is enabled. Retention safety is conservative, not completed garbage collection."
+  },
+  "new_integrated_fixture": {
+    "test": "TestCountSummaryUnindexedBucketCrashRecovery",
+    "tasks": 16,
+    "empty_tasks": 2,
+    "exact_memberships": 45,
+    "source_file_bytes": 49711,
+    "measured_data_range_bytes": 132519,
+    "measurement_scope": "Existing source-read instrumentation across successful replacement-worker tasks. Not total control/delete/artifact/setup traffic or a throughput claim.",
+    "owner_rows": 1,
+    "ready_rows": 1,
+    "index_put_attempts": 4,
+    "failures_injected": [
+      "Manifest PUT succeeds in MinIO, then its acknowledgement is lost; coordinator is recreated and replays both immutable objects",
+      "Separate worker process is killed after verified membership upload but before completion; replacement attempt succeeds and old attempt is fenced"
+    ],
+    "oracle": "Independent exact membership map including position deletes and two empty row slices; original row positions, provenance and output limits retained. Every index PUT checks committed ownership through a separate PostgreSQL query."
+  },
+  "control_and_component_guards": [
+    "Unowned and not-yet-ready references cannot be registered",
+    "Rehashed reference substitution cannot be registered",
+    "Continuation cannot switch artifacts; final group boundary clears its reference",
+    "Legacy JSON encodings omit the new zero-valued field",
+    "A one-connection control pool completes registration without nested-query deadlock",
+    "Cancellation fences inventory writes but preserves ownership and an active source-use token",
+    "Existing durable index corruption, stale source, bounds and missing-artifact controls remain passing"
+  ],
+  "regressions": {
+    "real_iceberg": "Three data files/four delete files: 40 exact memberships; coordinator recreated each turn; newer catalog head ignored. Three whole-group tasks and nine row-slice tasks pass.",
+    "shared_inventory": "Two collections reuse one physical inventory with zero repeated discovery reads/copied descriptors; both retain 40 exact memberships.",
+    "indexed_crash": "16 tasks/two empty tasks/45 exact memberships with killed-worker recovery.",
+    "durable_restore": "Both page versions preserve all 32768 rows; separate-process cold MinIO restore retains 960 exact rows with zero reconstruction probes."
+  },
+  "validation": {
+    "race": "PASS 55.949s, including all new integration/control tests and Iceberg/shared/row-slice/indexed-crash/durable-restore regressions. No race reports or selected-test skips; existing macOS LC_DYSYMTAB linker warning only.",
+    "initial_failure": "Ownership registration test initially attempted file enrollment while its synthetic inventory remained in metadata phase. Production phase guard correctly rejected it; fixture now seeds the exact input and enrollment phase. No production guard was weakened.",
+    "vet": "go vet ./internal/lakerecords PASS",
+    "full_suite": "go test ./... -count=1 -timeout=8m PASS: lakerecords 47.402s, records 131.165s, architecture 8.587s. External-service gates were run separately with the explicit fixture environment above.",
+    "documentation": "183 Markdown files / 3184 local destinations / zero broken paths; evidence JSON valid; changed Go files gofmt clean."
+  },
+  "repeat": {
+    "services": "Isolated tests/lakecontract/compose.count-summary-tasks.yaml --profile inventory; local PostgreSQL, MinIO and Lakekeeper. Bootstrap the fresh catalog once for the first Iceberg test.",
+    "environment": "COUNT_TASK_CONTROL_TEST=1 COUNT_TASK_MINIO_ENDPOINT=http://127.0.0.1:<objects> COUNT_TASK_CATALOG_ENDPOINT=http://127.0.0.1:<catalog> LAKE_POSTGRES_DSN=<disposable control DSN> LAKE_EXTENSION_DIRECTORY=<qualified local extensions>",
+    "command": "go test -race ./internal/lakerecords -run '^TestCountSummary(HeaderTaskIdentityAndContinuity|HeaderRegistrationAndRetention|HeaderIndexedTasks|HeaderIndexGuards|HeaderIndexDurable.*|UnindexedBucketCrashRecovery|ByteOversizedBucketCrashRecovery|AutomaticIcebergInventory|SharedIcebergInventory|RowSliceIcebergInventory|TaskSourceUseAndGeneration)$' -count=1 -v -timeout=180s"
+  },
+  "cleanup": "Removed only the disposable count-task Compose containers/network and regenerable tmpfs test data. All six pre-existing application containers remain running. No AWS or model spend.",
+  "remaining": [
+    "Unindexed deletion projection/integration and indivisible pages/dictionaries",
+    "Source-aware artifact reclamation with proven reader quiescence; no lease-expiry shortcut",
+    "Process allocation and metadata-request qualification before service activation",
+    "Collection-specific reuse, distributed reduction/publication and added-worker throughput"
+  ]
+}

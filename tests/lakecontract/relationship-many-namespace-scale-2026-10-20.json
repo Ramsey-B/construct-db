@@ -1,0 +1,115 @@
+{
+  "date": "2026-10-20",
+  "gate": "P3.S4 many-namespace paired-resource ladder and inferred-edge mutation refresh",
+  "status": "passed_with_local_ceiling",
+  "fixture": {
+    "name": "inferred-mixed-v1",
+    "sha256": "15a7201fcfe3883fdc93afeeecc93aa27d690763500be08bab45e475c44b7a63",
+    "collections_per_namespace": 100,
+    "intended_relationships_per_namespace": 9,
+    "noise_controls_per_namespace": 4,
+    "model_free_questions_per_namespace": 11,
+    "context_cap_bytes": 32768,
+    "deadline_seconds": 180,
+    "relationship_workers_per_namespace": 2
+  },
+  "baseline": {
+    "namespaces": 1,
+    "physical_vm_cpus": 4,
+    "resources": {
+      "runner": "2 CPU / 2 GiB",
+      "postgres": "0.5 CPU / 512 MiB",
+      "minio": "0.5 CPU / 512 MiB",
+      "catalog": "1 CPU / 768 MiB"
+    },
+    "warehouse": "preflight_1792533082326246556",
+    "elapsed_ms": 130680,
+    "publication_ms": 28540,
+    "first_usable_after_publication_ms": 43424,
+    "all_relationships_ready_from_start_ms": 79269,
+    "peak_active_queue_age_ms": 75790,
+    "max_completed_job_age_ms": 76582,
+    "relationship_recall": "9/9",
+    "noise_controls": "4/4 rejected",
+    "exact_questions_and_replays": "11/11",
+    "max_prepared_body_bytes": 19511,
+    "log": "questions-growth-scripted-many-namespace-rung1-20261020.log"
+  },
+  "oversubscribed_diagnostic_not_scale_evidence": {
+    "namespaces": 2,
+    "physical_vm_cpus": 4,
+    "requested_container_capacity": "8 aggregate CPUs",
+    "result": "Both namespaces passed 9/9 relationship recall and 11/11 exact questions, but this arm is excluded from scale conclusions because the physical VM was not enlarged.",
+    "log": "questions-growth-scripted-many-namespace-rung2-20261020.log"
+  },
+  "paired_resource_arm": {
+    "namespaces": 2,
+    "physical_vm_cpus": 8,
+    "resources": {
+      "runner": "4 CPU / 4 GiB",
+      "postgres": "1 CPU / 1 GiB",
+      "minio": "1 CPU / 1 GiB",
+      "catalog": "2 CPU / 1.5 GiB"
+    },
+    "warehouses": [
+      {
+        "id": "preflight_1792533533864057246",
+        "elapsed_ms": 139540,
+        "publication_ms": 26815,
+        "first_usable_after_publication_ms": 50650,
+        "all_relationships_ready_from_start_ms": 82566,
+        "peak_active_queue_age_ms": 78256,
+        "max_completed_job_age_ms": 78659,
+        "max_prepared_body_bytes": 19438
+      },
+      {
+        "id": "preflight_1792533533864371186",
+        "elapsed_ms": 139900,
+        "publication_ms": 26821,
+        "first_usable_after_publication_ms": 51041,
+        "all_relationships_ready_from_start_ms": 83380,
+        "peak_active_queue_age_ms": 78193,
+        "max_completed_job_age_ms": 78796,
+        "max_prepared_body_bytes": 19326
+      }
+    ],
+    "relationship_recall": "18/18",
+    "noise_controls": "8/8 rejected",
+    "exact_questions_and_replays": "22/22",
+    "context_cap_preserved": true,
+    "log": "questions-growth-scripted-many-namespace-rung2-8cpu-20261020.log"
+  },
+  "interpretation": "Doubling independent namespaces and every service allocation preserved exact relationship recall, control rejection, query answers, replayability and bounded planner context. It did not improve time-to-first-usable or queue age, so this is evidence of correctness under paired capacity, not proportional throughput or arbitrary-scale proof. The oversubscribed arm is retained only as a diagnostic.",
+  "local_ceiling": {
+    "host_logical_cpus": 10,
+    "next_required_arm": "4 namespaces and approximately 16 aggregate service CPUs",
+    "decision": "Do not fake a four-namespace paired-capacity result on this host. Continue the same frozen ladder on a >=16 CPU qualification host. This is a local qualification ceiling, not a product data-size cap."
+  },
+  "mutation_refresh": {
+    "test": "TestLakeInferredRelationships and TestLakeFrequencyInferredRelationships",
+    "storage_path": "MinIO / Iceberg / DuckDB with PostgreSQL metadata and durable background queue",
+    "result": "Both policy versions passed replacement then delete, restart, exact query replay and durable user revocation.",
+    "edge_behavior": "The inferred relationship ID stayed stable while its revision and exact source-bound evidence advanced to each published data cut.",
+    "foreground_behavior": "The concurrent stream observed only exact committed counts (97, 96 or 95) or explicit insufficient_context while the edge was refreshing; it recovered to 95 after delete. No stale or invented count was accepted.",
+    "scheduling_fix": "The relationship seed fingerprint now includes the immutable published snapshot identity. New cuts coalesce a fresh metadata-only nomination/validation pass even when field shapes are unchanged; no LLM reviews individual records.",
+    "query_race_fix": "An automatic inferred relationship that disappears or changes revision after planning is classified as schema drift and receives one bounded metadata/model replan. Manual meaning or revocation changes remain non-retryable conflicts.",
+    "repeat_observations": [
+      "legacy policy: exact foreground counts 97 and 95; two explicit refresh refusals",
+      "frequency policy: exact foreground counts 97, 96 and 95; two explicit refresh refusals"
+    ]
+  },
+  "verification": [
+    "go test ./...",
+    "go test ./internal/collectionapi -run TestAutomaticRelationshipMovementTriggersBoundedReplan|TestQuestionCompatiblePublication -count=1",
+    "docker qualification: both inferred relationship policy tests, -count=1"
+  ],
+  "source_sha256": {
+    "internal/schemapg/relationships.go": "18184df77281805a8bf53efefc5e347024c00d24e4ea5de3edb719ee3601313d",
+    "internal/schemapg/background_work.go": "7365fb7626242127ee0662ed7bf3fcfa96afc0e61cf3e142a03afe665665ff58",
+    "internal/collectionapi/question_compatibility.go": "ae0eb16904223868a76a67e9b06869b64afed604b7dcaaa2598acf9417e491ea",
+    "tests/lakecontract/relationship_inferred_test.go": "045cc5424c85a4e90a2606718ac9b97e094015c3d42410277e2776d419c3c557",
+    "tests/lakecontract/questions_inferred_mixed_test.go": "a823428eddfcc0160ffaecbb5ef372249b073276eab5fdb6c60be9add470b383",
+    "tests/lakecontract/questions_inferred_discovery_test.go": "df93fb0e9e9e01f532ded1742281b1b34c29be49a16499b598f19b61fcc14639",
+    "scripts/run-question-growth.mjs": "2bf87914fc0aec5e9131c0d72a8eb70506cc75f93368ca432f3395da0f4176f0"
+  }
+}

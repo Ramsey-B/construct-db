@@ -1,0 +1,1238 @@
+openapi: 3.1.0
+info:
+  title: ConstructDB UI host API
+  version: 0.1.0
+  description: |
+    Browser-facing contract for the ConstructDB UI host. The verified bearer
+    token is the only source of tenant, user and actor identity; those fields
+    are deliberately absent from request bodies. Endpoints marked with a later
+    x-constructdb-phase are frozen contracts, not claims of runtime support.
+servers: [{url: /}]
+security: [{bearerAuth: []}]
+paths:
+  /ui/collection-icons/search:
+    post:
+      operationId: searchCollectionIcons
+      summary: Load tenant-shared icons and automatically initialize missing choices using the configured model
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [collections]
+              properties:
+                collections: {type: array, maxItems: 100, items: {type: string, minLength: 1, maxLength: 256}}
+      responses:
+        '200':
+          description: Saved choices, automatically initialized by the configured model for missing collections. Existing choices are never overwritten. Model failure leaves absent collections on the database icon at revision zero; retries are limited to once per ten minutes per collection.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  icons: {type: array, items: {$ref: '#/components/schemas/CollectionIcon'}}
+        default: {$ref: '#/components/responses/Error'}
+  /ui/collection-icons/{collection}:
+    put:
+      operationId: saveCollectionIcon
+      summary: Save an explicit tenant-shared icon with revision CAS and an atomic audit event
+      parameters:
+        - {name: collection, in: path, required: true, schema: {type: string, minLength: 1, maxLength: 256}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [icon, expected_revision]
+              properties:
+                icon: {$ref: '#/components/schemas/CollectionIconID'}
+                expected_revision: {type: integer, minimum: 0}
+      responses:
+        '200':
+          description: Saved choice
+          content: {application/json: {schema: {$ref: '#/components/schemas/CollectionIcon'}}}
+        '409': {description: Revision conflict; reload before retrying}
+        default: {$ref: '#/components/responses/Error'}
+  /ui/session:
+    get:
+      operationId: getSession
+      x-constructdb-phase: U0
+      responses:
+        '200':
+          description: Identity derived from the verified token
+          content: {application/json: {schema: {$ref: '#/components/schemas/Session'}}}
+        default: {$ref: '#/components/responses/Error'}
+  /ui/models:
+    get:
+      operationId: listModels
+      x-constructdb-phase: U3
+      responses:
+        '200':
+          description: Enabled and currently usable tenant model choices
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [models]
+                properties:
+                  models:
+                    type: array
+                    items: {$ref: '#/components/schemas/ModelChoice'}
+                  unavailable_reason:
+                    type: string
+                    description: Safe explanation when no model is usable; excludes credentials and provider response bodies.
+        default: {$ref: '#/components/responses/Error'}
+  /ui/usage:
+    get:
+      operationId: getUsageReport
+      x-constructdb-phase: U13
+      responses:
+        '200':
+          description: Event-backed user and tenant usage summaries
+          content: {application/json: {schema: {$ref: '#/components/schemas/UsageReport'}}}
+        default: {$ref: '#/components/responses/Error'}
+  /ui/memories:
+    get:
+      operationId: listMemories
+      x-constructdb-phase: U10
+      responses:
+        '200':
+          description: Bounded instructions owned by the authenticated user
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [memories]
+                properties: {memories: {type: array, maxItems: 100, items: {$ref: '#/components/schemas/Memory'}}}
+        default: {$ref: '#/components/responses/Error'}
+    post:
+      operationId: createMemory
+      x-constructdb-phase: U10
+      description: Saves an explicit user-authored instruction. Agent-proposed memories use a chat confirmation instead.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [body]
+              properties:
+                label: {type: string, maxLength: 120}
+                body: {type: string, minLength: 1, maxLength: 1024}
+      responses:
+        '201': {description: Memory saved, content: {application/json: {schema: {$ref: '#/components/schemas/Memory'}}}}
+        default: {$ref: '#/components/responses/Error'}
+  /ui/memories/{memoryId}:
+    parameters: [{name: memoryId, in: path, required: true, schema: {type: string, minLength: 1, maxLength: 128}}]
+    delete:
+      operationId: forgetMemory
+      x-constructdb-phase: U10
+      responses:
+        '204': {description: Memory forgotten for this user}
+        default: {$ref: '#/components/responses/Error'}
+  /ui/skills:
+    get:
+      operationId: listSkills
+      x-constructdb-phase: U11
+      responses:
+        '200':
+          description: Private skills owned by the authenticated user
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [skills]
+                properties: {skills: {type: array, maxItems: 100, items: {$ref: '#/components/schemas/Skill'}}}
+        default: {$ref: '#/components/responses/Error'}
+    post:
+      operationId: createSkill
+      x-constructdb-phase: U11
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/SkillWrite'}}}
+      responses:
+        '201': {description: Skill created but not attached, content: {application/json: {schema: {$ref: '#/components/schemas/Skill'}}}}
+        default: {$ref: '#/components/responses/Error'}
+  /ui/skills/{skillId}:
+    parameters: [{name: skillId, in: path, required: true, schema: {type: string, minLength: 1, maxLength: 128}}]
+    get:
+      operationId: getSkill
+      x-constructdb-phase: U11
+      responses:
+        '200':
+          description: Skill and owned threads currently attaching it
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [skill, attached_thread_ids]
+                properties:
+                  skill: {$ref: '#/components/schemas/Skill'}
+                  attached_thread_ids: {type: array, items: {type: string}}
+        default: {$ref: '#/components/responses/Error'}
+    put:
+      operationId: updateSkill
+      x-constructdb-phase: U11
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/SkillWrite'}}}
+      responses:
+        '200': {description: Revision-checked skill update, content: {application/json: {schema: {$ref: '#/components/schemas/Skill'}}}}
+        default: {$ref: '#/components/responses/Error'}
+    delete:
+      operationId: deleteSkill
+      x-constructdb-phase: U11
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [expected_revision]
+              properties: {expected_revision: {type: integer, minimum: 1}}
+      responses:
+        '204': {description: Skill and its thread attachments deleted}
+        default: {$ref: '#/components/responses/Error'}
+  /ui/threads:
+    get:
+      operationId: listThreads
+      x-constructdb-phase: U3
+      responses:
+        '200':
+          description: Threads visible to the authenticated user
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [threads]
+                properties:
+                  threads: {type: array, items: {$ref: '#/components/schemas/Thread'}}
+        default: {$ref: '#/components/responses/Error'}
+    post:
+      operationId: createThread
+      x-constructdb-phase: U3
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [title]
+              properties: {title: {type: string, minLength: 1, maxLength: 200}}
+      responses:
+        '201':
+          description: Created thread
+          content: {application/json: {schema: {$ref: '#/components/schemas/Thread'}}}
+        default: {$ref: '#/components/responses/Error'}
+  /ui/threads/{threadId}:
+    parameters: [{$ref: '#/components/parameters/ThreadId'}]
+    get:
+      operationId: getThread
+      x-constructdb-phase: U3
+      responses:
+        '200':
+          description: Thread and durable transcript
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [thread, messages, confirmations, skills, usage]
+                properties:
+                  thread: {$ref: '#/components/schemas/Thread'}
+                  messages: {type: array, items: {$ref: '#/components/schemas/Message'}}
+                  context_summary:
+                    type: [object, 'null']
+                    description: Model-context compaction metadata; original messages and bindings remain intact.
+                    additionalProperties: false
+                    required: [folded_messages]
+                    properties:
+                      folded_messages: {type: integer, minimum: 0}
+                  confirmations: {type: array, items: {$ref: '#/components/schemas/Confirmation'}}
+                  skills: {type: array, maxItems: 8, items: {$ref: '#/components/schemas/Skill'}}
+                  usage:
+                    type: object
+                    additionalProperties: false
+                    required: [prompt_tokens, completion_tokens]
+                    properties:
+                      prompt_tokens: {type: integer, minimum: 0}
+                      completion_tokens: {type: integer, minimum: 0}
+        default: {$ref: '#/components/responses/Error'}
+    patch:
+      operationId: updateThread
+      x-constructdb-phase: U3
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [expected_revision, title]
+              properties:
+                expected_revision: {type: integer, minimum: 1}
+                title: {type: string, minLength: 1, maxLength: 200}
+      responses:
+        '200':
+          description: Updated thread
+          content: {application/json: {schema: {$ref: '#/components/schemas/Thread'}}}
+        default: {$ref: '#/components/responses/Error'}
+    delete:
+      operationId: deleteThread
+      x-constructdb-phase: U3
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [expected_revision]
+              properties: {expected_revision: {type: integer, minimum: 1}}
+      responses:
+        '204': {description: Thread deleted}
+        default: {$ref: '#/components/responses/Error'}
+  /ui/threads/{threadId}/fork:
+    parameters: [{$ref: '#/components/parameters/ThreadId'}]
+    post:
+      operationId: forkSharedThread
+      x-constructdb-phase: U12
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties: {title: {type: string, maxLength: 200}}
+      responses:
+        '201': {description: Private owned fork with a snapshot of readable messages, widgets and skill references, content: {application/json: {schema: {$ref: '#/components/schemas/Thread'}}}}
+        default: {$ref: '#/components/responses/Error'}
+  /ui/threads/{threadId}/overrides:
+    parameters: [{$ref: '#/components/parameters/ThreadId'}]
+    put:
+      operationId: updateThreadOverrides
+      x-constructdb-phase: U13
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [expected_revision, model, effort]
+              properties:
+                expected_revision: {type: integer, minimum: 1}
+                model: {type: string, minLength: 1, maxLength: 128}
+                effort: {enum: [auto, fast, default, high]}
+      responses:
+        '200': {description: Durable revision-checked thread overrides, content: {application/json: {schema: {$ref: '#/components/schemas/Thread'}}}}
+        default: {$ref: '#/components/responses/Error'}
+  /ui/shares/{artifactType}/{artifactId}:
+    parameters:
+      - {name: artifactType, in: path, required: true, schema: {enum: [dashboard, chat, skill]}}
+      - {name: artifactId, in: path, required: true, schema: {type: string, minLength: 1, maxLength: 128}}
+    get:
+      operationId: getArtifactSharing
+      x-constructdb-phase: U12
+      responses:
+        '200': {description: Owner-managed direct grant list, content: {application/json: {schema: {$ref: '#/components/schemas/Sharing'}}}}
+        default: {$ref: '#/components/responses/Error'}
+    put:
+      operationId: replaceArtifactSharing
+      x-constructdb-phase: U12
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [grants]
+              properties: {grants: {type: array, maxItems: 100, items: {$ref: '#/components/schemas/Grant'}}}
+      responses:
+        '200': {description: Replaced owner-managed direct grants, content: {application/json: {schema: {$ref: '#/components/schemas/Sharing'}}}}
+        default: {$ref: '#/components/responses/Error'}
+  /ui/threads/{threadId}/attachments:
+    parameters: [{$ref: '#/components/parameters/ThreadId'}]
+    get:
+      operationId: listChatAttachments
+      summary: List files owned by the caller in this chat
+      responses:
+        '200':
+          description: Attachment cards (id, filename, mime, size, created_at) and model_context text/images permissions. Shared or forked chats do not inherit file access.
+        default: {$ref: '#/components/responses/Error'}
+    post:
+      operationId: uploadChatAttachment
+      summary: Store a validated chat reference file in the configured bucket
+      description: Up to 8 MiB per file, 40 files or 64 MiB per thread. PNG/JPEG are normalized; text, Markdown, CSV, TSV, JSON, HTML and PDF have bounded extracts. PDF limit is 40 pages. Unsupported formats including macro spreadsheets are rejected. Uploads are not ConstructDB ingestion.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: {type: string, format: binary}
+      responses:
+        '201': {description: Stored attachment card}
+        default: {$ref: '#/components/responses/Error'}
+  /ui/threads/{threadId}/attachments/{attachmentId}:
+    parameters:
+      - {$ref: '#/components/parameters/ThreadId'}
+      - {name: attachmentId, in: path, required: true, schema: {type: string}}
+    get:
+      operationId: downloadChatAttachment
+      summary: Download an owned attachment or normalized image preview
+      responses:
+        '200': {description: File bytes with nosniff and sandbox headers; HTML is downloaded as plain text}
+        default: {$ref: '#/components/responses/Error'}
+  /ui/threads/{threadId}/turns:
+    parameters: [{$ref: '#/components/parameters/ThreadId'}]
+    post:
+      operationId: createTurn
+      x-constructdb-phase: U3
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [content, context]
+              properties:
+                content: {type: string, minLength: 1, maxLength: 32768}
+                context: {$ref: 'ui-v1/ui-context.schema.json'}
+                model: {type: string, maxLength: 128}
+                effort: {enum: [auto, fast, default, high]}
+                attachment_ids: {type: array, maxItems: 4, uniqueItems: true, items: {type: string, maxLength: 128}}
+      responses:
+        '200':
+          description: Newline-delimited events, each conforming to chat-event.schema.json
+          content:
+            application/x-ndjson:
+              schema: {$ref: 'ui-v1/chat-event.schema.json'}
+        default: {$ref: '#/components/responses/Error'}
+  /ui/threads/{threadId}/skills:
+    parameters: [{$ref: '#/components/parameters/ThreadId'}]
+    get:
+      operationId: listThreadSkills
+      x-constructdb-phase: U11
+      responses:
+        '200':
+          description: Skills attached to this owned thread
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [skills]
+                properties: {skills: {type: array, maxItems: 8, items: {$ref: '#/components/schemas/Skill'}}}
+        default: {$ref: '#/components/responses/Error'}
+    post:
+      operationId: attachThreadSkill
+      x-constructdb-phase: U11
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [skill_id]
+              properties: {skill_id: {type: string, minLength: 1, maxLength: 128}}
+      responses:
+        '204': {description: Skill attached; future turns receive its instructions}
+        default: {$ref: '#/components/responses/Error'}
+  /ui/threads/{threadId}/skills/{skillId}:
+    parameters:
+      - {$ref: '#/components/parameters/ThreadId'}
+      - {name: skillId, in: path, required: true, schema: {type: string, minLength: 1, maxLength: 128}}
+    delete:
+      operationId: detachThreadSkill
+      x-constructdb-phase: U11
+      responses:
+        '204': {description: Skill detached; future turns use remaining/default instructions}
+        default: {$ref: '#/components/responses/Error'}
+  /ui/threads/{threadId}/stop:
+    parameters: [{$ref: '#/components/parameters/ThreadId'}]
+    post:
+      operationId: stopTurn
+      x-constructdb-phase: U3
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [turn_id]
+              properties: {turn_id: {type: string, minLength: 1, maxLength: 128}}
+      responses:
+        '204': {description: Stop requested}
+        default: {$ref: '#/components/responses/Error'}
+  /ui/threads/{threadId}/confirmations/{confirmationId}:
+    parameters:
+      - {$ref: '#/components/parameters/ThreadId'}
+      - {name: confirmationId, in: path, required: true, schema: {type: string, minLength: 1, maxLength: 128}}
+    post:
+      operationId: resolveChatConfirmation
+      x-constructdb-phase: U4
+      description: Applies or rejects one host-persisted, revision-bound meaning mutation. The model cannot invoke this endpoint.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [decision]
+              properties: {decision: {enum: [confirm, reject]}}
+      responses:
+        '200':
+          description: Confirmation resolved; result is present only after an applied mutation
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [confirmation]
+                properties:
+                  confirmation: {$ref: '#/components/schemas/Confirmation'}
+                  result: {}
+        default: {$ref: '#/components/responses/Error'}
+  /ui/dashboard-home:
+    get:
+      operationId: getDashboardHome
+      description: Returns only this authenticated user's default dashboard preference; inaccessible references are hidden.
+      responses:
+        '200': {description: Current preference, content: {application/json: {schema: {$ref: '#/components/schemas/DashboardHome'}}}}
+        default: {$ref: '#/components/responses/Error'}
+    post:
+      operationId: initializeDashboardHome
+      description: Resolves the preferred dashboard or atomically creates one private Overview with a text welcome panel. Retries and concurrent tabs reuse the same dashboard.
+      responses:
+        '200': {description: Resolved home, content: {application/json: {schema: {$ref: '#/components/schemas/DashboardHome'}}}}
+        default: {$ref: '#/components/responses/Error'}
+    put:
+      operationId: setDashboardHome
+      description: Sets an accessible dashboard as this user's home, with preference revision CAS. Shared viewer dashboards may be selected without gaining editing rights.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [dashboard_id, expected_revision]
+              properties:
+                dashboard_id: {type: string, minLength: 1, maxLength: 128}
+                expected_revision: {type: integer, minimum: 0}
+      responses:
+        '200': {description: Saved preference, content: {application/json: {schema: {$ref: '#/components/schemas/DashboardHome'}}}}
+        default: {$ref: '#/components/responses/Error'}
+  /ui/dashboards/{dashboardId}/widgets/create:
+    parameters: [{$ref: '#/components/parameters/DashboardId'}]
+    post:
+      operationId: createDashboardPanel
+      description: Saves text without a query, or executes and validates a data question before persisting its binding. Requires editor access.
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/DashboardPanelInput'}}}
+      responses:
+        '201': {description: Saved panel and initial render, content: {application/json: {schema: {$ref: '#/components/schemas/DashboardWidgetView'}}}}
+        default: {$ref: '#/components/responses/Error'}
+  /ui/dashboards/{dashboardId}/widgets/preview:
+    parameters: [{$ref: '#/components/parameters/DashboardId'}]
+    post:
+      operationId: previewDashboardPanel
+      description: Runs the same source/bind validation as save without persisting a panel. Requires editor access; data previews may invoke the planner.
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/DashboardPanelInput'}}}
+      responses:
+        '200': {description: Draft preview only; the preview id is not a persisted widget, content: {application/json: {schema: {$ref: '#/components/schemas/DashboardWidgetView'}}}}
+        default: {$ref: '#/components/responses/Error'}
+  /ui/dashboards:
+    get:
+      operationId: listDashboards
+      x-constructdb-phase: U6
+      responses:
+        '200':
+          description: User-owned dashboards
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [dashboards]
+                properties: {dashboards: {type: array, items: {$ref: '#/components/schemas/Dashboard'}}}
+        default: {$ref: '#/components/responses/Error'}
+    post:
+      operationId: createDashboard
+      x-constructdb-phase: U6
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [name]
+              properties:
+                name: {type: string, minLength: 1, maxLength: 200}
+                description: {type: string, maxLength: 1024}
+      responses:
+        '201': {description: Dashboard created, content: {application/json: {schema: {$ref: '#/components/schemas/Dashboard'}}}}
+        default: {$ref: '#/components/responses/Error'}
+  /ui/dashboards/{dashboardId}:
+    parameters: [{$ref: '#/components/parameters/DashboardId'}]
+    get:
+      operationId: getDashboard
+      x-constructdb-phase: U6
+      description: Refreshes and re-binds data panels independently; text panels require no query. Definition-only reads never execute queries and mark data panels pending.
+      parameters: [{name: definitions, in: query, schema: {type: boolean, default: false}}]
+      responses:
+        '200':
+          description: Dashboard with ready or fail-closed widget views
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [dashboard, widgets]
+                properties:
+                  dashboard: {$ref: '#/components/schemas/Dashboard'}
+                  widgets: {type: array, items: {$ref: '#/components/schemas/DashboardWidgetView'}}
+        default: {$ref: '#/components/responses/Error'}
+    patch:
+      operationId: renameDashboard
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [name, expected_revision]
+              properties:
+                name: {type: string, minLength: 1, maxLength: 200}
+                description: {type: string, maxLength: 1024}
+                expected_revision: {type: integer, minimum: 1}
+      responses:
+        '204': {description: Revision-checked title and description saved}
+        default: {$ref: '#/components/responses/Error'}
+    delete:
+      operationId: deleteDashboard
+      x-constructdb-phase: U7
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [expected_revision]
+              properties: {expected_revision: {type: integer, minimum: 1}}
+      responses:
+        '204': {description: Dashboard and only its dashboard-widget copies deleted}
+        default: {$ref: '#/components/responses/Error'}
+  /ui/dashboards/{dashboardId}/widgets:
+    parameters: [{$ref: '#/components/parameters/DashboardId'}]
+    post:
+      operationId: pinDashboardWidget
+      x-constructdb-phase: U6
+      description: Copies a real in-chat widget; the host packer owns persisted cells.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [thread_id, widget_id, layout_hint, refresh_policy]
+              properties:
+                thread_id: {type: string, minLength: 1, maxLength: 128}
+                widget_id: {type: string, minLength: 1, maxLength: 128}
+                layout_hint: {enum: [kpi, half, full]}
+                refresh_policy: {enum: [current, retained_snapshot]}
+      responses:
+        '201': {description: Dashboard widget created, content: {application/json: {schema: {$ref: '#/components/schemas/DashboardWidget'}}}}
+        default: {$ref: '#/components/responses/Error'}
+  /ui/dashboards/{dashboardId}/widgets/{widgetId}:
+    parameters:
+      - {$ref: '#/components/parameters/DashboardId'}
+      - {$ref: '#/components/parameters/WidgetId'}
+    put:
+      operationId: editDashboardPanel
+      description: Requires expected_revision. A replacement data query must bind before saving; stale edits preserve the existing definition.
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/DashboardPanelInput'}}}
+      responses:
+        '200': {description: Updated panel, content: {application/json: {schema: {$ref: '#/components/schemas/DashboardWidgetView'}}}}
+        default: {$ref: '#/components/responses/Error'}
+    patch:
+      operationId: moveDashboardWidget
+      x-constructdb-phase: U6
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [expected_revision]
+              properties:
+                expected_revision: {type: integer, minimum: 1}
+                expected_dashboard_revision: {type: integer, minimum: 1, description: Rejects layout edits if any panel changed since the dashboard was read.}
+                target_index: {type: integer, minimum: 0, description: Final order after removing the moved panel; omitted preserves order.}
+                width: {type: integer, minimum: 3, maximum: 12, description: Grid columns; omitted preserves width. Mutually exclusive with layout_hint.}
+                height: {type: integer, minimum: 1, maximum: 12, description: Grid rows; omitted preserves height. Mutually exclusive with layout_hint.}
+                layout_hint: {enum: [kpi, half, full]}
+      responses:
+        '204': {description: Resized or reordered and repacked without querying data}
+        default: {$ref: '#/components/responses/Error'}
+    delete:
+      operationId: unpinDashboardWidget
+      x-constructdb-phase: U6
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [expected_revision, target_index]
+              properties:
+                expected_revision: {type: integer, minimum: 1}
+                target_index: {type: integer, minimum: 0}
+                layout_hint: {enum: [kpi, half, full]}
+      responses:
+        '204': {description: Dashboard copy removed; transcript widget is unchanged}
+        default: {$ref: '#/components/responses/Error'}
+  /ui/dashboards/{dashboardId}/widgets/{widgetId}/refresh:
+    parameters:
+      - {$ref: '#/components/parameters/DashboardId'}
+      - {$ref: '#/components/parameters/WidgetId'}
+    post:
+      operationId: refreshDashboardWidget
+      x-constructdb-phase: U7
+      description: Refreshes only this widget and preserves its neighbors unchanged.
+      responses:
+        '200': {description: Ready or fail-closed refreshed widget view, content: {application/json: {schema: {$ref: '#/components/schemas/DashboardWidgetView'}}}}
+        default: {$ref: '#/components/responses/Error'}
+  /ui/dashboards/{dashboardId}/widgets/{widgetId}/export:
+    parameters:
+      - {$ref: '#/components/parameters/DashboardId'}
+      - {$ref: '#/components/parameters/WidgetId'}
+    get:
+      operationId: exportDashboardWidget
+      x-constructdb-phase: U7
+      description: Exports a versioned component plus query-binding definition, never pixels or result rows.
+      responses:
+        '200': {description: Portable widget definition, content: {application/json: {schema: {$ref: '#/components/schemas/DashboardWidgetDefinition'}}}}
+        default: {$ref: '#/components/responses/Error'}
+  /ui/mentions:
+    get:
+      operationId: searchDashboardMentions
+      x-constructdb-phase: U6
+      parameters: [{name: q, in: query, schema: {type: string, maxLength: 200}}]
+      responses:
+        '200':
+          description: Dashboard and dashboard-widget mention cards
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [cards]
+                properties: {cards: {type: array, items: {$ref: '#/components/schemas/UiCard'}}}
+        default: {$ref: '#/components/responses/Error'}
+  /ui/audit:
+    get:
+      operationId: listAuditEvents
+      x-constructdb-phase: U19
+      parameters:
+        - {name: after, in: query, schema: {type: integer, minimum: 0}}
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 50}}
+      responses:
+        '200':
+          description: Tenant-scoped redacted audit page
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [events]
+                properties:
+                  events: {type: array, items: {$ref: '#/components/schemas/AuditEvent'}}
+        default: {$ref: '#/components/responses/Error'}
+components:
+  securitySchemes:
+    bearerAuth: {type: http, scheme: bearer}
+  parameters:
+    ThreadId: {name: threadId, in: path, required: true, schema: {type: string, minLength: 1, maxLength: 128}}
+    DashboardId: {name: dashboardId, in: path, required: true, schema: {type: string, minLength: 1, maxLength: 128}}
+    WidgetId: {name: widgetId, in: path, required: true, schema: {type: string, minLength: 1, maxLength: 128}}
+  responses:
+    Error:
+      description: Request failed closed
+      content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}
+  schemas:
+    CollectionIconID:
+      type: string
+      enum: [database, device, users, user, software, server, cloud, shield, alert, key, package, document, network, globe, chart, flask]
+    CollectionIcon:
+      type: object
+      required: [collection, icon, revision]
+      properties:
+        collection: {type: string}
+        icon: {$ref: '#/components/schemas/CollectionIconID'}
+        revision: {type: integer, minimum: 1}
+    Session:
+      type: object
+      additionalProperties: false
+      required: [tenant_id, user_id]
+      properties:
+        tenant_id: {type: string}
+        user_id: {type: string}
+    Error:
+      type: object
+      additionalProperties: false
+      required: [code, message]
+      properties:
+        code: {type: string}
+        message: {type: string}
+        request_id: {type: string}
+        retry_after_ms: {type: integer, minimum: 0}
+    ModelChoice:
+      type: object
+      additionalProperties: false
+      required: [logical_id, label, is_default]
+      properties:
+        logical_id: {type: string}
+        label: {type: string}
+        is_default: {type: boolean}
+    Memory:
+      type: object
+      additionalProperties: false
+      required: [id, label, body, source, created_at]
+      properties:
+        id: {type: string, minLength: 1, maxLength: 128}
+        label: {type: string, minLength: 1, maxLength: 120}
+        body: {type: string, minLength: 1, maxLength: 1024}
+        source: {enum: [explicit, proposed]}
+        created_at: {type: string, format: date-time}
+    SkillDefaults:
+      type: object
+      additionalProperties: false
+      properties:
+        tool_allowlist:
+          type: array
+          uniqueItems: true
+          maxItems: 24
+          items: {enum: [reply, describe_context, list_fields, select_collection, ask_constructdb, render_widget, create_dashboard, pin_widget, update_dashboard_widget, put_tags, upsert_description, delete_description, upsert_relationship, approve_relationship, revoke_relationship, remember_memory, propose_memory, forget_memory, create_skill, attach_skill, detach_skill]}
+        default_widget_kind: {enum: ['', bar, line, area, scatter, pie, heatmap, gauge, table, stat, timeline]}
+        default_edge_filter: {enum: ['', all, confirmed, unconfirmed]}
+    SkillWrite:
+      type: object
+      additionalProperties: false
+      required: [name, description, body, defaults]
+      properties:
+        expected_revision: {type: integer, minimum: 1}
+        name: {type: string, minLength: 1, maxLength: 200}
+        description: {type: string, maxLength: 1024}
+        body: {type: string, minLength: 1, maxLength: 32768}
+        defaults: {$ref: '#/components/schemas/SkillDefaults'}
+    Skill:
+      type: object
+      additionalProperties: false
+      required: [id, owner_user_id, access_role, can_edit, name, description, body, defaults, revision, created_at, updated_at]
+      properties:
+        id: {type: string, minLength: 1, maxLength: 128}
+        owner_user_id: {type: string}
+        access_role: {enum: [owner, editor, viewer]}
+        can_edit: {type: boolean}
+        name: {type: string, minLength: 1, maxLength: 200}
+        description: {type: string, maxLength: 1024}
+        body: {type: string, minLength: 1, maxLength: 32768}
+        defaults: {$ref: '#/components/schemas/SkillDefaults'}
+        revision: {type: integer, minimum: 1}
+        created_at: {type: string, format: date-time}
+        updated_at: {type: string, format: date-time}
+    ChatActivity:
+      type: object
+      additionalProperties: false
+      required: [status, since]
+      properties:
+        status: {enum: [running, waiting, idle]}
+        since: {type: string, format: date-time}
+        turn_id: {type: string}
+        needs_approval: {type: boolean}
+    Thread:
+      type: object
+      additionalProperties: false
+      required: [id, owner_user_id, access_role, can_edit, title, model_override, effort_override, revision, created_at, updated_at]
+      properties:
+        activity: {$ref: '#/components/schemas/ChatActivity'}
+        id: {type: string}
+        owner_user_id: {type: string}
+        access_role: {enum: [owner, editor, viewer]}
+        can_edit: {type: boolean}
+        title: {type: string}
+        origin_thread_id: {type: [string, 'null']}
+        model_override: {type: string, minLength: 1, maxLength: 128}
+        effort_override: {enum: [auto, fast, default, high]}
+        revision: {type: integer, minimum: 1}
+        created_at: {type: string, format: date-time}
+        updated_at: {type: string, format: date-time}
+    UsageTotals:
+      type: object
+      additionalProperties: false
+      required: [prompt_tokens, completion_tokens, events, provider_calls]
+      properties:
+        prompt_tokens: {type: integer, minimum: 0}
+        completion_tokens: {type: integer, minimum: 0}
+        events: {type: integer, minimum: 0}
+        provider_calls: {type: integer, minimum: 0}
+    UsageSummary:
+      type: object
+      additionalProperties: false
+      required: [scope, totals, daily, by_model_effort]
+      properties:
+        scope: {enum: [user, tenant]}
+        totals: {$ref: '#/components/schemas/UsageTotals'}
+        daily:
+          type: array
+          maxItems: 360
+          items:
+            type: object
+            additionalProperties: false
+            required: [day, source, prompt_tokens, completion_tokens, events, provider_calls]
+            properties:
+              day: {type: string, format: date}
+              source: {enum: [ui_agent, planner, compaction, subagent]}
+              prompt_tokens: {type: integer, minimum: 0}
+              completion_tokens: {type: integer, minimum: 0}
+              events: {type: integer, minimum: 0}
+              provider_calls: {type: integer, minimum: 0}
+        by_model_effort:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [model, effort, prompt_tokens, completion_tokens, events, provider_calls]
+            properties:
+              model: {type: string}
+              effort: {type: string}
+              prompt_tokens: {type: integer, minimum: 0}
+              completion_tokens: {type: integer, minimum: 0}
+              events: {type: integer, minimum: 0}
+              provider_calls: {type: integer, minimum: 0}
+    UsageReport:
+      type: object
+      additionalProperties: false
+      required: [user, tenant]
+      properties:
+        user: {$ref: '#/components/schemas/UsageSummary'}
+        tenant: {$ref: '#/components/schemas/UsageSummary'}
+    UiCard:
+      type: object
+      additionalProperties: false
+      required: [id, name, kind]
+      properties:
+        id: {type: string}
+        name: {type: string}
+        kind: {enum: [dashboard, dashboard_widget]}
+    Dashboard:
+      type: object
+      additionalProperties: false
+      required: [id, owner_user_id, access_role, can_edit, name, description, revision, widget_count, created_at, updated_at]
+      properties:
+        id: {type: string}
+        owner_user_id: {type: string}
+        access_role: {enum: [owner, editor, viewer]}
+        can_edit: {type: boolean}
+        name: {type: string}
+        description: {type: string}
+        revision: {type: integer, minimum: 1}
+        widget_count: {type: integer, minimum: 0}
+        created_at: {type: string, format: date-time}
+        updated_at: {type: string, format: date-time}
+    Grant:
+      type: object
+      additionalProperties: false
+      required: [principal_type, principal_id, role]
+      properties:
+        principal_type: {enum: [tenant, group, user]}
+        principal_id: {type: string, minLength: 1, maxLength: 128}
+        role: {enum: [viewer, editor]}
+        inherited: {type: boolean}
+    Sharing:
+      type: object
+      additionalProperties: false
+      required: [artifact_type, artifact_id, owner_user_id, access, grants]
+      properties:
+        artifact_type: {enum: [dashboard, chat, skill]}
+        artifact_id: {type: string}
+        owner_user_id: {type: string}
+        access:
+          type: object
+          additionalProperties: false
+          required: [owner_user_id, access_role, can_edit]
+          properties:
+            owner_user_id: {type: string}
+            access_role: {enum: [owner, editor, viewer]}
+            can_edit: {type: boolean}
+        grants: {type: array, items: {$ref: '#/components/schemas/Grant'}}
+    DashboardHome:
+      type: object
+      additionalProperties: false
+      required: [dashboard_id, revision]
+      properties:
+        dashboard_id: {type: string}
+        revision: {type: integer, minimum: 0}
+    DashboardPanelInput:
+      type: object
+      additionalProperties: false
+      required: [name, kind]
+      properties:
+        name: {type: string, minLength: 1, maxLength: 200}
+        description: {type: string, maxLength: 1024}
+        kind: {enum: [text, table, stat, gauge, bar, line, area, pie, scatter, heatmap, timeline]}
+        text: {type: string, maxLength: 32768, description: Required for text panels; HTML is not executed.}
+        question: {type: string, maxLength: 32768, description: Required for data panels; never combined with text.}
+        collection: {type: string, maxLength: 512, description: Optional explicit collection scope for a data panel.}
+        layout_hint: {enum: [kpi, half, full]}
+        expected_revision: {type: integer, minimum: 1, description: Required when updating a panel.}
+        min: {type: number}
+        max: {type: number}
+    DashboardComponent:
+      oneOf:
+        - {$ref: '#/components/schemas/VisualizationSpec'}
+        - type: object
+          additionalProperties: false
+          required: [kind, text, encoding]
+          properties:
+            kind: {const: text}
+            text: {type: string, maxLength: 32768}
+            encoding: {type: object, maxProperties: 0}
+    DashboardLayout:
+      type: object
+      additionalProperties: false
+      required: [hint, order, column, row, width, height]
+      properties:
+        hint: {enum: [kpi, half, full]}
+        order: {type: integer, minimum: 0}
+        column: {type: integer, minimum: 0, maximum: 11}
+        row: {type: integer, minimum: 0}
+        width: {type: integer, minimum: 1, maximum: 12}
+        height: {type: integer, minimum: 1}
+    DashboardWidget:
+      type: object
+      additionalProperties: false
+      required: [id, dashboard_id, name, description, component, queries, layout, revision, created_at, updated_at]
+      properties:
+        id: {type: string}
+        dashboard_id: {type: string}
+        name: {type: string}
+        description: {type: string}
+        component: {$ref: '#/components/schemas/DashboardComponent'}
+        queries: {type: array, minItems: 0, items: {$ref: '#/components/schemas/QueryBinding'}}
+        layout: {$ref: '#/components/schemas/DashboardLayout'}
+        revision: {type: integer, minimum: 1}
+        created_at: {type: string, format: date-time}
+        updated_at: {type: string, format: date-time}
+        last_successful_at: {type: string, format: date-time}
+    DashboardWidgetView:
+      type: object
+      additionalProperties: false
+      required: [id, dashboard_id, name, description, component, queries, layout, revision, created_at, updated_at, state]
+      properties:
+        id: {type: string}
+        dashboard_id: {type: string}
+        name: {type: string}
+        description: {type: string}
+        component: {$ref: '#/components/schemas/DashboardComponent'}
+        queries: {type: array, minItems: 0, items: {$ref: '#/components/schemas/QueryBinding'}}
+        layout: {$ref: '#/components/schemas/DashboardLayout'}
+        revision: {type: integer, minimum: 1}
+        created_at: {type: string, format: date-time}
+        updated_at: {type: string, format: date-time}
+        last_successful_at: {type: string, format: date-time}
+        state: {enum: [ready, error, pending]}
+        render: {$ref: '#/components/schemas/InChatWidget'}
+        error: {type: string}
+    DashboardWidgetDefinition:
+      type: object
+      additionalProperties: false
+      required: [version, name, description, component, queries]
+      properties:
+        version: {const: dashboard-widget-definition-v1}
+        name: {type: string}
+        description: {type: string}
+        component: {$ref: '#/components/schemas/DashboardComponent'}
+        queries: {type: array, minItems: 0, items: {$ref: '#/components/schemas/QueryBinding'}}
+    Message:
+      type: object
+      description: Assistant content may include text, model, effort, steps, usage_attempts, and confirmations. confirmations is an array of independently reviewable cards; the legacy singular confirmation is retained for older clients. Usage attempts include provider-reported counters from the parent, workers, and downstream planner; omitted usage is unknown. Steps use the activity payload in chat-event.schema.json and retain operation labels, status and timestamps. Multiple in_chat_widgets may accompany the same answer. Steps describe operations, not model reasoning.
+      additionalProperties: false
+      required: [id, role, content, created_at]
+      properties:
+        id: {type: integer, minimum: 1}
+        role: {enum: [user, assistant, tool]}
+        content: {}
+        context: {$ref: 'ui-v1/ui-context.schema.json'}
+        in_chat_widgets:
+          type: array
+          items: {$ref: '#/components/schemas/InChatWidget'}
+        created_at: {type: string, format: date-time}
+    InChatWidget:
+      type: object
+      additionalProperties: false
+      required: [version, widget_id, result_id, title, component, query, data]
+      properties:
+        version: {const: in-chat-widget-v1}
+        widget_id: {type: string, minLength: 1, maxLength: 128}
+        result_id: {type: string, minLength: 1, maxLength: 128}
+        title: {type: string, minLength: 1, maxLength: 256}
+        description: {type: string, maxLength: 1024}
+        component: {$ref: '#/components/schemas/VisualizationSpec'}
+        query: {$ref: '#/components/schemas/QueryBinding'}
+        data: {$ref: '#/components/schemas/WidgetData'}
+    VisualizationSpec:
+      type: object
+      additionalProperties: false
+      required: [kind, encoding]
+      properties:
+        kind: {enum: [bar, line, area, scatter, pie, heatmap, gauge, table, stat, timeline]}
+        encoding:
+          type: object
+          additionalProperties: false
+          properties:
+            x: {type: string}
+            y: {type: string}
+            color: {type: string}
+            size: {type: string}
+            series: {type: string}
+            value: {type: string}
+            group: {type: string}
+        options:
+          type: object
+          additionalProperties: false
+          properties:
+            stacked: {type: boolean}
+            sort: {type: string}
+            limit: {type: integer, minimum: 1, maximum: 1000}
+            inner_radius: {type: number, minimum: 0, maximum: 0.9}
+            min: {type: number}
+            max: {type: number}
+        table:
+          type: object
+          additionalProperties: false
+          properties:
+            columns: {type: array, maxItems: 100, items: {type: string}}
+            default_sort: {type: string}
+            filters: {type: array, maxItems: 32, items: {type: string}}
+    QueryBinding:
+      type: object
+      additionalProperties: false
+      required: [version, request, refresh_policy, provenance]
+      properties:
+        version: {const: query-binding-v1}
+        request:
+          type: object
+          additionalProperties: false
+          required: [question]
+          description: Canonical supported v2 QuestionRequest fields; internal needed_shape is never persisted here or proxied.
+          properties:
+            question: {type: string, minLength: 1, maxLength: 4096}
+            scope:
+              type: array
+              maxItems: 16
+              items:
+                type: object
+                additionalProperties: false
+                required: [collection]
+                properties:
+                  collection: {type: string}
+                  after: {type: array, items: {type: object}}
+            limits: {type: object}
+            follow_up: {type: object}
+            retain_snapshot: {type: boolean}
+            discover: {type: boolean}
+            clarification_resolution: {type: object}
+        refresh_policy: {enum: [current, retained_snapshot]}
+        provenance:
+          type: object
+          additionalProperties: false
+          required: [ui_result_id, answered_at]
+          properties:
+            ui_result_id: {type: string}
+            answered_at: {type: string, format: date-time}
+            plan: {}
+            executed_queries: {}
+            selected_relationships: {}
+            follow_up: {type: object}
+        snapshot: {type: object}
+    WidgetData:
+      type: object
+      additionalProperties: false
+      required: [columns, rows, exact_result]
+      properties:
+        columns:
+          type: array
+          maxItems: 100
+          items:
+            type: object
+            additionalProperties: false
+            required: [name, type]
+            properties:
+              name: {type: string}
+              type: {enum: [number, string, boolean, time, json]}
+              ordered: {type: boolean}
+        rows: {type: array, maxItems: 1000, items: {type: object}}
+        next_cursor: {type: string, maxLength: 8192}
+        page_collection: {type: string, maxLength: 4096}
+        exact_result: {}
+    Confirmation:
+      type: object
+      additionalProperties: false
+      required: [confirmation_id, action, artifact_id, expected_revision, title, description, confirm_label, danger, status]
+      properties:
+        confirmation_id: {type: string, minLength: 1, maxLength: 128}
+        action: {enum: [collection.tags.clear, description.delete, relationship.approve, relationship.revoke, memory.accept, description.create, relationship.create_draft]}
+        artifact_id: {type: string, minLength: 1, maxLength: 512}
+        expected_revision: {type: integer, minimum: 0}
+        title: {type: string, maxLength: 256}
+        description: {type: string, maxLength: 8192}
+        confirm_label: {type: string, maxLength: 64}
+        danger: {type: boolean}
+        status: {enum: [pending, accepted, rejected]}
+    AuditEvent:
+      type: object
+      additionalProperties: false
+      required: [id, ts, user_id, action, artifact_type, artifact_id, diff, result]
+      properties:
+        id: {type: integer, minimum: 1}
+        ts: {type: string, format: date-time}
+        user_id: {type: string}
+        action: {type: string}
+        artifact_type: {type: string}
+        artifact_id: {type: string}
+        diff: {type: object}
+        result: {enum: [ok, denied]}

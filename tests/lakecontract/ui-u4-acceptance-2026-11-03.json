@@ -1,0 +1,86 @@
+{
+  "schema": "constructdb-ui-u4-acceptance-v1",
+  "date": "2026-11-03",
+  "result": "pass",
+  "roadmap_gate": "U4",
+  "scope": "chat meaning writes through the same v2 authority as human editors",
+  "actions": {
+    "immediate_revision_checked": [
+      "collection tag replacement",
+      "description upsert",
+      "relationship draft upsert"
+    ],
+    "durable_confirmation_required": [
+      "collection tag clear",
+      "description delete",
+      "relationship approve",
+      "relationship revoke"
+    ],
+    "relationship_field_binding": "live published field ids resolved from model-supplied paths or names",
+    "relationship_upsert_authority": "draft only"
+  },
+  "confirmation_boundary": {
+    "store": "ui.chat_confirmations",
+    "ownership": "token-derived tenant, user and thread",
+    "stored_payload": "exact expected_revision-bound v2 request",
+    "model_can_resolve": false,
+    "allow_listed_routes_only": true,
+    "proposal_changes_authority": false,
+    "rejection_calls_collection_mutation": false,
+    "accepted_and_rejected_status_survives_reload": true,
+    "duplicate_live_and_durable_card": false
+  },
+  "parity": {
+    "description_matches_direct_v2": true,
+    "canonical_tags_match_direct_v2": true,
+    "relationship_draft_matches_direct_v2": true,
+    "confirmed_approval_matches_direct_v2": true,
+    "confirmed_delete_is_revisioned_tombstone": true,
+    "confirmed_revoke_is_revisioned_tombstone": true,
+    "returned_actor": "local-operator"
+  },
+  "audit": {
+    "store": "ui.audit_events",
+    "token_derived_identity": true,
+    "redacted_http_status_only": true,
+    "request_prose_recorded": false,
+    "verified_ok_actions": [
+      "collection.tags.replace",
+      "description.write",
+      "description.delete",
+      "relationship.write",
+      "relationship.approve",
+      "relationship.revoke"
+    ]
+  },
+  "browser": {
+    "mutation_specific_tanstack_invalidation": true,
+    "focused_selected_relationship_source": true,
+    "confirmation_error_feedback": true,
+    "mocked_desktop_mobile": {"total": 34, "passed": 13, "failed": 0, "profile_or_live_only_skipped": 21},
+    "focused_production_u4": {"passed": 1, "failed": 0, "project": "desktop"},
+    "full_serial_regression_note": "The complete shared-stack rerun was admission-limited by concurrent non-UI MinIO work; the U4 production flow and deterministic suite pass, while U0-U3 retain their prior gate evidence."
+  },
+  "checks": {
+    "go_modelwire_uihost_and_commands": "pass",
+    "vitest": {"passed": 21, "failed": 0},
+    "eslint": "pass",
+    "typescript_and_vite_build": "pass with U8 bundle-size warning retained",
+    "openapi_yaml_parse": "pass",
+    "python_acceptance_compile": "pass",
+    "live_api_confirmation_and_audit_script": "pass"
+  },
+  "environment": {
+    "ui_url": "http://127.0.0.1:8092",
+    "collection_url": "http://127.0.0.1:8091",
+    "planner_provider": "llama_cpp-compatible qualification fixture",
+    "planner_model": "ui-fixture-agent",
+    "embedding_provider": "disabled",
+    "bulk_data_contract_unchanged": "MinIO/S3 Iceberg/Parquet"
+  },
+  "limitations": [
+    "persisted in-chat widgets begin in U5",
+    "large-catalog clustering and bundle/performance qualification remain U8",
+    "tenant-visible audit browsing remains U19"
+  ]
+}

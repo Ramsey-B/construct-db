@@ -1,0 +1,84 @@
+{
+  "date": "2026-11-04",
+  "gate": "P4.V structural correction step 3: bounded construction-time superseded-manifest retention",
+  "scope": "Local PostgreSQL/MinIO/Lakekeeper, native Iceberg-Go and DuckDB. No AWS/model calls, service activation, new backend or storage-format change.",
+  "implementation": {
+    "nomination": "Successful native consolidation stores at most 32 removed basenames in the replacement snapshot summary. Current-head replay returns the same names. Before maintenance acknowledgement, the publisher marks only existing pre-PUT ownership rows under the exact generation/table UUID. Names alone never grant ownership or deletion authority.",
+    "reference_proof": "An indexed keyset page selects at most 32 obsolete candidates. One native read-only child checks one complete retained list per durable turn. Every snapshot list in current plus two retained metadata documents must be checked before deletion. The coordinator stores bounded names, union of references, list index and cursor, not manifest contents.",
+    "deletion": "Only unreferenced, nominated, owned objects enter the existing upload-token and exact-version protocol. Referenced objects, unknown uploads, ownership collisions and non-nominated objects remain protected. Settled receipts are removed atomically with progress acknowledgement, using the existing fixed per-table row.",
+    "resource_bounds": {"candidate_batch": 32, "maximum_retained_lists": 48, "receipt_page": 128, "child_memory_bytes": 402653184, "child_swap_bytes": 0, "child_pids": 128, "child_seconds": 30, "cleanup_turn_seconds": 20, "metadata_read_bytes_per_child": 8388608, "qualification_cpus": 2, "qualification_memory_bytes": 4294967296},
+    "compatibility": "Durable opt-in before the first generation snapshot; restart cannot silently drop the reference-probe port. Legacy consolidations without nomination metadata remain conservative. The root module retains a narrow interface and no native Iceberg parsing dependency. Existing published generations/readers and ingestion are not serialized behind candidate-generation cleanup."
+  },
+  "control_recovery": {
+    "test": "TestCountStagingObsoleteManifestControl",
+    "result": "PASS twice under race detector",
+    "seconds": 7.728,
+    "rungs": [
+      {"obsolete_candidates": 129, "deleted": 124, "protected": 5, "remaining_ownership_rows_including_nonobsolete": 6, "maximum_batch": 32, "list_probes_including_failed_read": 16, "progress_bytes": 987},
+      {"obsolete_candidates": 257, "deleted": 252, "protected": 5, "remaining_ownership_rows_including_nonobsolete": 6, "maximum_batch": 32, "list_probes_including_failed_read": 28, "progress_bytes": 987}
+    ],
+    "checks": "Fresh coordinator every turn; references in three different retained lists; failure on second list causes no deletion; lost exact DELETE reply followed by replacement preserves replacement; owner collision, missing PUT and nonobsolete object retained; disabling proof port rejects.",
+    "commit_rollback": "TestCountStagingObsoleteManifestCommitRollback passes: deferred PostgreSQL trigger fails COMMIT after bucket deletion; progress and receipt pruning roll back together, settled receipt survives, retry preserves a newly installed replacement without repeating DELETE or double-counting.",
+    "broader_recovery_regressions": {"command": "go test -race ./internal/lakerecords -run '^TestCount(Staging|NativeReceipt|SummaryGeneration.*Control|GenerationNativeOwnershipReclaim)' -count=2", "result": "PASS", "seconds": 63.642}
+  },
+  "integrated_bucket_path": {
+    "test": "TestCountSummaryGenerationObsoleteManifestsIcebergProcess",
+    "result": "PASS",
+    "seconds": 82.92,
+    "fixture": "Existing independent 125-membership inventory/oracle with bounded 16-row reduction/regroup/export leaves and one export per append. Native consolidation, construction cleanup, publication and reader-protected retirement run in the same finite gate. Real post-upload OOM faults, fresh coordinator each turn, lost append/consolidation/deletion replies and exact replacement checks remain enabled. Randomized source identities affect hash-range fragmentation and export counts, not oracle values. Race instrumentation remains enabled; only artificial per-child runtime exit sleeps are disabled as in the preceding gate.",
+    "exact_memberships": 125,
+    "exact_values": 59,
+    "exact_parents": 60,
+    "field_measures": [125, 264, 59, 59, 3, 60, 3],
+    "published_measures": [125, 264, 59],
+    "historical_join": 59,
+    "export_parts": 10,
+    "value_export_parts": 9,
+    "registration_calls_including_retries": 13,
+    "native_consolidations": 2,
+    "lost_consolidation_reply_same_nominations": true,
+    "staging_deleted_versions": 37,
+    "staging_deleted_manifest_versions": 8,
+    "staging_manifest_receipts_pruned": 8,
+    "staging_deleted_list_versions": 9,
+    "staging_list_receipts_pruned": 9,
+    "settled_staging_receipts_remaining": 0,
+    "retained_json_versions": 6,
+    "retained_construction_snapshot_reads": 6,
+    "exact_reads_during_cleanup": 39,
+    "progress_rows": 2,
+    "maximum_progress_bytes": 1233,
+    "remaining_native_versions_reclaimed_at_retirement": 8,
+    "native_receipts_remaining_after_retirement": 0,
+    "map_receipts_pruned": 20,
+    "map_receipts_remaining": 0,
+    "task_history_removed": 1385,
+    "protected_task_history_retained": 44,
+    "task_history_counter_bytes": 420,
+    "catalog_tables_removed": 2,
+    "original_exports_reclaimed_by_exact_version": 10,
+    "registrar_probe_consolidator_retirer_peak_bytes": 26656768,
+    "healthy_reduction_peak_bytes": 135794688,
+    "healthy_regroup_peak_bytes": 160014336,
+    "healthy_export_peak_bytes": 41500672,
+    "checks": "All original accepted URIs/counts and historical join exact; no partial publication; every retained construction snapshot readable after cleanup; lost consolidation response replays identical nominations; active expired-pin reader protects retirement; exact-version replacement preserved; failed native commit orphan reclaimed at retirement."
+  },
+  "retained_failed_experiments": [
+    {"test": "first integrated retention attempt", "seconds": 80.30, "failure": "New retained-snapshot test parsed compressed metadata bytes directly as JSON (invalid character 0x1f). Publication/consolidation had completed. Corrected only the test to use the existing bounded gzip-aware metadata decoder before extracting snapshot IDs; reran the same workload and resource limits.", "completed_before_failure": {"exact_memberships": 125, "exact_values": 59, "export_parts": 8, "native_consolidations": 2}},
+    {"test": "native module host tests without listener permission", "failure": "Sandbox denied httptest loopback bind. Rerun with local-listener permission passed; not a product failure."}
+  ],
+  "validation": {
+    "native_module": "PASS: lakemaintenance 1.511s, command tests cached; includes reference request validation",
+    "affected_packages": "PASS: lakerecords 58.081s; fieldvalue cached",
+    "explicit_rollback_and_names": "PASS under race detector, 2.166s",
+    "go_vet_lakerecords": "PASS",
+    "root_compile_only": "PASS: go test ./... -run '^$'",
+    "documentation_links": "183 Markdown files, 3372 local destinations, zero broken paths; anchors and remote URLs not checked",
+    "cleanup": "Removed count-obsolete-manifests-20261104 and the isolated count-task Compose stack/network. Regenerable tmpfs fixtures and compiled worker copies discarded; results and failed-run evidence retained here. All seven original application containers remain running; persistent application volumes untouched."
+  },
+  "remaining": [
+    "Construction-time retention of unobserved/failed-attempt uploads not nominated by successful compaction; unknown ownership remains conservative until safe retirement.",
+    "Native append/probe still decodes a whole bounded list. Consolidation reduces descriptor growth but does not remove the eventual single-table whole-list boundary.",
+    "Inherited source-vector and empty-generation policy closure, then fixed-per-worker 1/2/4-worker added-capacity qualification; no application service activation yet."
+  ]
+}

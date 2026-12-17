@@ -1,0 +1,48 @@
+{
+  "date": "2026-10-12",
+  "gate": "P3.S2 first slice: automatic indexed relationship proposals",
+  "implemented": "Automatic schema publication atomically updates private typed signatures/postings; a generation-bound endpoint discovers other collections through bounded indexed metadata lookup. No model, raw-corpus rescan, installed mapping, approved relationship or executable join is introduced.",
+  "bucket_acceptance": {
+    "test": "TestLakeAutomaticRelationshipProposals",
+    "seconds": [4.77, 4.60],
+    "warehouses": ["preflight_1791816722114291040", "preflight_1791816726878634640"],
+    "result": "PASS twice",
+    "fixture": "Three shuffled collection pairs; nested literal-key arrays; 16 distinct left values contained in 32 right values; separate common status/boolean fields; colliding values under another tenant",
+    "oracle": "All three expected pairs found, no unexpected pair in this fixture; 16 matches, left containment 1.0, right containment 0.5; no supplied collection-pair list or schema",
+    "checks": ["HTTP-only ingestion generates field IDs and private evidence", "array ancestry", "raw values/hashes absent from response", "non-executable proposal state", "status/boolean ineligibility", "tenant isolation", "unchanged-source automatic index upgrade", "replacement removes old overlap", "delete removes candidates across restart", "stale anchor generation returns conflict"]
+  },
+  "index_bounds_and_atomicity": {
+    "test": "TestLakeRelationshipIndexBounds",
+    "seconds": 0.44,
+    "result": "PASS",
+    "fixture": "70 competing fields, 2240 matching postings, separate tenant and namespace",
+    "checks": ["explicit truncation and requested five-result limit", "1024 hit-row and 64 comparison caps", "failed publication rolls back schema and candidate authority", "generation CAS", "stale-generation rejection", "limit 33 rejected", "tenant/namespace isolation"]
+  },
+  "standalone_compose": {
+    "service": "collections",
+    "image_manifest": "sha256:e9d2b6fc378b9ac60934b25b77c3b6421a91ac05c7f56c5faaea46da0986b0c5",
+    "warehouse": "collections_serving_20261012",
+    "collection_prefix": "relationship_a",
+    "test": "TestLakeRelationshipServing",
+    "seconds": 1.81,
+    "restart_test": "TestLakeRelationshipServingRestart",
+    "restart_seconds": 0.02,
+    "result": "PASS write/discover and actual restart/read-only verification, without reseeding"
+  },
+  "regressions": {
+    "TestLakeCollectionHTTPWorkflow": {"seconds": 6.11, "result": "PASS, including exact numbers, correlated arrays, cardinality and example access policy"},
+    "TestLakeSchemaCrossDomainAcceptance": {"seconds": 11.06, "result": "PASS: 18 primary generations, 48 exact queries, two concurrent reads and tenant collision"},
+    "TestLakeSchemaIndexedCatalog": {"seconds": 0.54, "result": "PASS: 605 fields, bounded lookup, rollback, migration and 160 concurrent reads across 12 publications"},
+    "root_race": "go test -race ./... -timeout 120s; PASS (unchanged packages cached; external gates run separately)",
+    "affected_vet": "PASS"
+  },
+  "retained_failures": [
+    {"stage": "initial bucket setup", "warehouses": ["preflight_1791816670624516130", "preflight_1791816670934015102"], "seconds": [0.31, 0.24], "error": "SQL syntax error at ALTER", "fix": "Added missing separator between existing units DDL and new discovery DDL; subsequent initialization and gates pass"},
+    {"stage": "component development", "error": "test referenced nonexistent evidence encoder and polling helper", "fix": "Used EncodePrivate and explicit finite test polling before acceptance runs"},
+    {"stage": "initial host regression", "error": "sandbox denied httptest listener", "fix": "Reran with approved local-listener access"}
+  ],
+  "private_evidence_limits": {"hashes_per_field": 128, "minimum_retained_distinct": 8, "hit_rows": 1024, "compared_fields": 64, "returned_candidates": 32},
+  "uncertainty": ["Hash collisions remain possible", "Sampled overlap is a point estimate without calibrated confidence", "No-match and eligibility exclusions do not prove no relationship exists", "Common IDs do not establish account scope or business meaning", "Candidate current-data freshness and multiplicity are explicitly unverified", "No candidate authorizes execution"],
+  "scratch_space": {"removed": "Three exact obsolete/generated container binaries only, after matching SHA256 host backups", "recoverable_backup": "/private/tmp/json-storage-relationship-binaries.0rkPeR", "files": ["lake-retention-selection-test", "lake-runtime-test", "lake-schema-test"], "data": "No bucket/database/source data deleted; current test binary rebuilt"},
+  "next": "Scoped descriptions, typed declarations/approval/revocation and exact ordinary/compound/constructed joins. Provider/model-independent NL integration follows under S3."
+}

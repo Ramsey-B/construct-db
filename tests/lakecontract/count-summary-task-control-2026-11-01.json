@@ -1,0 +1,65 @@
+{
+  "gate": "P4.V physical-task durable scheduling and source protection",
+  "status": "local_postgresql_control_gate_pass_data_plane_integration_open",
+  "scope": "Real isolated PostgreSQL with synthetic file descriptors and manifest receipts; four worker instances in one Go test process, not separate hosts. No AWS resources or paid model calls.",
+  "implementation": {
+    "durable_control": "internal/lakerecords/count_summary_task_store.go",
+    "worker_host": "internal/lakerecords/count_summary_task_host.go",
+    "qualification": "internal/lakerecords/count_summary_task_store_test.go",
+    "production_integration": "Admission initializes control tables. The physical-task path is not enabled in the service; there is no qualified concrete Iceberg/delete-aware bucket executor yet. Existing collection execution is unchanged."
+  },
+  "checks": [
+    {
+      "test": "TestCountSummaryDurableTaskControl",
+      "tasks": 64,
+      "worker_instances": 4,
+      "planning_page_size": 3,
+      "result_page_size": 7,
+      "result": "Atomic cursor/task replay fences, independent automatic claims, 64 distinct accepted tasks, complete-only result pagination, source retention after coverage advances and initial capture is released, source release after build completion."
+    },
+    {
+      "test": "TestCountSummaryTaskAttemptFencing",
+      "result": "Forced database lease expiry and replacement worker claim reject old completion/renewal/retry; attempt paths differ; identical winning completion replays but altered receipt cannot overwrite. Simulated upload receipt, not an actual bucket upload or process kill."
+    },
+    {
+      "test": "TestCountSummaryTaskSourceUseAndGeneration",
+      "result": "Build replay preserves identity; expired lease plus canceled build cannot reclaim an in-flight reader's source. Reader return releases its remaining protection. Abandoned generation cannot resurrect; an explicit new generation can rebuild the same source."
+    },
+    {
+      "tests": [
+        "TestCountSummaryTaskWorkerHeartbeatAndRetry",
+        "TestCountSummaryTaskWorkerCancelsOnLostLease"
+      ],
+      "result": "Executor error leaves durable retryable work without a leaked reader guard; next attempt renews its lease and completes. Lost ownership cancels the reader and rejects even a success receipt returned after cancellation."
+    },
+    {
+      "test": "TestCountSummaryPhysicalTaskPageAcceptance",
+      "result": "Default unit suite rejects forged cursor advancement, early EOF, missing/duplicate tasks, gaps, oversized work, altered identity and invalid prior progress, independently of the PostgreSQL opt-in."
+    }
+  ],
+  "validation": {
+    "postgresql": "Five control/worker tests PASS (2.690 seconds package time).",
+    "race": "The same five tests plus task-page acceptance PASS under -race (10.043 seconds package time); no race reports. macOS linker emitted its existing LC_DYSYMTAB warning.",
+    "vet": "go vet ./internal/lakerecords ./internal/collectionhost: PASS",
+    "root_suite": "go test ./... -count=1 -timeout=8m: PASS with local loopback permissions. Opt-in external/runtime gates remain separate from this default suite.",
+    "docs": "node scripts/check-doc-links.mjs: PASS, 183 Markdown files, 3133 local destinations, 0 broken paths."
+  },
+  "repeat": {
+    "compose": "docker compose --env-file /dev/null -f tests/lakecontract/compose.count-summary-tasks.yaml up -d --wait --wait-timeout 45",
+    "port": "docker compose --env-file /dev/null -f tests/lakecontract/compose.count-summary-tasks.yaml port control 5432",
+    "dsn": "Set LAKE_POSTGRES_DSN=postgres://lake:count-task-local-test@127.0.0.1:<published-port>/lake_control?sslmode=disable; these are isolated synthetic test credentials.",
+    "tests": "COUNT_TASK_CONTROL_TEST=1 go test ./internal/lakerecords -run 'TestCountSummary(DurableTaskControl|TaskAttemptFencing|TaskSourceUseAndGeneration|TaskWorker)' -count=1 -v -timeout=2m",
+    "race": "COUNT_TASK_CONTROL_TEST=1 go test -race ./internal/lakerecords -run 'TestCountSummary(DurableTaskControl|TaskAttemptFencing|TaskSourceUseAndGeneration|TaskWorker|PhysicalTaskPageAcceptance)' -count=1 -v -timeout=3m",
+    "cleanup": "docker compose --env-file /dev/null -f tests/lakecontract/compose.count-summary-tasks.yaml down",
+    "runtime_used": "Existing colima-json-qualification context; isolated tmpfs-backed project json-storage-count-task-test, PostgreSQL limited to 1 CPU / 512 MiB. Cached image override sha256:b7777bdf891c085d63413b4d000eacf43ccef926b2f014163aa49dbcb4acd4c6. Disposable test container/network removed after qualification; tmpfs test data discarded. Existing application containers and data were not changed."
+  },
+  "remaining_acceptance": [
+    "Authoritative paged Iceberg file inventory with applicable delete plans, completeness proof and bounded source reads",
+    "Concrete executor applying deletes and verifying immutable bucket outputs under allocation/spill/output budgets",
+    "Real upload-before-completion worker termination, replacement host and stale-completion rejection",
+    "Source-aware orphan cleanup after proven process quiescence; expired leases alone must not delete in-flight source guards",
+    "Adaptive key ownership and distributed exact value/parent reductions",
+    "Bounded manifest publication without a coordinator-wide scan/re-upload or a larger registrar request limit",
+    "Fixed-resource 1/2/4-host and doubled-data/capacity throughput plus unchanged exact-answer gates"
+  ]
+}

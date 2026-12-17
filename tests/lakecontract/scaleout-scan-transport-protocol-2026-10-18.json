@@ -1,0 +1,7 @@
+{
+  "gate": "P3.S3 cold raw-integrity latency attribution",
+  "hypothesis": "The extra cross-kernel path materially slows full raw verification beyond the unavoidable source-byte/hash cost. The test relay's default8192-byte transfers may amplify syscall/network overhead; that is a test-infrastructure hypothesis, not a product bottleneck conclusion.",
+  "control": "One fresh2CPU/1GiB container on primary and one on secondary, identical binary/image and pinned snapshot2519629685367593235. Each runs exactly one full33533-record raw SHA256/count/byte scan,256MB engine,512MB spill,2threads,20s deadline. No API, writes, joins, warmup or background workers. Shared MinIO2CPU/512MiB, catalog/control unchanged. Primary8CPU/16GiB and secondary2CPU/4GiB; original services paused.",
+  "measurements": "Exact count, zero hash mismatches, identical raw/Parquet bytes, elapsed time, process user/system CPU, cgroup peak/events, Docker service counters and VM CPU/network counters. Bucket/OS caches not flushed. Both kernels share physical hardware.",
+  "decision": "If remote is materially slower, one fresh remote scan with only test bucket-relay buffer8192->262144 bytes; all product/engine quotas unchanged. If that removes most gap, run existing full cold old/current API gate with the corrected harness path. Otherwise reject the relay hypothesis, retain all evidence, and target source/query cost based on measured phases. No unchanged retries, skipped integrity checks, new engine or inflated budgets."
+}

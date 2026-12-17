@@ -1,0 +1,76 @@
+{
+  "version": "field-value-fv3-real-s3-evidence-v1",
+  "date": "2026-10-25",
+  "gate": "FV3 dual-table capacity and batched nomination object-store cost",
+  "status": "pass",
+  "raw_log": "tests/lakecontract/field-value-fv3-aws-2026-10-25.log",
+  "environment": {
+    "region": "us-west-2",
+    "host": "disposable m7g.2xlarge Graviton instance",
+    "object_store": "AWS S3 with versioning and SSE-S3 enabled",
+    "catalog": "Lakekeeper with PostgreSQL",
+    "credentials": "EC2 instance role credential chain",
+    "public_inbound_access": false,
+    "cleanup": "all 11 Terraform-managed resources destroyed; final Terraform state empty"
+  },
+  "capacity": {
+    "test": "TestLakeFieldValueFV2CapacityArm",
+    "fixture": {
+      "collections": 8,
+      "records": 1024,
+      "occurrences": 2048,
+      "postings": 2048,
+      "physical_scope_shards": 8
+    },
+    "one_worker": {
+      "application_cpus": 2,
+      "application_memory_gib": 2,
+      "postgres_cpus": 0.5,
+      "catalog_cpus": 1,
+      "elapsed_ms": 22961,
+      "records_per_second": 44.597,
+      "writer_calls": 8,
+      "writer_total_ms": 19852,
+      "writer_max_ms": 2861,
+      "retries": 0
+    },
+    "two_workers": {
+      "application_cpus": 4,
+      "application_memory_gib": 4,
+      "postgres_cpus": 1,
+      "catalog_cpus": 2,
+      "elapsed_ms": 11100,
+      "records_per_second": 92.250,
+      "writer_calls": 8,
+      "writer_total_ms": 18784,
+      "writer_max_ms": 2462,
+      "retries": 0
+    },
+    "scale_factor": 2.068525,
+    "minimum_scale_factor": 1.5,
+    "exact": true
+  },
+  "nomination": {
+    "test": "TestLakeFieldValueFV3LargeCatalogNomination",
+    "physical_posting_shards": 8,
+    "occurrence_queries": 1,
+    "posting_queries": 1,
+    "posting_table_scans": 8,
+    "results": [
+      {"collections": 100, "elapsed_ms": 1802, "s3_requests": 46, "s3_get": 37, "s3_head": 9, "s3_read_bytes": 83955},
+      {"collections": 1000, "elapsed_ms": 2420, "s3_requests": 46, "s3_get": 37, "s3_head": 9, "s3_read_bytes": 83955},
+      {"collections": 10000, "elapsed_ms": 2084, "s3_requests": 46, "s3_get": 37, "s3_head": 9, "s3_read_bytes": 83955}
+    ],
+    "phase_cost": {
+      "occurrence_requests": 5,
+      "occurrence_read_bytes": 10819,
+      "posting_requests": 41,
+      "posting_read_bytes": 73136
+    },
+    "request_measurement": "DuckDB HTTP logs from the two nomination engines only. Request count includes GET and HEAD. Read bytes sum GET response Content-Length payloads; they exclude HEAD metadata, HTTP/TLS framing and catalog/control traffic.",
+    "rare_cross_shard_candidate_retained": true,
+    "distributed_common_digest_suppressed": true,
+    "exact": true
+  },
+  "decision": "FV3 physical capacity and request-cost gates pass. Proceed to representative FV4 relationship/answer calibration without changing the default authority policy."
+}

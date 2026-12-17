@@ -1,0 +1,77 @@
+{
+  "date": "2026-10-19",
+  "scope": "First hybrid recovery increment: contextual nomination plus existing cached exact measurement",
+  "record_type": "Summary of executed local tests, not raw benchmark output",
+  "implemented": [
+    "Backend-independent RelationshipContextReader and tenant/namespace-scoped specific-leaf/type metadata index",
+    "Discovery version 4 with republication through existing profiler recovery",
+    "Autonomous paged relationship_context jobs, four nominees per turn",
+    "Exact measurement metadata with source identities and separate distinct/parent-record coverage",
+    "Array membership and exact-int64 binding preservation"
+  ],
+  "postgres": {
+    "command": "go test ./internal/schemapg -run '^TestRelationship(Context|Signals)Postgres$' -count=1 -v -timeout=60s",
+    "result": "pass",
+    "context_seconds": 0.59,
+    "signals_seconds": 0.88,
+    "checks": ["nine zero-overlap nominations across three pages", "singleton domains", "tenant/noise exclusion", "generation fences", "existing signature replacement/rollback/migration/reload"]
+  },
+  "exact_population_component": {
+    "command": "go test ./internal/lakerecords -run '^TestHybridExactUnequalPopulations$' -count=1 -v -timeout=75s",
+    "result": "pass",
+    "source_records": 2000,
+    "source_distinct": 1000,
+    "target_distinct": 10000000,
+    "matched_distinct": 1000,
+    "matched_pairs": 2000,
+    "directional_containment": [1, 0.0001],
+    "execution_seconds": 1.493791125,
+    "duckdb_memory_limit_mib": 256,
+    "duckdb_threads": 2,
+    "qualification": "Generated local SQL rows exercising exact grouped measurement; not bucket ingestion, candidate discovery or live-model accuracy. Memory setting is not measured process RSS."
+  },
+  "bucket_recovery": {
+    "test": "TestLakeHybridRelationshipRecovery",
+    "command": "LAKE_INTEGRATION=1 /tmp/hybrid-lake-test -test.run '^TestLakeHybridRelationshipRecovery$' -test.v -test.timeout 150s",
+    "result": "pass",
+    "suite_seconds": 18.89,
+    "warehouse": "preflight_1792430082142111390",
+    "target_distinct": 5000,
+    "source_distinct": 8,
+    "sketch_candidates": 0,
+    "recovered_relationship_state": "system_verified",
+    "exact_directional_containment": [1, 0.0016],
+    "matched_parent_coverage": [1, 1],
+    "checks": [
+      "HTTP raw writes and inferred schemas, no supplied relationship declaration",
+      "Deliberately selected IDs absent from target bottom-k sample",
+      "Automatic context nomination and background exact validation",
+      "Persisted discovered relationship executes count and original raw bytes",
+      "Unchanged source reuses exact measurement cache",
+      "Replacement changes source, misses old cache and measures seven matches",
+      "Current-generation deletion cannot reuse stale execution"
+    ],
+    "qualification": "Real MinIO/Iceberg data path; no live LLM. Adversarial sampling fixture, not a random-recall estimate. Whole test duration includes setup, writes and lifecycle checks."
+  },
+  "failed_attempt": {
+    "warehouse": "preflight_1792429840139807774",
+    "seconds": 8.44,
+    "failure": "Final fixture step called host-identity-scope ExecuteAutomatic without configured scopes and returned unsupported_query; automatic discovery and exact measurement had succeeded",
+    "correction": "Execute the automatically persisted relationship through the ordinary relationship query API; no scope grant or policy weakening"
+  },
+  "regressions": {
+    "packages": ["jsonprofile", "schemacatalog", "schemapg", "lakerecords", "collectionapi", "collectionhost"],
+    "result": "pass; final focused relationship/hybrid checks also run after binding changes",
+    "targeted_race": "pass",
+    "vet": "pass",
+    "note": "macOS linker emitted LC_DYSYMTAB warning during DuckDB race build; tests passed"
+  },
+  "remaining": [
+    "Physical layout comparison and broader derived field-value access",
+    "Adaptive indexed membership probes and calibrated sampling uncertainty",
+    "Differing/opaque-name and semantic candidate recovery",
+    "Replacement of strict automatic-use policy with calibrated weighted use",
+    "Record-churn refresh scheduling, total candidate-work and scan-byte accounting qualification",
+    "Catalog-growth/load, added-worker and unseen live-model tests"
+  ]
+}

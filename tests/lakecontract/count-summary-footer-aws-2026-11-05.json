@@ -1,0 +1,102 @@
+{
+  "date": "2026-11-05",
+  "gate": "P4.V step 5 retained-volume retry after guarded large-footer qualification",
+  "outcome": "Large-footer preparation advances on retained S3 sources; full gate incomplete. Attempt stopped early for planning throughput, before any map execution or answer test.",
+  "authorization": "User explicitly authorized the named source-only S3 upload after the preceding preflight rejection.",
+  "deployment": {
+    "instance": "i-02e8e26c9ed6cae94",
+    "region": "us-west-2",
+    "type": "m7g.2xlarge",
+    "bucket": "json-storage-p4-779131335483-20261030225326013700000002",
+    "bundle_key": "qualification-inputs/count-footer-image-20261105.tgz",
+    "bundle_version": "1XvdHV9RqLAL8WwqI1pqqrJP7dPuKL1X",
+    "bundle_bytes": 8924819,
+    "bundle_sha256": "a1497951123024c61be767c55a88b248b813c3f089498139951bec7b30e1c0af",
+    "bundle_contents": "Source/modules/scripts/tests only; no credentials, .env or datasets",
+    "image": "json-storage-collections:count-footer-20261105",
+    "image_sha256": "ef03c674807c46c935022c4c48dd2c96f9f48bf19e47add37123e4444daedc5e",
+    "qualified_base": "json-storage-lake-preflight-preflight:count-deployment-20261105",
+    "build_recovery": "Initial stale latest base lacked locked S3 SDK v1.101.0; offline rebuild with the already qualified base succeeded. Failed log retained; no dependency versions changed.",
+    "results_directory": "/opt/json-storage-p4/count-footer-results-20261105",
+    "request": "volume-v1-bounded-pipeline-v1",
+    "count_cpus": 2,
+    "count_memory_bytes": 2147483648,
+    "slots": 2,
+    "readiness_deadline_seconds": 3600,
+    "run_start_utc": "2026-11-06T00:22:18.514Z",
+    "run_end_utc": "2026-11-06T00:33:09.514Z",
+    "run_elapsed_seconds": 651,
+    "ssm_result": "Failed / exit 1 after intentional early stop, not deadline exhaustion",
+    "shutdown_fuse_utc": "2026-11-06T01:40:33Z",
+    "new_infrastructure": false,
+    "corpus_rebuilt": false,
+    "limits_raised": false
+  },
+  "source": {
+    "collections": 29,
+    "raw_records": 33699000,
+    "import_checkpoints": 7424,
+    "captured_physical_file_entries": 4416,
+    "captured_physical_occurrence_rows": 7597350158,
+    "captured_physical_file_bytes": 36072046750,
+    "measurement": "Aggregate over captured physical inventory entries, not a new record scan or a claim that every physical row belongs to every collection"
+  },
+  "samples": [
+    {"utc":"2026-11-06T00:23:15Z", "tasks_pending":147, "physical_inventories_ready":7, "footer_indexes_ready":12, "container_peak_bytes":54587392},
+    {"utc":"2026-11-06T00:23:48Z", "tasks_pending":161, "physical_inventories_ready":8, "footer_indexes_ready":20, "container_peak_bytes":62791680},
+    {"utc":"2026-11-06T00:24:38Z", "tasks_pending":179, "footer_states":31, "footer_groups_prepared":26562},
+    {"utc":"2026-11-06T00:26:07Z", "tasks_pending":216, "physical_inventories_ready":9, "footer_indexes_ready":49},
+    {"utc":"2026-11-06T00:27:24Z", "tasks_pending":258, "footer_states":71, "footer_indexes_ready":66, "footer_groups_prepared":63615},
+    {"utc":"2026-11-06T00:28:43Z", "tasks_pending":385, "footer_states":89, "footer_indexes_ready":87, "footer_groups_prepared":80531},
+    {"utc":"2026-11-06T00:30:18Z", "tasks_pending":532},
+    {"utc":"2026-11-06T00:31:40Z", "tasks_pending":656},
+    {"utc":"2026-11-06T00:33:09Z", "tasks_pending":795, "task_attempts":0, "physical_inventories_ready":10, "physical_inventories_units":2, "footer_states":142, "footer_indexes_ready":138, "footer_groups_prepared":133646, "container_peak_bytes":64811008}
+  ],
+  "final_control_state": {
+    "builds_planning": 29,
+    "logical_inventory_bind": 18,
+    "logical_inventory_enroll": 5,
+    "logical_inventory_metadata": 6,
+    "tasks_pending": 795,
+    "tasks_attempted": 0,
+    "reduction_jobs": 0,
+    "generation": "building",
+    "published_new_generation": false,
+    "memory_max_events": 0,
+    "oom_events": 0,
+    "oom_kills": 0
+  },
+  "enrolled_build_population_at_003140": [
+    {"build_prefix":"d48cbe5138b9", "files":32, "sealed_files":18, "rows":5247776, "groups":662, "tasks":327},
+    {"build_prefix":"adda42c17702", "files":32, "sealed_files":2, "rows":42594080, "groups":5213, "tasks":98},
+    {"build_prefix":"f8fdc62f06fc", "files":96, "sealed_files":0, "rows":86985304, "groups":10674, "tasks":76},
+    {"build_prefix":"7dc62500bf9f", "files":96, "sealed_files":5, "rows":86985304, "groups":10674, "tasks":79},
+    {"build_prefix":"a30332e49a5d", "files":96, "sealed_files":2, "rows":86985304, "groups":10674, "tasks":76}
+  ],
+  "diagnosis": {
+    "observed": "Preparation progresses past the former 1-MiB whole-footer failure. Resource use is low, but no complete collection inventory reaches running state during this attempt. All task attempts remain zero.",
+    "code_confirmed": [
+      "planOriginalInventoryTaskPage limits each turn to one task with the repair lane enabled; prepared-footer planning also emits one task per turn",
+      "RunNext and claimCountSummaryTask require build.state=running",
+      "The build becomes running only after complete collection file/task enrollment and sealing"
+    ],
+    "not_measured": "No per-operation S3/SQL latency attribution or steady-state map/reduction throughput was measured. Do not attribute all wall time to one cause or claim a full deadline timeout.",
+    "decision": "Stop the finite attempt early rather than spend the remaining hour. Reproduce representative file/group/consumer planning fanout locally, attribute calls and waits, and reduce bounded planning overhead before another full retained retry. Preserve task/source/delete identity and complete-generation visibility."
+  },
+  "ssm": {
+    "preflight": "aef54466-75e3-4526-9581-2cb6b67b22c7",
+    "initial_build": "e3f5e650-387a-4d41-92e8-750357a92931",
+    "qualified_base_build": "60c7d706-bb3d-4182-b461-e9a5945e3bca",
+    "readiness": "2e2796ba-1204-484b-a089-c06c942d0fb5",
+    "graceful_stop": "d37bbe74-fb7d-4cc6-af4b-0ce2561505cc"
+  },
+  "cleanup": {
+    "services_stopped_gracefully": true,
+    "instance_verified_stopped": true,
+    "retained_data_and_guard_checkpoints_preserved": true
+  },
+  "exact_pair_run": false,
+  "frozen_17_questions_run": false,
+  "model_calls": 0,
+  "default_worker_activated": false
+}

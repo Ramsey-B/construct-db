@@ -1,0 +1,66 @@
+{
+  "version": "field-value-fv1-minio-evidence-v1",
+  "date": "2026-10-24",
+  "result": "pass_layout_b_selected",
+  "gate": "FV1 integrated MinIO/Iceberg replacement-delete and maintenance",
+  "test": "TestLakeFieldValueFV1Mutation",
+  "profile": {
+    "object_store": "MinIO",
+    "runner_cpus": 2,
+    "runner_memory": "2GiB",
+    "records": 10000,
+    "fields_per_record": 96,
+    "seed_occurrences": 960000,
+    "changed_records": 128,
+    "replacement_records": 96,
+    "current_occurrences": 956928
+  },
+  "layout_A": {
+    "seed_seconds": 1.000375895,
+    "seed_requests": {"total": 5, "put": 4, "head": 1},
+    "baseline_read_requests": {"total": 6, "get": 3, "head": 3},
+    "mutation_seconds": 0.066109292,
+    "mutation_requests": {"total": 11, "get": 3, "put": 6, "head": 2},
+    "base_bytes": 18333324,
+    "added_live_bytes": 225148,
+    "current_read_seconds": 0.069541805,
+    "current_read_requests": {"total": 29, "get": 24, "head": 5},
+    "data_files": 3,
+    "position_delete_files": 1,
+    "exact": true,
+    "selected": false,
+    "rejection": "The collection-wide compaction group exceeded both 2GiB and 4GiB bounded production-image attempts."
+  },
+  "layout_B": {
+    "seed_seconds": 1.285227307,
+    "seed_requests": {"total": 19, "put": 18, "head": 1},
+    "baseline_read_requests": {"total": 20, "get": 3, "head": 17},
+    "mutation_seconds": 0.228777881,
+    "mutation_requests": {"total": 70, "get": 32, "put": 36, "head": 2},
+    "base_bytes": 21511235,
+    "added_live_bytes": 345703,
+    "current_read_seconds": 0.304384424,
+    "current_read_requests": {"total": 174, "get": 125, "head": 49},
+    "data_files": 32,
+    "position_delete_files": 16,
+    "exact": true,
+    "selected": true,
+    "compaction": {
+      "seconds": 26.009609978,
+      "rewritten_files": 32,
+      "added_files": 16,
+      "removed_delete_files": 16,
+      "rewritten_bytes": 21856938,
+      "object_opens": 660,
+      "object_read_bytes": 24598922,
+      "object_write_bytes": 24794299,
+      "correctness_depends_on_compaction": false
+    }
+  },
+  "interpretation": [
+    "Layout B materially amplifies requests versus A; this cost is retained rather than hidden.",
+    "Layout B is selected because each field-hash bucket stays independently maintainable inside the bounded memory envelope while A does not.",
+    "Direct Iceberg reads are exact before compaction and expose no old changed occurrence.",
+    "DuckDB emitted positional deletes and no equality deletes."
+  ]
+}

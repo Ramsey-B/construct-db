@@ -1,0 +1,44 @@
+{
+  "date": "2026-11-09",
+  "gate": "P4.V bounded typed-data replacement: catalog-client idempotency and pre-dispatch unregister recovery",
+  "status": "pass_local_race_lifecycle; same_data_cost_comparison_next",
+  "implementation": {
+    "append_identity": "Each durable prepared registration page stores one canonical UUIDv7 and reuses it for every native retry.",
+    "catalog_contract": "The native Iceberg REST client sends Idempotency-Key and refuses mutation when /v1/config does not advertise idempotency-key-lifetime.",
+    "scope": "The key names one logical existing_page commit. Existing artifact/root/native UUID, predecessor snapshot, file receipts and page proof remain independently checked.",
+    "unregister": "The existing qualified Trino operation journal persists the queued capability before dispatch. A killed caller is fenced, cancelled and proved terminal before its execution hold is released or another retirement is admitted.",
+    "architecture_changes": "No new service, queue, file format, engine, storage path or corpus embedding. DuckDB remains default and prepared Trino remains opt-in."
+  },
+  "environment": {
+    "docker_context": "colima-json-capacity",
+    "services": "Existing disposable PostgreSQL, MinIO and Lakekeeper v0.14 plus one Trino 483 coordinator and race-test runner",
+    "cloud_or_model_calls": 0
+  },
+  "final_lifecycle_race_run": {
+    "test": "TestProjectionRegistrationLifecycle",
+    "schema": "registration_1794278217132697247",
+    "seconds": 5.66,
+    "exact_compiled_answers": 8,
+    "result": "pass",
+    "checks": [
+      "Fault proxy retains the first complete prepared-table commit and disconnects every automatic retry made by that native client.",
+      "The failed client leaves the exact UUIDv7 page pending; a second native invocation sends the same key and publishes readiness once.",
+      "The delayed original commit receives Lakekeeper HTTP 200 replay; authoritative snapshot ID and metadata location remain unchanged.",
+      "A killed unregister caller has a durable queued capability but has not dispatched; authoritative catalog lookup proves its table still exists.",
+      "Bounded repeated reconciliation cancels that exact capability and records terminal proof before a fresh unregister execution is created.",
+      "The separate unregister-completed/control-checkpoint-lost case still reconciles authoritative absence.",
+      "Historical/current prepared count and sum answers remain exact; old metadata and unique payload ownership are reclaimed only after unregister, while pinned/current/shared objects remain."
+    ]
+  },
+  "component_regressions": {
+    "root": "GOCACHE=/tmp/json-storage-go-cache go test ./internal/lakerecords: pass before final integrated run; focused projection tests pass.",
+    "maintenance": "go test ./... in internal/lakemaintenance: pass, including top-level catalog idempotency capability preservation.",
+    "notes": "The first proxy attempt exposed Iceberg-Go's automatic same-client transport retry. The final fault disconnects all requests from that invocation rather than mistaking the retry for durable recovery."
+  },
+  "limits_and_next": [
+    "This is a finite local correctness/failure gate, not a throughput or 50-TB claim.",
+    "Mixed binaries with legacy pending pages lacking UUIDv7 and mixed old/new metadata cleaners are not qualified.",
+    "Sustained multi-replica overlap and large-file/backfill behavior remain open.",
+    "Next run is the frozen same-data DuckDB/Trino comparison with preparation, native registration and cleanup included in whole-stack cost accounting."
+  ]
+}

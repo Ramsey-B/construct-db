@@ -1,0 +1,181 @@
+{
+  "date": "2026-10-20",
+  "gate": "P3.S2/S3 family-separated relationship policy holdout with provider arrays, non-ID associations and compound identities",
+  "policy": {
+    "artifact": "internal/schemacatalog/testdata/inferred-policy-synthetic-v1.json",
+    "runtime_version": "weighted-association-frequency-v2",
+    "retuned_on_holdout": false,
+    "default_enabled": false
+  },
+  "evaluator": {
+    "test": "TestRelationshipFamilySeparatedHoldout",
+    "cases": 39,
+    "separate_stages": [
+      "candidate nomination",
+      "automatic-use authorization among nominated candidates",
+      "externally observed selected edge versus question-preferred edge"
+    ],
+    "selection_contract": "The evaluator does not select by association score. Selected is observed input from a model, scripted planner or an explicitly named ranking diagnostic.",
+    "families": {
+      "reference_string": 4,
+      "array_membership": 1,
+      "category_membership": 2,
+      "hard_negative_domain": 10,
+      "copied_namespace": 3,
+      "scoped_integer": 3,
+      "compound_constructed": 3,
+      "provider_array": 1,
+      "provider_non_id": 1,
+      "provider_compound": 1,
+      "question_selection": 5,
+      "provider_selection": 5
+    }
+  },
+  "observed": {
+    "candidate_nomination": {
+      "true_positive": 18,
+      "false_positive": 21,
+      "true_negative": 0,
+      "false_negative": 0,
+      "interpretation": "All authored rows were nominated so policy behavior can be measured. This is not a discovery-recall claim; bucket-backed discovery fixtures remain authoritative for nomination recall."
+    },
+    "automatic_use": {
+      "true_positive": 18,
+      "false_positive": 7,
+      "true_negative": 14,
+      "false_negative": 0,
+      "precision": 0.72,
+      "recall": 1.0,
+      "false_positives": "Three unannotated copied namespaces, two copied edges in question sets, and the local-key-only and region-only components of a provider compound identity"
+    },
+    "association_only_selection_diagnostic": {
+      "question_sets": 4,
+      "true_positive": 1,
+      "false_positive": 3,
+      "true_negative": 3,
+      "false_negative": 3,
+      "precision": 0.25,
+      "recall": 0.25,
+      "meaning": "Deliberately removes question semantics and ranks only by measured association. The failure proves association strength cannot be the final edge selector."
+    },
+    "family_checks": {
+      "useful_authorized": [
+        "partial opaque string references",
+        "singleton UUID-shaped reference",
+        "email reference",
+        "array element membership",
+        "non-ID category associations",
+        "provider-shaped Entra group-member arrays",
+        "provider-shaped AWS availability-zone association",
+        "asserted-scope integer relationship",
+        "two-part compound relationship",
+        "provider-shaped two-part scoped local key",
+        "bound constructed CPE-like relationship"
+      ],
+      "correctly_rejected": [
+        "known status and placeholder domains",
+        "native booleans",
+        "temporal domains",
+        "low-overlap domain",
+        "unscoped integer overlap",
+        "conflicting integer scope",
+        "unbound constructed operator"
+      ]
+    }
+  },
+  "question_navigation_regression": {
+    "tests": [
+      "TestRequirementPathCardsDoNotLetCopiedNamespaceStrengthOverrideQuestionMeaning",
+      "TestRequirementPathCardsSelectProviderArrayAndCompoundMeaning"
+    ],
+    "result": "pass",
+    "fixture": "A copied archive namespace and partial compound components with association score 0.999 compete with lower-scored device-owner, Entra group-member array and complete AWS scoped-key relationships.",
+    "behavior": "Question-grounded field vocabulary ranks the device/user path, group-member array and complete two-field scoped key first. An extra edge now has a bounded complexity cost that association score alone cannot repay; a meaningful multi-hop edge can repay it with question/schema relevance.",
+    "indistinguishable_case": "Existing ambiguity guards retain equally supported, same-shape sources and require clarification rather than silently selecting or unioning them."
+  },
+  "provider_shaped_nomination": {
+    "test": "TestIntegrationInventoryRelationshipCandidateRecall",
+    "fixture": "tests/architecture/integration_inventory.json",
+    "input": "API/SDK-shaped synthetic records from Intune, Entra, Okta, CrowdStrike, Defender, AWS, GCP and a generic lab source; relationship values are not pre-extracted in the fixture.",
+    "path": "Raw records through the production JSON profiler and discovery-v8 signature eligibility/common-cutoff comparison.",
+    "result": {
+      "true_positive": 11,
+      "false_positive": 3,
+      "true_negative": 3,
+      "false_negative": 0
+    },
+    "useful_candidates": [
+      "Intune userId to Entra id",
+      "Intune azureADDeviceId to Entra deviceId",
+      "Intune serialNumber to CrowdStrike serial_number",
+      "Okta profile.login to Entra userPrincipalName",
+      "Intune azureADDeviceId to Defender aadDeviceId",
+      "Defender machine id to softwareInventory deviceId",
+      "Intune managed-device id to detected-app membership id",
+      "Entra group members[].id to user id",
+      "AWS instance placement availability zone to subnet availability zone",
+      "AWS repeated local key to differently named reference seed",
+      "AWS region to differently named location compound component"
+    ],
+    "retained_noise": "Three copied namespaces across synthetic integration accounts are deliberately nominated; boolean, temporal and unrelated status domains are not.",
+    "compound_holdout": {
+      "test": "TestIntegrationInventoryCompoundRelationshipHoldout",
+      "result": "pass",
+      "shape": "Eight assets and eight references repeat two local keys across four regions; neither base field is unique, while the complete two-field tuple has eight distinct keys.",
+      "observed": "Bounded production compound suggestion recovers the differently named Region to Location extension from raw profiles without names, examples, a model or another corpus scan."
+    },
+    "limit": "This section isolates component nomination and compound suggestion; the bucket-path gate covers a bounded durable subset. Neither is broad external calibration."
+  },
+  "provider_shaped_bucket_path": {
+    "test": "TestLakeProviderShapedRelationshipNominationAndAccountScope",
+    "warehouse": "preflight_1792594266839055191",
+    "seconds": [32.99, 33.62],
+    "path": "HTTP writes, MinIO/Iceberg publication, inferred schemas, PostgreSQL discovery jobs, exact DuckDB validation, frequency-v2 policy and persisted automatic relationships",
+    "result": "pass",
+    "within_account": {
+      "expected_direct": 28,
+      "system_inferred_direct": 28,
+      "system_verified_compound": 1,
+      "families": [
+        "Intune userId to Entra id",
+        "Intune azureADDeviceId to Entra deviceId",
+        "Okta profile.login to Entra userPrincipalName",
+        "four additional provider identity/membership families",
+        "AWS/Azure/GCP copied local IDs with compatible composite provenance",
+        "Entra nested group membership",
+        "AWS availability-zone category",
+        "AWS partial local-key and region associations plus a complete two-field scoped key"
+      ],
+      "accounts": 2
+    },
+    "cross_account": {
+      "authored_expected": 9,
+      "internal_only": 9,
+      "evidence": "Exact copied ID overlap was measured; host identity scopes or private profiled/composite source context conflict prevented automatic use. All twelve generated AWS/Azure/GCP cross-source pairings are internal-only."
+    },
+    "scripted_questions": {
+      "questions": "Intune owner, Entra array membership, AWS availability-zone and scoped compound counts, plus AWS, Azure and GCP composite-provenance counts",
+      "selected_edge": "one intended relationship per question",
+      "count": 3,
+      "checks": [
+        "one intended complete relationship selected from returned metadata",
+        "exact bucket-backed count",
+        "selected relationship and executed query returned",
+        "direct replay exactly matches"
+      ]
+    },
+    "evidence": "tests/lakecontract/relationship-provider-shaped-2026-10-20.json"
+  },
+  "conclusion": {
+    "established": "The frozen policy preserves recall across the 39-case authored family set and rejects ordinary low-information, temporal, boolean, integer-scope and operator-binding negatives. Raw provider profiles nominate nested arrays, non-ID categories and compound components. Compound and constructed relationships remain on the strict verified lane, and question-grounded navigation selects complete provider meanings over stronger copied or partial alternatives.",
+    "not_established": "Unannotated copied namespaces cannot be distinguished from genuine equal-value relationships by overlap, cardinality and fan-out statistics alone. This increment is authored synthetic evidence, not external calibration or live-model selected-edge accuracy.",
+    "architecture_rule": "Retain plausible statistical edges, use scoped meaning and question-grounded metadata for navigation, and clarify when competing semantics remain indistinguishable. Do not raise an overlap threshold and destroy useful complete relationships to hide the copied-namespace problem."
+  },
+  "next": [
+    "Preserve the passing durable array, non-ID and compound gate; keep its trusted compound meaning assertion distinct from automatic structural discovery and exact validation.",
+    "Design and independently qualify bounded autonomous compound scheduling without treating overlap/refinement statistics as semantic proof.",
+    "Measure future live-model selections in the neutral evaluator; keep them separate from the passing deterministic question-grounded ranking regression.",
+    "Add independent provider families rather than retuning against this inspected holdout.",
+    "Only then select and version a new production operating point; do not tune weighted-association-frequency-v2 against this holdout."
+  ]
+}

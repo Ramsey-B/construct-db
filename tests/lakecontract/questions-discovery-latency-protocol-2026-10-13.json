@@ -1,0 +1,16 @@
+{
+  "gate": "P3.S3 resolve discovery/field-handoff model latency without changing correctness or deadlines",
+  "baseline": "questions-discovery-writes-2026-10-13.json: two live runs each return exact zero and correct missing-field refusal but time out on array and multi-hop at 30 seconds",
+  "hypothesis": "Wide handoff asks for field lookup proposals while appending scope-only instructions to avoid field search/select immediately. A self-contained stage prompt removes that ambiguity, separates collection search from field retrieval, and delegates types/array/aggregate feasibility to the exact planner. This is a testable hypothesis, not established cause from elapsed time alone.",
+  "change": "Only the shared wide-discovery handoff instructions; keep all scope/coverage/ambiguity/permission/cursor/meaning rules and every Go guard. Add test-only per-call action, provider-only time, write wait, instruction/schema/proposal byte counts and usage deltas. No raw prompts/responses/reasoning/keys in logs.",
+  "reference": "https://developers.openai.com/api/docs/guides/latency-optimization",
+  "fixture_and_oracles": "Unchanged discovery-writes parcels/routes/teams fixture, 180 distractor fields each, exact raw same-element array parents, compound multi-hop int64 sum, zero count, missing-field refusal. API replacement after every successful model call; current-source and direct-replay assertions unchanged.",
+  "model": "gpt-5.4-2026-03-05",
+  "reasoning": "medium",
+  "max_output_tokens": 4096,
+  "deadlines": "30-second whole API / 28-second provider, original call/context/field limits",
+  "experiment": "One scripted preflight, one four-case live run. If all four pass, one identical four-case confirmation with a fresh fixture, not retry-until-success. If either fails, retain it and stop unchanged trials. Only a new concrete fix justifies another amended protocol.",
+  "additional_controls": "Component regressions for handoff scope/unknown IDs/lookup bounds/continuations/authority/candidate changes. After successful live gate, one bounded live paged-description discovery case with opaque paths, exercising prose/description handoff; do not tune against its outcome.",
+  "success": "All three supported questions return exact latest results and replay, missing field refuses correctly, no deadline or generation conflict, no unsafe answer. Report every case plus call/usage/latency, without claiming broad tail-latency or sustained-load qualification from eight cases.",
+  "not_changed": ["model/provider/reasoning", "executor/schema/cache/source guards", "bucket format or architecture", "fixture/oracles", "public API deadline", "collection/field scope limits"]
+}

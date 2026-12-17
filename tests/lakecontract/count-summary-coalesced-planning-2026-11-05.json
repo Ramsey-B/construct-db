@@ -1,0 +1,1157 @@
+{
+  "date": "2026-11-05",
+  "timezone": "America/Boise",
+  "gate": "P4.V step 5 whole-population planning cost correction",
+  "outcome": "Local component, latency-injected MinIO/Iceberg planning, guarded exact host/recovery and operator replay gates pass. No AWS retry in this run.",
+  "implementation": [
+    "Ordinary small-footer planning emits a byte-admissible prefix using one footer per task page, without page-index or repair-configuration vetoes.",
+    "Prepared-footer planning coalesces adjacent spans inside a verified leaf into <=1-MiB source ranges; each consumed group retains independent checksum/source verification.",
+    "One bounded page uses one multi-row SQL INSERT under the existing locks and transaction, with the original task IDs/cursor and complete-build claim barrier.",
+    "TaskPageSize separates planning commits from publication/enrollment page sizes. Runtime zero preserves compatibility; the opt-in deployment selects 64 planning tasks, keeping other pages at 8.",
+    "Worker task row/group/byte limits, worker count, cgroup limits, source pinning, repair ownership and complete-generation publication remain unchanged."
+  ],
+  "bounds": {
+    "planning_page_tasks": 64,
+    "existing_max_page_tasks": 128,
+    "coalesced_metadata_window_bytes": 1048576,
+    "turn_read_budget_bytes": 8388608,
+    "turn_directory_cache_bytes": 262144,
+    "turn_directory_cache_nodes": 64,
+    "publication_page": 8,
+    "worker_slots": 2,
+    "worker_memory_bytes": 402653184,
+    "outer_cpus": 2,
+    "outer_memory_bytes": 2147483648
+  },
+  "saved_aws_footer_component": {
+    "tasks": 3244,
+    "identity_order_coverage_and_final_roots_equal": true,
+    "payload_reads": 0,
+    "one_task": {
+      "pages": 3244,
+      "range_reads": 20268,
+      "bytes": 68897882
+    },
+    "previous_deployed_eight_task": {
+      "pages": 407,
+      "range_reads": 5429,
+      "bytes": 16946785
+    },
+    "coalesced_eight_task": {
+      "pages": 407,
+      "range_reads": 2622,
+      "bytes": 16946785
+    },
+    "coalesced_sixty_four_task": {
+      "pages": 53,
+      "range_reads": 413,
+      "bytes": 10431887
+    },
+    "note": "Four retained footer-only fixtures; not a newly executed AWS volume run."
+  },
+  "generated_component": {
+    "ordinary": "64/128 groups, one/three consumers and row slices: page sizes 1/8/64 preserve all tasks and final roots. Footer reads/bytes fall exactly with commit page count.",
+    "prepared": "64/512 groups, one/three consumers and row slices; fresh planner per page. Oversized-group prefix, read-budget prefix, cancellation and corruption controls pass.",
+    "coalesced_corruption": "Tampering with a later group inside a shared GET rejects the whole proposed page.",
+    "sql_atomicity": "A deliberate collision on the eighth INSERT row rolls back earlier rows and leaves the cursor unchanged. Retry succeeds; stale retry fails; no task is claimable before build seal."
+  },
+  "latency_profiles": [
+    {
+      "footer": "ordinary",
+      "page_size": 1,
+      "consumers": 3,
+      "physical_inventories": 1,
+      "ready_footers": 0,
+      "tasks": 387,
+      "committed_pages": 387,
+      "wall_seconds": 11.622873462,
+      "turns": 529,
+      "conflicts": 0,
+      "parked": 2,
+      "pool_waits": 0,
+      "injected_sdk_request_latency_ms": 10,
+      "phases": {
+        "begin": {
+          "calls": 3,
+          "worked": 1,
+          "seconds": 0.091225568
+        },
+        "bind": {
+          "calls": 12,
+          "worked": 12,
+          "seconds": 1.3172651939999998
+        },
+        "diagnostic-probe": {
+          "calls": 428,
+          "worked": 0,
+          "seconds": 0.069670183
+        },
+        "enroll": {
+          "calls": 393,
+          "worked": 393,
+          "seconds": 18.631148596
+        },
+        "physical/deletes": {
+          "calls": 5,
+          "worked": 5,
+          "seconds": 0.37454920300000005
+        },
+        "physical/entries": {
+          "calls": 5,
+          "worked": 5,
+          "seconds": 0.750276142
+        },
+        "physical/manifests": {
+          "calls": 1,
+          "worked": 1,
+          "seconds": 0.227561913
+        },
+        "physical/ready": {
+          "calls": 2,
+          "worked": 2,
+          "seconds": 0.008867364999999999
+        },
+        "physical/units": {
+          "calls": 4,
+          "worked": 4,
+          "seconds": 0.018029719
+        },
+        "root": {
+          "calls": 3,
+          "worked": 3,
+          "seconds": 0.006581691
+        }
+      },
+      "sql_totals": {
+        "begin": {
+          "calls": 56,
+          "worked": 0,
+          "seconds": 0.013103322
+        },
+        "bind": {
+          "calls": 387,
+          "worked": 0,
+          "seconds": 0.066413516
+        },
+        "enroll": {
+          "calls": 9024,
+          "worked": 0,
+          "seconds": 1.3123062910000005
+        },
+        "physical/deletes": {
+          "calls": 147,
+          "worked": 0,
+          "seconds": 0.019811610000000004
+        },
+        "physical/entries": {
+          "calls": 153,
+          "worked": 0,
+          "seconds": 0.022887400999999998
+        },
+        "physical/manifests": {
+          "calls": 30,
+          "worked": 0,
+          "seconds": 0.005517816
+        },
+        "physical/ready": {
+          "calls": 46,
+          "worked": 0,
+          "seconds": 0.007551794
+        },
+        "physical/units": {
+          "calls": 118,
+          "worked": 0,
+          "seconds": 0.015353770000000003
+        },
+        "root": {
+          "calls": 45,
+          "worked": 0,
+          "seconds": 0.005653257
+        }
+      },
+      "http": {
+        "bind/GET": {
+          "Calls": 51,
+          "Seconds": 0.6268767890000002,
+          "Bytes": 818844
+        },
+        "bind/HEAD": {
+          "Calls": 33,
+          "Seconds": 0.39077793299999997,
+          "Bytes": 0
+        },
+        "bind/PUT": {
+          "Calls": 15,
+          "Seconds": 0.17842079100000002,
+          "Bytes": 0
+        },
+        "enroll/GET": {
+          "Calls": 1161,
+          "Seconds": 14.999885003999976,
+          "Bytes": 50645763
+        },
+        "physical/deletes/GET": {
+          "Calls": 24,
+          "Seconds": 0.294638498,
+          "Bytes": 5302
+        },
+        "physical/deletes/HEAD": {
+          "Calls": 4,
+          "Seconds": 0.049296901000000004,
+          "Bytes": 0
+        },
+        "physical/entries/GET": {
+          "Calls": 12,
+          "Seconds": 0.14113757300000002,
+          "Bytes": 22641
+        },
+        "physical/entries/HEAD": {
+          "Calls": 4,
+          "Seconds": 0.044845316999999996,
+          "Bytes": 0
+        },
+        "physical/manifests/GET": {
+          "Calls": 3,
+          "Seconds": 0.034759478999999996,
+          "Bytes": 2685
+        },
+        "physical/manifests/HEAD": {
+          "Calls": 1,
+          "Seconds": 0.012495133,
+          "Bytes": 0
+        }
+      }
+    },
+    {
+      "footer": "ordinary",
+      "page_size": 8,
+      "consumers": 3,
+      "physical_inventories": 1,
+      "ready_footers": 0,
+      "tasks": 387,
+      "committed_pages": 51,
+      "wall_seconds": 3.391324211,
+      "turns": 196,
+      "conflicts": 0,
+      "parked": 2,
+      "pool_waits": 0,
+      "injected_sdk_request_latency_ms": 10,
+      "phases": {
+        "begin": {
+          "calls": 3,
+          "worked": 1,
+          "seconds": 0.151196598
+        },
+        "bind": {
+          "calls": 12,
+          "worked": 12,
+          "seconds": 1.300530843
+        },
+        "diagnostic-probe": {
+          "calls": 92,
+          "worked": 0,
+          "seconds": 0.019605711000000005
+        },
+        "enroll": {
+          "calls": 57,
+          "worked": 57,
+          "seconds": 2.2747014730000004
+        },
+        "physical/deletes": {
+          "calls": 5,
+          "worked": 5,
+          "seconds": 0.359773115
+        },
+        "physical/entries": {
+          "calls": 5,
+          "worked": 5,
+          "seconds": 0.8180783779999999
+        },
+        "physical/manifests": {
+          "calls": 1,
+          "worked": 1,
+          "seconds": 0.158675726
+        },
+        "physical/ready": {
+          "calls": 2,
+          "worked": 2,
+          "seconds": 0.008362084
+        },
+        "physical/units": {
+          "calls": 4,
+          "worked": 4,
+          "seconds": 0.017756007
+        },
+        "root": {
+          "calls": 3,
+          "worked": 3,
+          "seconds": 0.007714999
+        }
+      },
+      "sql_totals": {
+        "begin": {
+          "calls": 56,
+          "worked": 0,
+          "seconds": 0.012212016999999999
+        },
+        "bind": {
+          "calls": 387,
+          "worked": 0,
+          "seconds": 0.065554375
+        },
+        "enroll": {
+          "calls": 1296,
+          "worked": 0,
+          "seconds": 0.204464148
+        },
+        "physical/deletes": {
+          "calls": 147,
+          "worked": 0,
+          "seconds": 0.019342599000000002
+        },
+        "physical/entries": {
+          "calls": 153,
+          "worked": 0,
+          "seconds": 0.023543506
+        },
+        "physical/manifests": {
+          "calls": 30,
+          "worked": 0,
+          "seconds": 0.005493874
+        },
+        "physical/ready": {
+          "calls": 46,
+          "worked": 0,
+          "seconds": 0.007074471000000001
+        },
+        "physical/units": {
+          "calls": 118,
+          "worked": 0,
+          "seconds": 0.015076139
+        },
+        "root": {
+          "calls": 45,
+          "worked": 0,
+          "seconds": 0.006575912000000001
+        }
+      },
+      "http": {
+        "bind/GET": {
+          "Calls": 51,
+          "Seconds": 0.6103891720000001,
+          "Bytes": 818844
+        },
+        "bind/HEAD": {
+          "Calls": 33,
+          "Seconds": 0.390774644,
+          "Bytes": 0
+        },
+        "bind/PUT": {
+          "Calls": 15,
+          "Seconds": 0.178838429,
+          "Bytes": 0
+        },
+        "enroll/GET": {
+          "Calls": 153,
+          "Seconds": 1.8177520470000004,
+          "Bytes": 6338451
+        },
+        "physical/deletes/GET": {
+          "Calls": 24,
+          "Seconds": 0.282005937,
+          "Bytes": 5302
+        },
+        "physical/deletes/HEAD": {
+          "Calls": 4,
+          "Seconds": 0.047668936999999995,
+          "Bytes": 0
+        },
+        "physical/entries/GET": {
+          "Calls": 12,
+          "Seconds": 0.14862312600000002,
+          "Bytes": 22617
+        },
+        "physical/entries/HEAD": {
+          "Calls": 4,
+          "Seconds": 0.048863073,
+          "Bytes": 0
+        },
+        "physical/manifests/GET": {
+          "Calls": 3,
+          "Seconds": 0.038976725000000004,
+          "Bytes": 2687
+        },
+        "physical/manifests/HEAD": {
+          "Calls": 1,
+          "Seconds": 0.010884027,
+          "Bytes": 0
+        }
+      }
+    },
+    {
+      "footer": "ordinary",
+      "page_size": 64,
+      "consumers": 3,
+      "physical_inventories": 1,
+      "ready_footers": 0,
+      "tasks": 387,
+      "committed_pages": 9,
+      "wall_seconds": 2.576540419,
+      "turns": 162,
+      "conflicts": 0,
+      "parked": 2,
+      "pool_waits": 0,
+      "injected_sdk_request_latency_ms": 10,
+      "phases": {
+        "begin": {
+          "calls": 3,
+          "worked": 1,
+          "seconds": 0.14313196
+        },
+        "bind": {
+          "calls": 12,
+          "worked": 12,
+          "seconds": 1.508463744
+        },
+        "diagnostic-probe": {
+          "calls": 50,
+          "worked": 0,
+          "seconds": 0.02431900699999999
+        },
+        "enroll": {
+          "calls": 15,
+          "worked": 15,
+          "seconds": 0.525583688
+        },
+        "physical/deletes": {
+          "calls": 5,
+          "worked": 5,
+          "seconds": 0.37228063699999997
+        },
+        "physical/entries": {
+          "calls": 5,
+          "worked": 5,
+          "seconds": 0.747813928
+        },
+        "physical/manifests": {
+          "calls": 1,
+          "worked": 1,
+          "seconds": 0.177172796
+        },
+        "physical/ready": {
+          "calls": 2,
+          "worked": 2,
+          "seconds": 0.008344105000000001
+        },
+        "physical/units": {
+          "calls": 4,
+          "worked": 4,
+          "seconds": 0.016722446999999998
+        },
+        "root": {
+          "calls": 3,
+          "worked": 3,
+          "seconds": 0.018670778
+        }
+      },
+      "sql_totals": {
+        "begin": {
+          "calls": 56,
+          "worked": 0,
+          "seconds": 0.013096866
+        },
+        "bind": {
+          "calls": 387,
+          "worked": 0,
+          "seconds": 0.165260208
+        },
+        "enroll": {
+          "calls": 330,
+          "worked": 0,
+          "seconds": 0.12254687200000002
+        },
+        "physical/deletes": {
+          "calls": 147,
+          "worked": 0,
+          "seconds": 0.019550298000000004
+        },
+        "physical/entries": {
+          "calls": 153,
+          "worked": 0,
+          "seconds": 0.025148801000000002
+        },
+        "physical/manifests": {
+          "calls": 30,
+          "worked": 0,
+          "seconds": 0.004846959
+        },
+        "physical/ready": {
+          "calls": 46,
+          "worked": 0,
+          "seconds": 0.007081827999999999
+        },
+        "physical/units": {
+          "calls": 118,
+          "worked": 0,
+          "seconds": 0.014394071999999999
+        },
+        "root": {
+          "calls": 45,
+          "worked": 0,
+          "seconds": 0.017613146
+        }
+      },
+      "http": {
+        "bind/GET": {
+          "Calls": 51,
+          "Seconds": 0.6817848959999998,
+          "Bytes": 818844
+        },
+        "bind/HEAD": {
+          "Calls": 33,
+          "Seconds": 0.406486778,
+          "Bytes": 0
+        },
+        "bind/PUT": {
+          "Calls": 15,
+          "Seconds": 0.176858727,
+          "Bytes": 0
+        },
+        "enroll/GET": {
+          "Calls": 27,
+          "Seconds": 0.34932080800000004,
+          "Bytes": 800037
+        },
+        "physical/deletes/GET": {
+          "Calls": 24,
+          "Seconds": 0.298479923,
+          "Bytes": 5302
+        },
+        "physical/deletes/HEAD": {
+          "Calls": 4,
+          "Seconds": 0.043950861,
+          "Bytes": 0
+        },
+        "physical/entries/GET": {
+          "Calls": 12,
+          "Seconds": 0.14652113699999997,
+          "Bytes": 22637
+        },
+        "physical/entries/HEAD": {
+          "Calls": 4,
+          "Seconds": 0.04434234100000001,
+          "Bytes": 0
+        },
+        "physical/manifests/GET": {
+          "Calls": 3,
+          "Seconds": 0.038959419,
+          "Bytes": 2689
+        },
+        "physical/manifests/HEAD": {
+          "Calls": 1,
+          "Seconds": 0.011884616,
+          "Bytes": 0
+        }
+      }
+    },
+    {
+      "footer": "prepared",
+      "page_size": 1,
+      "consumers": 3,
+      "physical_inventories": 1,
+      "ready_footers": 2,
+      "tasks": 387,
+      "committed_pages": 387,
+      "wall_seconds": 33.090344589,
+      "turns": 779,
+      "conflicts": 6,
+      "parked": 2,
+      "pool_waits": 0,
+      "injected_sdk_request_latency_ms": 10,
+      "phases": {
+        "begin": {
+          "calls": 3,
+          "worked": 1,
+          "seconds": 0.087310839
+        },
+        "bind": {
+          "calls": 38,
+          "worked": 32,
+          "seconds": 4.928120401000001
+        },
+        "diagnostic-probe": {
+          "calls": 454,
+          "worked": 0,
+          "seconds": 0.08158062500000009
+        },
+        "enroll": {
+          "calls": 393,
+          "worked": 393,
+          "seconds": 55.29388165400001
+        },
+        "physical/deletes": {
+          "calls": 5,
+          "worked": 5,
+          "seconds": 0.35921269000000006
+        },
+        "physical/entries": {
+          "calls": 5,
+          "worked": 5,
+          "seconds": 0.739885298
+        },
+        "physical/manifests": {
+          "calls": 1,
+          "worked": 1,
+          "seconds": 0.222352086
+        },
+        "physical/ready": {
+          "calls": 2,
+          "worked": 2,
+          "seconds": 0.006109870999999999
+        },
+        "physical/units": {
+          "calls": 4,
+          "worked": 4,
+          "seconds": 0.014807436
+        },
+        "root": {
+          "calls": 3,
+          "worked": 3,
+          "seconds": 0.007505315
+        }
+      },
+      "sql_totals": {
+        "begin": {
+          "calls": 56,
+          "worked": 0,
+          "seconds": 0.012189799999999999
+        },
+        "bind": {
+          "calls": 1860,
+          "worked": 0,
+          "seconds": 0.289596794
+        },
+        "enroll": {
+          "calls": 9024,
+          "worked": 0,
+          "seconds": 1.366090142
+        },
+        "physical/deletes": {
+          "calls": 147,
+          "worked": 0,
+          "seconds": 0.019903075
+        },
+        "physical/entries": {
+          "calls": 153,
+          "worked": 0,
+          "seconds": 0.024693125000000003
+        },
+        "physical/manifests": {
+          "calls": 30,
+          "worked": 0,
+          "seconds": 0.004960601
+        },
+        "physical/ready": {
+          "calls": 46,
+          "worked": 0,
+          "seconds": 0.005118754999999998
+        },
+        "physical/units": {
+          "calls": 118,
+          "worked": 0,
+          "seconds": 0.012472483
+        },
+        "root": {
+          "calls": 45,
+          "worked": 0,
+          "seconds": 0.006345166
+        }
+      },
+      "http": {
+        "bind/GET": {
+          "Calls": 193,
+          "Seconds": 2.387850894999999,
+          "Bytes": 6798707
+        },
+        "bind/HEAD": {
+          "Calls": 112,
+          "Seconds": 1.3434496410000003,
+          "Bytes": 0
+        },
+        "bind/PUT": {
+          "Calls": 62,
+          "Seconds": 0.7319054059999999,
+          "Bytes": 13368
+        },
+        "enroll/GET": {
+          "Calls": 2313,
+          "Seconds": 29.150109644999986,
+          "Bytes": 16169697
+        },
+        "enroll/HEAD": {
+          "Calls": 1920,
+          "Seconds": 23.52060197900003,
+          "Bytes": 0
+        },
+        "physical/deletes/GET": {
+          "Calls": 24,
+          "Seconds": 0.28155968099999995,
+          "Bytes": 5302
+        },
+        "physical/deletes/HEAD": {
+          "Calls": 4,
+          "Seconds": 0.046679894,
+          "Bytes": 0
+        },
+        "physical/entries/GET": {
+          "Calls": 12,
+          "Seconds": 0.14047875899999998,
+          "Bytes": 22935
+        },
+        "physical/entries/HEAD": {
+          "Calls": 4,
+          "Seconds": 0.045817009000000006,
+          "Bytes": 0
+        },
+        "physical/manifests/GET": {
+          "Calls": 3,
+          "Seconds": 0.03366308,
+          "Bytes": 2687
+        },
+        "physical/manifests/HEAD": {
+          "Calls": 1,
+          "Seconds": 0.011016693,
+          "Bytes": 0
+        }
+      }
+    },
+    {
+      "footer": "prepared",
+      "page_size": 8,
+      "consumers": 3,
+      "physical_inventories": 1,
+      "ready_footers": 2,
+      "tasks": 387,
+      "committed_pages": 51,
+      "wall_seconds": 8.851957763,
+      "turns": 426,
+      "conflicts": 6,
+      "parked": 2,
+      "pool_waits": 0,
+      "injected_sdk_request_latency_ms": 10,
+      "phases": {
+        "begin": {
+          "calls": 3,
+          "worked": 1,
+          "seconds": 0.09562377700000001
+        },
+        "bind": {
+          "calls": 38,
+          "worked": 32,
+          "seconds": 4.9619760290000015
+        },
+        "diagnostic-probe": {
+          "calls": 118,
+          "worked": 0,
+          "seconds": 0.02262830700000001
+        },
+        "enroll": {
+          "calls": 57,
+          "worked": 57,
+          "seconds": 7.100287643000003
+        },
+        "physical/deletes": {
+          "calls": 5,
+          "worked": 5,
+          "seconds": 0.3693631
+        },
+        "physical/entries": {
+          "calls": 5,
+          "worked": 5,
+          "seconds": 0.76239367
+        },
+        "physical/manifests": {
+          "calls": 1,
+          "worked": 1,
+          "seconds": 0.224922535
+        },
+        "physical/ready": {
+          "calls": 2,
+          "worked": 2,
+          "seconds": 0.006745957
+        },
+        "physical/units": {
+          "calls": 4,
+          "worked": 4,
+          "seconds": 0.016451072
+        },
+        "root": {
+          "calls": 3,
+          "worked": 3,
+          "seconds": 0.0065014040000000006
+        }
+      },
+      "sql_totals": {
+        "begin": {
+          "calls": 56,
+          "worked": 0,
+          "seconds": 0.012516619000000001
+        },
+        "bind": {
+          "calls": 1860,
+          "worked": 0,
+          "seconds": 0.28057922500000004
+        },
+        "enroll": {
+          "calls": 1296,
+          "worked": 0,
+          "seconds": 0.21338640600000003
+        },
+        "physical/deletes": {
+          "calls": 147,
+          "worked": 0,
+          "seconds": 0.021392926999999996
+        },
+        "physical/entries": {
+          "calls": 153,
+          "worked": 0,
+          "seconds": 0.027203870000000005
+        },
+        "physical/manifests": {
+          "calls": 30,
+          "worked": 0,
+          "seconds": 0.005624357000000001
+        },
+        "physical/ready": {
+          "calls": 46,
+          "worked": 0,
+          "seconds": 0.005690688
+        },
+        "physical/units": {
+          "calls": 118,
+          "worked": 0,
+          "seconds": 0.013697678
+        },
+        "root": {
+          "calls": 45,
+          "worked": 0,
+          "seconds": 0.005366724999999999
+        }
+      },
+      "http": {
+        "bind/GET": {
+          "Calls": 193,
+          "Seconds": 2.376354295999999,
+          "Bytes": 6797697
+        },
+        "bind/HEAD": {
+          "Calls": 111,
+          "Seconds": 1.3060708920000001,
+          "Bytes": 0
+        },
+        "bind/PUT": {
+          "Calls": 61,
+          "Seconds": 0.8381639460000001,
+          "Bytes": 12700
+        },
+        "enroll/GET": {
+          "Calls": 297,
+          "Seconds": 3.7007002640000004,
+          "Bytes": 13751799
+        },
+        "enroll/HEAD": {
+          "Calls": 240,
+          "Seconds": 2.9150019780000016,
+          "Bytes": 0
+        },
+        "physical/deletes/GET": {
+          "Calls": 24,
+          "Seconds": 0.2904678129999999,
+          "Bytes": 5302
+        },
+        "physical/deletes/HEAD": {
+          "Calls": 4,
+          "Seconds": 0.046284753000000005,
+          "Bytes": 0
+        },
+        "physical/entries/GET": {
+          "Calls": 12,
+          "Seconds": 0.139429876,
+          "Bytes": 22915
+        },
+        "physical/entries/HEAD": {
+          "Calls": 4,
+          "Seconds": 0.046240986,
+          "Bytes": 0
+        },
+        "physical/manifests/GET": {
+          "Calls": 3,
+          "Seconds": 0.034923694,
+          "Bytes": 2683
+        },
+        "physical/manifests/HEAD": {
+          "Calls": 1,
+          "Seconds": 0.011258712,
+          "Bytes": 0
+        }
+      }
+    },
+    {
+      "footer": "prepared",
+      "page_size": 64,
+      "consumers": 3,
+      "physical_inventories": 1,
+      "ready_footers": 2,
+      "tasks": 387,
+      "committed_pages": 9,
+      "wall_seconds": 7.651693755,
+      "turns": 409,
+      "conflicts": 6,
+      "parked": 2,
+      "pool_waits": 0,
+      "injected_sdk_request_latency_ms": 10,
+      "phases": {
+        "begin": {
+          "calls": 3,
+          "worked": 1,
+          "seconds": 0.176636294
+        },
+        "bind": {
+          "calls": 38,
+          "worked": 32,
+          "seconds": 5.287115957
+        },
+        "diagnostic-probe": {
+          "calls": 76,
+          "worked": 0,
+          "seconds": 0.02833670499999999
+        },
+        "enroll": {
+          "calls": 15,
+          "worked": 15,
+          "seconds": 3.3305673299999996
+        },
+        "physical/deletes": {
+          "calls": 5,
+          "worked": 5,
+          "seconds": 0.417547269
+        },
+        "physical/entries": {
+          "calls": 5,
+          "worked": 5,
+          "seconds": 1.1096601819999998
+        },
+        "physical/manifests": {
+          "calls": 1,
+          "worked": 1,
+          "seconds": 0.175302716
+        },
+        "physical/ready": {
+          "calls": 2,
+          "worked": 2,
+          "seconds": 0.013764370000000001
+        },
+        "physical/units": {
+          "calls": 4,
+          "worked": 4,
+          "seconds": 0.033157717
+        },
+        "root": {
+          "calls": 3,
+          "worked": 3,
+          "seconds": 0.00796816
+        }
+      },
+      "sql_totals": {
+        "begin": {
+          "calls": 56,
+          "worked": 0,
+          "seconds": 0.031007692999999996
+        },
+        "bind": {
+          "calls": 1845,
+          "worked": 0,
+          "seconds": 0.47930748
+        },
+        "enroll": {
+          "calls": 330,
+          "worked": 0,
+          "seconds": 0.079457171
+        },
+        "physical/deletes": {
+          "calls": 147,
+          "worked": 0,
+          "seconds": 0.036163705
+        },
+        "physical/entries": {
+          "calls": 153,
+          "worked": 0,
+          "seconds": 0.038311512
+        },
+        "physical/manifests": {
+          "calls": 30,
+          "worked": 0,
+          "seconds": 0.009111693000000002
+        },
+        "physical/ready": {
+          "calls": 46,
+          "worked": 0,
+          "seconds": 0.011795835
+        },
+        "physical/units": {
+          "calls": 118,
+          "worked": 0,
+          "seconds": 0.029303705
+        },
+        "root": {
+          "calls": 45,
+          "worked": 0,
+          "seconds": 0.006759430999999999
+        }
+      },
+      "http": {
+        "bind/GET": {
+          "Calls": 193,
+          "Seconds": 2.4602517379999993,
+          "Bytes": 6847953
+        },
+        "bind/HEAD": {
+          "Calls": 112,
+          "Seconds": 1.3688676620000004,
+          "Bytes": 0
+        },
+        "bind/PUT": {
+          "Calls": 62,
+          "Seconds": 0.7682695739999998,
+          "Bytes": 12996
+        },
+        "enroll/GET": {
+          "Calls": 153,
+          "Seconds": 1.9043729479999993,
+          "Bytes": 13542471
+        },
+        "enroll/HEAD": {
+          "Calls": 96,
+          "Seconds": 1.1556538710000002,
+          "Bytes": 0
+        },
+        "physical/deletes/GET": {
+          "Calls": 24,
+          "Seconds": 0.3190283879999999,
+          "Bytes": 5302
+        },
+        "physical/deletes/HEAD": {
+          "Calls": 4,
+          "Seconds": 0.049844807,
+          "Bytes": 0
+        },
+        "physical/entries/GET": {
+          "Calls": 12,
+          "Seconds": 0.171645571,
+          "Bytes": 22937
+        },
+        "physical/entries/HEAD": {
+          "Calls": 4,
+          "Seconds": 0.047037043,
+          "Bytes": 0
+        },
+        "physical/manifests/GET": {
+          "Calls": 3,
+          "Seconds": 0.045262058,
+          "Bytes": 2685
+        },
+        "physical/manifests/HEAD": {
+          "Calls": 1,
+          "Seconds": 0.011756455,
+          "Bytes": 0
+        }
+      }
+    }
+  ],
+  "latency_interpretation": [
+    "One finite serial comparison per arm, not a statistical production benchmark.",
+    "Ten milliseconds is injected per SDK request as a sensitivity test, not an observed AWS latency distribution.",
+    "DuckDB's own HTTP is outside this SDK injection/meter. Phase timings overlap across two lanes and must not be added as wall time.",
+    "All arms enroll 387 tasks for three consumers sharing one inventory. Prepared sources use genuinely >2-MiB footers; ordinary sources preserve small-footer row groups by direct Iceberg registration.",
+    "These profiles end at complete inventory enrollment. They do not measure full-volume map/reduction or LLM answers."
+  ],
+  "guarded_host": {
+    "SmallFooterEnrolledHost": {
+      "pass": true,
+      "seconds": 32.67,
+      "tasks": 65,
+      "committed_pages": 3,
+      "exact_values": 59,
+      "exact_memberships": 503,
+      "exact_occurrences": 1050,
+      "container_memory_peak_bytes": 85876736
+    },
+    "LargeFooterEnrolledHost": {
+      "pass": true,
+      "seconds": 32.1,
+      "tasks": 65,
+      "committed_pages": 3,
+      "exact_values": 59,
+      "exact_memberships": 503,
+      "exact_occurrences": 1050,
+      "container_memory_peak_bytes": 158375936
+    },
+    "LargeFooterEnrolledRepairHost": {
+      "pass": true,
+      "seconds": 60.35,
+      "exact_values": 59,
+      "exact_memberships": 503,
+      "exact_occurrences": 1050,
+      "container_memory_peak_bytes": 183136256
+    },
+    "DeploymentOperator": {
+      "pass": true,
+      "seconds": 3.43,
+      "container_memory_peak_bytes": 78102528
+    },
+    "TaskPageBatchAtomicity": {
+      "pass": true,
+      "seconds": 0.03,
+      "container_memory_peak_bytes": 6868992
+    },
+    "controls": [
+      "real guarded child processes",
+      "at most two active children",
+      "restart",
+      "concurrent foreground Iceberg write",
+      "pinned old-source read",
+      "pre- and post-commit lost-ack recovery",
+      "complete publication",
+      "operator replay"
+    ],
+    "successful_run_oom_events": 0
+  },
+  "setup_failures": [
+    "Initial retained-footer component invocation used a package-relative fixture path; rerun with absolute path passed.",
+    "Sandbox disallowed loopback listeners in regression tests; authorized local execution passed.",
+    "Compose attempted to pull a retired MinIO image reference; existing pinned cached fixture containers were reused without an image-version change.",
+    "Initial combined host run passed the large-footer host, then fixture MinIO OOM-killed at its unchanged 512-MiB limit after accumulated RAM-backed test data. Logs preserve this failure. Final cases reset only disposable MinIO tmpfs between runs and all pass; no memory limit was raised."
+  ],
+  "images": {
+    "production": "count-planning-coalesced64:local@sha256:e6f1de898add6a03ea279fb55432a05dc4d324e055295a0a900b91fe16357dff",
+    "test": "count-planning-coalesced64-test:local@sha256:894348d4274a6d88fb0646270c67fcfd18246d9a1149a1b2e623e0daee22bf5b"
+  },
+  "regression": {
+    "lakerecords": "PASS 74.374s",
+    "countworker": "PASS 0.774s",
+    "collectionhost": "PASS 2.482s",
+    "vet": "PASS lakerecords and collectionhost"
+  },
+  "cost_decision": {
+    "retained_aws_pending_tasks": 4429,
+    "already_registered_groups": 159284,
+    "captured_physical_occurrence_rows": 7597350158,
+    "full_volume_retry_authorized_by_this_evidence": false,
+    "reason": "Planning cost is lower, but the full-volume completion budget is still missing representative map/reduction execution and remaining binding costs. Do not substitute small exact host tests or injected-latency profiles for that budget.",
+    "next": "Measure finite, source-weighted map/reduction and binding costs under the production task shape, then project against the retained population. Retain the same request/checkpoints and one-hour gate; run only if the measured budget supports it."
+  },
+  "aws_started": false,
+  "model_calls": 0,
+  "local_services_verified_stopped": true,
+  "logs": ".local/count-planning-coalesced-20261105"
+}

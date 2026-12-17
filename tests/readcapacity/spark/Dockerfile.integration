@@ -1,0 +1,11 @@
+FROM json-storage-query-decision:local AS native
+FROM constructdb-spark-preparation:4.1.2
+USER root
+COPY --from=native /opt/duckdb/extensions /opt/duckdb/extensions
+COPY --chmod=755 capacity-app /usr/local/bin/json-collections
+COPY SparkProjectionService.java SparkCountService.java CountChanges.java CountReduction.java CountFileIO.java /tmp/
+RUN mkdir /var/constructdb-counts && chown trino /var/constructdb-counts && mkdir /tmp/projection-classes && \
+    javac -proc:none --release 17 -cp "$SPARK_HOME/jars/*" -d /tmp/projection-classes /tmp/*.java && \
+    jar cf "$SPARK_HOME/jars/spark-projection-service.jar" -C /tmp/projection-classes . && \
+    rm -rf /tmp/projection-classes /tmp/*.java
+USER trino

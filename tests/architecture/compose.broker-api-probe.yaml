@@ -1,0 +1,24 @@
+# Optional, restricted API process for the Compose broker qualification. It has
+# only its own authority login and an internal broker token, no lake credentials.
+services:
+  broker-api-probe:
+    image: json-storage-architecture-probe
+    entrypoint: ["/usr/local/bin/architecture-test"]
+    command: ["-test.run=^TestAuthorityCapabilityAPIProcess$", "-test.v", "-test.timeout=30s"]
+    user: "65532:65532"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs: ["/tmp:size=64m,mode=1777"]
+    mem_limit: 512m
+    cpus: 1
+    pids_limit: 64
+    environment:
+      CAPABILITY_API_PROCESS: "1"
+      API_PG_DSN: ${API_PG_DSN:?ingestion-only login required}
+      API_NAMESPACE: ${READER_NAMESPACE:?initialized namespace required}
+      API_BINDING: ${READER_BINDING:?initialized lake binding required}
+      API_BROKER_URL: http://reader-broker:8090
+      API_BROKER_TOKEN: ${BROKER_TOKEN:?internal service token required}
+      GOMAXPROCS: "1"
+      GORACE: halt_on_error=1

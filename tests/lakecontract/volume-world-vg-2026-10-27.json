@@ -1,0 +1,76 @@
+{
+  "version": 2,
+  "date": "2026-10-27",
+  "gate": "P4.V/VG world-model generator",
+  "generator": "constructdb-volume-world-v1.3.0",
+  "status": "passed",
+  "host": "macOS arm64",
+  "identity_correction": {
+    "observed": "The v1.2 corpus reused provider IDs across copied tenant/account namespaces, so the public API correctly treated some source objects as replacements.",
+    "fix": "Caller record IDs now compose the provider scope with the unmodified provider ID; CVE source IDs are unique rather than modulo 5000.",
+    "verification": "Every record ID in every smoke source is unique and a real public-path arm retains 290 heads for 290 source objects.",
+    "invalidated_digest": "64ecf7104c146797127213647ba4a265b3892c537e69945e3d89f2a388a0caf7"
+  },
+  "smoke": {
+    "workers": 4,
+    "device_count": 1000,
+    "source_collections": 29,
+    "source_objects": 14340,
+    "change_operations": 1696,
+    "oracle_rows": 6820,
+    "elapsed_ms": 228,
+    "oracle_queries_executed": 7,
+    "oracle_queries_failed": 0,
+    "config_digest": "c70788774bb94c7a9b395e4955ac700d0232ac9f0aee2762a2e3eee8aafc8d9a"
+  },
+  "v0_50gb": {
+    "workers": 8,
+    "device_count": 2350000,
+    "source_collections": 29,
+    "source_objects": 33699000,
+    "change_steps": 2,
+    "change_operations": 4003844,
+    "logical_source_bytes": 304331808431,
+    "compressed_source_bytes": 51832140244,
+    "average_logical_bytes_per_object": 9030.89,
+    "average_compressed_bytes_per_object": 1538.09,
+    "oracle_rows": 16027000,
+    "oracle_bytes": 180545127,
+    "manifest_entries": 1214,
+    "dataset_files": 1216,
+    "filesystem_size": "57G",
+    "elapsed_ms": 762300,
+    "source_objects_per_second": 44207.0,
+    "compressed_megabytes_per_second": 67.99,
+    "normal_cache_hit_ms": 9,
+    "full_sha256_cache_verification_ms": 33247,
+    "config_digest": "5fda3341b2060b65125e3c12d9802916497bfa28cd0ab1546d53e8e15d633a8d",
+    "oracle": {
+      "queries_executed": 7,
+      "queries_failed": 0,
+      "windows_11_devices": 391667,
+      "notepad_8_6_2_devices": 276470,
+      "notepad_followup_users": 221177,
+      "group_array_memberships": 564000,
+      "azure_instances": 470000,
+      "high_severity_alerts": 234999
+    }
+  },
+  "assertions": [
+    "each record is a pure function of seed, source, index and time step",
+    "caller record IDs preserve provider IDs while composing their integration namespace",
+    "all source objects are distinct records rather than accidental cross-namespace replacements",
+    "all 29 source renderers preserve a canonical world anchor",
+    "zstd source shards and Parquet oracle shards are byte-identical across output roots and worker counts",
+    "the full retained corpus matches all 1214 manifest SHA-256 digests",
+    "a valid content-addressed dataset is reused without rewriting its manifest",
+    "the independent Parquet/DuckDB oracle reproduces all constructed totals and planted needles",
+    "development-v1 and holdout-v1 source/question assignments are frozen in the manifest",
+    "updates include volatile values, schema drift and key-order noise; deletes are explicit"
+  ],
+  "not_established": [
+    "current-system full-rung ingestion throughput",
+    "weak system scaling",
+    "question accuracy through the ConstructDB API at a physical scale rung"
+  ]
+}

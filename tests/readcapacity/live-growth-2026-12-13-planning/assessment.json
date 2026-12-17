@@ -1,0 +1,36 @@
+{
+  "decision": "REJECT",
+  "date_mountain": "2026-12-13",
+  "protocol": "../live-growth-protocol.json",
+  "protocol_sha256": "6a663114e02288cea9267201c052b2e3faeb5c2e57bf028c162dcd68fe4be6b9",
+  "baseline": "../live-growth-2026-12-13-lock-order/assessment.json",
+  "profile": "Fresh local MinIO/Iceberg warehouses, DuckDB, Go publisher, Spark preparation, test-only Gemini 2.5 Flash JSON relay. The 16x change is the HTTP corpus, 345 to 5520 records. Each independent large reader still queried the same 5767168 records under 512 MiB and one CPU. Model inference and host harness are outside Docker accounting.",
+  "changes": [
+    "Pin each collection on its first executable planning offer, reuse it across inference retries and structural replans, and register a protected execution subset. Metadata and relationship authority remain current. No inference-time transaction or engine checkout.",
+    "The same delayed HTTP 503 replay failed before the change and passed at both sizes after it. The five-record write burst reached a distinct verified result before the retry was released. See diagnostics/README.md. The hosted run below uses its own sources, model and timing."
+  ],
+  "axes": {
+    "unrelated_growth": {
+      "decision": "PASS",
+      "evidence": "Scripted throughput retained 1297/2101 (61.73%, minimum 50%). Selective record p95 rose from 200 to 496 ms (2.480x, maximum 4x). Mixed bucket traffic per completion was 1.652x (maximum 4x). This cannot certify isolated physical pruning."
+    },
+    "relevant_growth": {
+      "decision": "PASS",
+      "evidence": "Finite spill screen only. 27/27 large queries correct within 20 seconds including trailing work. Longest 13.551 s. The live growth sum matched 268837 across 2057 qualifying parents."
+    },
+    "added_capacity": {
+      "decision": "FAIL",
+      "evidence": "Scripted 1024 to 2101 in-window (2.052x). Independent large queries 6 to 8 (1.333x, minimum 1.5x). The two fifth completions at 61364 and 61362 ms are excluded. Each in-window sum in these two arms read 313121142 bytes in 4135 Parquet GETs and 195 HEADs. Each two-unit reader consumed about 23.5 CPU seconds over 63.49 s including drain. The measurements do not isolate the source of wait time."
+    },
+    "sustained_reads_and_writes": {
+      "decision": "PASS",
+      "evidence": "Short windows only. 4432/4432 scripted responses exact, all 60 writes visible in at most 9.634 s per burst. All five queues cleared within 6.432, 1.475, 4.043 s after the windows respectively. Long-duration retention remains open."
+    },
+    "intelligence_and_accuracy": {
+      "decision": "PASS",
+      "evidence": "15/15 complete correct plans, source identities and answers across 15 provider attempts. Maximum question duration 3847 ms. The growth count used 2016 for the first write burst. The forced 503 replay is separate."
+    }
+  },
+  "accounting": "Valid setup and measurement accounting in each arm. Peak independent reader memory 445661184 bytes and peak spill 238190592 bytes. Minimum free 3279696 KiB. See inventory.json for manifest coverage. No deletion of old objects inferred safe.",
+  "consequence": "Keep the planning fix. Isolate the large reader request and wait costs under concurrency before another changed-build comparison. Keep the fixed source proof, resource limits, 60-second window and original accuracy grade."
+}

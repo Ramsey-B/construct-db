@@ -1,0 +1,133 @@
+{
+  "version": "integration-pack-v1",
+  "id": "crowdstrike",
+  "split": "development",
+  "reference_date": "2026-09-08",
+  "source_urls": [
+    "https://github.com/CrowdStrike/gofalcon/blob/main/falcon/models/deviceapi_device_swagger.go"
+  ],
+  "description": "Synthetic subset of the official Go SDK host response model. Tags are strings, product_type remains a numeric-looking string. This is not a full Falcon API response.",
+  "records": [
+    {
+      "device_id": "20000000000000000000000000000001",
+      "hostname": "fixture-host-a",
+      "platform_name": "Windows",
+      "status": "normal",
+      "product_type": "1",
+      "tags": [
+        "FalconGroupingTags/Production",
+        "SensorGroupingTags/Managed"
+      ],
+      "last_seen": "2026-09-01T12:00:00Z"
+    },
+    {
+      "device_id": "20000000000000000000000000000002",
+      "hostname": "fixture-host-b",
+      "platform_name": "Linux",
+      "status": "contained",
+      "product_type": "3",
+      "tags": [
+        "FalconGroupingTags/Production"
+      ],
+      "last_seen": "2026-09-02T12:00:00Z"
+    },
+    {
+      "device_id": "20000000000000000000000000000003",
+      "hostname": "fixture-host-c",
+      "platform_name": "Windows",
+      "status": "normal",
+      "product_type": "1",
+      "tags": [
+        "FalconGroupingTags/Development"
+      ],
+      "last_seen": "2026-09-03T12:00:00Z"
+    }
+  ],
+  "cases": [
+    {
+      "id": "windows",
+      "family": "platform",
+      "tier": 1,
+      "question": "Count hosts where platform_name is Windows.",
+      "expected": {
+        "aggregate": {
+          "op": "record_count"
+        },
+        "where": {
+          "field_id": "$[\"platform_name\"]",
+          "op": "eq",
+          "value": "Windows"
+        }
+      },
+      "count": 2
+    },
+    {
+      "id": "contained",
+      "family": "containment",
+      "tier": 1,
+      "question": "How many hosts have status exactly contained?",
+      "expected": {
+        "aggregate": {
+          "op": "record_count"
+        },
+        "where": {
+          "field_id": "$[\"status\"]",
+          "op": "eq",
+          "value": "contained"
+        }
+      },
+      "count": 1
+    },
+    {
+      "id": "production-tag",
+      "family": "tag-membership",
+      "tier": 3,
+      "question": "Count hosts whose tags array contains an element exactly FalconGroupingTags/Production.",
+      "expected": {
+        "aggregate": {
+          "op": "record_count"
+        },
+        "where": {
+          "array_any": {
+            "array_field_id": "$[\"tags\"]",
+            "where": {
+              "field_id": "$[\"tags\"][*]",
+              "op": "eq",
+              "value": "FalconGroupingTags/Production"
+            }
+          }
+        }
+      },
+      "count": 2
+    },
+    {
+      "id": "no-production-tag",
+      "family": "tag-membership",
+      "tier": 3,
+      "question": "Count hosts with a tags array having no element equal to FalconGroupingTags/Production. Require tags to be an actual array.",
+      "expected": {
+        "aggregate": {
+          "op": "record_count"
+        },
+        "where": {
+          "array_none": {
+            "array_field_id": "$[\"tags\"]",
+            "where": {
+              "field_id": "$[\"tags\"][*]",
+              "op": "eq",
+              "value": "FalconGroupingTags/Production"
+            }
+          }
+        }
+      },
+      "count": 1
+    },
+    {
+      "id": "relative-time",
+      "family": "temporal-inference",
+      "tier": 4,
+      "question": "How many hosts have last_seen within the last seven days?",
+      "abstention": "unsupported_request"
+    }
+  ]
+}

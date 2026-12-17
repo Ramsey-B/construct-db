@@ -1,0 +1,588 @@
+{
+  "date": "2026-10-17",
+  "gate": "P3.S3 sustained schema refresh and fresh-query availability",
+  "result": "PARTIAL: all final loaded and current reads exact; final schema-drain target still fails",
+  "protocol": "subtree-stable-claim-protocol-2026-10-17.json",
+  "prior": "subtree-sustained-2026-10-16.json",
+  "warehouse": "preflight_1792189264997283105",
+  "final_source_sha256": {
+    "internal/schemacatalog/service.go": "0cd87961e524ed2a68f2754175034c8da72ec88ace5d9bf6fe94c1d49cc65aba",
+    "internal/schemacatalog/work.go": "928ec8f0f01ef1146dfa796a4e948e3f6851d9ec751a320bd6f857923f056bf6",
+    "internal/lakerecords/schema_inventory.go": "be206daff6bd97a284112fae7904f4ffc630e1cfe5e4082670bd9096b05528b6",
+    "tests/lakecontract/subtree_sustained_test.go": "a44b00c5064fcd5f1f8ecb2e82c46d14b40823721126f3296f8d6c07c1edc14c",
+    "tests/lakecontract/compose.yaml": "8545b33a1cedddf96f6574c8df4a8909e7f92afdd53c0c291f7dfe9c38c8627a"
+  },
+  "final_published_population": 33080,
+  "final_schema_work": {
+    "requested": 762,
+    "completed": 750,
+    "pending": 12
+  },
+  "corrections": [
+    "Queued refresh keeps one protected cut through bounded checkpoints, within the unchanged45s deadline; public Refresh remains single-turn. No checkpoint-count ceiling; 300-turn regression passes.",
+    "Entry discovery batches up to16 advances/128rows per atomic checkpoint, without crossing phase dependencies; overflow preserves its cursor and consumes work budget.",
+    "Local MinIO GOMEMLIMIT=320MiB inside unchanged512MiB cgroup. No deadline, RAM or CPU increase.",
+    "Harness binds field pages to catalog_source, obtains each current query generation separately, and permits one explicit409-conflict rebind; no readiness wait or timeout/unavailable retries."
+  ],
+  "trials": [
+    {
+      "tag": "subtree-stable-claim",
+      "log": "matching-subtree-stable-claim-2026-10-17.log",
+      "service_log": "matching-subtree-stable-claim-2026-10-17-services.json",
+      "result": "FAIL",
+      "background_worker_sets": 1,
+      "cpu_stat": {
+        "burst_usec": 0,
+        "core_sched.force_idle_usec": 0,
+        "nr_bursts": 0,
+        "nr_periods": 729,
+        "nr_throttled": 0,
+        "system_usec": 10634677,
+        "throttled_usec": 0,
+        "usage_usec": 150762129,
+        "user_usec": 140127452
+      },
+      "drain_ms": -1,
+      "elapsed_ms": 74202,
+      "exact_reads": 45,
+      "failures": [
+        "backlog did not drain within 15s of last admission",
+        "backlog envelope exceeded",
+        "final backlog not empty"
+      ],
+      "final_backlog": {
+        "Pending": 0,
+        "PublicationAgeMS": 0,
+        "SchemaPending": 9,
+        "SchemaAgeMS": 25000
+      },
+      "initial_rows": 32840,
+      "io": {
+        "requests": 5301,
+        "download_bytes": 25502072,
+        "upload_bytes": 7397140,
+        "parquet_download_bytes": 6151626,
+        "parquet_read_objects": 37,
+        "avro_read_objects": 655
+      },
+      "memory_event_deltas": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0
+      },
+      "memory_peak_sampled": 1084796928,
+      "offered_reads": 45,
+      "offered_writes": 60,
+      "peak_backlog": {
+        "Pending": 13,
+        "PublicationAgeMS": 12816.794,
+        "SchemaPending": 19,
+        "SchemaAgeMS": 34397
+      },
+      "readers": 1,
+      "timeouts": 0,
+      "writes": 60,
+      "wrong_reads": 0,
+      "read_p95_ms": 10244,
+      "read_max_ms": 12426,
+      "admission_p95_ms": 66,
+      "schema": {
+        "builds": 4,
+        "merged_units": 2382,
+        "phase_us": {
+          "begin": 144020,
+          "checkpoint_write": 5417796,
+          "decode": 1316229,
+          "encode": 630996,
+          "inventory": 60760253,
+          "merge": 152836,
+          "profile": 45869,
+          "publish": 6598,
+          "raw_read": 618445,
+          "restore": 59496,
+          "stage": 41834,
+          "unit_read": 2646508,
+          "work_read": 562206
+        },
+        "restored_units": 0,
+        "turns": 455
+      },
+      "services": [
+        {
+          "name": "lake-maintenance-handoff",
+          "cpu_s": 150.765341,
+          "major_faults_delta": null,
+          "reclaim_scans_delta": null
+        },
+        {
+          "name": "json-storage-lake-preflight-minio-1",
+          "cpu_s": 42.072285,
+          "major_faults_delta": null,
+          "reclaim_scans_delta": null
+        },
+        {
+          "name": "json-storage-lake-preflight-catalog-1",
+          "cpu_s": 1.72007,
+          "major_faults_delta": null,
+          "reclaim_scans_delta": null
+        },
+        {
+          "name": "json-storage-lake-preflight-postgres-1",
+          "cpu_s": 27.743429,
+          "major_faults_delta": null,
+          "reclaim_scans_delta": null
+        }
+      ],
+      "uncertain_commit_warnings": 0
+    },
+    {
+      "tag": "subtree-memory-budget",
+      "log": "matching-subtree-memory-budget-2026-10-17.log",
+      "service_log": "matching-subtree-memory-budget-2026-10-17-services.json",
+      "result": "FAIL",
+      "background_worker_sets": 1,
+      "cpu_stat": {
+        "burst_usec": 0,
+        "core_sched.force_idle_usec": 0,
+        "nr_bursts": 0,
+        "nr_periods": 742,
+        "nr_throttled": 0,
+        "system_usec": 13691313,
+        "throttled_usec": 0,
+        "usage_usec": 192771900,
+        "user_usec": 179080586
+      },
+      "drain_ms": -1,
+      "elapsed_ms": 74201,
+      "exact_reads": 45,
+      "failures": [
+        "backlog did not drain within 15s of last admission",
+        "final backlog not empty"
+      ],
+      "final_backlog": {
+        "Pending": 0,
+        "PublicationAgeMS": 0,
+        "SchemaPending": 8,
+        "SchemaAgeMS": 21200
+      },
+      "initial_rows": 32900,
+      "io": {
+        "requests": 6902,
+        "download_bytes": 30275315,
+        "upload_bytes": 9826811,
+        "parquet_download_bytes": 7798644,
+        "parquet_read_objects": 62,
+        "avro_read_objects": 726
+      },
+      "memory_event_deltas": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0
+      },
+      "memory_peak_sampled": 1138606080,
+      "offered_reads": 45,
+      "offered_writes": 60,
+      "peak_backlog": {
+        "Pending": 3,
+        "PublicationAgeMS": 2280.01,
+        "SchemaPending": 23,
+        "SchemaAgeMS": 25400
+      },
+      "readers": 1,
+      "timeouts": 0,
+      "writes": 60,
+      "wrong_reads": 0,
+      "read_p95_ms": 2512,
+      "read_max_ms": 2567,
+      "admission_p95_ms": 62,
+      "schema": {
+        "builds": 7,
+        "merged_units": 4378,
+        "phase_us": {
+          "begin": 249971,
+          "checkpoint_write": 9700763,
+          "decode": 2333763,
+          "encode": 1189167,
+          "inventory": 59754706,
+          "merge": 283288,
+          "profile": 84276,
+          "publish": 10341,
+          "raw_read": 546752,
+          "restore": 113147,
+          "stage": 59237,
+          "unit_read": 4694476,
+          "work_read": 1007590
+        },
+        "restored_units": 0,
+        "turns": 826
+      },
+      "services": [
+        {
+          "name": "lake-maintenance-handoff",
+          "cpu_s": 192.777121,
+          "major_faults_delta": 0,
+          "reclaim_scans_delta": 0
+        },
+        {
+          "name": "json-storage-lake-preflight-minio-1",
+          "cpu_s": 10.886557,
+          "major_faults_delta": 136,
+          "reclaim_scans_delta": 54790
+        },
+        {
+          "name": "json-storage-lake-preflight-catalog-1",
+          "cpu_s": 2.153781,
+          "major_faults_delta": 0,
+          "reclaim_scans_delta": 0
+        },
+        {
+          "name": "json-storage-lake-preflight-postgres-1",
+          "cpu_s": 48.491009,
+          "major_faults_delta": 0,
+          "reclaim_scans_delta": 98048
+        }
+      ],
+      "uncertain_commit_warnings": 0
+    },
+    {
+      "tag": "subtree-memory-batch",
+      "log": "matching-subtree-memory-batch-2026-10-17.log",
+      "service_log": "matching-subtree-memory-batch-2026-10-17-services.json",
+      "result": "FAIL",
+      "background_worker_sets": 1,
+      "cpu_stat": {
+        "burst_usec": 0,
+        "core_sched.force_idle_usec": 0,
+        "nr_bursts": 0,
+        "nr_periods": 742,
+        "nr_throttled": 0,
+        "system_usec": 13140079,
+        "throttled_usec": 0,
+        "usage_usec": 176117687,
+        "user_usec": 162977607
+      },
+      "drain_ms": -1,
+      "elapsed_ms": 74202,
+      "exact_reads": 45,
+      "failures": [
+        "backlog did not drain within 15s of last admission",
+        "backlog envelope exceeded",
+        "final backlog not empty"
+      ],
+      "final_backlog": {
+        "Pending": 0,
+        "PublicationAgeMS": 0,
+        "SchemaPending": 35,
+        "SchemaAgeMS": 61001
+      },
+      "initial_rows": 32960,
+      "io": {
+        "requests": 8522,
+        "download_bytes": 38350542,
+        "upload_bytes": 8920933,
+        "parquet_download_bytes": 5964835,
+        "parquet_read_objects": 44,
+        "avro_read_objects": 760
+      },
+      "memory_event_deltas": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0
+      },
+      "memory_peak_sampled": 1250299904,
+      "offered_reads": 45,
+      "offered_writes": 60,
+      "peak_backlog": {
+        "Pending": 4,
+        "PublicationAgeMS": 4892.363,
+        "SchemaPending": 35,
+        "SchemaAgeMS": 61001
+      },
+      "readers": 1,
+      "timeouts": 0,
+      "writes": 60,
+      "wrong_reads": 0,
+      "read_p95_ms": 3021,
+      "read_max_ms": 5526,
+      "admission_p95_ms": 63,
+      "schema": {
+        "builds": 5,
+        "merged_units": 3320,
+        "phase_us": {
+          "begin": 189930,
+          "checkpoint_write": 7549035,
+          "decode": 1891981,
+          "encode": 879619,
+          "inventory": 54856959,
+          "merge": 212496,
+          "profile": 48201,
+          "publish": 3239,
+          "raw_read": 2089538,
+          "restore": 75137,
+          "stage": 20016,
+          "unit_read": 3598039,
+          "work_read": 817198
+        },
+        "restored_units": 0,
+        "turns": 669
+      },
+      "services": [
+        {
+          "name": "lake-maintenance-handoff",
+          "cpu_s": 176.122138,
+          "major_faults_delta": 0,
+          "reclaim_scans_delta": 0
+        },
+        {
+          "name": "json-storage-lake-preflight-minio-1",
+          "cpu_s": 31.745328,
+          "major_faults_delta": 203098,
+          "reclaim_scans_delta": 8056295
+        },
+        {
+          "name": "json-storage-lake-preflight-catalog-1",
+          "cpu_s": 2.018469,
+          "major_faults_delta": 0,
+          "reclaim_scans_delta": 0
+        },
+        {
+          "name": "json-storage-lake-preflight-postgres-1",
+          "cpu_s": 36.102536,
+          "major_faults_delta": 0,
+          "reclaim_scans_delta": 84032
+        }
+      ],
+      "uncertain_commit_warnings": 1
+    },
+    {
+      "tag": "subtree-memory-deadline",
+      "log": "matching-subtree-memory-deadline-2026-10-17.log",
+      "service_log": "matching-subtree-memory-deadline-2026-10-17-services.json",
+      "result": "FAIL",
+      "background_worker_sets": 1,
+      "cpu_stat": {
+        "burst_usec": 0,
+        "core_sched.force_idle_usec": 0,
+        "nr_bursts": 0,
+        "nr_periods": 741,
+        "nr_throttled": 0,
+        "system_usec": 13663909,
+        "throttled_usec": 0,
+        "usage_usec": 191747653,
+        "user_usec": 178083744
+      },
+      "drain_ms": -1,
+      "elapsed_ms": 74201,
+      "exact_reads": 45,
+      "failures": [
+        "backlog did not drain within 15s of last admission",
+        "final backlog not empty"
+      ],
+      "final_backlog": {
+        "Pending": 0,
+        "PublicationAgeMS": 0,
+        "SchemaPending": 12,
+        "SchemaAgeMS": 29600
+      },
+      "initial_rows": 33020,
+      "io": {
+        "requests": 8342,
+        "download_bytes": 39107481,
+        "upload_bytes": 9097794,
+        "parquet_download_bytes": 6176127,
+        "parquet_read_objects": 46,
+        "avro_read_objects": 802
+      },
+      "memory_event_deltas": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0
+      },
+      "memory_peak_sampled": 1201680384,
+      "offered_reads": 45,
+      "offered_writes": 60,
+      "peak_backlog": {
+        "Pending": 5,
+        "PublicationAgeMS": 4954.45,
+        "SchemaPending": 35,
+        "SchemaAgeMS": 29600
+      },
+      "readers": 1,
+      "timeouts": 0,
+      "writes": 60,
+      "wrong_reads": 0,
+      "read_p95_ms": 3278,
+      "read_max_ms": 4673,
+      "admission_p95_ms": 66,
+      "schema": {
+        "builds": 6,
+        "merged_units": 3739,
+        "phase_us": {
+          "begin": 228485,
+          "checkpoint_write": 8586300,
+          "decode": 2152967,
+          "encode": 1039781,
+          "inventory": 61961188,
+          "merge": 243704,
+          "profile": 63313,
+          "publish": 8249,
+          "raw_read": 950996,
+          "restore": 97607,
+          "stage": 49772,
+          "unit_read": 4184709,
+          "work_read": 896223
+        },
+        "restored_units": 0,
+        "turns": 755
+      },
+      "services": [
+        {
+          "name": "lake-maintenance-handoff",
+          "cpu_s": 191.751167,
+          "major_faults_delta": 0,
+          "reclaim_scans_delta": 0
+        },
+        {
+          "name": "json-storage-lake-preflight-minio-1",
+          "cpu_s": 30.501997,
+          "major_faults_delta": 198628,
+          "reclaim_scans_delta": 7728651
+        },
+        {
+          "name": "json-storage-lake-preflight-catalog-1",
+          "cpu_s": 2.042899,
+          "major_faults_delta": 0,
+          "reclaim_scans_delta": 0
+        },
+        {
+          "name": "json-storage-lake-preflight-postgres-1",
+          "cpu_s": 38.268832,
+          "major_faults_delta": 0,
+          "reclaim_scans_delta": 65984
+        }
+      ],
+      "uncertain_commit_warnings": 1
+    }
+  ],
+  "current": [
+    {
+      "log": "matching-subtree-stable-current-2026-10-17.log",
+      "result": "FAIL",
+      "answers": [],
+      "rebinds": 0
+    },
+    {
+      "log": "matching-subtree-stable-current-catalog-source-2026-10-17.log",
+      "result": "FAIL",
+      "answers": [],
+      "rebinds": 0
+    },
+    {
+      "log": "matching-subtree-memory-current-2026-10-17.log",
+      "result": "FAIL",
+      "answers": [
+        {
+          "rows": 32960,
+          "mode": "count",
+          "count": 8240,
+          "elapsed_ms": 5630,
+          "exact": true
+        }
+      ],
+      "rebinds": 0
+    },
+    {
+      "log": "matching-subtree-memory-batch-current-2026-10-17.log",
+      "result": "PASS",
+      "answers": [
+        {
+          "rows": 33020,
+          "mode": "count",
+          "count": 8256,
+          "elapsed_ms": 7503,
+          "exact": true
+        },
+        {
+          "rows": 33020,
+          "mode": "sum",
+          "count": 8256,
+          "elapsed_ms": 972,
+          "exact": true
+        },
+        {
+          "rows": 33020,
+          "mode": "records",
+          "count": 1,
+          "elapsed_ms": 1108,
+          "exact": true
+        }
+      ],
+      "rebinds": 0
+    },
+    {
+      "log": "matching-subtree-memory-deadline-current-2026-10-17.log",
+      "result": "PASS",
+      "answers": [
+        {
+          "rows": 33080,
+          "mode": "count",
+          "count": 8270,
+          "elapsed_ms": 6744,
+          "exact": true
+        },
+        {
+          "rows": 33080,
+          "mode": "sum",
+          "count": 8270,
+          "elapsed_ms": 951,
+          "exact": true
+        },
+        {
+          "rows": 33080,
+          "mode": "records",
+          "count": 1,
+          "elapsed_ms": 1167,
+          "exact": true
+        }
+      ],
+      "rebinds": 0
+    }
+  ],
+  "validation": {
+    "schema_race": "PASS20.523s; earlier queue test expected a pending turn to release its claim. Updated mock to make durable progress within one captured source and retained deadline/cancellation/incomplete/audit checks.",
+    "inventory_race": "PASS; unit batching bounds, phase dependencies, corruption and overflow",
+    "control_atomicity": "PASS2.162s including actualPostgres duplicate rollback, restart and stale-CAS rejection",
+    "bucket_regressions": [
+      "SchemaCrossDomainAcceptance16.31s:48exact queries,18generations and tenant collision",
+      "SchemaMetadataCache2.26s:corruption/restart/eviction",
+      "PublishedSchemaNonblocking14.09s andProjected16.71s:queries with profiler stopped; incompatible contracts rejected",
+      "Final SchemaWorkQueue0.23s andRangeContributionReuse0.30s"
+    ],
+    "components": "schemacatalog/lakerecords pass; lakecontract initially sandbox-denied local listener, then passes0.677s with local-listener permission",
+    "vet": "PASS schemacatalog/lakerecords/lakecontract",
+    "models": "No model calls; these are scripted exact executor/load tests, not new LLM accuracy results"
+  },
+  "limitations": [
+    "Each current-result triplet starts a new app/query process, not an empty OS/bucket cache. Count is the first query; sum/raw reuse that reader. No MinIO restart between the final three offered-load trials and their current-result checks.",
+    "Final gate fails15s schema drain:12requested work versions remain; peak schema age29.600s passes30s envelope. Do not equate work versions with missing raw records.",
+    "Final fresh checks pass without MinIO restart, despite unfinished schema refresh. Raw writes all published.",
+    "MinIO still shows198628major faults and7728651reclaim scans in final load; runtime tuning did not eliminate pressure. No isolated causal-performance claim.",
+    "First corrected trial overlapped host component tests during its first~23s; later offered loads had no concurrent tests/compilation. Fixture grows between trials; they are corrections, not controlled same-data causal comparisons.",
+    "One uncertain-commit verification warning in each of the final two workloads recovered through existing reconciliation; all writes were subsequently published. Root visibility cause unconfirmed.",
+    "Source retention lasts only one claim; resuming the same protected cut across deadline/crash remains future work. No three-reader/additional-worker arm run."
+  ],
+  "next": "Measure native inventory control/cache work before further offered load. Bound reusable immutable metadata by bytes as well as entries, without trusting cache as authority; current132cache rows across4collections use56448payload bytes while the active inventory has>700manifests. Preserve128-row/16-step work, exact delete/current-membership checks, deadlines and memory caps. Durable same-cut resume must be addressed for builds larger than one45s claim.",
+  "restoration": "Verified VM4CPUs/16GiB with existing220GiBdisk; app2CPUs/2GiB, MinIO/Postgres0.5CPU/512MiB, catalog1CPU/768MiB. Four qualification containers stopped. Seven originally running services restored and healthy. All volumes/data/credentials preserved. Qualification Compose intentionally retains the tested320MiB MinIO Go soft target. Final control read confirms33080exhibition identities, zero publication pending and schema762requested/750completed; no hidden recovery or drain pass claimed."
+}

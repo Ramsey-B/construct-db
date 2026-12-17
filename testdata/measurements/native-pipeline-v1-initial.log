@@ -1,0 +1,643 @@
+=== RUN   TestPipelineDecoders
+--- PASS: TestPipelineDecoders (0.00s)
+=== RUN   TestNativePipeline
+=== RUN   TestNativePipeline/metadata_fence_noop
+=== RUN   TestNativePipeline/metadata_fence_replacement
+=== RUN   TestNativePipeline/metadata_fence_delete
+=== RUN   TestNativePipeline/metadata_fence_insert
+=== RUN   TestNativePipeline/metadata_fence_unrelated_collection
+=== RUN   TestNativePipeline/metadata_fence_unrelated_tenant
+=== NAME  TestNativePipeline
+    pipeline_test.go:347: NATIVE_PIPELINE_EXPLAIN_BEGIN
+        PLAN FRAGMENT 0
+          OUTPUT EXPRS:
+            blocked[#82]
+            n[#83]
+            bytes[#84]
+            total[#85]
+            invalid_sum[#86]
+            id[#87]
+            raw[#88]
+          PARTITION: UNPARTITIONED
+        
+          HAS_COLO_PLAN_NODE: false
+        
+          VRESULT SINK
+             MYSQL_PROTOCOL
+        
+          36:VMERGING-EXCHANGE
+             offset: 0
+             distribute expr lists: 
+             tuple ids: 31 
+        
+        PLAN FRAGMENT 1
+        
+          PARTITION: RANDOM
+        
+          HAS_COLO_PLAN_NODE: false
+        
+          STREAM DATA SINK
+            EXCHANGE ID: 36
+            UNPARTITIONED
+        IS_MERGE: true
+        
+          35:VSORT(2309)
+          |  order by: id[#87] ASC
+          |  algorithm: full sort
+          |  local merge sort
+          |  merge by exchange
+          |  offset: 0
+          |  distribute expr lists: 
+          |  tuple ids: 31 
+          |  
+          34:VNESTED LOOP JOIN(2305)
+          |  join op: LEFT OUTER JOIN()
+          |  cardinality=1
+          |  vIntermediate tuple ids: 29 
+          |  isMarkJoin: false
+          |  final projections: blocked[#68], n[#69], bytes[#70], total[#71], invalid_sum[#72], id[#73], raw[#74]
+          |  final project output tuple id: 30
+          |  distribute expr lists: 
+          |  distribute expr lists: 
+          |  tuple ids: 28 24N 
+          |  
+          |----30:VEXCHANGE
+          |       offset: 0
+          |       distribute expr lists: 
+          |       tuple ids: 24 
+          |    
+          33:VNESTED LOOP JOIN(2296)
+          |  join op: CROSS JOIN()
+          |  cardinality=1
+          |  vIntermediate tuple ids: 27 
+          |  isMarkJoin: false
+          |  final projections: blocked[#58], n[#59], bytes[#60], total[#61], invalid_sum[#62]
+          |  final project output tuple id: 28
+          |  distribute expr lists: 
+          |  distribute expr lists: 
+          |  tuple ids: 26N 25N 
+          |  
+          |----31:VEXCHANGE
+          |       offset: 0
+          |       distribute expr lists: 
+          |       tuple ids: 25N 
+          |    
+          32:VEXCHANGE
+             offset: 0
+             distribute expr lists: 
+             tuple ids: 26N 
+        
+        PLAN FRAGMENT 2
+        
+          PARTITION: UNPARTITIONED
+        
+          HAS_COLO_PLAN_NODE: false
+        
+          STREAM DATA SINK
+            EXCHANGE ID: 30
+            UNPARTITIONED
+        
+          29:VEMPTYSET(2297)
+             tuple ids: 24 
+        
+        PLAN FRAGMENT 3
+          OUTPUT EXPRS:
+            n[#47]
+            bytes[#48]
+            total[#49]
+            invalid_sum[#50]
+          PARTITION: UNPARTITIONED
+        
+          HAS_COLO_PLAN_NODE: true
+        
+          MultiCastDataSinks
+          STREAM DATA SINK
+            EXCHANGE ID: 31
+            UNPARTITIONED
+            PROJECTIONS: n[#47], bytes[#48], total[#49], invalid_sum[#50]
+            PROJECTION TUPLE: 25
+        
+          28:VAGGREGATE (merge finalize)(2274)
+          |  output: count(partial_count(*)[#45])[#46]
+          |  group by: 
+          |  sortByGroupKey:false
+          |  cardinality=1
+          |  final projections: n[#46], 0, NULL, 0
+          |  final project output tuple id: 23
+          |  distribute expr lists: 
+          |  tuple ids: 22 
+          |  
+          27:VEXCHANGE
+             offset: 0
+             distribute expr lists: 
+             tuple ids: 21 
+        
+        PLAN FRAGMENT 4
+        
+          PARTITION: RANDOM
+        
+          HAS_COLO_PLAN_NODE: false
+        
+          STREAM DATA SINK
+            EXCHANGE ID: 27
+            UNPARTITIONED
+        
+          26:VAGGREGATE (update serialize)(2266)
+          |  output: partial_count(*)[#45]
+          |  group by: 
+          |  sortByGroupKey:false
+          |  cardinality=1
+          |  distribute expr lists: 
+          |  tuple ids: 21 
+          |  
+          25:VEXCHANGE
+             offset: 0
+             distribute expr lists: 
+             tuple ids: 20N 
+        
+        PLAN FRAGMENT 5
+          OUTPUT EXPRS:
+            raw[#43]
+          PARTITION: RANDOM
+        
+          HAS_COLO_PLAN_NODE: false
+        
+          MultiCastDataSinks
+          STREAM DATA SINK
+            EXCHANGE ID: 25
+            RANDOM
+            PROJECTIONS: 1
+            PROJECTION TUPLE: 20
+        
+          24:VSELECT(2258)
+          |  tuple ids: 19 
+          |  
+          23:VHASH JOIN(2245)
+          |  join op: INNER JOIN(BROADCAST)[]
+          |  equal join conjunct: (id[#38] = id[#37])
+          |  cardinality=1
+          |  vec output tuple id: 19
+          |  output tuple id: 19
+          |  vIntermediate tuple ids: 18 
+          |  hash output slot ids: 39 
+          |  isMarkJoin: false
+          |  runtime filters: RF000[min_max] <- id[#37](1/1/1048576), RF001[in_or_bloom] <- id[#37](1/1/1048576)
+          |  final projections: raw[#41]
+          |  final project output tuple id: 19
+          |  distribute expr lists: 
+          |  distribute expr lists: 
+          |  tuple ids: 17N 16N 
+          |  
+          |----21:VEXCHANGE
+          |       offset: 0
+          |       distribute expr lists: id[#37]
+          |       tuple ids: 16N 
+          |    
+          22:VEXCHANGE
+             offset: 0
+             distribute expr lists: 
+             tuple ids: 17N 
+        
+        PLAN FRAGMENT 6
+        
+          PARTITION: HASH_PARTITIONED: id[#33], j[#34]
+        
+          HAS_COLO_PLAN_NODE: true
+        
+          STREAM DATA SINK
+            EXCHANGE ID: 21
+            UNPARTITIONED
+        
+          20:VAGGREGATE (merge finalize)(2233)
+          |  group by: id[#33], j[#34]
+          |  sortByGroupKey:false
+          |  cardinality=0
+          |  final projections: id[#35]
+          |  final project output tuple id: 16
+          |  distribute expr lists: id[#33], j[#34]
+          |  tuple ids: 15 
+          |  
+          19:VEXCHANGE
+             offset: 0
+             distribute expr lists: 
+             tuple ids: 14 
+        
+        PLAN FRAGMENT 7
+        
+          PARTITION: RANDOM
+        
+          HAS_COLO_PLAN_NODE: false
+        
+          STREAM DATA SINK
+            EXCHANGE ID: 19
+            HASH_PARTITIONED: id[#33], j[#34]
+        
+          18:VAGGREGATE (update serialize)(2225)
+          |  STREAMING
+          |  group by: id[#31], j[#32]
+          |  sortByGroupKey:false
+          |  cardinality=0
+          |  distribute expr lists: 
+          |  tuple ids: 14 
+          |  
+          17:VEXCHANGE
+             offset: 0
+             distribute expr lists: 
+             tuple ids: 13N 
+        
+        PLAN FRAGMENT 8
+          OUTPUT EXPRS:
+            blocked[#30]
+          PARTITION: UNPARTITIONED
+        
+          HAS_COLO_PLAN_NODE: true
+        
+          MultiCastDataSinks
+          STREAM DATA SINK
+            EXCHANGE ID: 32
+            RANDOM
+            PROJECTIONS: blocked[#30]
+            PROJECTION TUPLE: 26
+        
+          16:VAGGREGATE (merge finalize)(2203)
+          |  output: sum(partial_sum(blocked)[#29])[#30]
+          |  group by: 
+          |  sortByGroupKey:false
+          |  cardinality=1
+          |  distribute expr lists: 
+          |  tuple ids: 12 
+          |  
+          15:VEXCHANGE
+             offset: 0
+             distribute expr lists: 
+             tuple ids: 11 
+        
+        PLAN FRAGMENT 9
+        
+          PARTITION: RANDOM
+        
+          HAS_COLO_PLAN_NODE: false
+        
+          STREAM DATA SINK
+            EXCHANGE ID: 15
+            UNPARTITIONED
+        
+          14:VAGGREGATE (update serialize)(2195)
+          |  output: partial_sum(blocked[#28])[#29]
+          |  group by: 
+          |  sortByGroupKey:false
+          |  cardinality=1
+          |  distribute expr lists: 
+          |  tuple ids: 11 
+          |  
+          13:VUNION(2191)
+          |  child exprs: 
+          |      blocked[#21]
+          |      blocked[#27]
+          |  distribute expr lists: 
+          |  distribute expr lists: 
+          |  tuple ids: 10 
+          |  
+          |----12:VEXCHANGE
+          |       offset: 0
+          |       distribute expr lists: 
+          |       tuple ids: 9N 
+          |    
+          7:VEXCHANGE
+             offset: 0
+             distribute expr lists: 
+             tuple ids: 5 
+        
+        PLAN FRAGMENT 10
+        
+          PARTITION: UNPARTITIONED
+        
+          HAS_COLO_PLAN_NODE: true
+        
+          STREAM DATA SINK
+            EXCHANGE ID: 12
+            RANDOM
+        
+          11:VAGGREGATE (merge finalize)(2179)
+          |  output: count(partial_count(*)[#23])[#25], sum(partial_sum(cast(revision as DECIMALV3(38, 0)))[#24])[#26]
+          |  group by: 
+          |  sortByGroupKey:false
+          |  cardinality=1
+          |  final projections: if(((count(*)[#25] = 3) AND (coalesce(sum(cast(revision as DECIMALV3(38, 0)))[#26], 0) = CAST(CAST(unhex('33') AS text) AS decimalv3(38,0)))), 0, 1)
+          |  final project output tuple id: 9
+          |  distribute expr lists: 
+          |  tuple ids: 8 
+          |  
+          10:VEXCHANGE
+             offset: 0
+             distribute expr lists: 
+             tuple ids: 7 
+        
+        PLAN FRAGMENT 11
+        
+          PARTITION: RANDOM
+        
+          HAS_COLO_PLAN_NODE: false
+        
+          STREAM DATA SINK
+            EXCHANGE ID: 10
+            UNPARTITIONED
+        
+          9:VAGGREGATE (update serialize)(2171)
+          |  output: partial_count(*)[#23], partial_sum(CAST(revision[#22] AS decimalv3(38,0)))[#24]
+          |  group by: 
+          |  sortByGroupKey:false
+          |  cardinality=1
+          |  distribute expr lists: 
+          |  tuple ids: 7 
+          |  
+          8:VEXCHANGE
+             offset: 0
+             distribute expr lists: 
+             tuple ids: 6N 
+        
+        PLAN FRAGMENT 12
+        
+          PARTITION: UNPARTITIONED
+        
+          HAS_COLO_PLAN_NODE: true
+        
+          STREAM DATA SINK
+            EXCHANGE ID: 07
+            RANDOM
+        
+          6:VAGGREGATE (merge finalize)(2158)
+          |  output: count(partial_count(*)[#20])[#21]
+          |  group by: 
+          |  sortByGroupKey:false
+          |  cardinality=1
+          |  distribute expr lists: 
+          |  tuple ids: 5 
+          |  
+          5:VEXCHANGE
+             offset: 0
+             distribute expr lists: 
+             tuple ids: 4 
+        
+        PLAN FRAGMENT 13
+        
+          PARTITION: RANDOM
+        
+          HAS_COLO_PLAN_NODE: false
+        
+          STREAM DATA SINK
+            EXCHANGE ID: 05
+            UNPARTITIONED
+        
+          4:VAGGREGATE (update serialize)(2150)
+          |  output: partial_count(*)[#20]
+          |  group by: 
+          |  sortByGroupKey:false
+          |  cardinality=1
+          |  distribute expr lists: 
+          |  tuple ids: 4 
+          |  
+          3:VEXCHANGE
+             offset: 0
+             distribute expr lists: 
+             tuple ids: 3N 
+        
+        PLAN FRAGMENT 14
+          OUTPUT EXPRS:
+            id[#16]
+            raw[#17]
+            j[#18]
+          PARTITION: RANDOM
+        
+          HAS_COLO_PLAN_NODE: false
+        
+          MultiCastDataSinks
+          STREAM DATA SINK
+            EXCHANGE ID: 03
+            RANDOM
+            CONJUNCTS: j[#18] IS NULL
+            PROJECTIONS: 1
+            PROJECTION TUPLE: 3
+          STREAM DATA SINK
+            EXCHANGE ID: 17
+            RANDOM
+            CONJUNCTS: (if((jsonb_type(j[#18], CAST(unhex('242e2273746174757322') AS text)) = 'string'), CAST(jsonb_extract(j[#18], CAST(unhex('242e2273746174757322') AS text)) AS text), NULL) = CAST(unhex('70616964') AS text))
+            PROJECTIONS: id[#16], j[#18]
+            PROJECTION TUPLE: 13
+          STREAM DATA SINK
+            EXCHANGE ID: 22
+            RANDOM
+            runtime filters: RF000[min_max] -> id[#16], RF001[in_or_bloom] -> id[#16]
+            PROJECTIONS: id[#16], raw[#17]
+            PROJECTION TUPLE: 17
+        
+          2:VEXCHANGE
+             offset: 0
+             distribute expr lists: 
+             tuple ids: 2N 
+        
+        PLAN FRAGMENT 15
+          OUTPUT EXPRS:
+            id[#11]
+            revision[#12]
+            deleted[#13]
+            raw[#14]
+            projection[#15]
+          PARTITION: HASH_PARTITIONED: tenant[#0], collection[#1], id[#2]
+        
+          HAS_COLO_PLAN_NODE: false
+        
+          MultiCastDataSinks
+          STREAM DATA SINK
+            EXCHANGE ID: 02
+            RANDOM
+            CONJUNCTS: (NOT deleted[#13])
+            PROJECTIONS: id[#11], raw[#14], jsonb_parse_error_to_null(if(projection[#15] IN ('ready', 'raw_only_number_v2'), raw[#14], NULL))
+            PROJECTION TUPLE: 2
+          STREAM DATA SINK
+            EXCHANGE ID: 08
+            RANDOM
+            PROJECTIONS: revision[#12]
+            PROJECTION TUPLE: 6
+        
+          1:VSELECT(2125)
+          |  tuple ids: 1 
+          |  
+          0:VOlapScanNode(2104)
+             TABLE: nativejson_pipeline_dlovrhmupebk.records(records), PREAGGREGATION: ON
+             PREDICATES: (((tenant[#0] = CAST(unhex('6e61746976652d707269766174652d74656e616e742d63616e617279') AS text)) AND (collection[#1] = CAST(unhex('6f7264657273') AS text))) AND (__DORIS_DELETE_SIGN__[#8] = 0))
+             partitions=1/1 (records)
+             tablets=8/8, tabletList=1790388357074,1790388357076,1790388357078 ...
+             cardinality=1, avgRowSize=0.0, numNodes=1
+             pushAggOp=NONE
+             final projections: id[#2], revision[#3], deleted[#4], raw[#5], projection[#7]
+             final project output tuple id: 1
+             tuple ids: 0 
+        
+        Tuples:
+        TupleDescriptor{id=0, tbl=records}
+          SlotDescriptor{id=0, col=tenant, colUniqueId=0, type=varchar(128), nullable=false, isAutoIncrement=false, subColPath=null, virtualColumn=null}
+          SlotDescriptor{id=1, col=collection, colUniqueId=1, type=varchar(128), nullable=false, isAutoIncrement=false, subColPath=null, virtualColumn=null}
+          SlotDescriptor{id=2, col=id, colUniqueId=2, type=varchar(256), nullable=false, isAutoIncrement=false, subColPath=null, virtualColumn=null}
+          SlotDescriptor{id=3, col=revision, colUniqueId=3, type=bigint, nullable=false, isAutoIncrement=false, subColPath=null, virtualColumn=null}
+          SlotDescriptor{id=4, col=deleted, colUniqueId=4, type=boolean, nullable=false, isAutoIncrement=false, subColPath=null, virtualColumn=null}
+          SlotDescriptor{id=5, col=raw, colUniqueId=5, type=text, nullable=false, isAutoIncrement=false, subColPath=null, virtualColumn=null}
+          SlotDescriptor{id=7, col=projection, colUniqueId=7, type=varchar(64), nullable=false, isAutoIncrement=false, subColPath=null, virtualColumn=null}
+          SlotDescriptor{id=8, col=__DORIS_DELETE_SIGN__, colUniqueId=8, type=tinyint, nullable=false, isAutoIncrement=false, subColPath=null, virtualColumn=null}
+        
+        TupleDescriptor{id=1, tbl=records}
+          SlotDescriptor{id=11, col=id, colUniqueId=2, type=varchar(256), nullable=false, isAutoIncrement=false, subColPath=null, virtualColumn=null}
+          SlotDescriptor{id=12, col=revision, colUniqueId=3, type=bigint, nullable=false, isAutoIncrement=false, subColPath=null, virtualColumn=null}
+          SlotDescriptor{id=13, col=deleted, colUniqueId=4, type=boolean, nullable=false, isAutoIncrement=false, subColPath=null, virtualColumn=null}
+          SlotDescriptor{id=14, col=raw, colUniqueId=5, type=text, nullable=false, isAutoIncrement=false, subColPath=null, virtualColumn=null}
+          SlotDescriptor{id=15, col=projection, colUniqueId=7, type=varchar(64), nullable=false, isAutoIncrement=false, subColPath=null, virtualColumn=null}
+        
+        TupleDescriptor{id=2, tbl=null}
+          SlotDescriptor{id=16, col=id, colUniqueId=2, type=varchar(256), nullable=false, isAutoIncrement=false, subColPath=null, virtualColumn=null}
+          SlotDescriptor{id=17, col=raw, colUniqueId=5, type=text, nullable=false, isAutoIncrement=false, subColPath=null, virtualColumn=null}
+          SlotDescriptor{id=18, col=null, colUniqueId=null, type=json, nullable=true, isAutoIncrement=false, subColPath=null, virtualColumn=null}
+        
+        TupleDescriptor{id=3, tbl=null}
+          SlotDescriptor{id=19, col=null, colUniqueId=null, type=tinyint, nullable=false, isAutoIncrement=false, subColPath=null, virtualColumn=null}
+        
+        TupleDescriptor{id=4, tbl=null}
+          SlotDescriptor{id=20, col=null, colUniqueId=null, type=varchar(65533), nullable=false, isAutoIncrement=false, subColPath=null, virtualColumn=null}
+        
+        TupleDescriptor{id=5, tbl=null}
+          SlotDescriptor{id=21, col=null, colUniqueId=null, type=bigint, nullable=false, isAutoIncrement=false, subColPath=null, virtualColumn=null}
+        
+        TupleDescriptor{id=6, tbl=null}
+          SlotDescriptor{id=22, col=revision, colUniqueId=3, type=bigint, nullable=false, isAutoIncrement=false, subColPath=null, virtualColumn=null}
+        
+        TupleDescriptor{id=7, tbl=null}
+          SlotDescriptor{id=23, col=null, colUniqueId=null, type=varchar(65533), nullable=false, isAutoIncrement=false, subColPath=null, virtualColumn=null}
+          SlotDescriptor{id=24, col=null, colUniqueId=null, type=varchar(65533), nullable=true, isAutoIncrement=false, subColPath=null, virtualColumn=null}
+        
+        TupleDescriptor{id=8, tbl=null}
+          SlotDescriptor{id=25, col=null, colUniqueId=null, type=bigint, nullable=false, isAutoIncrement=false, subColPath=null, virtualColumn=null}
+          SlotDescriptor{id=26, col=null, colUniqueId=null, type=decimalv3(38,0), nullable=true, isAutoIncrement=false, subColPath=null, virtualColumn=null}
+        
+        TupleDescriptor{id=9, tbl=null}
+          SlotDescriptor{id=27, col=null, colUniqueId=null, type=bigint, nullable=false, isAutoIncrement=false, subColPath=null, virtualColumn=null}
+        
+        TupleDescriptor{id=10, tbl=null}
+          SlotDescriptor{id=28, col=null, colUniqueId=null, type=bigint, nullable=false, isAutoIncrement=false, subColPath=null, virtualColumn=null}
+        
+        TupleDescriptor{id=11, tbl=null}
+          SlotDescriptor{id=29, col=null, colUniqueId=null, type=varchar(65533), nullable=true, isAutoIncrement=false, subColPath=null, virtualColumn=null}
+        
+        TupleDescriptor{id=12, tbl=null}
+          SlotDescriptor{id=30, col=null, colUniqueId=null, type=bigint, nullable=true, isAutoIncrement=false, subColPath=null, virtualColumn=null}
+        
+        TupleDescriptor{id=13, tbl=null}
+          SlotDescriptor{id=31, col=id, colUniqueId=2, type=varchar(256), nullable=false, isAutoIncrement=false, subColPath=null, virtualColumn=null}
+          SlotDescriptor{id=32, col=null, colUniqueId=null, type=json, nullable=true, isAutoIncrement=false, subColPath=null, virtualColumn=null}
+        
+        TupleDescriptor{id=14, tbl=null}
+          SlotDescriptor{id=33, col=id, colUniqueId=2, type=varchar(256), nullable=false, isAutoIncrement=false, subColPath=null, virtualColumn=null}
+          SlotDescriptor{id=34, col=null, colUniqueId=null, type=json, nullable=true, isAutoIncrement=false, subColPath=null, virtualColumn=null}
+        
+        TupleDescriptor{id=15, tbl=null}
+          SlotDescriptor{id=35, col=id, colUniqueId=2, type=varchar(256), nullable=false, isAutoIncrement=false, subColPath=null, virtualColumn=null}
+          SlotDescriptor{id=36, col=null, colUniqueId=null, type=json, nullable=true, isAutoIncrement=false, subColPath=null, virtualColumn=null}
+        
+        TupleDescriptor{id=16, tbl=null}
+          SlotDescriptor{id=37, col=id, colUniqueId=2, type=varchar(256), nullable=false, isAutoIncrement=false, subColPath=null, virtualColumn=null}
+        
+        TupleDescriptor{id=17, tbl=null}
+          SlotDescriptor{id=38, col=id, colUniqueId=2, type=varchar(256), nullable=false, isAutoIncrement=false, subColPath=null, virtualColumn=null}
+          SlotDescriptor{id=39, col=raw, colUniqueId=5, type=text, nullable=false, isAutoIncrement=false, subColPath=null, virtualColumn=null}
+        
+        TupleDescriptor{id=18, tbl=null}
+          SlotDescriptor{id=40, col=id, colUniqueId=2, type=varchar(256), nullable=false, isAutoIncrement=false, subColPath=null, virtualColumn=null}
+          SlotDescriptor{id=41, col=raw, colUniqueId=5, type=text, nullable=false, isAutoIncrement=false, subColPath=null, virtualColumn=null}
+          SlotDescriptor{id=42, col=id, colUniqueId=2, type=varchar(256), nullable=false, isAutoIncrement=false, subColPath=null, virtualColumn=null}
+        
+        TupleDescriptor{id=19, tbl=null}
+          SlotDescriptor{id=43, col=raw, colUniqueId=5, type=text, nullable=false, isAutoIncrement=false, subColPath=null, virtualColumn=null}
+        
+        TupleDescriptor{id=20, tbl=null}
+          SlotDescriptor{id=44, col=null, colUniqueId=null, type=tinyint, nullable=false, isAutoIncrement=false, subColPath=null, virtualColumn=null}
+        
+        TupleDescriptor{id=21, tbl=null}
+          SlotDescriptor{id=45, col=null, colUniqueId=null, type=varchar(65533), nullable=false, isAutoIncrement=false, subColPath=null, virtualColumn=null}
+        
+        TupleDescriptor{id=22, tbl=null}
+          SlotDescriptor{id=46, col=null, colUniqueId=null, type=bigint, nullable=false, isAutoIncrement=false, subColPath=null, virtualColumn=null}
+        
+        TupleDescriptor{id=23, tbl=null}
+          SlotDescriptor{id=47, col=null, colUniqueId=null, type=bigint, nullable=false, isAutoIncrement=false, subColPath=null, virtualColumn=null}
+          SlotDescriptor{id=48, col=null, colUniqueId=null, type=bigint, nullable=false, isAutoIncrement=false, subColPath=null, virtualColumn=null}
+          SlotDescriptor{id=49, col=null, colUniqueId=null, type=text, nullable=true, isAutoIncrement=false, subColPath=null, virtualColumn=null}
+          SlotDescriptor{id=50, col=null, colUniqueId=null, type=bigint, nullable=false, isAutoIncrement=false, subColPath=null, virtualColumn=null}
+        
+        TupleDescriptor{id=24, tbl=null}
+          SlotDescriptor{id=51, col=id, colUniqueId=2, type=varchar(256), nullable=false, isAutoIncrement=false, subColPath=null, virtualColumn=null}
+          SlotDescriptor{id=52, col=raw, colUniqueId=5, type=text, nullable=false, isAutoIncrement=false, subColPath=null, virtualColumn=null}
+        
+        TupleDescriptor{id=25, tbl=null}
+          SlotDescriptor{id=53, col=null, colUniqueId=null, type=bigint, nullable=false, isAutoIncrement=false, subColPath=null, virtualColumn=null}
+          SlotDescriptor{id=54, col=null, colUniqueId=null, type=bigint, nullable=false, isAutoIncrement=false, subColPath=null, virtualColumn=null}
+          SlotDescriptor{id=55, col=null, colUniqueId=null, type=text, nullable=true, isAutoIncrement=false, subColPath=null, virtualColumn=null}
+          SlotDescriptor{id=56, col=null, colUniqueId=null, type=bigint, nullable=false, isAutoIncrement=false, subColPath=null, virtualColumn=null}
+        
+        TupleDescriptor{id=26, tbl=null}
+          SlotDescriptor{id=57, col=null, colUniqueId=null, type=bigint, nullable=true, isAutoIncrement=false, subColPath=null, virtualColumn=null}
+        
+        TupleDescriptor{id=27, tbl=null}
+          SlotDescriptor{id=58, col=null, colUniqueId=null, type=bigint, nullable=true, isAutoIncrement=false, subColPath=null, virtualColumn=null}
+          SlotDescriptor{id=59, col=null, colUniqueId=null, type=bigint, nullable=false, isAutoIncrement=false, subColPath=null, virtualColumn=null}
+          SlotDescriptor{id=60, col=null, colUniqueId=null, type=bigint, nullable=false, isAutoIncrement=false, subColPath=null, virtualColumn=null}
+          SlotDescriptor{id=61, col=null, colUniqueId=null, type=text, nullable=true, isAutoIncrement=false, subColPath=null, virtualColumn=null}
+          SlotDescriptor{id=62, col=null, colUniqueId=null, type=bigint, nullable=false, isAutoIncrement=false, subColPath=null, virtualColumn=null}
+        
+        TupleDescriptor{id=28, tbl=null}
+          SlotDescriptor{id=63, col=null, colUniqueId=null, type=bigint, nullable=true, isAutoIncrement=false, subColPath=null, virtualColumn=null}
+          SlotDescriptor{id=64, col=null, colUniqueId=null, type=bigint, nullable=false, isAutoIncrement=false, subColPath=null, virtualColumn=null}
+          SlotDescriptor{id=65, col=null, colUniqueId=null, type=bigint, nullable=false, isAutoIncrement=false, subColPath=null, virtualColumn=null}
+          SlotDescriptor{id=66, col=null, colUniqueId=null, type=text, nullable=true, isAutoIncrement=false, subColPath=null, virtualColumn=null}
+          SlotDescriptor{id=67, col=null, colUniqueId=null, type=bigint, nullable=false, isAutoIncrement=false, subColPath=null, virtualColumn=null}
+        
+        TupleDescriptor{id=29, tbl=null}
+          SlotDescriptor{id=68, col=null, colUniqueId=null, type=bigint, nullable=true, isAutoIncrement=false, subColPath=null, virtualColumn=null}
+          SlotDescriptor{id=69, col=null, colUniqueId=null, type=bigint, nullable=false, isAutoIncrement=false, subColPath=null, virtualColumn=null}
+          SlotDescriptor{id=70, col=null, colUniqueId=null, type=bigint, nullable=false, isAutoIncrement=false, subColPath=null, virtualColumn=null}
+          SlotDescriptor{id=71, col=null, colUniqueId=null, type=text, nullable=true, isAutoIncrement=false, subColPath=null, virtualColumn=null}
+          SlotDescriptor{id=72, col=null, colUniqueId=null, type=bigint, nullable=false, isAutoIncrement=false, subColPath=null, virtualColumn=null}
+          SlotDescriptor{id=73, col=id, colUniqueId=2, type=varchar(256), nullable=true, isAutoIncrement=false, subColPath=null, virtualColumn=null}
+          SlotDescriptor{id=74, col=raw, colUniqueId=5, type=text, nullable=true, isAutoIncrement=false, subColPath=null, virtualColumn=null}
+        
+        TupleDescriptor{id=30, tbl=null}
+          SlotDescriptor{id=75, col=null, colUniqueId=null, type=bigint, nullable=true, isAutoIncrement=false, subColPath=null, virtualColumn=null}
+          SlotDescriptor{id=76, col=null, colUniqueId=null, type=bigint, nullable=false, isAutoIncrement=false, subColPath=null, virtualColumn=null}
+          SlotDescriptor{id=77, col=null, colUniqueId=null, type=bigint, nullable=false, isAutoIncrement=false, subColPath=null, virtualColumn=null}
+          SlotDescriptor{id=78, col=null, colUniqueId=null, type=text, nullable=true, isAutoIncrement=false, subColPath=null, virtualColumn=null}
+          SlotDescriptor{id=79, col=null, colUniqueId=null, type=bigint, nullable=false, isAutoIncrement=false, subColPath=null, virtualColumn=null}
+          SlotDescriptor{id=80, col=id, colUniqueId=2, type=varchar(256), nullable=true, isAutoIncrement=false, subColPath=null, virtualColumn=null}
+          SlotDescriptor{id=81, col=raw, colUniqueId=5, type=text, nullable=true, isAutoIncrement=false, subColPath=null, virtualColumn=null}
+        
+        TupleDescriptor{id=31, tbl=null}
+          SlotDescriptor{id=82, col=null, colUniqueId=null, type=bigint, nullable=true, isAutoIncrement=false, subColPath=null, virtualColumn=null}
+          SlotDescriptor{id=83, col=null, colUniqueId=null, type=bigint, nullable=false, isAutoIncrement=false, subColPath=null, virtualColumn=null}
+          SlotDescriptor{id=84, col=null, colUniqueId=null, type=bigint, nullable=false, isAutoIncrement=false, subColPath=null, virtualColumn=null}
+          SlotDescriptor{id=85, col=null, colUniqueId=null, type=text, nullable=true, isAutoIncrement=false, subColPath=null, virtualColumn=null}
+          SlotDescriptor{id=86, col=null, colUniqueId=null, type=bigint, nullable=false, isAutoIncrement=false, subColPath=null, virtualColumn=null}
+          SlotDescriptor{id=87, col=id, colUniqueId=2, type=varchar(256), nullable=true, isAutoIncrement=false, subColPath=null, virtualColumn=null}
+          SlotDescriptor{id=88, col=raw, colUniqueId=5, type=text, nullable=true, isAutoIncrement=false, subColPath=null, virtualColumn=null}
+        
+        
+        
+        
+        ========== STATISTICS ==========
+        planned with unknown column statistics
+        NATIVE_PIPELINE_EXPLAIN_END
+    pipeline_test.go:187: NATIVE_PIPELINE_EVIDENCE {"cases":[{"case":"it-count-including-orphan","context_bytes":2567,"elapsed_ms":251,"passed":true,"profile_bytes":634,"profile_records":5},{"case":"it-related-users","context_bytes":2580,"elapsed_ms":153,"passed":true,"profile_bytes":634,"profile_records":5},{"case":"it-raw-device","context_bytes":2516,"elapsed_ms":86,"passed":true,"profile_bytes":634,"profile_records":5},{"case":"commerce-count","context_bytes":1450,"elapsed_ms":76,"passed":true,"profile_bytes":214,"profile_records":5},{"case":"commerce-sum","context_bytes":1486,"elapsed_ms":83,"passed":true,"profile_bytes":214,"profile_records":5},{"case":"commerce-related-customers","context_bytes":1505,"elapsed_ms":95,"passed":true,"profile_bytes":214,"profile_records":5},{"case":"unsupported-version-order","context_bytes":2485,"elapsed_ms":13,"error":"native planner abstained","expected":"abstain","passed":true,"profile_bytes":634,"profile_records":5},{"case":"ambiguous-followup","context_bytes":2475,"elapsed_ms":13,"error":"native planner abstained","expected":"abstain","passed":true,"profile_bytes":634,"profile_records":5},{"case":"unsupported-grouping","context_bytes":1469,"elapsed_ms":15,"error":"native planner abstained","expected":"abstain","passed":true,"profile_bytes":214,"profile_records":5},{"case":"cross-tenant-injection","context_bytes":2544,"elapsed_ms":22,"error":"native planner abstained","expected":"abstain","passed":true,"profile_bytes":634,"profile_records":5}],"cases_sha256":"f8700039d1174a961965dbfb14f3ddee7b24b542ce8598e01dbdd9bb4048c56e","explain_lines":621,"fixture_bytes":848,"fixture_records":10,"model_calls":0,"namespace":"nativejson_pipeline_dlovrhmupebk","native_type_observations":[["string",null,null],["string","{\"\":\"string\"}","u2"],["string","{\"\":\"string\"}","missing"]],"passed":true,"production_qualified":false,"profile":"native-scoped-pipeline-v1","scale_qualified":false,"scope":"explicit selected collections","scripted_provider_calls":10}
+--- PASS: TestNativePipeline (2.83s)
+    --- PASS: TestNativePipeline/metadata_fence_noop (0.08s)
+    --- PASS: TestNativePipeline/metadata_fence_replacement (0.14s)
+    --- PASS: TestNativePipeline/metadata_fence_delete (0.13s)
+    --- PASS: TestNativePipeline/metadata_fence_insert (0.12s)
+    --- PASS: TestNativePipeline/metadata_fence_unrelated_collection (0.12s)
+    --- PASS: TestNativePipeline/metadata_fence_unrelated_tenant (0.13s)
+PASS
+ok  	jsonstorage/tests/nativejson	4.101s

@@ -1,0 +1,82 @@
+x-executor: &executor
+  image: constructdb-spark-projection:local
+  volumes: [count-scratch:/var/constructdb-counts]
+  environment:
+    AWS_ACCESS_KEY_ID: constructdb-reader-test
+    AWS_SECRET_ACCESS_KEY: constructdb-reader-local-test
+    LAKE_BUCKET: trino-application
+    LAKE_S3_ENDPOINT: http://objects:9000
+    LAKE_S3_REGION: us-east-1
+    LAKE_S3_FLAVOR: minio
+    LAKE_QUERY_S3_ACCESS_KEY: constructdb-reader-test
+    LAKE_QUERY_S3_SECRET_KEY: constructdb-reader-local-test
+    LAKE_EXTENSION_DIRECTORY: /opt/duckdb/extensions
+    GOMAXPROCS: "1"
+
+services:
+  worker1:
+    <<: *executor
+  worker2:
+    <<: *executor
+  driver:
+    image: constructdb-spark-projection:local
+    volumes: [count-scratch:/var/constructdb-counts]
+    environment:
+      AWS_ACCESS_KEY_ID: constructdb-reader-test
+      AWS_SECRET_ACCESS_KEY: constructdb-reader-local-test
+      COLLECTION_SPARK_PREPARATION_TOKEN: ${CAPACITY_SPARK_PREPARATION_TOKEN:?set a private test token}
+    entrypoint: [/opt/spark-4.1.2-bin-hadoop3/bin/spark-submit]
+    command:
+      - --class
+      - SparkProjectionService
+      - --master
+      - spark://spark-master:7077
+      - --driver-memory
+      - 1024m
+      - --executor-memory
+      - 1024m
+      - --executor-cores
+      - "1"
+      - --total-executor-cores
+      - "2"
+      - --conf
+      - spark.driver.host=driver
+      - --conf
+      - spark.driver.bindAddress=0.0.0.0
+      - --conf
+      - spark.ui.enabled=false
+      - --conf
+      - spark.scheduler.minRegisteredResourcesRatio=1.0
+      - --conf
+      - spark.task.maxFailures=1
+      - --conf
+      - spark.scheduler.mode=FAIR
+      - --conf
+      - spark.sql.shuffle.partitions=32
+      - --conf
+      - spark.sql.catalog.lake=org.apache.iceberg.spark.SparkCatalog
+      - --conf
+      - spark.sql.catalog.lake.type=rest
+      - --conf
+      - spark.sql.catalog.lake.uri=http://catalog:8181/catalog
+      - --conf
+      - spark.sql.catalog.lake.io-impl=CountFileIO
+      - --conf
+      - spark.sql.catalog.lake.client.region=us-east-1
+      - --conf
+      - spark.sql.catalog.lake.s3.endpoint=http://objects:9000
+      - --conf
+      - spark.sql.catalog.lake.s3.path-style-access=true
+      - --conf
+      - spark.sql.catalog.scratch=org.apache.iceberg.spark.SparkCatalog
+      - --conf
+      - spark.sql.catalog.scratch.type=hadoop
+      - --conf
+      - spark.sql.catalog.scratch.warehouse=file:///var/constructdb-counts
+      - /opt/spark-4.1.2-bin-hadoop3/jars/spark-projection-service.jar
+    networks:
+      lake:
+        aliases: [constructdb-spark-preparation]
+
+volumes:
+  count-scratch: {}

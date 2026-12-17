@@ -1,0 +1,112 @@
+{
+  "gate": "P4.V large-collection mutation and readiness",
+  "prior_gate": "../large-mutation-2026-11-18/assessment.json",
+  "decision": "PASS for the DuckDB within-cut reducer. Trino native spill rejected. The large-collection API gate remains open.",
+  "source": {
+    "tenant": "large_mutation_1795012804",
+    "collection": "assets",
+    "raw_records": 3145728,
+    "raw_bytes": 775421952,
+    "occurrence_table": "lake.fieldvalue.occurrences_v2_s0005",
+    "occurrence_table_uuid": "01a1b87c-b2f1-7b02-b015-49daf6251f45",
+    "occurrence_snapshot": "3282839878873216029",
+    "occurrences": 16777216,
+    "retained_admission": "retained-entry.json",
+    "retained_batch": "retained-batch.json"
+  },
+  "trino": {
+    "protocol": "protocol.json",
+    "profile": "Trino 483; two 1-CPU/2-GiB workers; 768-MiB worker JVM; 256 MB query user memory per node; 120-second query deadline",
+    "spill_candidate": "Native ZSTD aggregation spill; 1 GiB per query per node and 2 GiB per node; memory revoking threshold .45 and target .25",
+    "restart_guard": {
+      "decision": "Resumed API setup stopped without dispatching a new count query or mutations. A previously registered query had no retrievable terminal result after the coordinator restart. No source-use protection or durable admission was modified.",
+      "query": "20261117_180346_07314_ng6k4",
+      "http_status": 410,
+      "complete_cost_ledger": false,
+      "evidence": ["old-query-http-status.txt", "restart-guard.txt", "resume-aborted.txt", "api.log"]
+    },
+    "private_replay": {
+      "decision": "REJECT: member aggregation hit the unchanged query deadline before completing",
+      "query": "20261118_151229_00000_s2pwy",
+      "error": "EXCEEDED_TIME_LIMIT",
+      "elapsed_seconds": 120,
+      "cpu_seconds": 87.6,
+      "spilled_bytes": 1090017606,
+      "partial_output_rows": 5447307,
+      "peak_task_user_bytes": 178497978,
+      "peak_task_total_bytes": 343034424,
+      "published": false,
+      "evidence": ["component.log", "member-profile.json"]
+    }
+  },
+  "duckdb": {
+    "scope": "The existing DuckDB worker's production reducer, using the same pinned Iceberg occurrence cut. Private artifacts only.",
+    "limits": "1 CPU; 2 GiB cgroup memory; no swap; 512 MiB DuckDB buffer; 2 GiB spill; 1 engine thread",
+    "baseline": {
+      "decision": "REJECT: global noise-consistency merge exhausted the fixed spill allowance",
+      "elapsed_seconds": 106.73,
+      "evidence": ["reference.log", "reference-cause.log", "reference-cause-cgroup.txt"]
+    },
+    "candidate": {
+      "change": "Reduce partials by value digest range after exact parent reduction by record range. Compare noise extrema within each value range, reclaim temporary shards as they are consumed and sort the unique output using the existing artifact order.",
+      "initial_run": {
+        "decision": "Reduction completed; test rejected a mismatch against the separate posting index population. Posting nomination excludes known noise and all scalar types except ordinary integers and strings. It cannot establish the occurrence-derived membership count.",
+        "elapsed_seconds": 140.762,
+        "cpu_seconds": 115.269,
+        "peak_cgroup_bytes_including_cache": 2147483648,
+        "oom_kills": 0,
+        "peak_swap_bytes": 0,
+        "memberships": 14680064,
+        "posting_memberships_used_as_expected": 14155776,
+        "occurrences": 16777216,
+        "distinct_value_rows": 3670024,
+        "evidence": ["value-ranges.log", "value-ranges-cgroup.txt", "value-ranges-build-receipt.txt"]
+      },
+      "whole_cut_oracle": {
+        "decision": "The production reduction completed again. The independent whole-cut sort exceeded its own 2 GiB spill cap before comparison.",
+        "elapsed_reducer_seconds": 135.855,
+        "evidence": ["value-oracle.log", "value-oracle-cgroup.txt", "value-oracle-build-receipt.txt"]
+      },
+      "same_process_range_oracle": {
+        "decision": "The production reduction completed. The cgroup recorded one OOM kill during the independent comparison phase. The verifier now runs in another process against the exact saved private plan.",
+        "elapsed_reducer_seconds": 138.686,
+        "reducer_peak_cgroup_bytes_including_cache": 2147295232,
+        "evidence": ["range-oracle.log", "range-oracle-cgroup.txt", "range-oracle-build-receipt.txt"]
+      },
+      "isolated_reducer": {
+        "decision": "PASS: production-shaped reduction completed on the exact retained cut under unchanged process and spill caps. The persisted plan is private to the independent verifier.",
+        "elapsed_seconds": 134.341,
+        "cpu_seconds": 117.453,
+        "peak_cgroup_bytes_including_cache": 2147483648,
+        "oom_kills": 0,
+        "peak_swap_bytes": 0,
+        "value_rows": 3670024,
+        "value_parquet_bytes": 126211996,
+        "source_proof": "bf5c674455d3db2f53272a8d0951ecb64029e3843e68a103fda5d55da1182686",
+        "evidence": ["isolated-reducer.log", "isolated-reducer-cgroup.txt", "isolated-oracle-build-receipt.txt"]
+      },
+      "independent_oracle": {
+        "decision": "PASS: each value's parent membership count, occurrence count and noise flag match the pinned source. The source-bound artifact and field totals verified.",
+        "method": "Separate process reads the saved plan and projects the exact cut to one private Parquet file. Each hex digest prefix is ordered by field, type, digest and parent. Adjacent distinct parents and summed occurrences are checked against every saved value row.",
+        "elapsed_seconds": 79.20,
+        "memberships": 14680064,
+        "occurrences": 16777216,
+        "matched_distinct_values": 3670024,
+        "oom_kills": 0,
+        "peak_swap_bytes": 0,
+        "evidence": ["isolated-oracle.log", "isolated-oracle-cgroup.txt"]
+      }
+    }
+  },
+  "environment": {
+    "local_vm_disk_gib": [40, 48],
+    "local_vm_cpu_and_memory_unchanged": true,
+    "trino_config_restored": true,
+    "original_apis_restored_and_ready": true,
+    "restoration_evidence": "restored-runtime.txt",
+    "original_source_and_admitted_cut_preserved": true,
+    "cloud_resources": false
+  },
+  "regressions": ["root-tests.log", "trino-controls.log", "value-ranges-controls.log"],
+  "unrun": ["large-collection CRUD and current/pinned query qualification", "hosted-model accuracy"]
+}

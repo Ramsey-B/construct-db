@@ -1,0 +1,39 @@
+{
+  "gate":"P3.S3 minimum wide-write current-query readiness",
+  "protocol":"schema-checkpoint-cache-protocol-2026-10-14.json",
+  "status":"PASS corrected trial and unchanged confirmation; minimum regression closed, sustained practical readiness remains open",
+  "implementation":"Repository-local LRU of immutable decoded checkpoint handles, at most 64 entries / 8MiB encoded bytes across all repository collections. Durable reads still occur; SHA-256 only selects a candidate, exact bytes must match. Current source/limits/range/completeness/CAS checks remain. Range-unit reads, work reads and aggregate restore share it; successful saves retain already validated handles. Eviction/restart recomputes; decoded structures add heap overhead beyond the encoded-byte budget.",
+  "resources":"Unchanged two-CPU/2GiB runner, GOMAXPROCS=2, DuckDB 256MB, 16 range steps and existing worker/query deadlines. No model calls, volume reseed, new service, bucket format or data truncation.",
+  "corrected_trial":{
+    "warehouse":"preflight_1792016957988953676","seconds":26.29,"offers":24,
+    "accepted":5,"late":3,"unready":84,"conflicts":0,"first_answer_ms":3139,
+    "pending_max":2,"schema_pending_max":5,"max_offer_lag_ms":12,"build_changes":33,"ranges":17,
+    "final_generation":13,"drain_ms":296,"unchanged_unit_cache_rows":38,
+    "final_cost":"9007199254741017","during_write_answer_replays_after_restart":true,
+    "restored":341,"reused_units":345,
+    "decoded_cache":{"hits":705,"misses":305,"entries":41,"encoded_bytes":8212005},
+    "phase_ms":{"begin":123,"checkpoint_write":2136,"decode":43,"empty_proofs":20,"encode":1095,"inventory":2292,"merge":72,"profile":2915,"publish":16,"raw_read":1848,"restore":2333,"split":26,"stage":3283,"unit_read":760,"work_read":347},
+    "transient_worker_retry":"Commit verification observed a later committed head during concurrent replacement; automatic reconciliation recovered. All 24 offers and final/current/retained result checks passed. Retained rather than hidden."
+  },
+  "unchanged_confirmation":{
+    "warehouse":"preflight_1792016997566046335","seconds":26.46,"offers":24,
+    "accepted":3,"late":3,"unready":86,"conflicts":0,"first_answer_ms":13283,
+    "pending_max":1,"schema_pending_max":8,"max_offer_lag_ms":1,"build_changes":35,"ranges":17,
+    "final_generation":7,"drain_ms":233,"unchanged_unit_cache_rows":141,
+    "final_cost":"9007199254741017","during_write_answer_replays_after_restart":true,
+    "restored":182,"reused_units":186,
+    "decoded_cache":{"hits":680,"misses":290,"entries":41,"encoded_bytes":8382991},
+    "phase_ms":{"begin":120,"checkpoint_write":2750,"decode":47,"empty_proofs":18,"encode":1097,"inventory":2504,"merge":78,"profile":2568,"publish":9,"raw_read":1843,"restore":1579,"split":19,"stage":3199,"unit_read":1231,"work_read":374}
+  },
+  "interpretation":"Both runs satisfy the unchanged >=3 exact late answers gate, all write offers, exact correlated-array/raw/large-integer-sum oracles and historical restart. 84/86 samples still unready and first-answer time varies 3.14-13.28s. Decode work now occurs inside repository reads/restore: the lower domain decode phase alone is NOT a causal total-CPU claim. Different immutable-file ordering affects prefix reuse. No broad availability or added-resource capacity claim.",
+  "checks":{
+    "host":"Full jsonprofile, schemacatalog and schemapg race suites pass; additional final checkpoint tests cover entry/byte caps, LRU, concurrent eviction, exact equality despite a misindexed hash candidate, mutation isolation and disabled/oversized safe misses. go vet passes.",
+    "wide_lifecycle":{"result":"PASS","seconds":8.06,"widths":[512,2304],"max_session_bytes":3560,"max_scripted_context_fields":8},
+    "heterogeneous_union":{"result":"PASS","seconds":2.10,"paths_before":578,"paths_after":387,"sum_before":"21","sum_after":"29"},
+    "contribution_reuse":{"result":"PASS","seconds":0.46,"coverage":"cold restart, changed/deleted/missing contributions, wrong-prefix/corrupt evidence after warm reads, tenant/collection/limits/range isolation, stale CAS and durable cache pressure"},
+    "refresh_queue":{"result":"PASS","seconds":0.28},
+    "warm_cache_durable_guards":{"result":"PASS","seconds":0.02,"namespace":"checkpoint-cache-1792017065228975078","coverage":"exact handle reused; durable corruption returns no trusted handle; deleted row remains missing despite warmed cache; source scope and cold restart validation"},
+    "native_inventory_guards":{"result":"PASS","seconds":1.55,"namespace":"inventory-guards-1792017077565546939","coverage":"4097 ordered units/prefixes, restart each page, stale/superseded CAS, limits/source isolation, corrupt row/checkpoint recovery, missing entry and delete-link refusal, bounded orphan cleanup, atomic unit batch restart"}
+  },
+  "next":"Continue compatibility-layout bounded field-range inference and remaining inference-population budgets per ROADMAP. Keep sustained readiness, width-dependent profiling/staging and loaded/added-resource capacity as release gates. Do not rerun this exhausted unchanged minimum workload."
+}

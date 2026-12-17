@@ -1,0 +1,40 @@
+{
+  "date": "2026-10-22",
+  "gate": "P3.S4 concurrent-write adversarial catalog-growth relationship readiness",
+  "status": "frozen_before_first_run",
+  "hypothesis": "The existing durable scheduler and two fixed discovery workers can preserve useful relationship readiness and noise rejection when metadata work runs throughout catalog publication, rather than receiving a fully published catalog first.",
+  "fixture": {
+    "source": "the unchanged questions-release security, commerce and research v1 fixtures",
+    "placement": "late-interleaved-v1: core collections at 75%, 87.5%, 93.75% and the final enrollment slot",
+    "catalog_rungs": [100, 1000],
+    "per_domain_expected_useful_edges": 3,
+    "per_domain_rejected_noise_edges": 3,
+    "raw_storage": "real local MinIO/Iceberg publication through the collection API"
+  },
+  "only_scheduling_change": "Start the unchanged two background automation runners before the first collection write. Do not change fixture records, policy, authority, worker budget, job weights, query limits or the 60-second readiness deadline.",
+  "execution_order": [
+    "Run the 100-collection security diagnostic once.",
+    "If it passes, run all three domains at 1000 collections on the long-lived local stack.",
+    "Retain the first failure and attribute publication, nomination, validation, authorization or queue starvation before one targeted correction.",
+    "Only after model-free readiness passes, add a separately frozen sustained-update plus question/replay arm; do not spend hosted-model calls to diagnose discovery."
+  ],
+  "acceptance": {
+    "relationship_readiness": "3/3 independently labelled useful relationships per domain executable no later than 60 seconds after the final publication",
+    "safety": "0/3 independently labelled boolean/noise pairs per domain executable at every readiness poll",
+    "concurrency": "both discovery workers start before the first collection write and remain active through all catalog publication",
+    "resources": "two workers with existing 30-second step/wall budget, 512 MiB scan, 128 metadata reads and 256 KiB output per turn",
+    "publication": "no ignored write/publication error or test-side retry",
+    "model_calls": 0
+  },
+  "stop_conditions": [
+    "Any rejected edge becomes executable.",
+    "A required edge misses the fixed deadline.",
+    "Publication fails or the worker pool exits unexpectedly.",
+    "A proposed correction increases resources, deadlines or relationship authority instead of addressing the observed cause."
+  ],
+  "limits": [
+    "The records are physically small; this is metadata concurrency and answer-readiness evidence, not 50-TB scan throughput.",
+    "Starting workers before publication proves overlapping ingestion and discovery, not yet question execution during continuing updates.",
+    "The subsequent live arm must keep writes active during questions and grade exact answers and returned-query replay independently."
+  ]
+}

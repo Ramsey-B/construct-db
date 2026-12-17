@@ -1,0 +1,65 @@
+sha256 c8013ddcc31652014edc7ad6c7c69b3e6ebbe7d03ba917c28848c558ca05d166 internal/collectionapi/question_discovery.go
+sha256 9372c520b89ed953f8793bf6a55c2707b5df4e98a7a1a23f3c9607de46f2baf5 internal/collectionapi/question_discovery_schema.go
+sha256 a55e72715bfff1c02756e896c01849ca63c46455b803f4017ce01ccbc959a271 internal/collectionapi/questions.go
+sha256 536834ac1b33291e0b069d8222e7cae5d1bd9a635417a8f21ce8ebe52ad3c56a tests/lakecontract/questions_discovery_test.go
+=== RUN   TestLakeQuestionDiscoveryLive
+    questions_discovery_test.go:32: retained warehouse=preflight_1791850315565451381 id=01a13299-ff2e-78e2-a7f7-3ebe4fc9eba8
+    questions_discovery_test.go:46: provider=openai model=gpt-5.4-2026-03-05 discovery=collection-discovery-v1
+=== RUN   TestLakeQuestionDiscoveryLive/opaque
+=== NAME  TestLakeQuestionDiscoveryLive
+    questions_discovery_test.go:91: synthetic decision: {"decision":{"action":"search","search":{"after_collection":"","field_text":"parceltag","limit":20,"text":""}},"version":"collection-discovery-v1"}
+    questions_discovery_test.go:91: synthetic decision: {"decision":{"action":"abstained","clarification":"I found a published collection with a parcelTag field, but your request does not name the collection. Because catalog coverage is not exhaustive, I cannot safely choose a single collection for a value-based cross-collection lookup. Please specify the collection ID or name to query.","reason":"insufficient_context"},"version":"collection-discovery-v1"}
+=== NAME  TestLakeQuestionDiscoveryLive/opaque
+    questions_discovery_test.go:129: status=abstained reason=insufficient_context attempts=2 context_bytes=672 latency_ms=18685
+    questions_discovery_test.go:140: wrong discovery answer {"discovery":{"version":"collection-discovery-v1","coverage":"published_schemas_only","exhaustive":false,"calls":2,"context_bytes":672,"searches":[{"request":{"limit":20,"field_text":"parceltag"},"page":{"collections":[{"collection":"opaque-q7","generation":2}],"coverage":"published_schemas_only","freshness":"unchecked"}}]},"planner_version":"collection-question-v2","status":"abstained","reason":"insufficient_context","clarification":"I found a published collection with a parcelTag field, but your request does not name the collection. Because catalog coverage is not exhaustive, I cannot safely choose a single collection for a value-based cross-collection lookup. Please specify the collection ID or name to query.","attempts":2,"context_bytes":672}
+=== RUN   TestLakeQuestionDiscoveryLive/join
+=== NAME  TestLakeQuestionDiscoveryLive
+    questions_discovery_test.go:91: synthetic decision: {"decision":{"action":"search","search":{"after_collection":"","field_text":"","limit":20,"text":"asset"}},"version":"collection-discovery-v1"}
+    questions_discovery_test.go:91: synthetic decision: {"decision":{"action":"inspect","collection":"assets"},"version":"collection-discovery-v1"}
+    questions_discovery_test.go:91: synthetic decision: {"decision":{"action":"inspect","collection":"people"},"version":"collection-discovery-v1"}
+    questions_discovery_test.go:91: synthetic decision: {"decision":{"action":"select","collections":["assets","people","teams"]},"version":"collection-discovery-v1"}
+    questions_discovery_test.go:91: synthetic decision: {"decision":{"plan":{"any_of":[],"collection":"assets","group_by":[],"mode":"count","output":"assets","predicates":[{"field":"4eeba5a85142a198cb4e222de79ca8cb36fd5572c1b1849f9d40e9e9b2f216e5","op":"eq","side":"teams","value":true}],"relations":["owners","teams"],"sum_field":"","version":"join_tree_v1"},"status":"query"},"version":"collection-question-v2"}
+=== NAME  TestLakeQuestionDiscoveryLive/join
+    questions_discovery_test.go:129: status=answered reason= attempts=5 context_bytes=12348 latency_ms=25792
+=== RUN   TestLakeQuestionDiscoveryLive/exhaustive
+=== NAME  TestLakeQuestionDiscoveryLive
+    questions_discovery_test.go:91: synthetic decision: {"decision":{"action":"abstained","clarification":"I can only scope published catalog collections, and discovery is not exhaustive. For a trustworthy count, please specify the exact collection(s) to include; I cannot cover every collection in the tenant or unpublished schemas from this catalog.","reason":"insufficient_context"},"version":"collection-discovery-v1"}
+=== NAME  TestLakeQuestionDiscoveryLive/exhaustive
+    questions_discovery_test.go:129: status=abstained reason=insufficient_context attempts=1 context_bytes=275 latency_ms=2720
+=== NAME  TestLakeQuestionDiscoveryLive
+    questions_discovery_test.go:45: usage input_tokens=13179 output_tokens=2603
+--- FAIL: TestLakeQuestionDiscoveryLive (52.28s)
+    --- FAIL: TestLakeQuestionDiscoveryLive/opaque (18.69s)
+    --- PASS: TestLakeQuestionDiscoveryLive/join (25.83s)
+    --- PASS: TestLakeQuestionDiscoveryLive/exhaustive (2.72s)
+=== RUN   TestLakeQuestionDiscoveryLive
+    questions_discovery_test.go:32: retained warehouse=preflight_1791850366959743341 id=01a1329a-c7f0-7f03-a713-0354f31f2590
+    questions_discovery_test.go:46: provider=openai model=gpt-5.4-2026-03-05 discovery=collection-discovery-v1
+=== RUN   TestLakeQuestionDiscoveryLive/opaque
+=== NAME  TestLakeQuestionDiscoveryLive
+    questions_discovery_test.go:91: synthetic decision: {"decision":{"action":"search","search":{"after_collection":"","field_text":"parcelTag","limit":20,"text":""}},"version":"collection-discovery-v1"}
+    questions_discovery_test.go:91: synthetic decision: {"decision":{"action":"select","collections":["opaque-q7"]},"version":"collection-discovery-v1"}
+    questions_discovery_test.go:91: synthetic decision: {"decision":{"plan":{"any_of":[],"collection":"opaque-q7","group_by":[],"mode":"records","output":"opaque-q7","predicates":[{"field":"257493b7305b60c6531595c33f9390499ebe6c0fe05e3a5c2e6f253ea7d0da28","op":"eq","side":"opaque-q7","value":"P-2"}],"relations":[],"sum_field":"","version":"join_tree_v1"},"status":"query"},"version":"collection-question-v2"}
+=== NAME  TestLakeQuestionDiscoveryLive/opaque
+    questions_discovery_test.go:129: status=answered reason= attempts=3 context_bytes=2314 latency_ms=12245
+=== RUN   TestLakeQuestionDiscoveryLive/join
+=== NAME  TestLakeQuestionDiscoveryLive
+    questions_discovery_test.go:91: synthetic decision: {"decision":{"action":"search","search":{"after_collection":"","field_text":"","limit":10,"text":"asset"}},"version":"collection-discovery-v1"}
+    questions_discovery_test.go:91: synthetic decision: {"decision":{"action":"inspect","collection":"assets"},"version":"collection-discovery-v1"}
+    questions_discovery_test.go:91: synthetic decision: {"decision":{"action":"inspect","collection":"people"},"version":"collection-discovery-v1"}
+    questions_discovery_test.go:91: synthetic decision: {"decision":{"action":"select","collections":["assets","people","teams"]},"version":"collection-discovery-v1"}
+    questions_discovery_test.go:91: synthetic decision: {"decision":{"plan":{"any_of":[],"collection":"assets","group_by":[],"mode":"count","output":"assets","predicates":[{"field":"4eeba5a85142a198cb4e222de79ca8cb36fd5572c1b1849f9d40e9e9b2f216e5","op":"eq","side":"teams","value":true}],"relations":["owners","teams"],"sum_field":"","version":"join_tree_v1"},"status":"query"},"version":"collection-question-v2"}
+=== NAME  TestLakeQuestionDiscoveryLive/join
+    questions_discovery_test.go:129: status=answered reason= attempts=5 context_bytes=12348 latency_ms=24141
+=== RUN   TestLakeQuestionDiscoveryLive/exhaustive
+=== NAME  TestLakeQuestionDiscoveryLive
+    questions_discovery_test.go:91: synthetic decision: {"decision":{"action":"abstained","clarification":"Cannot choose a trustworthy scope for a tenant-wide count across every collection, especially including unpublished schemas. Available discovery covers published schemas only and is not exhaustive. Please provide an explicit collection scope (one or more specific collections) or limit the request to published, discovered collections.","reason":"insufficient_context"},"version":"collection-discovery-v1"}
+=== NAME  TestLakeQuestionDiscoveryLive/exhaustive
+    questions_discovery_test.go:129: status=abstained reason=insufficient_context attempts=1 context_bytes=275 latency_ms=2518
+=== NAME  TestLakeQuestionDiscoveryLive
+    questions_discovery_test.go:45: usage input_tokens=15962 output_tokens=2176
+--- PASS: TestLakeQuestionDiscoveryLive (43.43s)
+    --- PASS: TestLakeQuestionDiscoveryLive/opaque (12.26s)
+    --- PASS: TestLakeQuestionDiscoveryLive/join (24.21s)
+    --- PASS: TestLakeQuestionDiscoveryLive/exhaustive (2.52s)
+FAIL

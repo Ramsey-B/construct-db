@@ -1,0 +1,70 @@
+{
+  "date": "2026-11-10",
+  "gate": "Owned-file publisher deployment and finite HTTP CRUD/pinned-read regression within the active architecture candidate",
+  "result": "PASS_CRUD_AND_SNAPSHOT_GATE_WITH_BACKGROUND_RETRIES_OBSERVED",
+  "test": {
+    "file": "internal/collectionhost/prepared_live_test.go",
+    "sha256": "5576526b66388b89e6c91e30dadd9ca49491277466aa4125585b182bd885a006",
+    "binary_arguments": "prepared-host.test -test.run '^TestPreparedHostHTTP$' -test.v -test.count=1 -test.timeout=240s",
+    "environment": {
+      "PREPARED_HOST_TEST": "1",
+      "TRINO_SUMMARY_TEST_ENDPOINT": "http://trino:8080",
+      "LAKE_TEST_CONTROL_DSN": "Existing synthetic local control connection, database lake_control",
+      "TRINO_SUMMARY_TEST_CATALOG": "http://catalog:8181",
+      "TRINO_SUMMARY_TEST_OBJECTS": "http://objects:9000",
+      "TRINO_SUMMARY_TEST_WAREHOUSE": "trino_application",
+      "TRINO_SUMMARY_TEST_BUCKET": "trino-application"
+    },
+    "seconds": 34.80,
+    "exit_code": 0,
+    "profiles": [
+      {"executor": "duckdb", "seconds": 7.80, "tenant": "prepared_host_1794366448980295139", "exact_query_results": 12, "direct_get_checks": 3, "mutations": 3},
+      {"executor": "trino", "seconds": 27.00, "tenant": "prepared_host_1794366456667835880", "exact_query_results": 12, "direct_get_checks": 3, "mutations": 3}
+    ],
+    "per_profile_query_accounting": "Six sum/record/page results across creation and replacement; two complete concurrent queries; one initial pinned result; two historical raw replays after replacement and deletion; one current count zero after deletion",
+    "checks": [
+      "Ordinary Config.Open and autonomous application workers; every record mutation uses HTTP, with no manual control-state updates or stepped artifact workers",
+      "Both current root manifests and child artifacts carry conditional publisher SHA-256 metadata and nonempty byte lengths",
+      "Create and full replacement preserve exact original JSON on direct GET",
+      "Two queries overlap replacement; either complete committed version is accepted, partial/wrong/unavailable results are rejected",
+      "Pinned original JSON remains byte-exact after replacement and deletion",
+      "DELETE is admitted, its receipt becomes published, direct GET becomes 404 and a query using refreshed post-delete schema counts zero",
+      "Pinned snapshots close through the public endpoint",
+      "Trino query inventory confirms the prepared native tables and pinned snapshot SQL for record and page execution"
+    ]
+  },
+  "deployment": {
+    "docker_context": "colima-json-capacity",
+    "application_container": "json-storage-count-stream-test-collections-trino-1",
+    "image": "json-storage-query-decision:local",
+    "image_id": "sha256:8c9d4d3c1edc7952a14c1187fa5d914a3d9bba74a6e7a0447aee23fafced3157",
+    "application_binary_sha256": "e9d555f65927b1846092b71bd116538c6671b768f9ae38f7acfa9010cfdc426b",
+    "test_binary_sha256": "cbb7ff82bbd29d67c14ee025f9efb52113b9221e4de1a7b95a35b7329270b21e",
+    "dockerfile_sha256": "3b7c6f60f92015ecd112b8ee874c71931c28aa13de3c2b9b50cd53ab92f5eba3",
+    "health": "healthy",
+    "application_default": "duckdb",
+    "application_cpus": 3,
+    "application_memory_bytes": 6442450944,
+    "trino": "Existing coordinator plus two workers, each 1 CPU/2 GiB; unchanged",
+    "changes": "Recreated application service only; preserved named bucket/control/runtime volumes and all resource limits. Decision image now replaces inherited internal source and builds the real application binary alongside tests instead of inheriting an older executable."
+  },
+  "initial_failures_preserved": [
+    "First extended Trino fixture passed writes, GETs and pinned replay, then received HTTP 409 on a post-delete count using the initial schema generation. Corrected the test to fetch the published post-delete schema before constructing that direct generation-bound query; no runtime validation removed. Test failed after 15.21 seconds.",
+    "First dual-profile fixture constructed a Trino inspection client even when DuckDB configuration intentionally omitted the Trino endpoint. DuckDB setup failed with invalid Trino origin; Trino passed in 15.96 seconds. Corrected only the inspection-client setup to run for Trino."
+  ],
+  "background_observations": {
+    "membership": "Repeated membership projection generation failures with class *errors.joinError+*errors.errorString; prior exact generation retained. Work is namespace-wide and the responsible scopes/cause were not established by this test.",
+    "reclamation": "Several projection artifact reclamation unresolved messages during the DuckDB arm; objects retained for retry. Native-bound artifacts require a registration-aware cleaner, but these messages alone do not establish the specific failing object or cause.",
+    "shutdown": "Context-canceled/duckdb-interrupt background logs occurred during orderly worker cancellation.",
+    "conclusion": "Passing foreground CRUD is not proof that background derivation/reclamation debt drains. Resolve or explicitly account for these retries in the existing architecture gate, not a new independent roadmap."
+  },
+  "regression": {
+    "command": "go test ./internal/collectionhost ./internal/collectionapi ./tests/architecture -count=1 -timeout=90s",
+    "result": "pass: 1.125s / 8.950s / 6.796s",
+    "static_checks": "go vet ./internal/collectionhost passed",
+    "prior_full_suite": "Full Go suite from the preceding implementation remains historical evidence; not rerun in this deployment turn"
+  },
+  "cleanup": "Removed only the verified 3.8-GB regenerable /root/.cache/go-build in the old count-capacity-worker-20261104 scratch container, then stopped that sleep-only container again. Its /tmp data/logs and all named volumes were preserved. Final test records remain as isolated local evidence; final retained snapshots were closed via API. Earlier failed-test pins expire through their existing lifecycle.",
+  "not_claimed": ["scale acceptance", "live-model accuracy", "throughput comparison between engines", "background backlog health", "new source/cross-unit completeness certificate", "read-only query role enforcement", "removal of foreground query guards"],
+  "cost": {"aws_calls": 0, "model_calls": 0, "new_services": 0}
+}

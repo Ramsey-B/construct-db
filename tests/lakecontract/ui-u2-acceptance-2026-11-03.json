@@ -1,0 +1,74 @@
+{
+  "schema": "constructdb-ui-u2-acceptance-v1",
+  "date": "2026-11-03",
+  "result": "pass",
+  "roadmap_gate": "U2",
+  "scope": "human meaning edits from catalog screens",
+  "mutations": {
+    "collection_tags": ["replace", "clear confirmation", "stale revision rejection", "restore fixture tags"],
+    "descriptions": ["create", "edit", "delete tombstone", "user/generated_hint label"],
+    "relationships": ["draft direct typed pairs", "approve", "revoke tombstone"],
+    "write_retries": false,
+    "query_invalidation": "mutation-specific TanStack Query domains"
+  },
+  "cas_and_identity": {
+    "stale_expected_revision_status": 409,
+    "stale_ui": "shared reload state; no clobber",
+    "client_actor_attempt_status": 400,
+    "returned_actor": "local-operator",
+    "actor_source": "authenticated collection host policy",
+    "description_matches_direct_get": true,
+    "approved_relationship_matches_direct_get": true
+  },
+  "audit": {
+    "store": "ui.audit_events",
+    "tenant_id": "local",
+    "user_id": "local-operator",
+    "successful_and_denied_outcomes_verified": true,
+    "actions": [
+      "collection.tags.replace",
+      "description.write",
+      "description.delete",
+      "relationship.write",
+      "relationship.approve",
+      "relationship.revoke"
+    ],
+    "diff_fields": ["http_status"],
+    "request_prose_recorded": false,
+    "credentials_recorded": false
+  },
+  "read_admission": {
+    "collection_page_limit": 20,
+    "incident_edge_concurrency": 1,
+    "http_429_attempt_limit": 5,
+    "mutation_retry": "none",
+    "conflict_reload": "catalog/details only for tag and description; relationships additionally invalidate incident edges"
+  },
+  "checks": {
+    "go_uihost": "pass",
+    "vitest": {"passed": 20, "failed": 0},
+    "eslint": "pass",
+    "typescript_and_vite_build": "pass",
+    "playwright_production": {
+      "total": 20,
+      "passed": 12,
+      "failed": 0,
+      "profile_inapplicable_skipped": 8,
+      "projects": ["desktop", "mobile-390px"]
+    },
+    "live_api_and_audit_script": "pass"
+  },
+  "environment": {
+    "ui_url": "http://127.0.0.1:8092",
+    "collection_url": "http://127.0.0.1:8091",
+    "ui_database_is_configurable": true,
+    "planner_provider": "disabled",
+    "embedding_provider": "disabled",
+    "bulk_data_contract_unchanged": "MinIO/S3 Iceberg/Parquet"
+  },
+  "limitations": [
+    "relationship screen editor covers direct one-to-four-pair declarations; registered transform authoring remains API-only",
+    "large-catalog clustering and bundle/performance qualification remain U8",
+    "tenant-visible audit browsing remains U19"
+  ]
+}

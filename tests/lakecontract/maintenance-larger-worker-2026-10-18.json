@@ -1,0 +1,111 @@
+{
+  "date": "2026-10-18",
+  "gate": "P3.S3 versioned durable larger-layout maintenance worker",
+  "verdict": "PASS: existing durable worker executes and recovers v2 larger-data/ordinary-manifest jobs in CLI and reused-process modes. Concurrent read/admission and post-publication accuracy pass. Collection-host wiring and adaptive enqueue remain open.",
+  "protocol": "maintenance-larger-worker-protocol-2026-10-18.json",
+  "implementation": {
+    "durable_spec": "MaintenanceSpec Version=2 accepts only Kind=data/DataLayout=larger-v1 or Kind=manifests/empty layout, both without bucket scope. V1 retains its scoped two-file contract. No new tables or migrations.",
+    "transport": "CLI and bounded newline-JSON v2 frames carry the pinned layout. Result layout must match even for replay. Per-frame configuration/budgets reset; legacy frames cannot inherit a larger profile. Unrecognized specs or mismatched replies refuse.",
+    "worker": "Existing RequestMaintenance generation CAS, immutable bound base, RunMaintenance recovery, independent query reads and bounded publication handoff unchanged. Ordinary manifest prerequisites use separate bounded durable generations.",
+    "limits": "Existing 10s worker attempt, 16KiB request/1MiB reply/4KiB stderr; larger job fixed 28MiB input/32 files, shared 32MiB write,64MiB read,8MiB metadata,256 opens. Child Go soft target256MiB. No automatic enqueue or scoped larger profile."
+  },
+  "component": {
+    "normal": "Focused worker tests and full lakerecords/collectionhost/collectionapi suites pass; full isolated maintenance module passes.",
+    "race": "Focused worker process/spec/result binding tests and full isolated maintenance module pass.",
+    "static": "go vet lakerecords/lakecontract and isolated maintenance module passes.",
+    "coverage": [
+      "v1/v2 spec validation",
+      "legacy budget preservation",
+      "per-frame profile isolation",
+      "wrong/missing layout result rejection including replay",
+      "child death, deadline, malformed/mismatched/oversized frames",
+      "same-job reconnect and bounded serialized wait"
+    ]
+  },
+  "bucket": {
+    "log": "maintenance-larger-worker-2026-10-18.log",
+    "recovery_seconds": 41.65,
+    "recovery_modes": [
+      "one-shot CLI",
+      "reused serial child"
+    ],
+    "handoff_cases": 2,
+    "fault_cases": 8,
+    "recovery_coverage": [
+      "reservation/binding interruptions",
+      "reconstructed admission/job state",
+      "same-generation request replay and changed-spec refusal",
+      "bounded slot/backpressure/fair publication turn",
+      "independent collection and held reads",
+      "late process start replay",
+      "real delayed old commit rejected after successor publication",
+      "lost successful commit response reconciled",
+      "wrong base and operation kind rejected"
+    ],
+    "concurrent_seconds": 10.36,
+    "warehouse": "preflight_1792381446224765719",
+    "seed_records": 160,
+    "aggregate_checks": 10,
+    "writes": 3,
+    "write_kinds": [
+      "replacement",
+      "delete",
+      "insert"
+    ],
+    "actual_rewrite_input_bytes": 10992963,
+    "removed_data_files": 10,
+    "layout": "larger-v1",
+    "concurrency": "Real RunMaintenance and publication worker with deterministic catalog commit barrier. Held and fresh-capture count/sum reads succeed while the commit is blocked; writes are admitted then published after the bounded handoff. No schema wait or read barrier.",
+    "old_sum": "12720",
+    "current_sum": "15719",
+    "live_count": 160,
+    "terminal_exit_code": 0,
+    "terminal_oom_killed": false,
+    "all_column_audit": {
+      "log": "maintenance-larger-worker-columns-2026-10-18.log",
+      "seconds": 1.18,
+      "read_only": true,
+      "rewrite_rows": 160,
+      "untouched_current_rows": 158,
+      "current_physical_rows_including_tombstone": 161,
+      "base_snapshot": "2601643942554006545",
+      "rewritten_snapshot": "7756656334560847187",
+      "current_snapshot": "5902001308600912311",
+      "raw_replacement_and_insert_exact": true,
+      "deleted_record_not_found": true,
+      "note": "Additional full-column audit ran on the completed retained fixture, without repeating writes or maintenance; incorporated into the concurrent test for future runs."
+    }
+  },
+  "resources": {
+    "primary_vm": "Original 4CPU/16GiB; no VM resize",
+    "test_container": "2CPU/2GiB shared by test and maintenance child",
+    "bucket": "0.5CPU/512MiB",
+    "control_database": "0.5CPU/512MiB",
+    "catalog": "1CPU/768MiB",
+    "sampled_recovery_memory_peak_bytes": 197324800,
+    "sampled_recovery_max_oom_events": 0,
+    "measurement_note": "Memory sample precedes the concurrency case; terminal container state is not a final cgroup peak/cap-event audit. Not a throughput or scale comparison."
+  },
+  "failures": [
+    {
+      "kind": "test-container build",
+      "detail": "Partial source copy exposed stale dependency packages (missing schema/field APIs); no workload ran. Synchronizing current internal packages and module files resolved compilation.",
+      "production_fix": false
+    }
+  ],
+  "limitations": [
+    "Requested-job worker/library qualification, not opt-in collection-host deployment integration.",
+    "Automatic candidate discovery/enqueue and adaptive layout selection are not implemented.",
+    "No repeat of the retained 33,533-record cold gate or new live-model calls.",
+    "Small controlled concurrency/recovery fixtures, not sustained-ingestion or independent-hardware capacity qualification.",
+    "Persistent unresolved maintenance can still block publication for its collection; safety fencing is unchanged."
+  ],
+  "cleanup": {
+    "query_owners": 0,
+    "query_uses": 0,
+    "mutation_uses": 0,
+    "concurrent_slot": "generation2 complete=true active=false",
+    "all_bucket_data_snapshots_and_guard_volumes_retained": true,
+    "original_services": "All seven original services restored healthy; test stack stopped. Primary remains 4CPU/16GiB, secondary stopped at 8CPU/24GiB. Bucket/PostgreSQL retain original 0.5CPU quotas."
+  }
+}

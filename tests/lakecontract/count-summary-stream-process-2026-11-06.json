@@ -1,0 +1,142 @@
+{
+  "gate": "P4.V streaming correction: guarded execution and real Iceberg publication",
+  "date": "2026-11-06",
+  "result": "pass_local_staged_correctness",
+  "default_runtime": "v1 unchanged; CountSummaryRuntimeConfig.Stream is explicit opt-in",
+  "environment": {
+    "docker_context": "colima-json-capacity",
+    "compose": "tests/lakecontract/compose.count-summary-stream.yaml",
+    "dockerfile": "tests/lakecontract/Dockerfile.count-stream-process-test",
+    "image": "count-stream-process-test:20261106-5",
+    "image_manifest_list": "sha256:ed1c5dbae700d7fe0d486bc5617b06a587c83580f1604cba95ff98faa6c6fa03",
+    "image_config": "sha256:4c644547ce4d46c417af365886314053d2822280fa468721b57491c37686d1ca",
+    "worker_rebuilt_from_current_source": true,
+    "worker_container_cpus": 2,
+    "worker_container_memory_bytes": 536870912,
+    "worker_container_swap_bytes": 0,
+    "child_memory_bytes": 402653184,
+    "child_swap_bytes": 0,
+    "child_pids": 128,
+    "child_outer_deadline_seconds": 20,
+    "engine_memory_mib": 128,
+    "engine_spill_mib": 256,
+    "storage": "Existing isolated disk volumes for MinIO, PostgreSQL and worker staging; real Lakekeeper catalog",
+    "cgroup_setup": "Disposable privileged container with private cgroup namespace; no host bind mounts. Existing count-task-cgroup-entrypoint.sh delegates child subtree. Not production provisioning.",
+    "aws_calls": 0,
+    "model_calls": 0
+  },
+  "test_command": "/tmp/count-runtime.test '-test.run=^TestCountSummaryStream(ProcessProtocol|ProcessRecovery|IcebergPublication)$' -test.v -test.timeout=90s",
+  "runs": [
+    {
+      "final_image_run": 1,
+      "recovery_seconds": 3.88,
+      "iceberg_publication_seconds": 8.53,
+      "reduction_attempts": 32,
+      "regroup_attempts": 65,
+      "export_attempts": 5,
+      "export_parts": 4,
+      "registration_calls": 5,
+      "registrar_peak_bytes": 20992000,
+      "result": "pass"
+    },
+    {
+      "final_image_run": 2,
+      "recovery_seconds": 3.84,
+      "iceberg_publication_seconds": 8.68,
+      "reduction_attempts": 31,
+      "regroup_attempts": 66,
+      "export_attempts": 6,
+      "export_parts": 5,
+      "registration_calls": 6,
+      "registrar_peak_bytes": 22298624,
+      "result": "pass"
+    }
+  ],
+  "recovery": {
+    "physical_rows": 65536,
+    "original_coarse_units": 4,
+    "transient_windows": 8,
+    "exact_memberships": 64,
+    "occurrences_per_membership": 1024,
+    "concurrent_hosts": 2,
+    "faults": ["kernel OOM after real upload and stdout receipt", "hard deadline after real upload and stdout receipt"],
+    "fault_upload_verified_from_bucket": true,
+    "failed_stdout_discarded": true,
+    "child_cgroup_empty_before_return": true,
+    "source_use_retained_after_kill": true,
+    "no_durable_receipt_from_killed_attempt": true,
+    "production_split_child": "valid source-bound binary partition",
+    "replacement_execution": "production count-summary-worker stream",
+    "stale_completion_and_renewal": "rejected",
+    "lost_completion_ack_replay": "idempotent",
+    "changed_receipt_replay": "rejected"
+  },
+  "iceberg_publication": {
+    "coarse_units": 5,
+    "transient_windows": 17,
+    "source_files": 3,
+    "delete_files": 4,
+    "exact_values": 59,
+    "exact_memberships": 125,
+    "exact_occurrences": 264,
+    "exact_parent_records": 60,
+    "exact_field_measures": [125, 264, 59, 59, 3, 60, 3],
+    "exact_overlap": 59,
+    "real_registration": true,
+    "production_children": ["stream", "reduce (membership, regroup and export)"],
+    "source_capture": "original enrolled Iceberg cut; newer catalog head ignored",
+    "coordinators_recreated_between_turns": true,
+    "post_upload_oom_recovery": ["membership reduction", "regroup", "export"],
+    "pre_and_post_registration_ack_loss": "recovered",
+    "old_pinned_reads": "exact",
+    "partial_generation_visibility": "rejected",
+    "source_release_after_publication": "passed",
+    "scheduling": "Finite staged harness driving actual durable coordinator/worker ports, not concurrent autonomous runtime or scale ladder"
+  },
+  "regressions": {
+    "affected_packages": "go test ./internal/lakerecords ./internal/countworker ./internal/taskprocess -count=1 -timeout=180s: passed (82.718s / 0.904s / 0.163s), after enabling loopback listeners; subsequent changes limited to integration fixtures and documentation",
+    "final_focused": "Stream protocol, runtime assembly and malformed worker input checks passed",
+    "race": "Final stream process protocol, resource deadline, receipt verification and runtime assembly checks passed under -race (2.029s)",
+    "vet": "Final affected packages and cmd/count-summary-worker passed",
+    "documentation": "183 Markdown files / 3501 local destinations / zero broken paths; evidence JSON and source SHA256 hashes verified",
+    "protocol_cases": ["execute", "split", "receipt-free budget", "unknown fields/version/operation", "trailing JSON", "oversized wire", "invalid lease/source/attempt", "mixed or missing response variants", "serialized resource escalation"]
+  },
+  "failed_attempts_retained": [
+    {
+      "image": "count-stream-process-test:20261106-2",
+      "result": "Iceberg fixture stopped after exact reduction: regroup required at least one budget split, observed zero",
+      "correction": "Retain v1 subdivision assertion for v1 geometry. Stream acceptance keeps full independent exact value/parent/field oracle and OOM recovery; no split is required merely to preserve the old execution shape. Membership reduction still exercises resource splits."
+    },
+    {
+      "image": "count-stream-process-test:20261106-3",
+      "result": "Actual registration and exact Iceberg reads completed, but source release rejected because the harness created a second generation while original enrollment remained building",
+      "correction": "Publish the original enrolled generation; do not remove release protection."
+    },
+    {
+      "image": "count-stream-process-test:20261106-4",
+      "result": "Publication turn zero rejected an unsealed source set",
+      "correction": "Drive the existing enrollment coordinator after export in this manually staged fixture. No recapture, guessed coverage or bypass; same lane the autonomous runtime already schedules."
+    },
+    {
+      "command": "Initial unprivileged local Go package suite",
+      "result": "Sandbox denied loopback listener for httptest; rerun with loopback permission passed"
+    }
+  ],
+  "not_claimed": [
+    "autonomous-runtime 1/2/4-worker throughput",
+    "proportional-data/resource scaling",
+    "new concurrent-ingestion or live-model accuracy qualification",
+    "default runtime cutover",
+    "large-footer/repair process-isolated stream publication in this specific fixture"
+  ],
+  "next": "Comparative autonomous-runtime 1/2/4-worker and proportional-data/resource gate, including concurrent writes, frozen exact questions and straightforward DuckDB baseline at unchanged per-worker limits",
+  "source_sha256": {
+    "internal/lakerecords/count_summary_stream_process.go": "40f8110760589f1f8002ed436c79f370847ea8ec96e8186dc1383aace7ff962a",
+    "internal/lakerecords/count_summary_stream_process_test.go": "b6e38e7c799ffa23c15d58063d6ce20731d1cc3c2316416d9fca3d356443594d",
+    "internal/lakerecords/count_summary_runtime.go": "966e4bbd0ee2001e3fd467219963ea36325a149d8eb8bbf60f3c50d7e4075ee2",
+    "internal/lakerecords/count_summary_pipeline_host.go": "d9b7f9c0b6d50c20b2087c22d25b5e92a5289bd1e74c2d2a49d916dfc5a067b6",
+    "internal/countworker/worker.go": "9475db06b70af798b4aeafa16dd20686d6dc4a143a70c361fa4f96223750024c",
+    "cmd/count-summary-worker/main.go": "bf1dfb60ebea72403b1e8f16efa05fdc6e56a438b7fd05adcc1c0ded9c02ad3a",
+    "tests/lakecontract/Dockerfile.count-stream-process-test": "bfa2f0249c2967dbfd66b7e413ad5cc3eb65141c4442b71eda9715f19f9cde03"
+  }
+}

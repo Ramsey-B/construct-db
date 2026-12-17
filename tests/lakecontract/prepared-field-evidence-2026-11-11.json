@@ -1,0 +1,59 @@
+{
+  "date": "2026-11-11",
+  "gate": "architecture acceptance candidate: source-bound field compatibility evidence",
+  "decision": "Summary production, persistence, reuse, aggregation and protected binding pass local gates. Compiler consumption and query-audit replacement are not enabled by this change.",
+  "implementation": {
+    "version": "prepared-field-contract-v1",
+    "measurement": "One aggregate over the already validated changed-unit stage returns total/live parent counts and unknown/invalid counts for physical fields, base types and both supported string formats. Uses shared FieldContract semantics, including every compact-array ancestor/member.",
+    "missing_scalar": "Scalar state 1 alone conflates missing and invalid ancestors. Changed-unit staging validates/prunes the union of scalar paths once per affected record, then evaluates individual ancestor contracts. Only boolean witnesses survive staging, not raw JSON. Missing raw evidence remains unknown.",
+    "durability": "Existing projection_artifact_objects.field_evidence on each child owner; same exact source-unit/layout reuse rules. No new service, per-record control index or model call.",
+    "publication": "Existing 128-file coverage pages validate and sum summaries. All files, including empty and reused units, contribute. Missing legacy evidence leaves the root summary unknown, without payload scans or automatic rewrites.",
+    "binding": "Canonical summary digest in publication_binding.fields_hash, bound to the existing exact namespace/scope/source/snapshot/layout/file-set descriptor. Protected finalization/execution checks it again, including reconstructed historical reads.",
+    "limits": "Summary covers the existing bounded physical projection registry, not every inferred schema field. Uncovered compact groups remain unknown. Constructed-key operator validity and selected-contract matching in compilers are separate work. All existing query audits remain enabled.",
+    "cost": "Additional changed-unit preparation CPU and raw-column reads for ambiguous scalar ancestors; one bounded summary per existing unit/root; metadata merge proportional to file count in existing publication pages. Foreground verification reads the root summary, not per-record evidence. No new matched cost measurement."
+  },
+  "tests": [
+    {
+      "command": "go test ./internal/lakerecords -run '^TestProjection(FieldEvidence|ArtifactWriterValidation|Backfill)' -count=1 -v -timeout=90s",
+      "result": "PASS 1.904s before the additional missing-raw-witness assertion; final whole-package run includes that assertion",
+      "coverage": ["scalar missing/null/type mismatch and malformed ancestor", "nested arrays including nonmatching invalid dates", "ISO leap-day and RFC3339 distinctions", "raw FieldContract oracle comparison", "empty/deleted rows", "unknown raw witness", "257-unit pure merge without mutating inputs", "layout/version/row-count/count-range/field substitution", "overflow", "canonical JSONB digest stability"]
+    },
+    {
+      "command": "go test ./internal/lakerecords ./internal/collectionhost ./internal/execution/trino ./tests/architecture -count=1 -timeout=150s",
+      "result": "PASS",
+      "package_seconds": [53.931, 1.714, 2.106, 7.816]
+    },
+    {
+      "command": "LAKE_INTEGRATION=1 go test ./internal/lakerecords -run '^TestProjection(FileCoverage|Publication|FilesInterrupted|ArtifactReplacement)' -count=1 -timeout=90s",
+      "backend": "Existing local PostgreSQL; unique fixture namespaces",
+      "result": "PASS 10.784s; earlier run PASS 3.891s",
+      "coverage": ["130-unit paged root merge with empty/reused units", "missing legacy child cannot shrink denominator", "mismatched field contracts rejected", "altered root counts rejected before execution and pin finalization", "interrupted publication and unchanged-unit summary reuse", "historical cursor reloading", "legacy guarded behavior"]
+    },
+    {"command": "go vet ./internal/lakerecords ./internal/collectionhost", "result": "PASS"}
+  ],
+  "deployment": {
+    "context": "colima-json-capacity",
+    "project": "json-storage-count-stream-test",
+    "replaced_service": "collections-trino",
+    "image": "sha256:031f48ea3d1573a0ddc61c7e6178f3011e413c600f30ad1f4d57364014c577fd",
+    "application_sha256": "954519f3ccc22ddaa77c69e8d8ff1b19063942f7764f45f6d143dbbf249a6b74",
+    "http_fixture_sha256": "1e0339f324fb5750b368cd6acdda2f7dadbef8d0d765e3c1e961c9736b0d7437",
+    "resources": "Unchanged application 3 CPUs / 6 GiB; unchanged Trino coordinator and two workers 1 CPU / 2 GiB each",
+    "preservation": "Existing bucket data, jobs and credentials retained; no AWS or model calls. Permission fixture removes only its own disposable sentinel/table.",
+    "setup_issue": "First Docker build permission review timed out before command execution. One retry succeeded. No failed workload attempt or resource increase."
+  },
+  "deployed_gate": {
+    "command": "PREPARED_HOST_TEST=1 /usr/local/bin/prepared-host.test -test.run '^TestPrepared(HostHTTP|ReaderIsolation)$' -test.v -test.count=1 -test.timeout=300s",
+    "result": "PASS",
+    "api_elapsed_seconds": 60.15,
+    "exact_query_results": 24,
+    "arms": [
+      {"profile": "duckdb", "elapsed_seconds": 13.77, "tenant": "prepared_host_1794431943292990033", "result": "PASS"},
+      {"profile": "trino", "elapsed_seconds": 46.38, "tenant": "prepared_host_1794431957060722503", "result": "PASS"}
+    ],
+    "checks": ["ordinary HTTP writes publish root/child field evidence and field digest", "exact descriptor and field-summary binding", "CRUD and aggregates", "reads overlapping replacement", "pinned original raw data after replacement/delete", "current empty result", "autonomous empty membership and projection readiness", "zero unreferenced artifact objects in test scopes"],
+    "permission_regression": "PASS 0.49s: storage mutations/multipart, DuckDB remote COPY and Trino DML/DDL/procedure/control-catalog access denied; exact reads succeed",
+    "timing_limit": "Whole fixture arms include preparation and cleanup; not per-query latency or a matched performance benchmark."
+  },
+  "next": "Use exact selected-field compatibility in both existing compilers, preserving raw fallback for unknown/legacy evidence and explicit schema-change behavior; complete constructed-input validity and race/pruning boundaries before removing broad audit scans and running integrated architecture acceptance."
+}

@@ -1,0 +1,62 @@
+{
+  "schema": "constructdb-ui-u3-acceptance-v1",
+  "date": "2026-11-03",
+  "result": "pass",
+  "roadmap_gate": "U3",
+  "scope": "durable screen-aware chat with exact read-only tools",
+  "chat": {
+    "desktop": "resizable collapsible dock with Command-L shortcut",
+    "mobile": "full-screen chat tab retaining catalog context",
+    "stream": ["phase", "tool_started", "tool_finished", "text_delta", "ui_command", "choice", "usage", "error", "done"],
+    "mentions": "collection chips",
+    "stop": "tenant/user/thread-scoped turn cancellation"
+  },
+  "context_and_tools": {
+    "ui_context_validated_per_turn": true,
+    "identity_fields_rejected_at_any_depth": true,
+    "selected_collection": "endpoints",
+    "selected_generation_observed": true,
+    "edge_filter_observed": "unconfirmed",
+    "implicit_selected_collection_field_lookup": true,
+    "typed_navigation": {"kind": "select_collection", "id": "software"},
+    "ask_constructdb": {"question": "How many endpoints are there?", "status": "answered", "exact_count": 4},
+    "abstain_and_clarification_rendering": "unit qualified"
+  },
+  "threads": {
+    "ownership": "tenant and token-derived user",
+    "list_open_rename_delete": true,
+    "rename_and_delete_revision_cas": true,
+    "thread_a_messages": 8,
+    "thread_b_isolation": true
+  },
+  "models_and_usage": {
+    "discovery": "live configured-provider /v1/models",
+    "unavailable_named_model_status": 409,
+    "credential_exposed": false,
+    "stored_fields": ["model", "effort", "prompt_tokens", "completion_tokens", "auto_reason"],
+    "provider_reported_tokens_positive": true,
+    "qualification_provider": "deterministic local fixture; not a production fallback"
+  },
+  "checks": {
+    "go_modelwire_and_uihost": "pass",
+    "vitest": {"passed": 21, "failed": 0},
+    "eslint": "pass",
+    "typescript_and_vite_build": "pass with U8 bundle-size warning retained",
+    "playwright_mocked": {"total": 30, "passed": 12, "failed": 0, "profile_or_live_only_skipped": 18},
+    "playwright_production": {"total": 30, "passed": 17, "failed": 0, "profile_inapplicable_skipped": 13, "workers": 1},
+    "live_api_chat_script": "pass"
+  },
+  "environment": {
+    "ui_url": "http://127.0.0.1:8092",
+    "collection_url": "http://127.0.0.1:8091",
+    "planner_provider": "llama_cpp-compatible qualification fixture",
+    "planner_model": "ui-fixture-agent",
+    "embedding_provider": "disabled",
+    "bulk_data_contract_unchanged": "MinIO/S3 Iceberg/Parquet"
+  },
+  "limitations": [
+    "chat writes require U4 confirmation and mutation tools",
+    "persisted in-chat widgets begin in U5",
+    "large-catalog clustering and bundle/performance qualification remain U8"
+  ]
+}

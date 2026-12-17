@@ -1,0 +1,79 @@
+{
+  "gate": "P1 bounded atomic batch mutations",
+  "result": "pass",
+  "scope": "Set-based Go mutations on actual MinIO/Iceberg/DuckDB, not sustained throughput, durable admission or the query pipeline",
+  "docker_context": "colima-json-qualification",
+  "compose_project": "json-storage-lake-preflight",
+  "platform": "linux_arm64",
+  "duckdb": "v1.5.5",
+  "catalog": "Lakekeeper OSS v0.14.0",
+  "image": "json-storage-lake-preflight-preflight@sha256:fb199222da8967e4f1054d94a0cac8ce7f91f7800fc0e0d41732fded36e612d0",
+  "go_race_instrumentation": true,
+  "race_scope": "Go code; does not instrument native DuckDB C++",
+  "limits": {"records": 128, "input_bytes_including_identity": 8388608, "serialized_staging_bytes": 33554432, "individual_raw_bytes": 1048576},
+  "source_sha256": {
+    "internal/lakerecords/batch.go": "e7f4a8fdc5642bf84c2f5478338a78cd09540e6124cb31b9baad7d32b052b56f",
+    "internal/lakerecords/store.go": "0160f7d282ae3c6d7c425be6973d872b61f55fcde4aa0e52c2b2ad7ec34cd36a",
+    "internal/lakerecords/batch_test.go": "b7232947e3055c3f06e188c2c452d15d2ee0d512c0d4585fb26a30f73e37f57c",
+    "tests/lakecontract/batch_test.go": "499bca0b854822c43579558838ecf6f585aba01864c97231db1b294682689f88",
+    "tests/lakecontract/fault_test.go": "cd8d52b367063c768b97523336830bd4e997d52f4985d081bfdc5332865e4b4e",
+    "tests/lakecontract/Dockerfile": "8a1af944f6d27d17dff04e2494c8adcce22059af97d2a649e35eafc35b53ab2c"
+  },
+  "artifact_locks": "Compose service digests and extension hashes unchanged from preflight-2026-10-09.json",
+  "runs": [
+    {"test": "TestLakeBatchAdapter", "kind": "baseline", "warehouse": "preflight_1791580255949980865", "seconds": 2.65, "result": "pass"},
+    {"test": "TestLakeBatchAdapter", "kind": "unchanged_confirmation", "warehouse": "preflight_1791580291599062295", "seconds": 2.82, "result": "pass"},
+    {"test": "TestLakeBatchMaximum", "kind": "baseline", "warehouse": "preflight_1791580258604197159", "seconds": 1.43, "result": "pass"},
+    {"test": "TestLakeBatchMaximum", "kind": "unchanged_confirmation", "warehouse": "preflight_1791580294420151827", "seconds": 1.47, "result": "pass"},
+    {"test": "TestLakeBatchConflict", "kind": "baseline", "warehouse": "preflight_1791580260034073337", "seconds": 1.31, "result": "pass"},
+    {"test": "TestLakeBatchConflict", "kind": "unchanged_confirmation", "warehouse": "preflight_1791580295895425884", "seconds": 1.30, "result": "pass"},
+    {"test": "TestLakeCatalogLifecycle", "kind": "regression_baseline", "warehouse": "preflight_1791580261240194306", "seconds": 2.07, "result": "pass"},
+    {"test": "TestLakeCatalogLifecycle", "kind": "regression_confirmation", "warehouse": "preflight_1791580297192942898", "seconds": 2.07, "result": "pass"},
+    {"test": "TestLakeRecordAdapter", "kind": "regression_baseline", "warehouse": "preflight_1791580263312163166", "seconds": 4.38, "result": "pass"},
+    {"test": "TestLakeRecordAdapter", "kind": "regression_confirmation", "warehouse": "preflight_1791580299259668299", "seconds": 4.42, "result": "pass"},
+    {"test": "TestLakeInsertConflict", "kind": "regression_baseline", "warehouse": "preflight_1791580267693421153", "seconds": 0.57, "result": "pass"},
+    {"test": "TestLakeInsertConflict", "kind": "regression_confirmation", "warehouse": "preflight_1791580303682069952", "seconds": 0.64, "result": "pass"}
+  ],
+  "observed_batch_layout": [
+    {"case": "64 fresh inserts", "successful_catalog_commits": 1, "history_snapshots_added": 1, "data_files_added": 1},
+    {"case": "63 replacements or tombstones, 8 inserts, 1 current-head replay", "successful_catalog_commits": 1, "history_snapshots_added": 2, "data_files_added": 2},
+    {"case": "72 replacements/recreations with successful response dropped", "history_snapshots_added": 1, "data_files_added": 1, "successful_responses_dropped": 1},
+    {"case": "128 fresh inserts with >4 MiB total raw JSON", "history_snapshots_added": 1, "data_files_added": 1}
+  ],
+  "assertions": [
+    "Invalid, cross-collection, duplicate-key, oversized-count and oversized-input batches fail before opening storage",
+    "Input raw slices are copied and exact bytes returned for every stored fixture row",
+    "All current heads are checked in one statement; any stale precondition rejects the complete batch without a new snapshot",
+    "A mixed MERGE publishes all changes atomically in one successful REST transaction",
+    "Current-head replay and rejected batches issue no catalog commit",
+    "Independent verification compares every member against one committed read cut, not per-record observations",
+    "Lost successful response reconciles all 72 members; explicit retry makes no additional snapshot",
+    "Verification reader outage returns ErrUnknown and no partial results despite the committed 72-record delete batch",
+    "A fresh explicit retry after verification outage recognizes every tombstone without rewriting",
+    "Forced race pauses both complete staged batches before catalog commits; independent reader observes the complete previous state",
+    "Exactly one conflicting REST commit succeeds; the losing batch gets HTTP 409 and its exclusive insertion is absent",
+    "Existing single-record lifecycle, tenant separation, profile incompleteness, stale insert/update and response-loss regressions still pass"
+  ],
+  "earlier_runs_and_failed_assumptions": [
+    {"test": "TestLakeRecordAdapter", "warehouse": "preflight_1791580017093954469", "seconds": 4.53, "result": "pass", "scope": "single-record regression using new MERGE path before batch suite"},
+    {"test": "TestLakeBatchAdapter", "warehouse": "preflight_1791580115685526398", "seconds": 1.44, "result": "fail", "reason": "Expected one history snapshot for mixed MERGE; observed two"},
+    {"test": "TestLakeBatchConflict", "warehouse": "preflight_1791580117125618050", "seconds": 1.27, "result": "fail", "reason": "Same incorrect one-history-snapshot assumption after winner commits"},
+    {"test": "TestLakeBatchAdapter", "warehouse": "preflight_1791580199926947099", "seconds": 2.71, "result": "pass", "scope": "Added explicit REST commit counting; one atomic commit confirmed despite two history snapshots"},
+    {"test": "TestLakeBatchConflict", "warehouse": "preflight_1791580202637612811", "seconds": 1.31, "result": "pass", "scope": "Two commit requests, one success, no partial losing batch"}
+  ],
+  "decision": "Retain maintained set-based MERGE. Distinguish one atomic publication from two internal history snapshots; application read vectors must capture published current snapshots, never arbitrary history entries. No custom snapshot publication code added.",
+  "host_checks": [
+    {"command": "go test -race ./internal/lakerecords ./internal/jsonprofile ./tests/lakecontract", "result": "pass", "docker_tests_enabled": false},
+    {"command": "go vet ./internal/lakerecords ./tests/lakecontract", "result": "pass"},
+    {"command": "go test ./... -run '^$'", "result": "pass", "scope": "root module compile only"}
+  ],
+  "remaining": [
+    "Durable admission, historical operation receipts, automatic bounded recovery, batch scheduling and per-key ordering",
+    "Suppression of unchanged content under a new operation ID",
+    "Owner takeover fencing, pooling/resource budgets, selective mutation scan/pruning as retained data grows",
+    "Projection/query integration and published-current snapshot vectors",
+    "Compaction, orphan/history cleanup and sustained concurrent workload",
+    "No new public API, Aurora or live-model qualification"
+  ],
+  "retention": "Failed and passing warehouses retained; no volumes deleted or existing deployments migrated"
+}

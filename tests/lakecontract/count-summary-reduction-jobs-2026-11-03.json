@@ -1,0 +1,53 @@
+{
+  "gate": "P4.V structural correction step 3: leased bucket-backed split/merge jobs",
+  "status": "local_bucket_execution_and_recovery_pass_durable_adaptive_frontier_open",
+  "date": "2026-11-03",
+  "scope": "Isolated tmpfs MinIO/PostgreSQL on local Docker; Go/DuckDB workers on the host and one deliberately killed subprocess. Registered physical inventory, not automatic Iceberg catalog discovery. No AWS or paid model usage.",
+  "implementation": {
+    "jobs": "internal/lakerecords/count_summary_reduce_jobs.go",
+    "worker": "internal/lakerecords/count_summary_reduce_worker.go",
+    "executor": "internal/lakerecords/count_summary_reduce_executor.go",
+    "tests": "internal/lakerecords/count_summary_reduce_jobs_test.go",
+    "durable_state": "Bounded seed pages/cursor, stable map intervals, immutable job definitions, claims/renewal/attempt fences, winning receipts and needs_split decisions.",
+    "data": "Standard membership Parquet in the bucket; workers download only their bounded inputs and upload immutable attempt outputs. No coordinator-wide membership sort/download/re-upload.",
+    "not_implemented": "The adaptive graph driver is test-only. Autonomous workers execute already-enqueued jobs; production paged frontier planning, final coverage proof and publication remain open."
+  },
+  "fixture": {
+    "source_rows": 64,
+    "position_deleted_rows": 23,
+    "live_rows": 41,
+    "exact_memberships": 8,
+    "map_tasks": 4,
+    "empty_map_tasks": 1,
+    "worker_row_cap": 20,
+    "worker_byte_cap": 1048576,
+    "duckdb_memory_mib": 128,
+    "duckdb_spill_mib": 256,
+    "duckdb_threads": 1,
+    "process_rss_cap": "Not enforced in this gate; a separate process-containment qualification remains required.",
+    "oracle": "Independent Go full-key counts and noise extrema from generated source rows minus explicit delete positions.",
+    "cases": ["wide-array parent", "common value across parents", "duplicate array occurrences", "differently named fields", "cross-task memberships", "empty interval", "uneven key ranges"],
+    "faults": ["manifest upload fails after payload upload", "same-attempt immutable payload replay", "child killed after verified manifest upload before database completion", "expired and superseded completion rejected", "replacement attempt 2 succeeds"]
+  },
+  "validation": {
+    "latest_recovery_repetitions": "10/10 PASS, 10.934s total; nine runs finalized two ranges and one finalized three, all with identical exact answers and the unchanged row cap.",
+    "recovery_command": "COUNT_TASK_CONTROL_TEST=1 LAKE_POSTGRES_DSN=<isolated DSN> COUNT_TASK_MINIO_ENDPOINT=<isolated endpoint> go test ./internal/lakerecords -run '^TestCountSummaryReductionBucketRecovery$' -count=10 -v",
+    "race": "PASS, 20.962s: new reduction gates, membership kernels and existing durable task-control/attempt/source-use/worker tests. Bucket recovery itself 2.26s. Native macOS linker emitted an LC_DYSYMTAB warning.",
+    "repository": "PASS: go test ./...; lakerecords 57.373s. Opt-in bucket tests run separately, not implicitly by this command.",
+    "vet": "PASS: go vet ./internal/lakerecords",
+    "lease_guards": "Heartbeat prevents competing claim after the original lease interval; lease loss cancels execution; source use remains during cancellation until the executor returns; normal release and cancellation with live claims reject; identical completion replay succeeds.",
+    "input_guards": "Duplicate/gapped intervals, changed policy, uncompleted parent, changed receipt, bad range/version/producer and canceled build reject. Lost seed response is recovered through paged replay.",
+    "budget": "Oversized merge records needs_split and stops being claimed. Test coordinator submits bounded splits and merges without raising caps."
+  },
+  "failed_evidence": [
+    "An early fixed-one-split fixture failed when seven of eight keys landed in one range. Replaced that invalid balancing assumption with bounded repeated subdivision; data and worker limits unchanged.",
+    "An early three-repeat run had two passes followed by a map-phase no-work result after one claim, before reduction. Not reproduced in the subsequent ten repetitions or race run. A state/ready-time diagnostic is retained in the test; no root cause is asserted."
+  ],
+  "remaining": [
+    "Durable paged adaptive frontier and complete/non-overlapping final-range proof after coordinator restart",
+    "Automatic captured-Iceberg discovery through the new reduction jobs",
+    "Process-contained reduction memory/scratch qualification and attempt-object reclamation",
+    "Value/parent regroupings and bounded final generation publication",
+    "Added-capacity throughput and end-to-end query accuracy qualification"
+  ]
+}

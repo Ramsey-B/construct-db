@@ -1,0 +1,75 @@
+{
+  "gate": "P3.S1 indexed schema navigation and bounded query field resolution; incremental inference remains next",
+  "date": "2026-10-11 America/Boise",
+  "implementation": {
+    "contract": "schemacatalog.Reader: compact Header, generation-fenced Search, complete-evidence Lookup of at most 32 IDs; engine-independent",
+    "reads": "HTTP readiness, field search and inferred query execution no longer load the complete profile. Query plans request only referenced IDs.",
+    "storage": "Existing PostgreSQL: atomic header/field/full-profile publication with revision CAS; scoped ID primary key; bounded byte-prefix path index; type GIN and pg_trgm text GIN indexes",
+    "consistency": "One repeatable-read snapshot per multi-statement search/lookup; no row locks on readers; stale explicit generations refuse",
+    "migration": "DDL/extension privileges required for initialization. Stop old schema writers. Automatic inference-worker Load backfills legacy indexes one collection at a time at the same revision; indexed requests refuse before backfill. No startup raw-corpus scan or request-time full-profile fallback."
+  },
+  "final_race_enabled_integration_runs": [
+    {
+      "test": "TestLakeSchemaIndexedCatalog",
+      "seconds": [0.38, 0.37],
+      "namespaces": ["schema-index-1791729916249888862", "schema-index-1791729922789937800"],
+      "inferred_fields": 605,
+      "assertions": [
+        "Pages match independent Go substring/type filtering across the complete profiled schema",
+        "Case folding, Unicode, literal percent/underscore/backslash, zero matches and 3000-character paths preserve exact metadata and cursor semantics",
+        "Headers omit fields; pages respect limits; repeated IDs return one selected field; any missing ID refuses the selection",
+        "Tenant and namespace isolation; stale writer/cursor refusal; removed fields disappear",
+        "Corrupting only the retained full-profile payload does not affect Header/Search/Lookup, proving no payload decoding fallback on these reads",
+        "Injected field INSERT failure after header CAS and field DELETE rolls back all changes, retaining old metadata",
+        "Legacy header/index absence refuses reads; worker Load atomically backfills at unchanged revision",
+        "Deterministic concurrent publication after header read but before field read preserves the original header/field snapshot without blocking publication",
+        "160 concurrent indexed reads remain coherent while 12 further generations publish"
+      ]
+    },
+    {
+      "test": "TestLakeCollectionHTTPWorkflow",
+      "seconds": [3.39, 3.08],
+      "numeric_subtest_seconds": [0.82, 0.81],
+      "warehouses": ["preflight_1791729912853516851", "preflight_1791729919699276571"],
+      "result": "pass twice: actual HTTP writes/automatic publication/inference/indexed metadata/bucket execution, exact large-integer filters and sums, correlated arrays, drift/refusal, replacement/delete, tenant isolation and handler restart"
+    },
+    {
+      "test": "TestLakeAutomaticSchemaQuery",
+      "seconds": [2.27, 2.24],
+      "result": "pass twice: inferred ID lookup, legacy stored-row numeric compatibility, exact raw, arrays, stale refusal, replacement/delete/restart"
+    },
+    {
+      "test": "TestLakeSchemaIncompleteRefuses",
+      "seconds": [0.81, 0.82],
+      "result": "pass twice: incomplete metadata refuses even unfiltered counts; subsequent capacity refresh and nested/literal-path queries still work; unknown field refuses"
+    }
+  ],
+  "earlier_run": {
+    "indexed_catalog_seconds": 0.36,
+    "http_seconds": 3.47,
+    "automatic_schema_seconds": 2.35,
+    "incomplete_refusal_seconds": 0.84,
+    "result": "all pass; preceded the additional deterministic mid-read publication test"
+  },
+  "component_checks": {
+    "race": "jsonprofile, schemacatalog, schemapg, queryspec, collectionapi and lakerecords pass",
+    "new_unit_cases": "Read budgets, literal search input, individual UTF-8 validation, bounded/deduplicated query field extraction, index header separation and long-path key bounds",
+    "vet": "Affected packages and lakecontract pass",
+    "root_compile": "go test ./... -run '^$' passes; compile-only, not full-root test execution",
+    "openapi": "YAML parses; 28 local references resolve",
+    "warning": "Existing non-fatal macOS cgo linker warning remains"
+  },
+  "remaining": [
+    "Inference still scans a bounded complete current cut after change; resumable changed-partition contributions are next",
+    "Publication still replaces the full current field set and retains a bounded full-profile representation for workers/rebuild compatibility",
+    "No profiler limits were raised; this does not remove the current field/record/metadata budgets",
+    "Short or broad substring searches may scan the selected collection's fields; no universal constant-time text-search claim",
+    "No live LLM or relationship discovery exercised; opt-in serving deployment remains unwired",
+    "Integration timings include fixtures and assertions, not production request-latency or capacity benchmarks"
+  ],
+  "environment": {
+    "stack": "Existing isolated PostgreSQL/MinIO/Lakekeeper stack, cached Go runner recompiled with race detection; no clean image rebuild or new service",
+    "disk_before_build": "Approximately 150 MiB free in Docker VM",
+    "cleanup": "No data/fixture/volume deletion; isolated test containers returned to their original stopped state; unrelated containers untouched"
+  }
+}

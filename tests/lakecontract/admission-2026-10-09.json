@@ -1,0 +1,80 @@
+{
+  "gate": "P1/P2 durable admission and automatic recovery slice",
+  "result": "pass",
+  "scope": "Fresh-collection Go admission and recovery on PostgreSQL plus actual MinIO/Iceberg/DuckDB; not production retention, sustained capacity or query integration",
+  "docker_context": "colima-json-qualification",
+  "compose_project": "json-storage-lake-preflight",
+  "platform": "linux_arm64",
+  "image": "json-storage-lake-preflight-preflight@sha256:eafa25e39b6ed11fa18d722700a25347543a410086f6f609afbea5d474d1e047",
+  "artifact_locks": "Same DuckDB 1.5.5, extension hashes, PostgreSQL 16.12, Lakekeeper 0.14.0 and service image digests as prior preflight reports",
+  "go_race_instrumentation": true,
+  "race_scope": "Go code, not native DuckDB C++",
+  "control_database": "lake_control, separate from catalog database lake on the existing isolated PostgreSQL service",
+  "per_collection_qualification_budgets": {"pending_records": 256, "pending_input_bytes": 16777216, "retained_receipts": 10000},
+  "source_sha256": {
+    "internal/lakerecords/admission.go": "0d7da5b865c26953df18988eaa4152844b64290da60014415e934da6d5a99dde",
+    "internal/lakerecords/recovery.go": "2359b475396e844a5102c39ad9def11deed8f76dedb7365eb02df650a6d50b1e",
+    "internal/lakerecords/admission_test.go": "5a893e1cb1d01a4365e94066abef8c7deef1955eca042231d7eb107b7de604cb",
+    "internal/lakerecords/store.go": "68830edcb45b8ed19e1ca77f52cc75be29010c79794de0031dd92ff924845deb",
+    "tests/lakecontract/admission_test.go": "0c6a76820750e5ce46966512d2c91ecf21b3cf1b99cc725ce2d8610546638785"
+  },
+  "runs": [
+    {"test": "TestLakeAdmissionRecovery", "kind": "baseline", "warehouse": "preflight_1791581626885271994", "seconds": 1.91, "result": "pass"},
+    {"test": "TestLakeAdmissionRecovery", "kind": "unchanged_confirmation", "warehouse": "preflight_1791581675004668781", "seconds": 2.10, "result": "pass"},
+    {"test": "TestLakeAdmissionCapacity", "kind": "baseline", "warehouse": "preflight_1791581628794731931", "seconds": 1.20, "result": "pass"},
+    {"test": "TestLakeAdmissionCapacity", "kind": "unchanged_confirmation", "warehouse": "preflight_1791581677104445930", "seconds": 1.20, "result": "pass"},
+    {"test": "TestLakeAdmissionProcessCrash", "kind": "baseline", "warehouse": "preflight_1791581629997253195", "seconds": 1.53, "result": "pass"},
+    {"test": "TestLakeAdmissionProcessCrash", "kind": "unchanged_confirmation", "warehouse": "preflight_1791581678310476931", "seconds": 1.52, "result": "pass"},
+    {"test": "TestLakeAdmissionLateWorker", "kind": "baseline", "warehouse": "preflight_1791581631532015657", "seconds": 2.04, "result": "pass"},
+    {"test": "TestLakeAdmissionLateWorker", "kind": "unchanged_confirmation", "warehouse": "preflight_1791581679831782098", "seconds": 2.08, "result": "pass"},
+    {"test": "TestLakeAdmissionByteCapacity", "kind": "baseline", "warehouse": "preflight_1791581633574498657", "seconds": 2.00, "result": "pass"},
+    {"test": "TestLakeAdmissionByteCapacity", "kind": "unchanged_confirmation", "warehouse": "preflight_1791581681909966480", "seconds": 1.97, "result": "pass"},
+    {"test": "TestLakeAdmissionConcurrent", "kind": "baseline", "warehouse": "preflight_1791581635578627123", "seconds": 3.33, "result": "pass"},
+    {"test": "TestLakeAdmissionConcurrent", "kind": "unchanged_confirmation", "warehouse": "preflight_1791581683880600807", "seconds": 3.36, "result": "pass"},
+    {"test": "TestLakeAdmissionIsolation", "kind": "baseline", "warehouse": "preflight_1791581638904944903", "seconds": 0.76, "result": "pass"},
+    {"test": "TestLakeAdmissionIsolation", "kind": "unchanged_confirmation", "warehouse": "preflight_1791581687236547093", "seconds": 0.76, "result": "pass"},
+    {"test": "TestLakeAdmissionReadRetained", "kind": "fresh_process_after_postgres_and_catalog_restart", "warehouse": "preflight_1791581633574498657", "seconds": 4.95, "result": "pass"}
+  ],
+  "regression_runs": [
+    {"test": "TestLakeBatchAdapter", "baseline_seconds": 2.70, "confirmation_seconds": 2.77, "result": "pass"},
+    {"test": "TestLakeBatchMaximum", "baseline_seconds": 1.44, "confirmation_seconds": 1.54, "result": "pass"},
+    {"test": "TestLakeBatchConflict", "baseline_seconds": 1.38, "confirmation_seconds": 1.34, "result": "pass"},
+    {"test": "TestLakeRecordAdapter", "baseline_seconds": 4.60, "confirmation_seconds": 4.55, "result": "pass"}
+  ],
+  "assertions": [
+    "Admission assigns revisions and returns pending receipts, not published success",
+    "32 fresh records plus replacement/delete/recreation are automatically published in four snapshots with correct order and exact final bytes",
+    "Historical retries return original receipts after later revisions; changed raw data under an old operation ID conflicts",
+    "16 concurrent identical requests share one receipt/revision; 8 concurrent successors receive unique revisions 2 through 9",
+    "256-record pending cap rejects a new operation atomically while existing-operation retries remain usable",
+    "Automatic completion restores pending capacity and sets completed receipt raw columns to NULL",
+    "14 one-MiB raw payloads fit pending byte budget; a following three-record batch is rejected atomically",
+    "Worker subprocess is SIGKILLed after catalog success but before response/receipt completion; replacement loop resolves the durable batch without a new snapshot",
+    "Old worker is held before catalog commit; admission remains available and replacement worker publishes both that batch and its successor",
+    "Releasing the old worker yields HTTP 409, preserves successor bytes and does not corrupt pending counters",
+    "Corrupt pending evidence produces no bucket write or completed receipt and does not starve an independent healthy collection",
+    "After PostgreSQL/catalog restart a fresh worker process automatically drains fourteen retained one-MiB payloads; independent exact-byte checks pass and control raw payloads are cleared",
+    "Admission metadata lookups omit raw payloads; only the pending receipt insert transmits them"
+  ],
+  "earlier_development_runs": [
+    {"image": "sha256:6459dbf9fe0a258757af948caab8a13c396235e454e453eb273b2acfff19f12a", "scope": "initial recovery/count-cap/process-crash", "result": "pass", "warehouses": ["preflight_1791581298548886387", "preflight_1791581300632932044", "preflight_1791581301804949874"]},
+    {"image": "sha256:4d6703e4e0e8aeedc951080638e86f1cc1f33a15c5cb14f97d451d8b47aef55e", "scope": "expanded late-worker and pending-byte tests", "result": "pass", "warehouses": ["preflight_1791581404587597084", "preflight_1791581406498243123", "preflight_1791581407648317109", "preflight_1791581409188205295", "preflight_1791581411238984575"]},
+    {"image": "sha256:3a5d246dbad44b9099f354d7b896a67a066bcedefa072188ddb426c5ebd6019f", "scope": "concurrent-admission and batch/record regressions before failed-collection backoff review", "result": "pass", "warehouses": ["preflight_1791581532389256814", "preflight_1791581534260958316", "preflight_1791581535444360769", "preflight_1791581536951590335", "preflight_1791581539021516548", "preflight_1791581541048408878"]}
+  ],
+  "review_change": "Added attempt-matched scheduling backoff for claim failures so corrupt pending evidence cannot monopolize the ready index; qualification includes an explicitly corrupted synthetic namespace",
+  "host_checks": [
+    {"command": "go test -race ./internal/lakerecords ./internal/jsonprofile ./tests/lakecontract", "result": "pass", "docker_tests_enabled": false},
+    {"command": "go vet ./internal/lakerecords ./tests/lakecontract", "result": "pass"},
+    {"command": "go test ./... -run '^$'", "result": "pass", "scope": "root module compilation, no test execution"}
+  ],
+  "remaining": [
+    "10,000-receipt per-collection qualification guard eventually blocks new operations; safe expired-retry semantics, automatic receipt retirement and configurable deployment budgets are mandatory before sustained production ingestion",
+    "Receipt history retains SHA-256/length/deletion binding rather than full historical raw bodies; cryptographic fingerprint assumption applies",
+    "New operation IDs with unchanged content still write; no-op suppression is not implemented",
+    "Exclusive authority required for newly provisioned collections; preexisting-head import, authority migration, operator restore and bypass-writer qualification remain open",
+    "Per-collection logical queue limits are not global disk/WAL/bloat quotas",
+    "The Go loop is implemented and tested, but not yet connected to the public API or a unified deployment startup",
+    "Query/projection integration, compaction/retention, sustained mixed workload and new model accuracy tests remain open"
+  ],
+  "retention": "No fixture volumes or prior warehouses deleted. Byte-cap and deliberately corrupt fixture namespaces remain retained; only the specified restart-test namespace was subsequently drained. Existing deployments and credentials unchanged."
+}

@@ -1,0 +1,61 @@
+{
+  "gate": "P3.S3 exact contribution reuse and minimum wide-write readiness",
+  "protocol": "schema-range-reuse-protocol-2026-10-14.json",
+  "result": "Minimum readiness/exactness regression PASS twice, and PASS on final bounded-cache code. Practical sustained-query availability remains poor.",
+  "implementation": "Immutable ordered contribution hash chains bind unit IDs, versions and record bounds. A bounded range aggregate is cached in the same transaction as its checkpoint. A new build can restore its longest exact current prefix, or an entire previously staged range root, after full persisted-evidence validation and build/revision CAS. Changed suffixes are merged before staging/publication. Staged field indexes themselves are not reused. Existing bucket format, current-cut checks and field/turn budgets are unchanged.",
+  "environment": "Existing local lake-maintenance-handoff container, 2 CPUs / 2 GiB, GOMAXPROCS=2; MinIO, PostgreSQL and REST catalog unchanged",
+  "command": "/tmp/range-reuse-test -test.run '^TestLakeFieldRangeWrites$' -test.count=1 -test.v -test.timeout=120s; LAKE_INTEGRATION=1 LAKE_RANGE_TIMING=1 LAKE_EXTENSION_DIRECTORY=/opt/duckdb/extensions",
+  "initial_trial": {
+    "warehouse": "preflight_1792008717152342882",
+    "result": "PASS minimum gate, before cache admission bound",
+    "offers":24,"max_offer_lag_ms":0,"first_current_answer_ms":3080,
+    "accepted_current_samples":5,"late_current_samples":3,"unready_samples":84,"conflicts":1,
+    "max_pending_writes":1,"max_schema_pending_versions":5,"observed_build_changes":36,"ranges":17,
+    "final_generation":18,"post_write_drain_ms":334,"unchanged_cache_rows":38,"test_seconds":26.47,
+    "timing":{"turns":108,"staged":428,"merged":526,"splits":16,"restored":287,"reused_units":305,
+      "phase_ms":{"begin":167,"checkpoint_write":2652,"decode":1029,"empty_proofs":218,"encode":1358,"inventory":1494,"merge":83,"profile":3262,"publish":21,"raw_read":1693,"restore":2601,"split":19,"stage":3507,"unit_read":456,"work_read":365}},
+    "cache":{"entries":526,"encoded_bytes":98441425,"largest_evidence_bytes":357842},
+    "retained_unpublished_work":{"builds":31,"staged_ranges":120}
+  },
+  "unchanged_confirmation": {
+    "warehouse": "preflight_1792009066938171554",
+    "result": "PASS minimum gate, before cache admission bound",
+    "offers":24,"max_offer_lag_ms":1,"first_current_answer_ms":8037,
+    "accepted_current_samples":4,"late_current_samples":3,"unready_samples":86,"conflicts":0,
+    "max_pending_writes":1,"max_schema_pending_versions":5,"observed_build_changes":38,"ranges":17,
+    "final_generation":11,"post_write_drain_ms":440,"unchanged_cache_rows":109,"test_seconds":26.40,
+    "timing":{"turns":103,"staged":408,"merged":684,"splits":16,"restored":96,"reused_units":96,
+      "phase_ms":{"begin":138,"checkpoint_write":3299,"decode":1861,"empty_proofs":231,"encode":1579,"inventory":1581,"merge":121,"profile":3230,"publish":15,"raw_read":1671,"restore":1156,"split":104,"stage":3364,"unit_read":838,"work_read":463}},
+    "cache":{"entries":684,"encoded_bytes":125052378,"largest_evidence_bytes":357842},
+    "retained_unpublished_work":{"builds":38,"staged_ranges":219}
+  },
+  "cache_space_finding": "One-day expiry alone retained 98/125 MB of encoded evidence in a tiny fixture. After the original trial budget, froze a documented targeted admission-bound amendment before its one final-code load check. No failed timing trial was discarded or repeatedly retried.",
+  "final_bounded_cache_trial": {
+    "warehouse": "preflight_1792009324297724910",
+    "result": "PASS minimum gate and cache admission bound",
+    "offers":24,"max_offer_lag_ms":1,"first_current_answer_ms":8022,
+    "accepted_current_samples":4,"late_current_samples":3,"unready_samples":85,"conflicts":1,
+    "max_pending_writes":1,"max_schema_pending_versions":5,"observed_build_changes":36,"ranges":17,
+    "final_generation":15,"post_write_drain_ms":393,"unchanged_cache_rows":112,"test_seconds":26.37,
+    "timing":{"turns":106,"staged":420,"merged":530,"splits":16,"restored":283,"reused_units":289,
+      "phase_ms":{"begin":134,"checkpoint_write":2485,"decode":1126,"empty_proofs":230,"encode":1410,"inventory":1551,"merge":88,"profile":3335,"publish":60,"raw_read":1851,"restore":2636,"split":26,"stage":3582,"unit_read":492,"work_read":384}},
+    "cache":{"entries":107,"encoded_bytes":16691696,"largest_evidence_bytes":357842,"entry_budget":128,"encoded_byte_budget":16777216}
+  },
+  "correctness": [
+    "All 24 independent offers delivered in every run; unchanged 250ms offer-lag limit",
+    "Every accepted answer matches independent original-byte, exact integer-sum and same-array-member oracles; final hot cost 9007199254741017",
+    "First DURING-WRITE retained answer replays exactly after worker/API/reader restart in all three runs",
+    "Final receipt/current schema, raw bytes and aggregates pass after bounded drain; one concurrent source conflict is reported in initial/final trials, not counted as an answer",
+    "Final TestLakeRangeContributionReuse passes full/prefix reuse, repository restart, changed/deleted contribution invalidation, missing-suffix refusal, tenant/collection/limits/range isolation, stale revision/build, malformed and wrong-prefix evidence rejection, expiry and safe miss",
+    "Final cache pressure tests pass: 128-entry and 16-MiB byte bounds, at most one eviction, safe admission bypass, durable checkpoint/staging survival after restart, no change to published metadata"
+  ],
+  "regressions": {
+    "final_integrated_suite": "8 tests PASS; 512/2304-field lifecycle 8.16s, native-unit reuse 10.41s, bucket-partitioned units 1.93s, atomic publication 0.26s, empty-unit evidence 0.02s, heterogeneous 578-to-387-path union 2.16s, contribution reuse/cache pressure 0.52s, incomplete-profile refusal 0.86s",
+    "native_bytes": "At 3/9 batches, zero unrelated data bytes and one changed raw record; data bytes 8464/8465, metadata bytes 10258/12358",
+    "bounded_context": "Lifecycle scripted model context at most 8 fields / 6121 bytes; retained session state 3560 bytes",
+    "host": "Race tests pass for schemacatalog/schemapg; go vet passes for those packages and tests/lakecontract",
+    "fixture_correction": "An added published-schema-preservation assertion initially called nonexistent repo.Get; corrected to existing repo.Load before the load trials. No production behavior or acceptance threshold changed."
+  },
+  "boundaries": "No live-model calls. Minimum late-answer requirement passes, but 84/86/85 unready samples are not acceptable broad product availability. First-answer latency varies 3.08-8.04s; do not claim a stable latency gain. Prefix reuse remains sensitive to ordered membership changes; later unchanged units are not general subtree reuse. Lookup still considers up to 4096 units per range. Indexed staging is rebuilt. Cache byte counts are encoded payload, excluding database overhead/compression; prior unbounded trial namespaces are deliberately retained, not final-code occupancy.",
+  "next": "Proceed to the roadmap's native inventory paging and compatibility-source width contracts now that the frozen minimum reuse gate passes. Keep practical availability and cache/staging costs explicit release gates; do not reinterpret sparse answers as production readiness or repeat this unchanged tiny benchmark instead of removing source-adapter ceilings."
+}

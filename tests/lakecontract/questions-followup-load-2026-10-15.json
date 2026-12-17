@@ -1,0 +1,71 @@
+{
+  "gate": "P3.S3 loaded cross-domain follow-ups",
+  "protocol": "questions-followup-load-protocol-2026-10-15.json",
+  "result": "PASS: corrected scripted preflight and first live trial each return 36/36 exact answers: three initial groups, thirty loaded follow-ups and three recovery counts. All ninety independently scheduled writes admitted in each trial.",
+  "implementation": "Reusable Go concurrent follow-up evaluation and secure runner profile; generalized passive source observer to fixture collection names. No production logic, prompt, model, deadline, resource or storage changes.",
+  "environment": {"docker_context":"colima-json-qualification","runner":"lake-maintenance-handoff","cpus":2,"memory_gib":2,"duckdb_memory_mb":256,"gomaxprocs":2,"model":"gpt-5.4-2026-03-05","reasoning_effort":"medium","max_output_tokens":4096,"provider_timeout_seconds":28,"api_timeout_seconds":30},
+  "retained_failure": {
+    "log": "questions-growth-scripted-followup-load-first-2026-10-15.log",
+    "elapsed_seconds": 103.86,
+    "outcome": "All 90 writes and 30 loaded responses completed; all 24 historical follow-ups passed. Nine current/recovery checks failed grading because the new oracle incorrectly rejected native deletion tombstones as live rows. This was not evidence of nine wrong product counts.",
+    "diagnosis": "Read-only TestLakeFollowupLoadTombstones on retained preflight_1792097774504428256 confirmed intune_devices/a2 and okta_users/p2 both revision 2, deleted=true, raw_bytes=0; PASS 0.25s.",
+    "correction": "Validate each tombstone against its original submitted delete operation/revision, identity and completed-receipt minimum, require zero payload and no duplicate, and exclude it from live counts. Nine unit cases reject corrupt deletion evidence. No expected answer or production semantics changed.",
+    "other_observation": "One publication worker transaction-already-committed-or-rolled-back retry appears in the initial scripted log; no query failure or persistent backlog followed. Preserved, not claimed fixed."
+  },
+  "scripted": {
+    "log": "questions-growth-scripted-followup-load-corrected-2026-10-15.log",
+    "elapsed_seconds": 103.19,
+    "exact_answers": 36,
+    "model_port_calls": 36,
+    "scheduled_writes": 90,
+    "admitted_writes": 90,
+    "warehouses": ["preflight_1792098001716123088","preflight_1792098036110954813","preflight_1792098070400550548"],
+    "note": "Scripted provider adds 1.6s per loaded proposal solely to establish overlap. This delay is absent from live execution."
+  },
+  "live": {
+    "log": "questions-growth-live-followup-load-first-2026-10-15.log",
+    "elapsed_seconds": 145.71,
+    "exact_answers": 36,
+    "initial_answers": 3,
+    "loaded_answers": 30,
+    "recovery_answers": 3,
+    "model_calls": 36,
+    "wrong_answers": 0,
+    "refusals": 0,
+    "timeouts": 0,
+    "expiry_failures": 0,
+    "scheduled_writes": 90,
+    "admitted_writes": 90,
+    "loaded_request_latency_ms": {"min":5465,"median":7112.5,"nearest_rank_p95":12852,"max":15788},
+    "latency_boundary": "HTTP question request, before source-ledger oracle scans, historical replay and page continuation. Suite duration includes setup, initial questions, restart, recovery and grading.",
+    "minimum_admitted_writes_during_each_loaded_answer": 5,
+    "domains": [
+      {"root":"intune_devices","warehouse":"preflight_1792098145081710289","exact_answers":12,"model_calls":12,"loaded_ms":30791,"scheduled":30,"admitted":30,"request_peak":5,"provider_peak":5,"admission_p95_ms":18.802,"schedule_lag_p95_ms":1.258,"pending_peak":1,"publication_age_peak_ms":220.992,"schema_pending_peak":1,"schema_age_peak_ms":207,"drain_ms":0,"sampled_memory_peak_bytes":231624704,"cpu_usage_us":8141525,"cpu_throttled_us":569875,"db_pool_wait_ms":18},
+      {"root":"shipments","warehouse":"preflight_1792098195165636088","exact_answers":12,"model_calls":12,"loaded_ms":30002,"scheduled":30,"admitted":30,"request_peak":5,"provider_peak":5,"admission_p95_ms":15.39,"schedule_lag_p95_ms":1.575,"pending_peak":1,"publication_age_peak_ms":249.542,"schema_pending_peak":1,"schema_age_peak_ms":200,"drain_ms":1,"sampled_memory_peak_bytes":234283008,"cpu_usage_us":7970860,"cpu_throttled_us":523610,"db_pool_wait_ms":43},
+      {"root":"samples","warehouse":"preflight_1792098243968282078","exact_answers":12,"model_calls":12,"loaded_ms":30001,"scheduled":30,"admitted":30,"request_peak":5,"provider_peak":5,"admission_p95_ms":11.83,"schedule_lag_p95_ms":1.407,"pending_peak":1,"publication_age_peak_ms":229.352,"schema_pending_peak":1,"schema_age_peak_ms":400,"drain_ms":1,"sampled_memory_peak_bytes":242368512,"cpu_usage_us":8320935,"cpu_throttled_us":327115,"db_pool_wait_ms":13}
+    ]
+  },
+  "assertions": [
+    "Five concurrent requests per wave, two fixed-time waves per domain, independent 1-write/s schedule for 30 seconds; writer never waits for schema readiness or query completion.",
+    "Historical raw pages retain exact original a1/a2 bytes after replacement/delete/restart. Counts include the full selected group, not just the displayed row. Sum is exactly 9007199254741000. Related output retains original p1/p2 despite deletion and duplicate-key/array decoys.",
+    "Current count is derived from original submitted revision/operation/raw-byte history joined to each answer's returned native snapshot, with receipt visibility minima sampled before request. It is not graded against latest state or the generated query predicate.",
+    "Historical whole answers replay their returned query; paged answers check complete original membership through continuation. Snapshot reference/expiry is unchanged. One model call per answered question was observed, including no extra calls during replay or continuation.",
+    "No model self-grading or source-document prompts; provider sees ordinary bounded schema/context metadata. Resource samples are from the runner cgroup, not total MinIO/catalog/PostgreSQL infrastructure."
+  ],
+  "checks": {
+    "go_test_lakecontract": "PASS 0.648s with localhost listeners allowed; initial sandbox-only attempt could not bind httptest loopback. Opt-in integration cases skip in this host package run.",
+    "race_helpers": "PASS deletion/row/source-evidence/queue-age unit tests; not an integrated race qualification. Existing macOS linker warning emitted.",
+    "go_vet": "PASS tests/lakecontract",
+    "node_syntax": "PASS scripts/run-question-growth.mjs",
+    "gofmt": "clean"
+  },
+  "reproduce": "Build go test -c -o /tmp/snapshot-test ./tests/lakecontract in the existing isolated runner with current sources. Run node scripts/run-question-growth.mjs scripted|live <unique-tag> followup-load. Runner refuses log overwrite and never prints credentials. Full source hashes are in each run log.",
+  "limits": [
+    "Three vocabularies share one three-collection graph; known scopes and approved mappings. Automatic catalog/relationship discovery is not graded.",
+    "Small raw-layout fixtures, 30 hot-record replacements/domain, not sustained growing populations, broad schemas, volume saturation or capacity scaling. Historical deletes precede traffic.",
+    "One existing real-model configuration. Dollar/token cost is not measured; model calls are counted. Sampling every 200ms can miss shorter memory/backlog peaks.",
+    "Original historical expiry incident remains unattributed; no new recurrence. Separate wide-write sparse readiness and two-write/s discovery refusal are not resolved by this workload."
+  ],
+  "next": "Freeze omitted-scope/wide-field retrieval under independently scheduled writes using exact source-bound oracles and unchanged latency/readiness/backlog limits. Do not rerun this passing known-scope workload instead of qualifying metadata retrieval.",
+  "method_reference": "https://developers.openai.com/api/docs/guides/evaluation-best-practices"
+}

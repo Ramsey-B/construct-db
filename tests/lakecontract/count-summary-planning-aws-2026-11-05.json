@@ -1,0 +1,123 @@
+{
+  "date": "2026-11-05",
+  "timezone": "America/Boise",
+  "gate": "P4.V step 5 retained-volume readiness after bounded prepared-footer planning correction",
+  "outcome": "Early stop after five-minute checkpoint: planning progresses, but observed enrollment cost makes the unchanged readiness deadline implausible. No map execution or published generation.",
+  "authorization": "User explicitly approved the named seven-file source/test delta and bucket destination after the prior auto-review refusal.",
+  "request": "volume-v1-bounded-pipeline-v1",
+  "instance": "i-02e8e26c9ed6cae94",
+  "instance_type": "m7g.2xlarge",
+  "region": "us-west-2",
+  "source_bundle": {
+    "uri": "s3://json-storage-p4-779131335483-20261030225326013700000002/qualification-inputs/count-planning-delta-20261105.tgz",
+    "sha256": "752fb2d8ae93ab7801c3d97f8798754b2aaa62c6de1e49b94df30f269a40fa30",
+    "version_id": "faAKcwkoEuzbvz6fxL6QOmNg19i7H.9B",
+    "bytes": 21649,
+    "contents": "Seven Go source/test files only; no credentials, .env or datasets",
+    "remote_checksum_verified": true
+  },
+  "image": "json-storage-collections:count-planning-20261105@sha256:b4dd8be96731e90a1cf4bf2a1cd2381de443433a5e3f6a1612ed13df2de8f852",
+  "build_network": "none",
+  "retained_corpus": {
+    "collections": 29,
+    "raw_records": 33699000,
+    "raw_gb": 301.80,
+    "parquet_gb": 63.55,
+    "checkpoints": 7424,
+    "captured_physical_occurrence_files": 4416,
+    "captured_physical_occurrence_rows": 7597350158,
+    "captured_physical_occurrence_bytes": 36072046750,
+    "reingested": false
+  },
+  "budgets": {
+    "count_slots": 2,
+    "count_container_cpus": 2,
+    "count_container_memory_bytes": 2147483648,
+    "api_cpus": 4,
+    "api_memory_gib": 8,
+    "readiness_seconds": 3600,
+    "shutdown_fuse_utc": "2026-11-06T05:57:26Z",
+    "limits_changed": false
+  },
+  "timing": {
+    "container_started_utc": "2026-11-06T04:38:37.134724809Z",
+    "five_minute_observation_utc": "2026-11-06T04:43:59Z",
+    "stop_command_utc": "2026-11-06T04:45:17Z",
+    "worker_stopped_by_utc": "2026-11-06T04:45:18Z",
+    "test_containers_stopped_by_utc": "2026-11-06T04:45:22Z",
+    "worker_runtime_seconds_approx": 401,
+    "ten_minute_check": "Not reached: early-stop rule applied at five-minute checkpoint; final capture/shutdown followed."
+  },
+  "prior_checkpoint": {
+    "pending_tasks": 795,
+    "ready_footer_indexes": 138,
+    "prepared_groups": 133646
+  },
+  "five_minute_checkpoint": {
+    "planning_builds": 29,
+    "pending_tasks": 3539,
+    "task_attempts": 0,
+    "logical_inventory_phases": {"bind": 17, "enroll": 9, "metadata": 3},
+    "physical_inventory_phases": {"ready": 11, "units": 1},
+    "footer_states": 215,
+    "ready_footer_indexes": 214,
+    "prepared_groups": 210276,
+    "registered_files": 960,
+    "sealed_files": 54,
+    "count_container_memory_peak_bytes": 95858688,
+    "oom_events": 0
+  },
+  "final_checkpoint": {
+    "planning_builds": 29,
+    "pending_tasks": 4429,
+    "task_attempts": 0,
+    "reduction_jobs": 0,
+    "logical_inventory_phases": {"bind": 20, "enroll": 9},
+    "physical_inventory_phases": {"ready": 12},
+    "footer_states": 231,
+    "ready_footer_indexes": 231,
+    "prepared_groups": 226316,
+    "generation_state": "building",
+    "count_container_memory_peak_bytes": 95858688,
+    "oom_events": 0,
+    "ordinary_small_footer_files": {"files": 820, "groups": 21181, "tasks": 951, "committed_pages": 951, "sealed_files": 57},
+    "prepared_large_footer_files": {"files": 140, "groups": 138103, "tasks": 3478, "committed_pages": 702, "sealed_files": 2}
+  },
+  "diagnosis": {
+    "new_tasks": 3634,
+    "observed_new_tasks_per_second_approx": 9.06,
+    "already_registered_groups": 159284,
+    "planning_lower_bound_tasks_remaining": 154855,
+    "remaining_planning_seconds_at_observed_rate_approx": 17092,
+    "notes": [
+      "The bound covers only files already registered for nine enrolling builds, not the 20 still binding; one task covers at most one row group. Split/repair tasks can add more work.",
+      "This is a stop-decision projection, not a steady-state throughput claim or proof the future rate is constant. It already exceeds the readiness budget before map/reduction work.",
+      "Prepared-footer batching is exercised: multiple tasks per page. Cumulative page counts include pre-retry work, so 3478/702 is not a clean speedup comparison.",
+      "The ordinary small-footer route still commits one task per page. Code retains pageSize=1 when Repair is configured and for non-page-indexed Parquet.",
+      "Existing collection-wide enrollment-before-claim behavior prevents all map execution so far; publication still refuses incomplete generations.",
+      "The run is not memory constrained. Live snapshots show low CPU utilization; no per-phase AWS latency attribution was installed, so remote IO versus coordination cost is not fully isolated.",
+      "Inventory conflict retries appear in logs; their cost is not separately measured in this AWS run.",
+      "Earlier and current AWS attempts resume different checkpoints; do not infer a before/after speedup from their average task rates."
+    ]
+  },
+  "ssm_commands": {
+    "build": "6a2210aa-5791-4456-a7fb-a85dd8ba8b07",
+    "run": "ff2e8796-2d42-4668-bc36-b145a1d15aa1",
+    "initial": "cb3d3f7f-58c7-407b-b5e1-b9b59d8e6f33",
+    "enrollment": "23a888e1-be1f-4920-8853-73f8b4ea97ae",
+    "planning_shape": "d66e2108-36db-4d10-947b-21fe80bfbcaf",
+    "intermediate": "5f3c7c9a-e60f-45ad-b6e3-a0438ff58b01",
+    "five_minute": "6a6761db-e11d-460c-8e8a-843acbe337fd",
+    "population": "1d7c59a3-57da-46f9-8359-4a05f904ba2b",
+    "stop": "beb506c2-1b82-4b3e-993f-7207bffeeccd"
+  },
+  "remote_evidence_directory": "/opt/json-storage-p4/count-planning-results-20261105",
+  "readiness_passed": false,
+  "exact_pair_gate_ran": false,
+  "model_questions_ran": 0,
+  "model_calls": 0,
+  "data_and_checkpoints_preserved": true,
+  "ec2_stop_requested": true,
+  "ec2_verified_stopped": true,
+  "next": "Measure bounded end-to-end planning cost for both ordinary and prepared footers, remove remaining per-task coordination/remote-IO amplification, and require a population-based completion budget including map/reduction before another retained run. Keep task coverage, memory limits and publication safety unchanged."
+}

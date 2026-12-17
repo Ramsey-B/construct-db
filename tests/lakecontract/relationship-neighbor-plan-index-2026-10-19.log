@@ -1,0 +1,33 @@
+                                                                                                                                                                                                                                                              QUERY PLAN                                                                                                                                                                                                                                                               
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=27.97..27.97 rows=1 width=1359) (actual time=0.089..0.090 rows=1 loops=1)
+   Buffers: shared hit=16 read=4
+   InitPlan 1 (returns $0)
+     ->  Limit  (cost=0.41..2.36 rows=1 width=33) (actual time=0.016..0.016 rows=1 loops=1)
+           Buffers: shared hit=3 read=1
+           ->  Index Scan using automatic_relationships_right_collection on automatic_relationships automatic_relationships_1  (cost=0.41..974.47 rows=500 width=33) (actual time=0.016..0.016 rows=1 loops=1)
+                 Index Cond: (namespace = 'preflight_1792446255830492657'::text)
+                 Buffers: shared hit=3 read=1
+   ->  Sort  (cost=25.61..25.61 rows=1 width=1359) (actual time=0.088..0.089 rows=1 loops=1)
+         Sort Key: ((automatic_relationships.id)::text) COLLATE "C"
+         Sort Method: quicksort  Memory: 25kB
+         Buffers: shared hit=16 read=4
+         ->  Bitmap Heap Scan on automatic_relationships  (cost=17.70..25.60 rows=1 width=1359) (actual time=0.070..0.070 rows=1 loops=1)
+               Recheck Cond: (((namespace = 'preflight_1792446255830492657'::text) AND (tenant = 'acceptance-primary'::text) AND (state = ANY ('{system_verified,system_inferred}'::text[])) AND ((payload #>> '{evidence,definition,left,collection}'::text[]) = 'c17'::text)) OR ((namespace = 'preflight_1792446255830492657'::text) AND (tenant = 'acceptance-primary'::text) AND (state = ANY ('{system_verified,system_inferred}'::text[])) AND ((payload #>> '{evidence,definition,right,collection}'::text[]) = 'c17'::text)))
+               Filter: ((state = ANY ('{system_verified,system_inferred}'::text[])) AND (id > ''::text) AND (scope = $0))
+               Heap Blocks: exact=1
+               Buffers: shared hit=13 read=4
+               ->  BitmapOr  (cost=17.70..17.70 rows=2 width=0) (actual time=0.043..0.043 rows=0 loops=1)
+                     Buffers: shared hit=9 read=3
+                     ->  Bitmap Index Scan on automatic_relationships_collection  (cost=0.00..8.85 rows=2 width=0) (actual time=0.022..0.022 rows=1 loops=1)
+                           Index Cond: ((namespace = 'preflight_1792446255830492657'::text) AND (tenant = 'acceptance-primary'::text) AND (state = ANY ('{system_verified,system_inferred}'::text[])) AND ((payload #>> '{evidence,definition,left,collection}'::text[]) = 'c17'::text))
+                           Buffers: shared hit=6
+                     ->  Bitmap Index Scan on automatic_relationships_right_collection  (cost=0.00..8.85 rows=1 width=0) (actual time=0.021..0.021 rows=0 loops=1)
+                           Index Cond: ((namespace = 'preflight_1792446255830492657'::text) AND (tenant = 'acceptance-primary'::text) AND (state = ANY ('{system_verified,system_inferred}'::text[])) AND ((payload #>> '{evidence,definition,right,collection}'::text[]) = 'c17'::text))
+                           Buffers: shared hit=3 read=3
+ Planning:
+   Buffers: shared hit=214 read=1
+ Planning Time: 0.868 ms
+ Execution Time: 0.177 ms
+(29 rows)
+

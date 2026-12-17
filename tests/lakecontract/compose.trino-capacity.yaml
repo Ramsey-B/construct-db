@@ -1,0 +1,46 @@
+# Merge after lake-services, trino-summary and trino-application.
+# Scale trino-worker to 2 or 4. The test verifies exact active worker count.
+# No source mount or new durable storage service; preserve existing volumes.
+services:
+  objects:
+    environment:
+      # Isolated synthetic fixture only; the host port remains loopback-bound.
+      # Exposes existing metrics, not object access. Never copy to production.
+      MINIO_PROMETHEUS_AUTH_TYPE: public
+      # Bound Go scheduler and concurrent GC work to the two CPUs used
+      # during capacity measurements, independent of the host CPU count.
+      GOMAXPROCS: "2"
+      # Explicit capacity-test override only. The 512-MiB cgroup cap is unchanged;
+      # record this setting with results, since a too-low heap target can cause
+      # continuous GC as retained bucket metadata grows. Default stays unchanged.
+      MINIO_MEMLIMIT: ${COUNT_TASK_MINIO_HEAP:-256MiB}
+  control:
+    cpus: 0.5
+  catalog:
+    cpus: 0.5
+  trino:
+    image: json-storage-trino-capacity-coordinator:483
+    build:
+      context: ./trino-summary
+      dockerfile: Dockerfile.capacity
+      args: {ROLE: coordinator}
+    cpus: 1
+  collections-trino:
+    cpus: 1
+  trino-worker:
+    image: json-storage-trino-capacity-worker:483
+    build:
+      context: ./trino-summary
+      dockerfile: Dockerfile.capacity
+      args: {ROLE: worker}
+    cpus: 1
+    mem_limit: 2g
+    memswap_limit: 2g
+    pids_limit: 512
+    depends_on:
+      trino: {condition: service_healthy}
+    healthcheck:
+      test: [CMD-SHELL, "curl -fsS http://localhost:8080/v1/info | grep -q '\"starting\"[[:space:]]*:[[:space:]]*false'"]
+      interval: 2s
+      timeout: 3s
+      retries: 60

@@ -1,0 +1,86 @@
+{
+  "gate": "P4.V structural physical-task scale-out: approved explicit bounded Parquet normalization",
+  "status": "component_durable_host_and_linux_process_pass_automatic_task_handoff_next",
+  "scope": "Local Go, real MinIO/PostgreSQL, and Linux cgroup qualification. No AWS resources, hosted models, raw/table rewrites, ordinary task-cap increases, new service or service activation. This is not an end-to-end automatic repair/task/delete handoff claim.",
+  "design": {
+    "approval": "User approved the proposed finite normalization lane conditional on retaining the broader bucket-first product design.",
+    "kernel": "internal/lakerecords/count_summary_repair.go",
+    "verification": "internal/lakerecords/count_summary_repair_digest.go",
+    "host": "internal/lakerecords/count_summary_repair_inventory.go",
+    "process": "internal/lakerecords/count_summary_repair_process.go",
+    "contract": "count-summary-parquet-repair-v1: immutable source identity/proof/footer, original group and absolute first row, selected original leaf ordinals, normal and repair budgets, ordered typed digest, schema digest, content-addressed Parquet and manifest.",
+    "resource_boundary": "Separate repair Runner with kernel memory/pids/time/slot admission. Normal limits are unchanged. Kernel also bounds rows, source reads, decoded-page work, output file bytes and footer bytes. Page work is not an RSS estimate. No unbounded fallback.",
+    "sequence": "Register immutable owner before first PUT; retain independent source use; header-preflight one selected original group; decode/rewrite in batches; verify finished footer, every normal task and complete ordered typed content; upload verified data then manifest; accept only after successful process exit and empty cgroup; CAS checkpoint ready under still-planning build fence.",
+    "writer": "Zstd, dictionary disabled, 16-KiB page target, 256-row groups, standard offset indexes, no redundant statistics. A single giant value can still exceed a page target and must fail final normal-task admission.",
+    "mapping": "Derivative row ordinal n maps to original_first_row+n. No sorting, filtering, deletions or dropped nulls during normalization. Original source path remains authoritative for position deletes.",
+    "types": "Selected scalar fields from internal occurrence/deletion representation: string, binary, int32, int64, boolean; nulls retained. Unsupported selected nested/types reject without coercion. This is not a restriction on raw user JSON.",
+    "lifecycle": "repair-owner and repair-ready in existing PostgreSQL inventory. Unknown uploads may leave owned non-authoritative artifacts. Restart revalidates ready references without source rescans. Cancellation cannot commit ready and does not remove an active reader use. No TTL reclamation added."
+  },
+  "component_results": {
+    "large_layouts": [
+      {"page_version":"V1","dictionary":false,"source_bytes":11367,"output_bytes":35793,"exact_rows":4096,"output_groups":16},
+      {"page_version":"V1","dictionary":true,"source_bytes":17567,"output_bytes":35793,"exact_rows":4096,"output_groups":16},
+      {"page_version":"V2","dictionary":false,"source_bytes":11372,"output_bytes":35793,"exact_rows":4096,"output_groups":16},
+      {"page_version":"V2","dictionary":true,"source_bytes":17572,"output_bytes":35793,"exact_rows":4096,"output_groups":16}
+    ],
+    "normal_task_limits": {"row_groups":1,"rows":128,"compressed_bytes":1048576,"decoded_bytes":1048576},
+    "repair_limits": {"rows":8192,"source_read_bytes":33554432,"decoded_work_bytes":16777216,"output_bytes":8388608,"footer_bytes":1048576},
+    "source_floor": "Same layouts as the retained indivisible-page test: pinned Arrow requests 4,247,552 bytes for one output row. Row subdivision alone does not solve them.",
+    "oracle": "Independent 4,096-row value/order oracle for each page/dictionary combination; deterministic replay returns identical content-addressed receipts and leaves source bytes unchanged. Internal verification replans and redecodes every output row under normal limits.",
+    "typed_mapping": "512-row source, repair group 1 at absolute row 256. All 256 selected typed/null rows retained, zero unselected nested-payload reads. Independent formula oracle covers empty strings/binary, embedded NUL, Unicode, signed integer extremes and booleans. Mapping three original delete positions (256,383,511) leaves 253 rows in the component oracle; this is not yet integrated worker delete application.",
+    "digest": "Ordered row-major, typed, length-delimited and null-tagged; digest remains identical with 37-row verification batches. Null, empty and NUL strings are distinct.",
+    "negative_cases": [
+      "Insufficient source-read, decoded-work and output allowances",
+      "Wrong source ETag or original row coordinates; canceled context",
+      "Unsupported nested projection; duplicate/unsorted selected columns",
+      "One 2-MiB scalar still cannot fit the normal 1-MiB limit: no derivative upload",
+      "Failure before and after data/manifest PUT: no successful receipt; lost acknowledgement replays same artifact",
+      "Missing output, corrupt manifest, substituted source/columns/request/row coordinates/output identity",
+      "Malformed, oversized or multiple protocol inputs; invalid/error receipt emits no stdout; absent process boundary rejects"
+    ],
+    "cost_note": "Repair adds a source decode, rewrite, full verification decode and retained auxiliary objects. These highly compressible fixtures expand to roughly 2-3.2x their original file bytes. Disabling redundant statistics reduced the initial derivative from 599,841 to 35,793 bytes without losing offset indexes or exactness. No throughput claim from these fixtures."
+  },
+  "bucket_control_gate": {
+    "test": "TestCountSummaryRepairBucketOwnershipRecovery",
+    "macos_result": "PASS, test 0.32 seconds",
+    "linux_race_result": "PASS, test 3.48 seconds",
+    "ownership": "Independent PostgreSQL read during every PUT requires a matching durable repair owner and both build/in-flight source protections.",
+    "unknown_outcome": "Fail after real manifest upload; no ready row. Recreated coordinator/kernel replays two identical content-addressed objects and checkpoints ready.",
+    "ready_restart_source_read_bytes": 0,
+    "cancellation": "Cancel build after successful verified upload before host commit. In-flight source use remains until executor return; host commit rejects, ready row absent and owner retained.",
+    "scope": "Real bucket/control path on an explicitly bound source input, not automatic Iceberg discovery or normal-worker consumption."
+  },
+  "linux_process_gate": {
+    "test": "TestCountSummaryRepairBoundedProcess",
+    "result": "PASS under -race, 3.39 seconds",
+    "memory_limit_bytes":402653184,
+    "pids_limit":128,
+    "slots":1,
+    "timeout_seconds":20,
+    "oom_peak_charged_bytes":402653184,
+    "oom_kill_counter":2,
+    "healthy_peak_charged_bytes":179638272,
+    "healthy_oom_kills":0,
+    "failure_proof": "Test-only marker records the actual completed upload/receipt before forced allocation. Kernel OOM invalidates all stdout; parent returns zero receipt. Fresh bounded process successfully repeats repair and returns the same verified immutable reference.",
+    "measurement_boundary": "memory.peak is cgroup-charged memory including race instrumentation and page-cache effects, not RSS or independent-host sizing. The propagated OOM count does not imply supervisor death. This gate exercises the actual repair kernel, not a fake receipt."
+  },
+  "validation": {
+    "root_suite": "GOCACHE=/tmp/json-storage-go-cache go test ./... -count=1 -timeout=8m PASS; lakerecords 47.295s, records 136.885s. Optional externally enabled tests are separate gates above.",
+    "linux_repair_suite": "GOPROXY=off go test -race ./internal/lakerecords -run '^TestCountSummaryRepair' -count=1 -timeout=120s -v PASS, 24.408s. Includes real bucket/control and OOM/retry gates.",
+    "macos_race": "go test -race ./internal/lakerecords -run '^TestCountSummary(Repair|Indivisible|LaterOversized)' -count=1 -timeout=120s PASS, 12.509s; optional Linux/bucket gates skipped here. Existing macOS LC_DYSYMTAB linker warning only.",
+    "vet": "go vet ./internal/lakerecords ./internal/taskprocess PASS",
+    "initial_failures_retained": "Fixture initially used a disallowed task-prefix and a one-row sink group smaller than its 128-row batch; corrected fixture contracts. First offline Linux build lacked current AWS SDK archives; supplied existing local cache without downloads. First OOM assertion incorrectly expected rejected stdout to be observable; runner intentionally discards it. Corrected test to use an out-of-band test-only upload marker, without changing production runner or limits."
+  },
+  "repeat": {
+    "services": "tests/lakecontract/compose.count-summary-tasks.yaml: isolated tmpfs control/objects only; existing application services untouched.",
+    "local": "COUNT_TASK_CONTROL_TEST=1 LAKE_POSTGRES_DSN=<disposable control DSN> COUNT_TASK_MINIO_ENDPOINT=<disposable MinIO endpoint> go test ./internal/lakerecords -run '^TestCountSummaryRepairBucketOwnershipRecovery$' -count=1 -timeout=120s -v",
+    "linux": "Cached json-storage-lake-preflight-preflight image, disposable container with --privileged --cgroupns=private --memory 4g --memory-swap 4g --cpus 2, NO host mounts, isolated fixture network. Copy only current internal source, go.mod/go.sum, missing cached dependency archives and count-task-cgroup-entrypoint.sh; run the Linux repair suite above. Test-only privileges delegate a private cgroup subtree, not a production deployment prescription.",
+    "cleanup": "Disposable container and two tmpfs fixture services removed after qualification; synthetic fixture data is regenerated by tests. No AWS/model spend."
+  },
+  "remaining": [
+    "Versioned normal inventory/task handoff through verified derivative with original source path/absolute positions for position deletes; exact logical-reader and independent-oracle integration",
+    "Shared deletion-file repair ownership and handoff",
+    "Repair admission/coalescing, measured IO/metadata/artifact overhead and host resource qualification before activation",
+    "Quiescence-safe artifact/orphan cleanup, distributed reduction/publication and added-worker throughput"
+  ]
+}

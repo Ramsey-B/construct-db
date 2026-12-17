@@ -1,0 +1,8 @@
+ARG TRINO_IMAGE=trinodb/trino:483@sha256:db58cc93e593a2706553745f276bb119c9810e69918be56ecde088ba7ccb0534
+FROM ${TRINO_IMAGE}
+ARG ROLE=coordinator
+# Copy configuration: the isolated Docker VM need not mount the host workspace.
+COPY trino/jvm.config /etc/trino/jvm.config
+COPY trino/node.properties /etc/trino/node.properties
+COPY trino/catalog/lake.properties /etc/trino/catalog/lake.properties
+COPY trino/${ROLE}.properties /etc/trino/config.properties

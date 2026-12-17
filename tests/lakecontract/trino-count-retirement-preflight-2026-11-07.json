@@ -1,0 +1,55 @@
+{
+  "date": "2026-11-07",
+  "gate": "T1.A shared contracts and retirement preflight",
+  "result": "Partial T1.A implemented and tested; final mutation/drain authorization and fresh-schema compatibility separation remain open.",
+  "implemented": [
+    "Shared count source-query, epoch, digest validation and lifecycle helpers extracted from old writers",
+    "Shared source epoch DDL and triggers separated from v2 writer/enrollment DDL",
+    "Persistent namespace-scoped enrollment fence serializes with task and generation admission",
+    "Read-only repeatable-read ownership report with 19 categories, 128 identity hashes/category maximum, explicit truncated lower-bound counts, and ten-second deadline"
+  ],
+  "tests": [
+    {
+      "command": "COUNT_TASK_CONTROL_TEST=1 LAKE_POSTGRES_DSN=<isolated-local-postgres> go test -race ./internal/lakerecords -run '^Test(CountRuntimeRetirementControl|CountSummaryPagedSourcesControl|CountSummaryPagedSourceEpochControl|TrinoSummaryQueueControl)$' -count=1 -v -timeout=90s",
+      "result": "PASS",
+      "package_seconds": 3.425,
+      "checks": [
+        "Clean namespace has no observed blockers; read-only report does not close enrollment",
+        "Fence survives Init cache hit, simulated prior definition cache miss, DDL reapplication and new Admission instance",
+        "Task and both generation admission entry points reject closed enrollment; unrelated namespace remains open",
+        "Concurrent close waits on admitted transaction and rejects admission after commit",
+        "Expired map attempts remain reported; durable source hold is not released",
+        "Report truncation is explicit with bounded identities and a lower-bound count",
+        "Current and historical v2 source reads remain exact after fence; normal release and retirement still work",
+        "Source epoch and Trino queue control regressions pass"
+      ]
+    },
+    {
+      "command": "go test ./internal/collectionhost -run '^Test.*(CountSummary|CountPipeline)' -count=1 -timeout=90s",
+      "result": "PASS",
+      "package_seconds": 0.870
+    },
+    {
+      "command": "go test ./internal/lakerecords -run '^TestCountRuntimeAssembly$' -count=1 -timeout=90s",
+      "result": "PASS",
+      "package_seconds": 0.891
+    },
+    {
+      "command": "go vet ./internal/lakerecords ./internal/collectionhost",
+      "result": "PASS"
+    }
+  ],
+  "boundaries": {
+    "control_tests_not_native_bucket_execution": true,
+    "report_is_not_final_deletion_authorization": true,
+    "sql_scan_cost_not_proven_constant": true,
+    "fresh_init_still_creates_old_writer_tables": true,
+    "old_runtime_not_deleted": true,
+    "application_profile_changed": false,
+    "application_namespace_fenced": false,
+    "aws_calls": 0,
+    "model_calls": 0,
+    "credentials_read": false,
+    "data_or_volumes_deleted": false
+  }
+}

@@ -1,0 +1,95 @@
+{
+  "version": "p4-physical-scale-evidence-v1",
+  "date": "2026-10-23",
+  "result": "pass",
+  "protocol": "p4-physical-scale-protocol-2026-10-23.json",
+  "test": "TestLakeP4PhysicalScale",
+  "backend": {
+    "durable_store": "MinIO",
+    "table_format": "Apache Iceberg",
+    "file_format": "Parquet/ZSTD",
+    "query_engine": "DuckDB 1.5.5",
+    "catalog": "Apache Polaris",
+    "control_store": "PostgreSQL",
+    "warehouse": "preflight_1792784851040597137"
+  },
+  "resources": {
+    "application": {"cpus": 4, "memory_bytes": 2147483648, "duckdb_threads": 2, "duckdb_memory": "256MiB"},
+    "minio": {"cpus": 2, "memory_bytes": 536870912},
+    "postgres": {"cpus": 1, "memory_bytes": 536870912},
+    "relationship_workers_during_discovery": 2,
+    "host_filesystem_free_before_run": "146GiB"
+  },
+  "fixture": {
+    "collections": ["principals", "assets", "packages", "asset_groups"],
+    "payload_bytes_per_record": 49152,
+    "relationships_required": ["asset-owner", "package-asset", "group-asset"],
+    "negative_controls": ["boolean-enabled-compliant", "boolean-compliant-active", "boolean-approved-enabled"],
+    "features": ["differently_named_keys", "array_membership", "correlated_array_predicates", "boolean_noise", "exact_integer_above_2^53", "exact_raw_json"]
+  },
+  "rungs": [
+    {
+      "records_per_collection": 128,
+      "logical_raw_bytes": 33608571,
+      "parquet_compressed_column_bytes": 25318342,
+      "live_files": 8,
+      "relationship_ready_ms": 3713,
+      "automatic_relationships": "3/3",
+      "executable_negative_controls": "0/3",
+      "exact_query_executions": "8/8",
+      "expected": {"broad_count": 128, "selective_count": 34, "selective_sum": "9007199254743190", "raw_record_id": "r000002"},
+      "latency_ms": {
+        "broad_count": {"cold": 327, "warm": 183},
+        "selective_count": {"cold": 314, "warm": 176},
+        "selective_sum": {"cold": 313, "warm": 183},
+        "selective_raw": {"cold": 330, "warm": 182}
+      }
+    },
+    {
+      "records_per_collection": 512,
+      "logical_raw_bytes": 134434562,
+      "parquet_compressed_column_bytes": 101274197,
+      "live_files": 32,
+      "relationship_ready_ms": 6394,
+      "automatic_relationships": "3/3",
+      "executable_negative_controls": "0/3",
+      "exact_query_executions": "8/8",
+      "expected": {"broad_count": 512, "selective_count": 136, "selective_sum": "9007199254775806", "raw_record_id": "r000002"},
+      "latency_ms": {
+        "broad_count": {"cold": 747, "warm": 477},
+        "selective_count": {"cold": 723, "warm": 461},
+        "selective_sum": {"cold": 726, "warm": 490},
+        "selective_raw": {"cold": 748, "warm": 524}
+      }
+    }
+  ],
+  "acceptance": {
+    "minimum_logical_bytes": [33554432, 134217728],
+    "minimum_parquet_compressed_bytes": [25165824, 100663296],
+    "wrong_answers": 0,
+    "timeouts": 0,
+    "schema_refresh_between_rungs": true,
+    "relationship_rediscovery_between_rungs": true,
+    "query_trace_count_per_execution": 1
+  },
+  "diagnostics_retained_in_test_history": [
+    "The first harness attempt did not create all four collection tables before direct admission publication.",
+    "The first byte probe nested parquet_metadata behind an open iceberg_metadata result on a one-connection DuckDB handle and self-deadlocked.",
+    "Early result grading shared sum/raw expectations across modes; mode-specific independent oracles corrected the harness before the passing run."
+  ],
+  "limits": [
+    "This proves an integrated local 32-to-128-MiB physical-byte progression, not 5-TB or 50-TB throughput.",
+    "The added-resource paired arm frozen in the protocol has not run yet.",
+    "Discovery and query phases are measured separately; concurrent discovery plus foreground-query capacity remains a distinct workload."
+  ],
+  "image": {
+    "id": "sha256:7173008a97df6ec42cec027f7178475a9e340fc83f481e473809876a9e5dc41b",
+    "created": "2026-10-23T13:47:19.073067948-06:00"
+  },
+  "sha256": {
+    "tests/lakecontract/p4_physical_scale_test.go": "3f7c52c100f4332cf52c3ec33dc3161663632480a71b44908c29d900e1e1c792",
+    "tests/lakecontract/p4-physical-scale-protocol-2026-10-23.json": "4ac99c16fd345633603fead05a1f234132f4fc475d2152c14686ef95b9b34c38",
+    "internal/lakerecords/query_tree.go": "7dcc662d33a2b66e482fea9df3d0f7b270f3e4e95a643727286cce9c4fe13be9",
+    "internal/lakerecords/relationship_background.go": "16a9a77d1eedf960bc2dcd7a39fcf73c6b50c8de892195115e4abfef300ff663"
+  }
+}

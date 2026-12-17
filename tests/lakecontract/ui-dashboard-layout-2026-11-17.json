@@ -1,0 +1,63 @@
+{
+  "date": "2026-11-17",
+  "scope": "User-requested U6/U7 dashboard layout extension; U14 and the core roadmap remain unchanged",
+  "result": "passed",
+  "implementation": {
+    "interaction": "Shared DashboardGrid with stable pointer capture, drag preview, reorder edge scrolling, corner resize, Escape cancellation, keyboard and menu controls",
+    "persistence": "Shared authenticated host layout mutation and ordered non-overlapping packer; independent width/height survive subsequent reorder and content edits",
+    "chat": "layout_dashboard_widget uses a server-captured pre-inference dashboard snapshot, named/focused panel targets, size presets or dimensions, and first/last/before/after placement",
+    "concurrency": "Dashboard and widget revision checks reject stale UI/chat changes; editor permissions checked at mutation time",
+    "refresh": "Definition-only synchronization preserves cached panel results without re-running data queries"
+  },
+  "verification": [
+    {
+      "command": "GOCACHE=/tmp/json-storage-go-cache go test ./internal/uihost",
+      "result": "passed",
+      "scope": "Host component suite, including pure packing, dimension bounds, snapshot authority and relative placement"
+    },
+    {
+      "test": "TestDashboardLayoutPostgresChatHTTPParityAndConflict",
+      "result": "passed",
+      "scope": "Isolated test tenant in local PostgreSQL: HTTP/chat parity, stale UI/chat rejection, ownership and tenant isolation, custom-size preservation, no data-query calls"
+    },
+    {
+      "command": "npm run lint",
+      "result": "passed"
+    },
+    {
+      "command": "npm run build",
+      "result": "passed",
+      "scope": "TypeScript and production Vite build, including final UI-only Docker image"
+    },
+    {
+      "command": "npx playwright test e2e/dashboard-workspace.spec.ts",
+      "result": "10 passed",
+      "scope": "Mocked desktop/mobile workspace tests; desktop pointer preview/reorder/resize, Escape, keyboard resize, actual emulated touch reorder, reload, concurrent edit rejection, zero data queries"
+    },
+    {
+      "command": "UI_LIVE_LAYOUT=1 UI_LIVE_BASE_URL=http://127.0.0.1:8092 npx playwright test e2e/dashboard-layout-live.spec.ts --project=desktop",
+      "result": "passed",
+      "scope": "Deployed UI, real configured model and PostgreSQL; temporary dashboard and chat removed afterward",
+      "model": "gpt-4.1-mini",
+      "prompts": [
+        "Make the Summary panel 8 columns wide and 4 rows tall. Keep its position.",
+        "Move Summary after Notes. Keep all panel sizes unchanged."
+      ],
+      "observed": "Summary persisted at column 0, row 2, width 8, height 4 after Alerts and Notes; both model turns updated the visible dashboard; reload retained layout and text; post-chat synchronization used definition-only reads",
+      "visual_review": "Inspected the live screenshot: two half-width panels followed by the resized Summary, with both successful chat replies visible"
+    }
+  ],
+  "corrected_failures": [
+    "Moving DOM nodes during preview originally lost pointer capture; capture now stays on the stable grid container.",
+    "Auto-scrolling during corner resize caused unintended growth at the viewport edge; edge scrolling is now restricted to reordering.",
+    "Mobile keyboard test needed to wait for touch save completion and focus the visible resize control explicitly.",
+    "Initial live harness inspected omitted transcript tool events, then an unavailable streamed response body; assertions now verify persisted layout, rendered changes, assistant results and definition-only reads. The model mutations had succeeded in those failed harness runs."
+  ],
+  "limits": {
+    "width_columns": [3, 12],
+    "height_rows": [1, 12],
+    "chat_snapshot_max_panels": 100,
+    "chat_mutation": "One panel per action on the open dashboard; no arbitrary pixel positioning",
+    "mobile": "Panels stack while retaining desktop widths; touch resize changes height"
+  }
+}

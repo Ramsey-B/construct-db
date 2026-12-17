@@ -1,0 +1,69 @@
+{
+  "gate": "P1 field-local raw-query coverage",
+  "result": "pass",
+  "hypothesis": "Bounded discovery profiles need not limit exact raw-query coverage; independently checked used paths allow determinate answers while ambiguity on any used ancestor, array element, join key or sum input rejects the entire answer before filtering",
+  "scope": "Existing Go admission -> MinIO/Iceberg rows -> pinned DuckDB query; trusted fixture field catalog, no LLM or API integration",
+  "acceptance": "Zero wrong or partial accepted answers; same-element, missing/null, type and snapshot semantics preserved; one final baseline and one unchanged confirmation",
+  "docker_context": "colima-json-qualification",
+  "compose_project": "json-storage-lake-preflight",
+  "image": "sha256:3af9176f5d983648b2181cea9a9fd9a66737b5c56f96bf45eb9d176c499ea0f7",
+  "platform": "linux_arm64",
+  "artifact_locks": "Unchanged DuckDB 1.5.5, signed extension hashes, Lakekeeper 0.14.0, PostgreSQL and MinIO pins from query-2026-10-09.json and Compose",
+  "go_race_instrumentation": true,
+  "race_scope": "Go code, not native DuckDB internals",
+  "resources": {"runner_cpus": 2, "runner_memory_bytes": 2147483648, "duckdb_instance_threads": 2, "duckdb_instance_memory_bytes": 268435456, "catalog_cpus": 1, "catalog_memory_bytes": 805306368, "postgres_cpus": 0.5, "postgres_memory_bytes": 536870912, "minio_cpus": 0.5, "minio_memory_bytes": 536870912},
+  "source_sha256": {
+    "internal/lakerecords/query.go": "95af2fc6c410d97ddee26aa0fc5b0bd38b3c1b2ca6aec3b0726689bba3e85e98",
+    "internal/lakerecords/query_coverage.go": "5d1df6785397e44c71721eea259f1c49540cbfd5f2c6d25db639e8e4f998c1c8",
+    "internal/lakerecords/query_coverage_test.go": "772c376e0dde129523e676a59fe01c3bfd956405d6b170de746f456a10810588",
+    "tests/lakecontract/query_test.go": "4b354f7a830d7da88ba457bb3361c96c807426760cea9f2fc5fec6d494a24d66",
+    "tests/lakecontract/query_coverage_test.go": "8556048bf8dd6b291bd55b214f1ecf63626b82da76ac3c925c080d5ab5cb53a2"
+  },
+  "command": "docker --context colima-json-qualification compose --env-file /dev/null -f tests/lakecontract/compose.yaml run --rm --no-deps preflight -test.run '^TestLake(Query|QueryConcurrent|QueryFailureAndRootArray|QueryFieldCoverage|QueryCoverageEvidence|AdmissionRecovery|AdmissionNoopRecovery|BatchConflict)$' -test.v -test.timeout 180s",
+  "baseline_and_unchanged_confirmation": [
+    {"test": "TestLakeQueryFieldCoverage", "seconds": [14.30, 14.28], "warehouses": ["preflight_1791584944611433381", "preflight_1791585012044075625"], "result": "pass"},
+    {"test": "TestLakeQueryCoverageEvidence", "seconds": [6.14, 6.07], "warehouses": ["preflight_1791584958914511303", "preflight_1791585026324721861"], "result": "pass"},
+    {"test": "TestLakeQuery", "seconds": [9.50, 9.56], "warehouses": ["preflight_1791584965052002718", "preflight_1791585032390746894"], "result": "pass"},
+    {"test": "TestLakeQueryFailureAndRootArray", "seconds": [0.87, 0.89], "warehouses": ["preflight_1791584974557001888", "preflight_1791585041954069529"], "result": "pass"},
+    {"test": "TestLakeQueryConcurrent", "seconds": [3.67, 3.59], "warehouses": ["preflight_1791584975428022023", "preflight_1791585042849144675"], "result": "pass"},
+    {"test": "TestLakeAdmissionRecovery", "seconds": [2.50, 2.51], "warehouses": ["preflight_1791584940678150051", "preflight_1791585008183338611"], "result": "pass"},
+    {"test": "TestLakeBatchConflict", "seconds": [1.44, 1.35], "warehouses": ["preflight_1791584943173273750", "preflight_1791585010689808928"], "result": "pass"},
+    {"test": "TestLakeAdmissionNoopRecovery", "seconds": [4.28, 4.42], "result": "pass", "subtests": [
+      {"mixed": false, "seconds": [1.89, 2.01], "warehouses": ["preflight_1791584979095654916", "preflight_1791585046444264965"]},
+      {"mixed": true, "seconds": [2.39, 2.41], "warehouses": ["preflight_1791584980988298138", "preflight_1791585048452584875"]}
+    ]}
+  ],
+  "timing_scope": "Whole-test durations including setup and mutation; not per-query latency or throughput qualification",
+  "oracle": "Independent Go encoding/json UseNumber, object-only traversal, same-element array evaluation, typed comparisons, parent-ID sets and math/big.Int sums; ambiguity and invalid-evidence cases assert explicit rejection separately",
+  "new_assertions": [
+    "Ten raw/count/sum/filter oracle plans over records exceeding field/depth/path profiling limits retain exact original bytes, >2^53 integers, null/missing and array correlation",
+    "Fifteen determinate-versus-ambiguous cases distinguish unrelated duplicates from used leaf/ancestor/container/element duplicates",
+    "Duplicates hidden after the profiler's 256-field budget and escaped equivalent member names still reject even a zero-match query",
+    "Ambiguous nonmatching array elements cannot be skipped by predicate pushdown; unrelated element duplicates and root arrays remain queryable",
+    "Numeric object keys never index arrays, and slash/tilde/quoted/dotted keys preserve identity",
+    "Join-key and sum-input ambiguity rejects even when another predicate eliminates all matches",
+    "Thirteen malformed/unknown coverage evidence cases fail closed, including missing flags, wrong source revision, unsupported version, empty/null/nonstring/mixed reasons and failures before full Unicode validation",
+    "An actual unpaired-surrogate raw payload remains retrievable byte-for-byte but cannot authorize lossy field-query interpretation",
+    "Held snapshots retain exact field-local results after replacements and deletion",
+    "Existing read-during-paused-commit, lost-response recovery, no-op recovery, tenant scope, exact aggregates and output-limit tests remain passing",
+    "Compiler unit tests validate paths and ensure all generated SQL parameters are bound and used"
+  ],
+  "development_evidence": [
+    {"result": "fail", "test": "TestLakeQueryFieldCoverage", "seconds": 1.54, "warehouse": "preflight_1791584788172917399", "image": "sha256:47e61f2dd7fd529a5163d833672a2df6dc1f07f61ed1adcc60806a683741d6cd", "error": "Binder Error: JSON path must start with '$' for json_each/json_tree", "decision": "Extract the reasons array with json_extract's JSON Pointer support, then pass that value to json_each; no semantics or acceptance gate changed; no incorrect answer was accepted"},
+    {"result": "pass", "test": "TestLakeQueryFieldCoverage", "seconds": 16.60, "warehouse": "preflight_1791584841723705110", "image": "sha256:0639b6e3b4d71c6fb958255f9eeaa90dd5302d93f14c408deedc00cc9f7a5087", "scope": "Corrected coverage test before adding separate malformed-evidence cases; final baseline and confirmation above use the same expanded suite"}
+  ],
+  "regression_contract_update": "The former whole-profile rejection example now duplicates the queried owner key. Unrelated duplicate keys are separately tested as supported determinate paths; relevant duplicates still reject the entire answer.",
+  "host_checks": [
+    {"command": "go test -race ./internal/lakerecords ./internal/jsonprofile ./tests/lakecontract", "result": "pass", "docker_flags_enabled": false},
+    {"command": "go vet ./internal/lakerecords ./internal/jsonprofile ./tests/lakecontract", "result": "pass"},
+    {"command": "go test ./... -run '^$'", "result": "pass", "scope": "Root module compile-only, not full legacy suite execution"}
+  ],
+  "remaining": [
+    "Execution is still pinned_raw_json, with selected-scope raw integrity scans; this change does not reduce bucket scan bytes",
+    "Typed physical columns, stable field registry, schema evolution and per-field projection state remain next; missing old projections must not imply missing source values",
+    "This does not extend bounded schema discovery or integrate the metadata/LLM or public API pipeline",
+    "Grouped aggregates, richer nested arrays, the fixed five-minute workload and capacity/maintenance gates remain open",
+    "Snapshots/files remain retained; durable active-cut protection is required before expiration"
+  ],
+  "data_preservation": "All warehouses, bucket/catalog volumes and prior reports retained. Deliberate evidence corruption is confined to new synthetic fixture rows; the original profile is restored afterward. Existing deployments, credentials and storage format unchanged."
+}

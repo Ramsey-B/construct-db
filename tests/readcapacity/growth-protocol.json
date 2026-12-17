@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "purpose": "Integrated ordinary-HTTP corpus growth with two independent readers, fixed resources and concurrent CRUD",
+  "multipliers": [1, 16],
+  "record_counts": [296, 4736],
+  "topology": "Same compose.yaml and production binary as final independent-reader screen; two 1-CPU/1-GiB readers, one 1-CPU/2-GiB publisher; all shared services unchanged; normal application paused",
+  "fixture": "Distinct shards grow items/owners/groups together. Correlated compound array joins retain duplicate and incorrect-realm witnesses. Broad sum/count grows 16x; label=bucket0 raw selection stays at 64 initial records. Independent Go JSON oracle follows mutations.",
+  "admission": "Sequential ordinary HTTP operation tokens and PUTs; receipt checks every 64 records; no SQL or bucket fixture seeding",
+  "setup_deadline_seconds": 900,
+  "measurement_seconds": 60,
+  "drain_deadline_seconds": 30,
+  "clients_per_reader": 2,
+  "mutation_schedule": "Same four five-operation batches at 0/15/30/45 seconds as protocol.json; all three queried collections mutate",
+  "acceptance": {
+    "wrong_answers": 0,
+    "successful_query_fraction_minimum": 0.99,
+    "p95_query_seconds_maximum": 10,
+    "max_scheduled_write_to_verified_snapshot_seconds": 15,
+    "all_mutations_visible": true,
+    "all_derivation_queues_drained": true,
+    "whole_stack_accounting_valid": true,
+    "large_to_small_selective_p95_maximum": 4,
+    "large_to_small_exact_qps_minimum": 0.5
+  },
+  "accounting": "Docker Engine API samples every two seconds, including distroless catalog. Separate setup and measurement-plus-drain windows. MinIO GET/PUT/traffic deltas. Sampled memory peaks include cache, not an assertion of absolute instantaneous peak. Identity/restart/counter changes invalidate costs.",
+  "decision": "Run both fixed rungs even on performance failure. Preserve setup errors and all incomplete measurements. Stop for disk/OOM safety. Do not tune compiler, shrink fixtures, raise limits or rerun the same build seeking a pass.",
+  "limitations": ["Small integrated growth screen, not TB or out-of-core qualification", "Fixed selective output has unrelated matches in other shards, while broad aggregate is relevant growth", "Declared HTTP relationships, no live-model or automatic discovery claims", "Retained snapshot reads with measured refresh lag, not unrestricted latest-head traffic", "One pair, no confidence interval"]
+}

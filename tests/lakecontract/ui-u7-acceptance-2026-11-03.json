@@ -1,0 +1,59 @@
+{
+  "schema": "constructdb-ui-u7-acceptance-v1",
+  "date": "2026-11-03",
+  "result": "pass",
+  "gate": "U7 — dashboard product edges",
+  "implementation": {
+    "host": [
+      "revision-CAS dashboard deletion with tenant/user ownership and widget cascade scoped to that dashboard",
+      "single-widget manual refresh endpoint that does not refresh neighboring widgets",
+      "additive ui.widgets.last_successful_at operational timestamp; no result cache",
+      "versioned dashboard-widget JSON export containing component and query bindings but no result rows, layout or pixels",
+      "dashboard delete, widget refresh and widget export audit events"
+    ],
+    "browser": [
+      "per-widget refresh, data-age, export and unpin controls",
+      "single-widget React Query cache replacement after manual refresh",
+      "explicit dashboard-delete confirmation and return to the independent dashboard list",
+      "dedicated draggable grip so action buttons are not nested inside a draggable card",
+      "dashboard-list context reset so a deleted dashboard is not retained as ambient chat context"
+    ]
+  },
+  "checks": {
+    "go": {"packages": "./...", "result": "pass"},
+    "frontend": {
+      "vitest": {"files": 7, "tests": 23, "failed": 0},
+      "eslint": "pass with zero warnings",
+      "production_build": "pass",
+      "mocked_playwright": {"total": 46, "passed": 16, "failed": 0, "profile_or_live_only_skipped": 30},
+      "focused_production_u7": {"passed": 1, "failed": 0, "project": "desktop"}
+    },
+    "live_api": {
+      "migration": "ui schema migrations 1, 2 and 3 applied; ui.widgets.last_successful_at exists",
+      "dashboard_independence": "two dashboards created; revision-CAS deletion removed only the disposable dashboard and the peer remained listed",
+      "manual_refresh": "ready response with last_successful_at; database comparison showed exactly the selected widget timestamp changed",
+      "export": {
+        "version": "dashboard-widget-definition-v1",
+        "keys": ["component", "description", "name", "queries", "version"],
+        "excluded": ["data", "layout", "render", "result rows", "pixels"]
+      },
+      "snapshot_expiry": "retained snapshot is unavailable or expired; current data was not substituted",
+      "audit": {"dashboard.delete": 1, "widget.export": 1, "widget.refresh": 2}
+    }
+  },
+  "initial_failure_and_correction": [
+    {
+      "observed": "the expanded action strip made pointer-driven browser interaction unstable on a card whose entire surface was draggable and whose focus handler republished identical context",
+      "correction": "only the grip is draggable and focus publication is idempotent; ordinary refresh, export and unpin buttons remain stable controls"
+    },
+    {
+      "observed": "after dashboard deletion, the list was correct but the chat context strip still named the deleted dashboard",
+      "correction": "the dashboard-list route now publishes its own empty dashboard context before the next chat turn"
+    }
+  ],
+  "limits": [
+    "widget exports are definitions, not result data, images or import packages",
+    "planner token cost remains zero when the current v2 question response does not expose provider token telemetry",
+    "large-catalog graph performance and incremental edge loading begin in U8"
+  ]
+}

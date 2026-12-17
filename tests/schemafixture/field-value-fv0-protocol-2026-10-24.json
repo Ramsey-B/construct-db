@@ -1,0 +1,32 @@
+{
+  "version": "field-value-fv0-protocol-v1",
+  "date": "2026-10-24",
+  "gate": "FV0",
+  "purpose": "Freeze the engine-independent typed field-occurrence, compact value-posting, coverage, statistics, membership-probe and pair-measurement semantics before selecting a Parquet layout.",
+  "required_cases": [
+    "scalar strings, booleans, explicit null, exact int64 beyond 2^53 and decimals",
+    "nested and repeated arrays with the complete array-field/ordinal lineage",
+    "duplicate array values counted as occurrences but one parent/value membership",
+    "missing versus explicit null and mixed typed populations without implicit coercion",
+    "equivalent JSON string escapes, distinct Unicode strings and tenant-scoped equality digests",
+    "unknown-schema and invalid-JSON extraction failure without partial output",
+    "complete and deliberately incomplete source coverage",
+    "replacement, deletion, stale revision rejection and record-ID reuse",
+    "differently named fields sharing a value-posting group",
+    "bounded common-value posting groups with explicit truncation"
+  ],
+  "hard_acceptance": [
+    "All hand-derived population, cardinality, overlap, record coverage, membership, multiplicity and join-pair oracles match exactly.",
+    "Incomplete or unpublished coverage returns an error, never an exact empty or zero-overlap result.",
+    "Values of different typed equality classes never match by textual spelling.",
+    "No raw value or record identifier is stored in a compact value posting.",
+    "Common posting fan-out is bounded while the omitted-field count remains visible.",
+    "Focused race and vet checks and the complete root Go test suite pass."
+  ],
+  "non_claims": [
+    "No Parquet or Iceberg physical layout is selected.",
+    "No MinIO or AWS S3 request, byte, mutation or lifecycle behavior is qualified.",
+    "The in-memory oracle is not a production index implementation.",
+    "No relationship policy, LLM selection or end-answer accuracy claim follows from FV0 alone."
+  ]
+}

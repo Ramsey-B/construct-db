@@ -1,0 +1,64 @@
+{
+  "date": "2026-10-12 America/Boise",
+  "gate": "P3.S1 independent cross-domain schema/query acceptance",
+  "implementation_scope": "New reusable synthetic corpus, independent oracle and HTTP/bucket acceptance test. No production schema/query implementation change was needed; no new dependency, engine, table or service.",
+  "frozen_matrix": {
+    "shapes": ["device-inventory", "identity", "cloud", "commerce", "lab", "root-array"],
+    "fixture_claim": "Synthetic generic integration-like and non-IT shapes, not current vendor API conformance",
+    "component_seeds": [17, 41, 97],
+    "mutation_epochs": 3,
+    "component_generations": 54,
+    "bucket_seed": 17,
+    "initial_records_per_primary_collection": 8,
+    "primary_generations_per_bucket_run": 18,
+    "additional_tenant_generations_per_run": 1,
+    "supported_query_cases_per_run": 48,
+    "additional_concurrent_read_cases_per_run": 2,
+    "acceptance": "Every planned supported query must return 200 and match exact independent results. Refusals do not count as supported-query successes. All deterministic schema facts must match independently decoded current records. Expected stale/mixed-type/foreign-field refusals must fail explicitly."
+  },
+  "oracle": {
+    "source": "tests/schemafixture/oracle.go",
+    "method": "Complete encoding/json decoded trees with UseNumber; independent tree walk, exact distinct sets, math/big rational numeric normalization and direct parent matching. Does not call production profiler/sketch/merge/path-resolution/query code to derive expected facts/results.",
+    "self_checks": "Hand-counted literal-path, numeric normalization, null, boolean and format example; independently known positive/negative parent matches in each domain",
+    "facts": ["exact paths", "array ancestry", "document presence", "occurrences", "type unions", "format support/conflicts", "numeric spellings", "small-population distinct counts", "inspection populations", "bounded sample membership in current original values"],
+    "cases": ["literal dots/slashes/brackets/quotes/empty keys", "case-colliding keys", "missing/null/empty arrays/objects", "large integers/decimals/exponents", "scalar/container mixtures", "root and nested arrays", "same-element traps", "multiple matching elements count parent once"],
+    "statistical_scope": "Fewer than 128 distinct values per field in this corpus. Sampling calibration remains the separate cardinality gate. Samples are checked for bounds/current membership, not recomputed using the production sampling algorithm."
+  },
+  "component_results": {
+    "TestOracleKnownFacts": "PASS",
+    "TestCrossDomainProfiles": "54 of 54 generation comparisons PASS, race-enabled",
+    "full_root_race": "go test -race ./... -timeout 120s PASS; cached unchanged packages reused. Local-listener permission; no hosted-model or LAKE_INTEGRATION flags.",
+    "vet": "go vet ./tests/schemafixture ./tests/lakecontract PASS"
+  },
+  "bucket_results": {
+    "test": "TestLakeSchemaCrossDomainAcceptance",
+    "command": "/tmp/lake-schema-test -test.run '^TestLakeSchemaCrossDomainAcceptance$' -test.v -test.count=2 -test.timeout=240s",
+    "race_enabled": true,
+    "seconds": [11.37, 11.47],
+    "warehouses": ["preflight_1791812681351749429", "preflight_1791812692614806815"],
+    "accepted_exact_queries_each_run": 50,
+    "wrong_accepted_answers_each_run": 0,
+    "supported_query_refusals_each_run": 0,
+    "assertions": "All writes through HTTP; automatic inference only, no hand-authored schema or manual Refresh. Paged schema compared to current oracle. Exact matched ID sets/raw bytes and count. Whole replacements, deletes, reinsertions, immediate retries, late replay of old operation after replacement, repository/reader/server/worker restart. Type drift refuses former scalar predicate then becomes queryable after homogeneous replacement. Old query generations refuse. Examples are current original values. Same collection/record IDs in another tenant produce distinct field IDs/raw contents; foreign field IDs refuse. Two unchanged-collection reads succeed while another collection has new writes and automatic workers active.",
+    "note": "First successful run logged an interrupted worker read during the deliberate shutdown/restart; recovery and all assertions passed. Restart is controlled cancellation/reconstruction, not a new process-kill fault test."
+  },
+  "unchanged_bucket_regressions": {
+    "TestLakeCollectionHTTPWorkflow": {"seconds": [5.94, 5.99], "result": "PASS twice; exact numbers, arrays, cardinality, scoped examples, privacy and ambiguous-source refusal"},
+    "TestLakeSchemaNativeUnits": {"seconds": [10.62, 10.60], "result": "PASS twice; full rebuild oracles, recovery, replace/delete, exact count 71 and zero unrelated data bytes"},
+    "TestLakeIncrementalSchema": {"seconds": [2.79, 2.82], "result": "PASS twice; durable inventory/profile recovery and exact count 136"}
+  },
+  "retained_failed_trials": [
+    {"warehouse": "preflight_1791812521238287741", "seconds": 0.28, "stage": "queueFixture before acceptance assertions", "failure": "Catalog HTTP 503: PostgreSQL could not extend base/16384/19373: No space left on device"},
+    {"warehouse": "preflight_1791812521515084072", "seconds": 0.18, "stage": "queueFixture before acceptance assertions", "failure": "Same Docker disk-full catalog failure"}
+  ],
+  "scratch_recovery": {
+    "action": "Copied three obsolete generated executables from the runner to host scratch, verified SHA256 identity, then removed only their container copies. Freed approximately 227 MiB. No bucket/volume/database data removed and no test gate changed.",
+    "host_backup": "/private/tmp/json-storage-crossdomain-binaries.XadxXF",
+    "files": {
+      "lake-cleanup-job-final-test": "be3119a7b32d391912dfa71b6f387cf750dd73c23db3d746e9f6fdfb9b9fdf4f",
+      "lake-cleanup-job-test": "1f1a08c9e9ea18fa2fb28974dc1293f222ddb0e5a1cfdeebe7dc30cad0d43717",
+      "lake-cleanup-objects-test": "f3d95a6da9f22a468cd4c37f4b3d2f038c7108194d7b483d69d0ea3ea100e94e"
+    }
+  },
+  "boundary": "Correctness over finite varied fixtures; two concurrent reads are not a concurrency capacity benchmark. No new relationship/LLM integration or live-model score. Next active deliverable is opt-in local serving of this same workflow, then S2/S3; metadata discovery/reduction and release scaling gates remain explicit."
+}

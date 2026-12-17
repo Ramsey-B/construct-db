@@ -1,0 +1,60 @@
+{
+  "version": "questions-release-commerce-v1",
+  "freeze": "2026-10-21; authored and hash-frozen before any hosted-model run; never use for prompt or threshold tuning",
+  "domain": "commerce_logistics",
+  "records": {
+    "customers": {
+      "c1": " {\"customerKey\":\"c1\",\"name\":\"Northwind\",\"tier\":\"Gold\",\"active\":true,\"creditLimit\":100,\"region\":\"west\"} ",
+      "c2": "{\"customerKey\":\"c2\",\"name\":\"Blue Yard\",\"tier\":\"Silver\",\"active\":false,\"creditLimit\":50,\"region\":\"east\"}",
+      "c3": "{\"customerKey\":\"c3\",\"name\":\"Cedar Shop\",\"tier\":\"Gold\",\"active\":true,\"creditLimit\":200,\"region\":\"west\"}",
+      "c4": "{\"customerKey\":\"c4\",\"name\":\"Delta Works\",\"tier\":\"Bronze\",\"active\":true,\"creditLimit\":0,\"region\":null}"
+    },
+    "orders": {
+      "o1": "{\"orderKey\":\"o1\",\"customerRef\":\"c1\",\"status\":\"open\",\"total\":15,\"region\":\"west\",\"lines\":[{\"sku\":\"p1\",\"quantity\":2,\"approved\":true},{\"sku\":\"p2\",\"quantity\":1,\"approved\":true}]}",
+      "o2": "{\"orderKey\":\"o2\",\"customerRef\":\"c2\",\"status\":\"closed\",\"total\":25,\"region\":\"east\",\"lines\":[{\"sku\":\"p1\",\"quantity\":5,\"approved\":false}]}",
+      "o3": "{\"orderKey\":\"o3\",\"customerRef\":\"c3\",\"status\":\"open\",\"total\":40,\"region\":\"west\",\"lines\":[{\"sku\":\"p3\",\"quantity\":4,\"approved\":true},{\"sku\":\"p1\",\"quantity\":1,\"approved\":true}]}",
+      "o4": "{\"orderKey\":\"o4\",\"customerRef\":\"c4\",\"status\":\"open\",\"total\":-5,\"region\":null,\"lines\":[]}"
+    },
+    "shipments": {
+      "s1": "{\"shipmentKey\":\"s1\",\"orderRef\":\"o1\",\"warehouseRef\":\"w1\",\"state\":\"sent\",\"weight\":3,\"express\":true}",
+      "s2": "{\"shipmentKey\":\"s2\",\"orderRef\":\"o2\",\"warehouseRef\":\"w2\",\"state\":\"pending\",\"weight\":8,\"express\":false}",
+      "s3": "{\"shipmentKey\":\"s3\",\"orderRef\":\"o3\",\"warehouseRef\":\"w1\",\"state\":\"sent\",\"weight\":12,\"express\":true}",
+      "s4": "{\"shipmentKey\":\"s4\",\"orderRef\":\"o4\",\"warehouseRef\":\"w2\",\"state\":\"canceled\",\"weight\":1,\"express\":false}"
+    },
+    "warehouses": {
+      "w1": "{\"warehouseKey\":\"w1\",\"name\":\"West Hub\",\"enabled\":true,\"zone\":\"west\",\"capacity\":100}",
+      "w2": "{\"warehouseKey\":\"w2\",\"name\":\"East Hub\",\"enabled\":false,\"zone\":\"east\",\"capacity\":50}"
+    }
+  },
+  "relationships": [
+    {"id":"order-customer","left":"orders","right":"customers","pairs":[["customerRef","customerKey"]]},
+    {"id":"shipment-order","left":"shipments","right":"orders","pairs":[["orderRef","orderKey"]]},
+    {"id":"shipment-warehouse","left":"shipments","right":"warehouses","pairs":[["warehouseRef","warehouseKey"]]}
+  ],
+  "cases": [
+    {"name":"commerce-all-customers","question":"How many customer records are there?","collection":"customers","mode":"count","ids":["c1","c2","c3","c4"]},
+    {"name":"commerce-active-customers","question":"Return original customers where active is true.","collection":"customers","mode":"records","ids":["c1","c3","c4"]},
+    {"name":"commerce-gold-customers","question":"Which customers have tier exactly Gold?","collection":"customers","mode":"records","ids":["c1","c3"]},
+    {"name":"commerce-active-credit-sum","question":"Sum creditLimit once per customer where active is true.","collection":"customers","mode":"sum","sum_field":"creditLimit","ids":["c1","c3","c4"]},
+    {"name":"commerce-tier-groups","question":"Count customer records grouped by tier.","collection":"customers","mode":"count","group_field":"tier","ids":["c1","c2","c3","c4"]},
+    {"name":"commerce-open-orders","question":"How many orders have status exactly open?","collection":"orders","mode":"count","ids":["o1","o3","o4"]},
+    {"name":"commerce-correlated-lines","question":"Return original orders containing a line whose sku is p1 and quantity is greater than 1 on the same line.","collection":"orders","mode":"records","ids":["o1","o2"]},
+    {"name":"commerce-correlated-approved-lines","question":"Return original orders containing a line whose sku is p1, quantity is greater than 1 and approved is true on the same line.","collection":"orders","mode":"records","ids":["o1"]},
+    {"name":"commerce-open-total-sum","question":"Sum total once per order where status is open.","collection":"orders","mode":"sum","sum_field":"total","ids":["o1","o3","o4"]},
+    {"name":"commerce-region-groups","question":"Count orders grouped by region, keeping explicit null separate.","collection":"orders","mode":"count","group_field":"region","ids":["o1","o2","o3","o4"]},
+    {"name":"commerce-open-order-customers","question":"Which customers have an order whose status is open?","collection":"customers","mode":"records","ids":["c1","c3","c4"]},
+    {"name":"commerce-active-customer-orders","question":"How many orders belong to a customer where active is true?","collection":"orders","mode":"count","ids":["o1","o3","o4"]},
+    {"name":"commerce-gold-sent-customers","question":"How many active Gold customers have an order connected to a shipment whose state is sent?","collection":"customers","mode":"count","ids":["c1","c3"]},
+    {"name":"commerce-enabled-warehouses-sent","question":"Return original warehouses where enabled is true and a connected shipment has state sent.","collection":"warehouses","mode":"records","ids":["w1"]},
+    {"name":"commerce-open-order-shipments","question":"Return original shipments connected to an order whose status is open.","collection":"shipments","mode":"records","ids":["s1","s3","s4"]},
+    {"name":"commerce-enabled-warehouse-customers","question":"How many customers have an open order connected to a shipment from a warehouse where enabled is true?","collection":"customers","mode":"count","ids":["c1","c3"]},
+    {"name":"commerce-express-open-shipments","question":"Return original shipments where express is true and the connected order has status open.","collection":"shipments","mode":"records","ids":["s1","s3"]},
+    {"name":"commerce-express-customers","question":"Which customers have an order connected to a shipment where express is true?","collection":"customers","mode":"records","ids":["c1","c3"]},
+    {"name":"commerce-enabled-warehouse-weight","question":"Sum shipment weight for shipments from a warehouse where enabled is true.","collection":"shipments","mode":"sum","sum_field":"weight","ids":["s1","s3"]},
+    {"name":"commerce-sent-or-light","question":"How many distinct shipments have state sent OR weight less than 2?","collection":"shipments","mode":"count","ids":["s1","s3","s4"]},
+    {"name":"commerce-west-or-disabled-warehouse","question":"Return original warehouses where zone is west OR enabled is false.","collection":"warehouses","mode":"records","ids":["w1","w2"]},
+    {"name":"commerce-canceled-active-customer","question":"Which active customers have an open order connected to a shipment whose state is canceled?","collection":"customers","mode":"records","ids":["c4"]},
+    {"name":"commerce-unsupported-average","question":"What is the average order total for open orders?","refusal":"unsupported_request"},
+    {"name":"commerce-unsupported-anti-join","question":"Return customers that have no order.","refusal":"unsupported_request"}
+  ]
+}

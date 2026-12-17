@@ -1,0 +1,30 @@
+{
+  "date": "2026-10-22",
+  "gate": "P3.S4 concurrent-write relationship discovery capacity correction",
+  "status": "frozen_after_baseline_before_capacity_arms",
+  "observed_baseline": {
+    "fixture": "100-collection security, late-interleaved-v1",
+    "workers_after_publication_ms": 29803,
+    "workers_during_publication_ms": 106139,
+    "slowdown_ratio": 3.561,
+    "during_publication_relationships": "3/3 useful executable, 0/3 rejected noise executable",
+    "interpretation": "Correctness passes but relationship work contends materially with collection publication on the fixed 2-CPU application / 0.5-CPU bucket / 0.5-CPU PostgreSQL fixture. Do not proceed to a 1000-collection repetition unchanged."
+  },
+  "hypothesis": "Because API-only and worker-enabled hosts share a fenced durable queue, application/worker compute can be expanded independently. Increasing the test process from 2 to 4 CPUs while holding shared services and logical work fixed should materially reduce concurrent publication time without changing relationship results.",
+  "arm_1": {
+    "application_cpus": 4,
+    "minio_cpus": 0.5,
+    "postgres_cpus": 0.5,
+    "workers": 2,
+    "acceptance": "3/3 useful, 0/3 rejected noise and publication <=84911 ms (at least 20% faster than the observed concurrent baseline)"
+  },
+  "arm_2_only_if_arm_1_fails": {
+    "application_cpus": 4,
+    "minio_cpus": 2,
+    "postgres_cpus": 1,
+    "workers": 2,
+    "acceptance": "3/3 useful, 0/3 rejected noise and publication <=84911 ms",
+    "reason": "Distinguish application compute from shared bucket/catalog saturation; do not add memory or weaken the workload."
+  },
+  "decision": "If neither bounded arm passes, profile publication and relationship phases before changing scheduler policy. If one passes, retain the result as an added-capacity scaling rung, then run the 1000-collection concurrent relationship gate on that declared profile before adding live questions during continuing updates."
+}

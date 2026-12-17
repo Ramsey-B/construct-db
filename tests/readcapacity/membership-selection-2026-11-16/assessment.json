@@ -1,0 +1,25 @@
+{
+  "date": "2026-11-16",
+  "status": "pair_rejected_setup_readiness",
+  "observed_failure": "The lifecycle small arm admitted all 296 records but missed its 30-second drain with membership pending. The completed projection had only 345 memberships yet used 16 range artifacts. Builder selection depended on all tenants in the physical posting shards.",
+  "change": "For unknown/large physical bounds, spool at most 65537 SELECTED posting rows under the existing protected snapshots. At most 65536 proves exhaustion and permits the existing one-pass reducer over the local spool. Overflow discards the prefix and uses the full checkpointed range builder. Known-small physical cuts keep their existing direct path. Temporary input is removed before plan publication.",
+  "accuracy": "No statistical sample becomes membership authority. Same scoped branches, source proof, distinct/order verification, memory/spill limits and publication path. Tail membership beyond the prefix is retained in the overflow regression.",
+  "tests": [
+    "Full root Go suite passed before the final temporary-file cleanup addition.",
+    "Focused final small/probe/overflow/temp-cleanup regressions pass.",
+    "PostgreSQL membership/reclamation control race suite passes."
+  ],
+  "test_fixture_correction": "Initial overflow test expected 16 artifacts; the range builder correctly omits empty ranges, yielding two artifacts for two occupied prefixes. It already retained both expected memberships. The assertion was corrected and rerun; initial log retained.",
+  "prior_runtime_failure": "After the previous measured pair completed, the publisher aborted on an uncaught native HTTP RequestTimeTooSkewed exception following a 15-minute logging gap. OOMKilled=false. Crash trace retained in ../lifecycle-recovery-2026-11-16/publisher-crash.log; generic native failure containment is not fixed by this change.",
+  "resources": "Unchanged growth-protocol.json. No model/AWS calls or increased container limits.",
+  "pair": {
+    "small": "../growth-small-membership-2026-11-16.json",
+    "large": "../growth-large-membership-2026-11-16.json",
+    "comparison": "../growth-pair-membership-2026-11-16.json",
+    "small_admitted": 296,
+    "large_admitted": 4736,
+    "small_pending": "fields=1 typed=1 counts=1 membership=1",
+    "large_pending": "fields=2 typed=0 counts=0 membership=1",
+    "query_phase_executed": false
+  }
+}

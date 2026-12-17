@@ -1,0 +1,56 @@
+{
+  "date": "2026-11-17",
+  "scope": "User-directed U5/U6/U7 record-table extension; explicitly requested shared query-page dependency. U14 and P4.V gates unchanged.",
+  "implementation": {
+    "sorting": "One scalar output field ascending/descending; bytewise strings, exact int64, boolean. Null/missing last; record ID ascending tie-break. Optional descending ID order.",
+    "filtering": "Structured predicates ANDed with original selection, retaining OR branches and relationships; no model calls.",
+    "pagination": "Signed existing snapshot-bound keyset cursors; sorted boundary value looked up at the same cut; no OFFSET or full result in Go/browser.",
+    "browser": "100 rows / 1 MiB per control request; three navigation pages; virtual viewport with overscan and ResizeObserver; unused metadata/mutation cache retention zero.",
+    "columns": "Shared chat/dashboard searchable visibility control, first 12 columns by default, full record optional, local per-widget persistence (last 100 widgets); up to 1000 schema fields in bounded pages.",
+    "provenance": "Dashboard refresh now keeps actual fresh query/snapshot with fresh rows."
+  },
+  "checks": [
+    {
+      "command": "GOCACHE=/tmp/json-storage-go-cache go test ./internal/queryspec ./internal/collectionapi ./internal/uihost ./internal/execution/trino",
+      "result": "pass; opt-in external integration tests not enabled"
+    },
+    {
+      "command": "GOCACHE=/tmp/json-storage-go-cache go test ./internal/lakerecords -run 'Test.*(RecordPage|TableRecordPages|Snapshot|FollowUp|Widget|Dashboard)' -count=1",
+      "result": "pass; typed integer/boolean/string order, ties, null/missing, off-page matches, whole-source/page regressions"
+    },
+    {
+      "command": "npm run lint; npm run build; npm run test -- --run src/lib/table-query.test.ts src/components/WidgetRenderer.test.ts",
+      "result": "pass; 7 unit cases. Existing large-bundle warning retained."
+    },
+    {
+      "command": "npx playwright test e2e/dashboard-workspace.spec.ts --project=desktop -g 'record tables send|data panels preview'",
+      "result": "pass; table case rerun after resize/overlay correction"
+    },
+    {
+      "command": "python3 tests/demo/table_paging_live.py",
+      "result": "pass",
+      "evidence": "../demo/table-paging-2026-11-17.json"
+    },
+    {
+      "command": "UI_LIVE_TABLE=1 UI_LIVE_BASE_URL=http://127.0.0.1:8092 npx playwright test e2e/table-live.spec.ts --project=desktop",
+      "result": "pass after final layout correction (6.8s); live 100/100/42 paging, server filtering, column visibility, panel bounds, no planner interaction for controls",
+      "temporary_dashboard_deleted": true
+    }
+  ],
+  "retained_failures_and_corrections": [
+    "Initial snapshot fields handler emitted two JSON documents; added return and HTTP json.Valid regression, live rerun passes.",
+    "Initial screenshot showed expanded controls pushing rows outside fixed dashboard height; controls changed to overlays and viewport made responsive. Old fixed-13-row test updated to measured viewport bound."
+  ],
+  "limits": [
+    "No million-row latency/RSS benchmark claimed. Engine sort/coverage work may scan the selection, bounded outputs do not imply constant backend cost.",
+    "New ordered Trino SQL is compile/decode tested, not requalified against live Trino in this run.",
+    "Grouped aggregates, arrays, objects, mixed scalar types and non-int64 decimals do not offer these record sort/filter controls; no client-side fallback.",
+    "Sort/filter controls are transient views; column visibility is local browser preference, not a shared saved query edit.",
+    "Old inherited numeric predicates already rounded by browser JSON parsing refuse control replay instead of changing the selection."
+  ],
+  "deployed": {
+    "api": "sha256:96be0f6b1123eae6d66494aa44a8057a9579b3801fa1c994b81ccac470e3593c",
+    "ui": "sha256:f370bb5eae8a7c6b042b1739cc7e72f930e3ebc12140095a42f0460310d4bd8b",
+    "url": "http://127.0.0.1:8092"
+  }
+}

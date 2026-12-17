@@ -1,0 +1,79 @@
+{
+  "gate": "P3.S3 integrated field-partition inference/publication",
+  "date": "2026-10-14",
+  "protocol": "schema-range-publication-protocol-2026-10-14.json",
+  "result": "pass",
+  "environment": "Isolated existing MinIO/Iceberg REST/PostgreSQL/DuckDB containers; test worker 2 CPUs / 2 GiB, GOMAXPROCS=2. Existing volumes retained. Default profiler, query and worker budgets unchanged.",
+  "implementation": {
+    "worker": "Durable path-range work, immutable source-unit evidence/cursor CAS, at most 16 range steps and 4 raw pages per refresh. Existing 256-field budget applies per range.",
+    "publication": "Stage bounded field/signature batches in an invisible generation. Atomic splits preserve full path-domain coverage; every staged range must finish the same unit inventory and record population. Header CAS exposes the complete indexed generation.",
+    "reads": "Workers and serving queries use compact headers and indexed fields. Legacy full-profile reads explicitly refuse above 2048 fields/8 MiB, rather than truncate.",
+    "cleanup": "Existing autonomous history cleanup also reclaims orphan generations in bounded row batches and expires unit caches. Current/active builds and independently retained history stay protected."
+  },
+  "final_integration": {
+    "command": "/tmp/range-test -test.run '^TestLake(RangePublication|FieldRangeHeterogeneous|FieldRangeIngestion|AutomaticSchemaQuery|SchemaIncompleteRefuses|SchemaNativeUnits|SchemaNativeBucketUnits|SchemaIndexedCatalog|SchemaHistoryWide)$' -test.count=1 -test.v -test.timeout=240s",
+    "tests_passed": 9,
+    "wide_records": [
+      {"extra_fields": 512, "archived_fields_across_two_collections": 521, "elapsed_seconds": 2.87},
+      {"extra_fields": 2304, "archived_fields_across_two_collections": 2313, "elapsed_seconds": 5.76}
+    ],
+    "wide_oracles": [
+      "Current joined count 2 and exact sum 9007199254741000; correlated array filter returns original a1 bytes",
+      "After type-changing replacement, delete and reader/API restart, retained query sum remains 9007199254741000, related records remain original p1/p2 and same-member filter remains original a1",
+      "Direct replay matches every scripted answer; complete historical indexed field pages retain original types/source binding",
+      "Two sessions share two schema generations; max session bytes 3560 at both widths; scripted context at most 8 fields / 6121 bytes",
+      "Tenant isolation and fixed expiry checks remain enforced; >2048-field compatibility Load explicitly refuses while paged serving works"
+    ],
+    "heterogeneous": {"initial_paths": 578, "after_replacement_delete_paths": 387, "initial_sum": "21", "final_sum": "29", "initial_count": 6, "final_count": 5, "restart_and_complete_pages": true},
+    "metadata_publication": {"ranges": 3, "fields": 513, "signatures": 512, "postings": 4096, "controls": ["pending builds invisible", "restart resumes split/checkpoint work", "missing range prevents publication", "stale split/save/stage and superseded build refuse", "current fields and discovery switch together", "historical generation remains exact", "unfinished split plan survives source change", "bounded cleanup preserves active/current generations"]},
+    "native_reuse": [
+      {"batches": 3, "unrelated_files": 2, "unrelated_data_bytes": 0, "changed_raw_records": 1, "data_bytes": 8464, "metadata_bytes": 10248, "delete_bytes": 2010},
+      {"batches": 9, "unrelated_files": 8, "unrelated_data_bytes": 0, "changed_raw_records": 1, "data_bytes": 8465, "metadata_bytes": 12348, "delete_bytes": 2010}
+    ],
+    "other_controls": ["native lost-ack/restart resumes committed unit evidence", "bucket-partitioned insert/replace/delete profile equals independent raw rebuild", "605-field indexed catalog with 160 concurrent reads over 12 publications", "incomplete profile refuses execution", "automatic schema current-query lifecycle"]
+  },
+  "additional_regressions": {
+    "cross_domain": "PASS: 18 primary generations plus tenant collision; 48 exact queries and two concurrent unchanged-collection reads; six shapes, three mutation epochs, retries/restart, complete schema pages, examples, drift/refusal and raw fidelity (9.85s)",
+    "work_queue": "PASS: bounded adoption, concurrent claims, version-safe completion, partial retry, restart/lease fencing and due audit (0.25s)",
+    "compatibility_incremental": "PASS after diagnosed harness correction: 137 raw records initially profiled once across inventory/raw lost replies and restarts; replacement rereads 129, deletion 7, unchanged 0; final exact count 136; 410 metadata identities in 6 pages; zero fallback full scans; 16 bounded checkpoints (2.73s)"
+  },
+  "live_regression": {
+    "protocol": "schema-range-live-protocol-2026-10-14.json",
+    "log": "questions-growth-live-field-ranges-20261014-final.log",
+    "trials": 1,
+    "extra_fields": 2304,
+    "model": "gpt-5.4-2026-03-05",
+    "reasoning": "medium",
+    "result": "3/3 exact answers and direct replays",
+    "cases": [
+      {"case": "exact-sum", "calls": 1, "elapsed_ms_including_replay": 6807},
+      {"case": "related-people", "calls": 1, "elapsed_ms_including_replay": 27041},
+      {"case": "same-member-filter", "calls": 1, "elapsed_ms_including_replay": 10828}
+    ],
+    "max_model_fields": 5,
+    "max_context_bytes": 4001,
+    "total_test_seconds": 49.71,
+    "qualification": "Existing frozen questions, not fresh held-out discovery. Initial selection independently verified by direct query; replacements/deletes/restart precede live follow-ups. No retries-until-green, larger model budget or customer data. The related-record answer remains slow."
+  },
+  "retained_failures": [
+    {"trial": "prior whole-profile integrated fixture", "failure": "512 fields did not become schema-ready", "reference": "questions-snapshot-wide-2026-10-14.json", "disposition": "This implementation replaces whole-profile native inference/publication; original failed evidence retained."},
+    {"trial": "first new regression suite", "failure": "TestLakeSchemaNativeUnits fault injection overrode old SaveUnit, so it no longer exercised the selected worker path", "correction": "Inject the same committed-write/lost-ack failure through SaveRangeUnit; unchanged lost-ack/restart oracle now passes."},
+    {"trial": "first new regression suite", "failure": "TestLakeSchemaIncompleteRefuses built field IDs from Refresh's now-header-only result", "correction": "Load the small fixture's complete profile explicitly before building its oracle; incomplete-query refusal is unchanged."},
+    {"trial": "second new regression suite", "failure": "TestLakeSchemaNativeBucketUnits compared the header-only refresh result with a full raw-rebuild oracle", "correction": "Explicit compatibility Load for the small fixture oracle; identical full-profile comparison passes."},
+    {"trial": "additional compatibility regressions", "failure": "TestLakeIncrementalSchema selected field IDs from a reused header; its row-xmin assertion also assumed in-place field updates", "correction": "Explicit small-fixture full read for the independent oracle; require a new current generation and unchanged prior-generation row xmin. Raw partition reuse and exact full-profile comparisons remain intact."}
+  ],
+  "host_checks": [
+    "go test -race ./internal/jsonprofile ./internal/schemacatalog ./internal/schemapg ./internal/lakerecords passed",
+    "go test -race ./internal/collectionapi ./internal/collectionhost passed (loopback permitted; macOS linker emitted LC_DYSYMTAB warning)",
+    "go vet ./internal/schemacatalog ./internal/schemapg ./internal/jsonprofile ./internal/lakerecords ./tests/lakecontract passed",
+    "node --check scripts/run-question-growth.mjs passed"
+  ],
+  "remaining": [
+    "Sustained independently scheduled writes while initial/wide schema work is unfinished; finite lifecycle and metadata-CAS checks do not establish readiness under that load",
+    "Native source inventory retains its 4096-unit ceiling and other manifest/read budgets; inventory paging remains needed",
+    "Unsupported native source layouts retain whole-profile compatibility inference and its width limits",
+    "Each range parses source-unit bytes again; immutable-unit reuse bounds unrelated data reads, not initial width-dependent CPU/I/O or all metadata cost",
+    "Historical first retention still copies one generation's indexed fields; unit caches can expire and require recomputation",
+    "Physical-volume, broad semantic recall, provider portability accuracy and added-resource/sustained throughput qualification remain separate gates"
+  ]
+}

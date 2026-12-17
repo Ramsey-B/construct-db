@@ -1,0 +1,72 @@
+{
+  "version": "relationship-exact-strengthening-v1",
+  "date": "2026-10-24",
+  "result": "pass",
+  "scope": "Local MinIO/Iceberg/DuckDB plus PostgreSQL evidence for asynchronous exact strengthening of statistically usable relationships; not production calibration, AWS throughput, or proof of business meaning.",
+  "commands": [
+    "go test ./internal/schemacatalog ./internal/lakerecords ./internal/schemapg -count=1",
+    "SCHEMA_TEST_POSTGRES_DSN=<isolated-postgresql> go test ./internal/schemapg -run '^TestAutomaticRelationshipStrengtheningPostgres$' -count=1 -v",
+    "LAKE_MINIO_IMAGE=minio/minio:RELEASE.2025-04-22T22-12-26Z docker compose -f tests/lakecontract/compose.yaml run --build --rm preflight -test.run '^TestLakeSketchRelationshipExactStrengtheningRevokesFalseEdge$' -test.count=1 -test.v -test.timeout 180s"
+  ],
+  "fixture": {
+    "tenant": "acceptance-primary",
+    "collections": 4,
+    "storage": "MinIO-backed Iceberg/Parquet with snapshot-bound scalar projection artifacts",
+    "model_calls": 0,
+    "adversarial_pair": {
+      "records_per_collection": 640,
+      "shared_distinct_values": 128,
+      "unique_values_per_collection": 512,
+      "construction": "Shared values deliberately occupy the bottom KMV hashes while disjoint values occupy the unsampled tail."
+    },
+    "true_pair": {
+      "records_per_collection": 128,
+      "shared_distinct_values": 128
+    }
+  },
+  "results": {
+    "adversarial_sketch": {
+      "sampled_left_distinct": 128,
+      "sampled_right_distinct": 128,
+      "sampled_matched_distinct": 128,
+      "sampled_containment": 1.0,
+      "initial_state": "system_inferred"
+    },
+    "adversarial_exact": {
+      "left_distinct": 640,
+      "right_distinct": 640,
+      "matched_distinct": 128,
+      "containment": 0.2,
+      "final_state": "internal_only",
+      "executable_after_veto": false
+    },
+    "true_exact": {
+      "left_distinct": 128,
+      "right_distinct": 128,
+      "matched_distinct": 128,
+      "containment": 1.0,
+      "final_state": "system_inferred",
+      "strengthening": "confirmed",
+      "executable_after_confirmation": true
+    },
+    "false_edge_job_attempts": 1,
+    "false_edge_job_elapsed_ms": 161,
+    "combined_exact_grouped_key_ms": 33,
+    "integrated_test_elapsed_ms": 10200
+  },
+  "authority_and_concurrency": [
+    "The statistical edge remains executable while exact strengthening is queued; enqueueing does not replace the current decision with a candidate.",
+    "The strengthening job binds the original relationship decision revision, source identities, policy digest, schema paths and protected query cut.",
+    "Exact total record populations must equal the complete schema-time populations at those bound sources; structurally valid but population-inconsistent evidence is rejected.",
+    "A current-source compare-and-swap publishes confirmation or revocation; stale exact work cannot overwrite a source refresh, user declaration or newer decision.",
+    "Exact counts and the original statistical evidence are both retained for inspection after confirmation or veto.",
+    "Transient source readiness failures retry; missing or superseded sources complete without changing the current decision.",
+    "The exact measurement uses the existing protected relationship validator and compact scalar artifact/array execution sources rather than a new raw-record scanner."
+  ],
+  "non_claims": [
+    "This one positive and one adversarial pair prove the lifecycle and a concrete KMV false-positive correction, not a generally calibrated production policy.",
+    "Exact overlap strengthens structural join evidence; it does not prove the business meaning of the relationship.",
+    "The test is local and small-byte. It does not replace the real-S3 scaling or future Aurora gates."
+  ],
+  "next": "Run a frozen, broader deterministic positive/ambiguous/hard-negative calibration through both statistical admission and exact strengthening before enabling the sketch policy by default."
+}

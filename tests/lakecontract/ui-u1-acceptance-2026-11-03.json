@@ -1,0 +1,92 @@
+{
+  "schema": "constructdb-ui-u1-acceptance-v1",
+  "date": "2026-11-03",
+  "result": "pass",
+  "roadmap_gate": "U1",
+  "scope": "schema graph and collection details",
+  "seed": {
+    "transport": "ordinary authenticated public-v2 operations",
+    "direct_database_writes": false,
+    "fixtures": [
+      "questions-release-security-v1.json",
+      "questions-release-commerce-v1.json",
+      "questions-release-research-v1.json"
+    ],
+    "domains": [
+      "security",
+      "commerce",
+      "research"
+    ],
+    "collections": 12,
+    "approved_relationships": 9,
+    "draft_relationships": 1,
+    "scoped_collection_notes": 12
+  },
+  "contract": {
+    "authoritative_endpoint": "POST /v2/relationships/search",
+    "explicit_states": [
+      "draft",
+      "approved",
+      "revoked",
+      "system_verified",
+      "system_inferred"
+    ],
+    "confirmed_states": [
+      "approved",
+      "system_verified"
+    ],
+    "unconfirmed_states": [
+      "draft",
+      "system_inferred"
+    ],
+    "revoked_rendered": false,
+    "proposal_endpoint_is_graph_authority": false
+  },
+  "browser_request_bounds": {
+    "collection_page_limit": 20,
+    "incident_edge_concurrency": 1,
+    "admission_retry": "bounded HTTP 429 retry",
+    "detail_order": [
+      "schema",
+      "fields",
+      "descriptions"
+    ],
+    "finding": "unbounded relationship and details fan-out reached the API admission limit; bounded sequential hydration passes the same production flow"
+  },
+  "checks": {
+    "vitest": {
+      "passed": 18,
+      "failed": 0
+    },
+    "playwright_production": {
+      "projects": [
+        "desktop",
+        "mobile-390px"
+      ],
+      "passed": 10,
+      "failed": 0,
+      "profile_inapplicable_skipped": 6,
+      "assertions": [
+        "authoritative confirmed and unconfirmed graph states",
+        "text and tag search",
+        "selection and filters persisted in the URL",
+        "published fields and scoped notes",
+        "first paint uses the shaped loading state",
+        "empty state appears only after a successful empty search",
+        "390px uses a list and details sheet without rendering the graph",
+        "390px has no horizontal pan",
+        "live session and selection survive reload"
+      ]
+    },
+    "live_seed_verification": "pass"
+  },
+  "environment": {
+    "ui_url": "http://127.0.0.1:8092",
+    "collection_url": "http://127.0.0.1:8091",
+    "planner_provider": "disabled",
+    "embedding_provider": "disabled",
+    "ui_database": "constructdb_ui_u0_acceptance",
+    "bulk_data_contract": "MinIO/S3 Iceberg/Parquet",
+    "credentials_recorded": false
+  }
+}

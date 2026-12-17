@@ -1,0 +1,118 @@
+{
+  "date": "2026-11-08",
+  "gate": "T2.A shared field/predicate semantics and native Trino expressions",
+  "status": "pass_component_gate",
+  "hypothesis": "The native Trino dialect can preserve the existing strict scalar and correlated-array semantics before full-plan and application cutover.",
+  "implementation": {
+    "shared_contract": "internal/queryspec/field.go",
+    "duckdb_consumes_shared_contract": true,
+    "trino_dialect": "internal/execution/trino/query_expressions.go",
+    "shared_oracle": "internal/queryspec/querytest/predicates.go",
+    "duplicate_duckdb_literal_and_ancestry_validation_removed": true,
+    "old_unused_test_helper_removed": true,
+    "test_oracle_absent_from_application_dependency_graph": true,
+    "application_foreground_engine_changed": false
+  },
+  "native_gate": {
+    "test": "TestQueryExpressionsTrinoIceberg",
+    "command": "TRINO_SUMMARY_TEST_ENDPOINT=http://127.0.0.1:18080 TRINO_SUMMARY_TEST_CATALOG=http://127.0.0.1:18181 TRINO_SUMMARY_TEST_OBJECTS=http://127.0.0.1:19000 GOCACHE=/tmp/json-storage-go-cache go test -race ./internal/execution/trino -run '^TestQueryExpressions' -count=1 -timeout=150s -v",
+    "engine": "Trino 483",
+    "storage": "Local MinIO / Iceberg REST catalog / Parquet",
+    "trino_cpu_limit": 2,
+    "trino_memory_bytes": 2147483648,
+    "trino_restarts": 0,
+    "trino_oom_killed": false,
+    "test_deadline_seconds": 120,
+    "native_test_elapsed_seconds": 8.43,
+    "package_elapsed_seconds": 9.747,
+    "shared_scalar_cases_passed": 47,
+    "correlated_witness_cases_passed": 5,
+    "exact_sum_cases_passed": 1,
+    "exact_sum": "9232379236109516800",
+    "source_advanced_before_reads": ["DELETE the original same-member match", "INSERT a new matching record"],
+    "all_compiled_reads_use_original_snapshot": true,
+    "coverage": [
+      "string/integer/boolean equality and inequality without coercion",
+      "int64 extremes and exact integers above 2^53",
+      "reject overflow, decimal and exponent integer keys at root, nested object and array positions",
+      "null versus missing, including root-array null members",
+      "literal punctuation, Unicode, empty and numeric object keys",
+      "numeric object keys cannot index arrays",
+      "case-sensitive literal contains/prefix; punctuation is not wildcard/SQL syntax",
+      "date and offset-aware timestamp comparisons",
+      "same-member AND predicates, nested ancestor/descendant correlation",
+      "compound tuple keys share one array member",
+      "duplicate members return distinct parent IDs",
+      "exact DECIMAL arithmetic beyond int64",
+      "pinned reads do not fall forward after DELETE/INSERT"
+    ]
+  },
+  "failed_evidence": [
+    {
+      "phase": "initial native dialect",
+      "native_test_elapsed_seconds": 11.58,
+      "shared_scalar_passed": 40,
+      "shared_scalar_total": 41,
+      "failure": "integer-exponent: raw {\"v\":4.2e1} compared equal to integer 42; expected false",
+      "array_cases_passed": 4,
+      "exact_sum_passed": true,
+      "retained_private_schema": "query_expr_1794121332180220000",
+      "cause": "Trino 483 json_parse canonicalizes exponent numbers through BigDecimal before field extraction, erasing the integer-versus-decimal token distinction.",
+      "fix": "Enter raw JSON through root json_extract and check integer token category/range before BIGINT conversion; preserve the original strict oracle.",
+      "initial_corrected_package_elapsed_seconds": 5.412,
+      "expanded_final_race_gate": "53/53 cases pass"
+    },
+    {
+      "phase": "initial local compilation",
+      "failure": "Unused encoding/json import after literal validation moved to queryspec",
+      "fix": "Removed import; root compile and subsequent suites pass"
+    }
+  ],
+  "regressions": [
+    {
+      "command": "GOCACHE=/tmp/json-storage-go-cache go test ./... -run '^$'",
+      "result": "pass; root packages compile, not a full root test run"
+    },
+    {
+      "command": "GOCACHE=/tmp/json-storage-go-cache go test ./internal/queryspec/... ./internal/lakerecords -run 'Test(TypedPredicate|Query|LakeQuery|DateFormat|JoinTree|ArrayWitness|FieldShared|PredicateLiteral)' -count=1 -timeout=120s",
+      "result": "pass; environment-gated integrations without their variables remain skipped",
+      "lakerecords_elapsed_seconds": 25.774
+    },
+    {
+      "command": "GOCACHE=/tmp/json-storage-go-cache go test -race ./internal/queryspec/... ./internal/lakerecords -run 'Test(TypedPredicate|QueryShape|LakeQueryValidation|QueryLiteral|DateFormat|JoinTree|ArrayWitness|FieldShared|PredicateLiteral|QueryFieldContract)' -count=1 -timeout=120s",
+      "result": "pass",
+      "lakerecords_elapsed_seconds": 2.760,
+      "warning": "macOS linker emitted existing LC_DYSYMTAB warning; tests completed successfully"
+    },
+    {
+      "command": "GOCACHE=/tmp/json-storage-go-cache go test -race ./internal/collectionapi ./internal/execution/trino ./internal/queryspec/... -count=1 -timeout=120s",
+      "result": "pass; native engine variables unset in this separate regression run",
+      "collectionapi_elapsed_seconds": 44.726,
+      "trino_elapsed_seconds": 1.984,
+      "queryspec_elapsed_seconds": 1.481
+    },
+    {
+      "command": "GOCACHE=/tmp/json-storage-go-cache go vet ./internal/queryspec/... ./internal/execution/trino ./internal/lakerecords",
+      "result": "pass"
+    },
+    {
+      "command": "CGO_ENABLED=0 GOCACHE=/tmp/json-storage-go-cache go test ./internal/execution/trino ./internal/queryspec/... -run 'TestQueryExpressions(Reject|Binding)|TestFieldShared|TestPredicateLiteral' -count=1 -timeout=60s",
+      "result": "pass; Trino dialect does not acquire a DuckDB/CGO dependency"
+    }
+  ],
+  "limits": [
+    "Component dialect gate, not full query-plan compilation or an HTTP natural-language query gate",
+    "Whole-source syntax, duplicate-key, UTF-8, integrity, coverage and schema-drift guards remain T2.B; root extraction and TRY_CAST are not substitutes",
+    "Tree joins, registered transforms, grouped outputs and result budgets remain T2.B",
+    "Production source identity/pin integration, remote-query terminal evidence, raw hydration and signed pagination remain T2.C",
+    "Snapshot selection is proven here on isolated test-owned tables, not production retention coordination",
+    "No throughput, added-worker capacity, real-model or full-volume claims"
+  ],
+  "operations": {
+    "aws_calls": 0,
+    "model_calls": 0,
+    "resource_caps_increased": false,
+    "existing_data_or_volumes_deleted": false,
+    "cleanup": "Successful private fixture tables/schemas are dropped by the test. Initial failed fixture is retained. Existing volumes are preserved."
+  }
+}

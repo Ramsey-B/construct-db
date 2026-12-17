@@ -1,0 +1,91 @@
+{
+  "gate": "P4.V large-collection mutation and readiness",
+  "protocol": "../large-mutation-protocol.json",
+  "prior_evidence": "../large-mutation-split-commit-2026-11-18/assessment.json",
+  "scope": "Retained 3,145,728-record local MinIO/Iceberg fork after burst zero. The retained suffix verifies the prior replace/create/delete state and exact decimal sum before issuing any later writes. A fresh seed and all four bursts remain required for qualification.",
+  "limits": {
+    "publisher": "1 CPU, 2 GiB, no swap",
+    "reader": "1 CPU, 1 GiB, no swap",
+    "minio": "2 CPU, 512 MiB",
+    "count_reduction": "One thread, 512 MiB DuckDB memory limit, 2048 MiB spill",
+    "setup_seconds": 900
+  },
+  "changes": [
+    "Seal local record-range count partials before the digest merge. Check both file-set proofs on resume and close the bucket engine before opening the local reducer.",
+    "Defer the local count claim and cancel its renewal during an active occurrence replacement. Preserve protected read authority.",
+    "Back off pre-permit compaction deadline retries while retaining prompt recovery for ambiguous native commits."
+  ],
+  "controls": {
+    "count_checkpoint_and_independent_oracles": "controls.log",
+    "commit_fence_and_retry_schedule": "maintenance-control.log",
+    "final_targeted_tests": "final-targeted-tests.log",
+    "root_go_tests": "root-go-tests.log",
+    "root_go_test_scope": "Final-code tests use the existing overlay for the unrelated schemacatalog test import cycle."
+  },
+  "checkpoint_only_retained_suffix": {
+    "result": "Terminated by disk guard at 522320 KiB free. Writer exit 137 was a watchdog stop, with Docker OOMKilled=false. Complete end-of-run cgroup accounting was unavailable after the stop.",
+    "setup_progress": "Schema, typed and membership lanes clear. Field-value replacement and count still pending.",
+    "observed_source_scan": "Three starts against a prior 16,777,216-row, 24-file occurrence cut. Two cancellations during source validation at 60.399 and 180.102 process seconds. Host-clock gaps coincide with those deadlines.",
+    "later_bursts": "unrun",
+    "evidence": "retained-suffix"
+  },
+  "harness_recovery": {
+    "action": "Expanded only the existing local benchmark VM disk from 64 to 76 GiB. Restored the same Compose services and preserved bucket data.",
+    "evidence": "local-test-disk.log",
+    "accounting_only_reject": "scheduled-suffix/api.log",
+    "retry_correction": "Initialized the restarted MinIO counters by loading existing metadata from a disjoint fixture. The workload, thresholds and fixed service limits stayed the same.",
+    "warmup_evidence": "accounting-warmup.log"
+  },
+  "scheduled_retained_suffix": {
+    "result": "Rejected at the unchanged 900-second setup deadline. Later bursts did not run in this attempt.",
+    "accounting_valid": true,
+    "oom_kills": 0,
+    "swap_bytes": 0,
+    "minimum_free_kib": 8878108,
+    "initial_wait": "The prior field job's durable lease expired about 331 seconds after setup began.",
+    "record_groups": [
+      {"records": 982283, "stage_seconds": 258.603, "register_seconds": 5.277, "derived_bytes": 645436910},
+      {"records": 981832, "stage_seconds": 229.763, "register_seconds": 6.104, "derived_bytes": 645369480}
+    ],
+    "indexed_records": 1964115,
+    "count_attempts_during_rebuild": 0,
+    "backlog_at_cutoff": {"schema": 0, "fields": 1, "typed": 0, "counts": 1, "membership": 0},
+    "interpretation": "The two successful stage profiles locate the cost in extracting, encoding and staging the full occurrence and posting population after field eligibility expanded. Bucket registration was about six seconds per group. This exposes the rebuild unit and scope as a scaling problem even with an idle count lane.",
+    "evidence": "scheduled-retry"
+  },
+  "reads_during_recovery": {
+    "result": "Publication acknowledgments miss the 15-second deadline. The current query stage and later bursts do not run.",
+    "setup_mode": "Retained diagnostic permits field and count catch-up during reads. This run measures pinned and current-read behavior during recovery.",
+    "exact_baseline_records": 3145728,
+    "exact_baseline_sum": "4722366482869968699394",
+    "baseline_setup_seconds": 20.992,
+    "pinned_exact_answers": 75,
+    "pinned_p95_ms": 1174,
+    "pinned_max_ms": 1307,
+    "raw_case_commit_seconds_after_burst_start": [11.667, 14.595, 14.617],
+    "eventually_complete_receipts": 3,
+    "current_query": "unrun",
+    "accounting_valid": true,
+    "oom_kills": 0,
+    "swap_bytes": 0,
+    "publisher_peak_bytes": 1651499008,
+    "reader_peak_bytes": 94855168,
+    "maintenance": "Final binary recorded one compaction preparation deadline during setup. The pre-permit backoff covers that failure class.",
+    "evidence": "live-reads-during-recovery",
+    "fixture_note": "The retained namespace now contains acknowledged bursts zero and one. Future retained runs must verify both sets of mutations."
+  },
+  "exact_count_component": {
+    "result": "The final snapshot builder and independent ordered oracle both pass on the earlier retained occurrence cut.",
+    "input_rows": 16777216,
+    "output_values": 3670024,
+    "unique_parent_memberships": 14680064,
+    "reduction_seconds": 279.285,
+    "oracle_seconds": 145.78,
+    "reduction_peak_bytes": 2025746432,
+    "oom_kills": 0,
+    "swap_bytes": 0,
+    "previous_same_cut": {"reduction_seconds": 134.341, "oracle_seconds": 79.20},
+    "comparison": "Both the reducer and unchanged independent oracle ran slower after the local stack restart. The experiment establishes exactness and resource containment. It leaves the performance effect of the change unisolated.",
+    "evidence": "count-oracle"
+  }
+}

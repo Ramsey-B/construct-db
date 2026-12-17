@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://constructdb.local/schemas/chat-event-v1.json",
+  "title": "Chat stream event v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "turn_id", "sequence", "kind"],
+  "allOf": [{
+    "if": { "properties": { "kind": { "const": "activity" } } },
+    "then": { "required": ["payload"], "properties": { "payload": { "$ref": "#/$defs/step" } } }
+  }],
+  "$defs": {
+    "step": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "label", "kind", "status", "started_at"],
+      "properties": {
+        "id": { "type": "string" }, "label": { "type": "string" },
+        "kind": { "type": "string" }, "detail": { "type": "string" },
+        "status": { "enum": ["queued", "running", "complete", "failed", "cancelled"] },
+        "started_at": { "type": "string" }, "finished_at": { "type": "string" }
+      }
+    }
+  },
+  "properties": {
+    "version": { "const": "chat-event-v1" },
+    "turn_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "sequence": { "type": "integer", "minimum": 0 },
+    "kind": { "enum": ["activity", "phase", "text_delta", "tool_started", "tool_finished", "ui_command", "confirmation", "widget", "usage", "error", "done"] },
+    "phase": { "enum": ["searching", "reading", "generating", "tool"] },
+    "text": { "type": "string" },
+    "tool": { "type": "string", "maxLength": 128 },
+    "result_id": { "type": "string", "maxLength": 128 },
+    "command": { "$ref": "https://constructdb.local/schemas/ui-command-v1.json" },
+    "payload": {},
+    "error": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["code", "message"],
+      "properties": { "code": { "type": "string" }, "message": { "type": "string" }, "reason": { "type": "string" } }
+    }
+  }
+}

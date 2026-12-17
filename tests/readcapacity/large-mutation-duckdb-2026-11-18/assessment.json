@@ -1,0 +1,42 @@
+{
+  "decision": "REJECT: the ordinary DuckDB writer was OOM-killed before initial count publication. The concurrent CRUD phase did not run.",
+  "protocol": "protocol.json",
+  "tenant_and_warehouse": "large_mutation_1795019755",
+  "profile": "DuckDB foreground and count publisher, one reducer thread, one-CPU/2-GiB publisher and one-CPU/1-GiB reader. MinIO two CPUs/512 MiB.",
+  "seed": {
+    "decision": "PASS",
+    "source_uuid": "01a1d667-7a09-7432-9f11-c45f41d5063d",
+    "source_snapshot": "4497434577058700890",
+    "new_raw_snapshot": "1221550932103605969",
+    "verified_records": 3145728,
+    "raw_bytes": 775421952,
+    "wall_seconds": 59.315562625,
+    "whole_stack_cpu_seconds": 121.370352,
+    "accounting_valid": true,
+    "evidence": ["seed.log", "seed-cgroup.txt", "seed-binaries.sha256"]
+  },
+  "setup": {
+    "deadline_seconds": 900,
+    "first_drained_samples_ms": {"typed": 15202, "schema": 166805, "field_value": 637349, "membership": 698072},
+    "field_value_occurrences": 16777216,
+    "field_value_posting_rows": 14155776,
+    "count_pending_at_deadline": true,
+    "writer_container_seconds_to_exit": 855.55,
+    "writer_exit_code": 137,
+    "writer_oom_killed": true,
+    "completed_count_parent_partition_summaries": 14,
+    "planned_count_parent_partitions": 16,
+    "accounting_valid": false,
+    "accounting_error": "Stopped writer had incomplete metrics. No whole-stack setup total is reported.",
+    "evidence": ["api.log", "publisher.log", "runtime-profile.txt", "pre-cleanup-process-state.txt", "reducer-scratch-at-failure.txt", "disk.log"]
+  },
+  "measured_waste": {
+    "schema": "The published profile and unfinished private enrollment had the same serialized source identity. Public schema first drained at 166.805 s. The private profile was sampled at units 28 and 50 of 64 after public completion. Field-value enrollment first succeeded at 16:43:23 UTC, over three minutes after public completion.",
+    "schema_evidence": ["schema-enrollment-observations.txt", "publisher.log"],
+    "relationship_nomination": "Several failed source-domain scans overlapped count reduction, with individual scans taking 17.9–29.6 s. This tenant had one published collection. The posting nomination path excludes same-collection matches, so these scans could produce no candidate.",
+    "causality": "Docker confirms the writer OOM. Scratch output localizes the active reducer to the parent phase. Concurrent nomination is an independently removable load. The available evidence does not attribute the OOM to a single allocator."
+  },
+  "checks": ["regression-tests.log"],
+  "retained_source_and_prepared_warehouse": true,
+  "next_replay": "../large-mutation-duckdb-nomination-2026-11-18/protocol.json"
+}

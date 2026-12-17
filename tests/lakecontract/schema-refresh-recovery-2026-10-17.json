@@ -1,0 +1,84 @@
+{
+  "date": "2026-10-17",
+  "gate": "P3.S3 durable captured-source refresh across claims and crash",
+  "result": "PASS with preserved initial harness failure",
+  "implementation": {
+    "source_port": "schemacatalog.RefreshSource",
+    "retention": "One checksummed descriptor, original requested version and job-owned snapshot pin per collection in existing PostgreSQL schema_work",
+    "attempt_deadline_seconds": 45,
+    "claim_lease_seconds": 60,
+    "completion": "Release retained pin and acknowledge original job version in one transaction; preserve active execution uses and newer pending writes",
+    "abandonment": "Explicit attempt-fenced AbandonRefresh; no acknowledgement, no age-based discard, corrupt evidence requires repair",
+    "ordinary_query_and_cursor_lifetimes_changed": false,
+    "new_services": 0
+  },
+  "bucket_acceptance": [
+    {
+      "case": "actual 45-second deadline after committed range-unit progress",
+      "result": "PASS",
+      "warehouse": "preflight_1792250557035221963",
+      "log": "schema-refresh-recovery-2026-10-17.log",
+      "seconds": 47.84,
+      "original_version": 2,
+      "latest_version": 3,
+      "inventory_build_preserved": 6139
+    },
+    {
+      "case": "SIGKILL after committed progress, actual database-clock lease expiry, fresh-process takeover",
+      "result": "PASS",
+      "warehouse": "preflight_1792250752371207676",
+      "log": "schema-refresh-crash-corrected-2026-10-17.log",
+      "seconds": 62.23,
+      "original_version": 2,
+      "latest_version": 3,
+      "inventory_build_preserved": 6142
+    }
+  ],
+  "assertions_in_both_bucket_cases": [
+    "Committed native inventory identity survives retry and fresh worker process",
+    "Complete old-cut schema equals independent original-JSON profiling oracle",
+    "Complete latest schema subsequently equals new original-JSON oracle, including nested arrays and changed fields",
+    "Old completion acknowledges version 2 while version 3 remains pending",
+    "New record replacement and exact current raw reads succeed during the interrupted job",
+    "Another collection publishes and completes schema work while the first claim is held",
+    "Retention reservation includes captured old snapshot",
+    "After completion, retention reservation contains no remaining job pin",
+    "Superseded attempt cannot acknowledge work"
+  ],
+  "control_acceptance": {
+    "test": "TestSchemaRefreshRetentionControl",
+    "result": "4/4 real-PostgreSQL cases passed",
+    "seconds": 0.12,
+    "cases": ["completion", "explicit abandonment", "corrupt descriptor", "missing pin"],
+    "checks": [
+      "Resume does not fetch current catalog",
+      "Stale open, finish, abandon, execution and inventory mutation refused",
+      "Missing/corrupt retained evidence never silently replaced with latest",
+      "Retirement preserves active execution protection, then prunes after execution finishes",
+      "Completion/abandonment leaves newer work claimable"
+    ],
+    "queue_regression": "TestLakeSchemaWorkQueue passed in 0.24 seconds"
+  },
+  "preserved_failure": {
+    "warehouse": "preflight_1792250604409356305",
+    "log": "schema-refresh-recovery-2026-10-17.log",
+    "observation": "The first crash test's local timer elapsed, but its old-attempt completion was still accepted under PostgreSQL's live-lease predicate. The overall initial run failed; its deadline subtest and queue regression passed.",
+    "root_cause_boundary": "Local timer was not authoritative evidence of database-clock lease expiry; exact clock discrepancy was not captured.",
+    "correction": "Finite polling observes actual PostgreSQL expiry without altering timestamps, followed by fresh-process takeover and stale-attempt assertion. No production deadline or lease was relaxed. Only the failed crash case was rerun."
+  },
+  "regressions": {
+    "go_test": "internal/schemacatalog, internal/lakerecords and tests/lakecontract pass; integration tests opt in separately",
+    "go_race": "QueuedRefresh and RefreshClaim component tests pass",
+    "go_vet": "All three packages pass",
+    "doc_links": "181 Markdown files, 2725 local destinations, zero broken paths; anchors and remote URLs not checked",
+    "formatting": "Changed Go files gofmt-clean"
+  },
+  "scope": {
+    "fixture_records_per_target_collection": 2,
+    "additional_collection_records": 1,
+    "execution": "Local MinIO, Lakekeeper, PostgreSQL and real DuckDB; isolated existing containers; no VM/resource limit changes",
+    "model_calls": 0,
+    "crash_boundary": "Between completed engine operations after a durable contribution commit, not a kill during active DuckDB I/O",
+    "remaining": "Independent-host capacity/failure-domain qualification, automatic derived-only backfill and workload-driven group evolution remain separate gates. Paused or damaged jobs retain historical files until successful completion or explicit valid abandonment."
+  }
+}

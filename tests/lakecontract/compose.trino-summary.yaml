@@ -1,0 +1,27 @@
+# Merge with compose.lake-services.yaml. Reuses the same MinIO and
+# Iceberg REST catalog; does not resurrect the retired JDBC/file-plane stack.
+services:
+  control:
+    ports: ["127.0.0.1:15432:5432"]
+  catalog:
+    ports: ["127.0.0.1:18181:8181"]
+  objects:
+    ports: ["127.0.0.1:19000:9000"]
+  trino:
+    image: json-storage-trino-summary:483
+    build:
+      context: ./trino-summary
+    ports: ["127.0.0.1:18080:8080"]
+    cpus: 2
+    mem_limit: 2g
+    memswap_limit: 2g
+    pids_limit: 512
+    depends_on:
+      catalog: {condition: service_healthy}
+    healthcheck:
+      # HTTP starts before plugins/catalogs finish loading. Require readiness,
+      # not merely an HTTP 200 that may precede a fatal catalog startup error.
+      test: [CMD-SHELL, "curl -fsS http://localhost:8080/v1/info | grep -q '\"starting\"[[:space:]]*:[[:space:]]*false'"]
+      interval: 2s
+      timeout: 3s
+      retries: 60

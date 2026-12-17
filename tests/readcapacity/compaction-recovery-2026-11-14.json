@@ -1,0 +1,67 @@
+{
+  "scope": "P4.V retained corpus-growth failure: automatic field-value derivation recovery",
+  "root_cause": "Posting compaction can claim observed_snapshot after a physical indexing page commits but before completed collection coverage updates the observed snapshot. It then fences posting writes and indefinitely retries the obsolete base.",
+  "reproduction": {
+    "tenant": "growth_large_20261113a",
+    "posting_table": "occurrences_v2_s0003_p",
+    "table_uuid": "01a1b87c-b289-7a53-805d-f808a31a0732",
+    "claimed_snapshot": "3294684515707392751",
+    "physical_head": "7405242094355958988",
+    "reclaim_generation": 7,
+    "reclaim_state": "compacting",
+    "items_requested": 155,
+    "items_completed": 6,
+    "supported_cli_error": "field-value compaction execution: field-value compaction unresolved: exit status 1: maintenance snapshot conflict; replan as a new job"
+  },
+  "correction": {
+    "child_proof": "After UUID validation and operation replay lookup, only a missing operation with mismatched expected head returns ErrBaseSuperseded before mutation. Reserved one-shot exit 3 or bound process reply error code base_superseded carries that distinction.",
+    "parent_recovery": "Reload same-UUID current head, CAS old snapshot/generation/compacting state, advance generation, keep write fence. Retry in the next bounded worker turn with a newly bound operation.",
+    "safety": [
+      "Unknown commits, timeouts, generic conflicts and malformed replies do not authorize rebase.",
+      "Rebase does not advance collection coverage.",
+      "Late old publication fails generation CAS; old-base commits remain subject to Iceberg exact snapshot CAS.",
+      "Snapshot IDs are opaque and not numerically ordered."
+    ]
+  },
+  "deployed_recovery_observation": {
+    "automatic": true,
+    "manual_queue_edits": false,
+    "posting_state": "idle",
+    "posting_generation": 14,
+    "posting_snapshot": "5849878956892540953",
+    "field_and_typed_completed": {"items": 155, "owners": 28, "groups": 11},
+    "field_and_typed_requested": {"items": 155, "owners": 28, "groups": 11}
+  },
+  "production_binaries_sha256": {
+    "json-collections": "a3d8db3b9a09defdc2cd986ce132e2bd8e0387396ef8267e0ac40896020167c3",
+    "lake-compact": "8885d1af681e338886a6a3efce982f20326b08fc5e7a9349a25015e9f81011f5"
+  },
+  "deployment_note": "Docker disk exhaustion during rebuild/startup was resolved by removing 1.196 GB of unused rebuildable build cache. Data volumes, retained reports, containers and backup image were preserved. This occurred before measured arms.",
+  "qualification": {
+    "protocol": "growth-protocol.json",
+    "small_report": "growth-small-recovery-2026-11-14.json",
+    "large_report": "growth-large-recovery-2026-11-14.json",
+    "pair_report": "growth-pair-recovery-2026-11-14.json",
+    "limits_changed": false,
+    "thresholds_changed": false,
+    "old_evidence_preserved": true
+  },
+  "fresh_pair_result": {
+    "pass": false,
+    "small": {"pass": true, "records": 296, "setup_seconds": 56.679071458, "exact_responses": 1692, "errors": 0, "exact_qps": 28.133333333333333, "p95_ms": 200, "visible_mutations": 20, "max_visibility_ms": 6220, "queues_drained": true},
+    "large": {"pass": false, "records_admitted": 4736, "json_bytes": 815388, "setup_seconds": 588.503071541, "setup_accounting_valid": true, "max_clock_discontinuity_seconds": 0.116696214, "setup_whole_stack_cpu_seconds": 833.879015, "pending_at_failure": {"schema": 0, "fields": 0, "typed": 3, "counts": 0, "membership": 1}, "queries_executed": 0},
+    "late_completion_not_acceptance": {
+      "run_finished_at_utc": "2026-11-14T03:52:28.368190Z",
+      "typed_ready_at_utc": {"items": "2026-11-14T03:52:30.941822Z", "groups": "2026-11-14T03:52:32.297032Z", "owners": "2026-11-14T03:52:37.309894Z"},
+      "membership_observed_complete_at_utc": "2026-11-14T03:53:12.998029Z",
+      "membership_requested_and_completed": 20,
+      "manual_intervention": false
+    },
+    "next_evidence_needed": "Isolate typed inventory/publication and membership lag under ongoing ingestion before another fresh pair. Pending/conflict schema-inventory retries were observed but not proven causal. Do not replace readiness with a warmed query test."
+  },
+  "limitations": [
+    "Compaction recovery does not establish the cause of the previous cursor expiry storm.",
+    "This is ordinary API ingestion and scripted exact queries, not live-model or automatic relationship-discovery qualification.",
+    "The small corpus-growth screen does not replace the roadmap's retained large-volume/out-of-core acceptance obligations."
+  ]
+}

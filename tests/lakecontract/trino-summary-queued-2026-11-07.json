@@ -1,0 +1,114 @@
+{
+  "date": "2026-11-07",
+  "gate": "T1 qualified native queued-registration fencing for lost query identities",
+  "result": "component/PostgreSQL and real-coordinator transport-fault gates pass; host adoption and output cleanup remain open",
+  "environment": {
+    "profile": "local PostgreSQL / Trino 483 / Iceberg REST / MinIO",
+    "docker_context": "colima-json-capacity",
+    "resource_limits_changed": false,
+    "aws_or_model_calls": 0,
+    "data_wiped": false
+  },
+  "contract": {
+    "client": "NewQueuedClient explicitly qualifies a ready version-483 coordinator. It requires an observer and validates an initial queued registration response. Ordinary New clients and arbitrary wrappers do not assert this contract.",
+    "journal": "Only a fresh intent receives queued_registration=true. The query-ID observer commits under the same fenced job row that retirement closes. The first continuation GET is sent only after observation succeeds.",
+    "retirement": "After closing observation, an empty ID on a qualified intent proves no dispatch can occur, even if an already-paused worker later POSTs. Such operations can quiesce without coordinator history. Known IDs still require terminal evidence; legacy/unqualified rows retain protection.",
+    "scope": "Scope, physical-cut index, count and assembly submission share the guarded intent helper. No automatic application cutover or background host selection is introduced.",
+    "deployment_requirements": "Pinned qualified coordinator protocol for the client lifetime; no mixed-version origins or proxies that fetch continuations. Requalify upgrades. No extra runtime proxy/service or engine fork.",
+    "not_authority_for": "Output deletion, blind query retry, rollback, publication, or treating a known query with unavailable history as terminal."
+  },
+  "upstream_contract": {
+    "source": "https://github.com/trinodb/trino/blob/483/core/trino-main/src/main/java/io/trino/dispatcher/QueuedStatementResource.java",
+    "observed": "postStatement registers and returns queued results; getStatus calls waitForDispatched, which invokes submitIfNeeded. The latter transitions NOT_SUBMITTED to SUBMITTED before DispatchManager.createQuery."
+  },
+  "live_transport_faults": {
+    "test": "TestTrinoSummaryQueuedRegistrationRetirement",
+    "focused_test_seconds": 3.54,
+    "broad_suite_test_seconds": 1.09,
+    "proxy": "Test-only transparent transport fault shim, forwarding to the actual coordinator. It rewrites continuation origins but never fetches them on behalf of the client.",
+    "cases": [
+      {
+        "mode": "paused_before_post",
+        "namespace": "task_control_1794074654921647000",
+        "posts": 1,
+        "continuation_gets": 0,
+        "output_tables": 0,
+        "source_holds_released": 1,
+        "retired_before_delayed_post_reaches_coordinator": true
+      },
+      {
+        "mode": "paused_after_post",
+        "namespace": "task_control_1794074655137971000",
+        "posts": 1,
+        "continuation_gets": 0,
+        "output_tables": 0,
+        "source_holds_released": 1,
+        "late_observation_fenced": true
+      },
+      {
+        "mode": "lost_post_reply",
+        "namespace": "task_control_1794074655362118000",
+        "posts": 1,
+        "continuation_gets": 0,
+        "output_tables": 0,
+        "source_holds_released": 1,
+        "coordinator_registered_but_reply_lost": true
+      },
+      {
+        "mode": "success",
+        "namespace": "task_control_1794074655587396000",
+        "posts": 1,
+        "continuation_gets": 6,
+        "output_tables": 1,
+        "source_holds_released": 1,
+        "required_native_terminal_evidence": true,
+        "committed_output_retained": true
+      }
+    ]
+  },
+  "component_controls": [
+    "Version mismatch and absent version reject qualification",
+    "Missing observer prevents initial POST",
+    "Failing observer prevents continuation GET; successful observer permits it",
+    "Deferred database observer COMMIT failure rolls back query ID, sends no GET and permits qualified retirement",
+    "Existing unqualified intent is not upgraded by replay through a qualified client",
+    "Qualified intent with an observed query ID still requires terminal evidence",
+    "Legacy unknown-ID source hold remains protected by the unchanged integrated control"
+  ],
+  "validation": {
+    "full_non_external_lakerecords_suite_seconds": 88.501,
+    "trino_postgres_race_seconds": 2.333,
+    "fieldvalue_race_seconds": 1.805,
+    "broad_external_race_suite_seconds": 88.553,
+    "broad_external_result": "pass",
+    "broad_command": "go test -race ./internal/lakerecords -run '^Test(TrinoSummary|FieldValueCaptureCollectionLocalCleanup$|CountSummaryPagedSourcesControl$)' -count=1 -v -timeout=360s",
+    "admission_513_source_seconds": 15.38,
+    "scope_assembly_publication_retirement_seconds": 35.77,
+    "scope_namespace": "task_control_1794074656985169000",
+    "go_vet": "pass",
+    "preserved": "Exact single/four-source statistics, empty/populated replacement, historical/current reads, lost-write/COMMIT recovery, bounded planning and five-page retirement/publication cleanup remain green."
+  },
+  "failed_test_setup": {
+    "failure": "The initial live test and two diagnostic invocations rejected version qualification with HTTP 406 before any guarded submission.",
+    "cause": "Go's test ReverseProxy injected X-Forwarded-For, which the pinned coordinator deliberately rejects.",
+    "fix": "The transport-only test shim omits that header and uses identity encoding for response fault injection. No coordinator security/configuration or production acceptance rule was weakened. Qualification diagnostics now distinguish HTTP, JSON and version/readiness failures."
+  },
+  "remaining": [
+    "Automatic host routing must select the qualified client",
+    "Ownership-verified private-output and orphan cleanup",
+    "Known query IDs whose terminal history is unavailable, and older/unqualified unknown intents, remain protected",
+    "Real process-kill qualification; current new faults are controlled transport pauses/loss",
+    "Native snapshot-history maintenance, count-runtime retirement, query-adapter and capacity/product gates"
+  ],
+  "sha256": {
+    "internal/execution/trino/client.go": "a5499f8811dd17b92fb63b37444fb2244a6b25a8d05f1a07f5270c0d11c05c39",
+    "internal/execution/trino/queued_registration.go": "54f8dedff3deaa10fbf190ec38e670327c4dae3b056f81bd9ff442c79b3de3e4",
+    "internal/execution/trino/queued_registration_test.go": "a836a8f4c6af2ddd1be1e2f0f4fe421e3595887932a541512a8d6150a89dc2a1",
+    "internal/execution/trino/summary_journal.go": "370fdfb244202c16efab63aa49682083492d49e38f755c6466a96da6046e6b54",
+    "internal/execution/trino/summary_journal_test.go": "5d90c7e3ecbcc4b39cbea4da528a102c8c4684a41f5036a083bc76fae7ba292d",
+    "internal/execution/trino/summary_retirement.go": "0d6d8f6d103ef8725db7480f6079b43aec178651c0fa7c21a0b5cc7ce504b568",
+    "internal/execution/trino/summary_scope.go": "646d284a9a3cfd443ba6cdc4e5f6a0b76bbd239fddca965905f4f58f05d1bd07",
+    "internal/execution/trino/summary_assembly.go": "28985fe9d974625db692f0ef3a72e5acafba6dff681e307b493ec1a927017856",
+    "internal/lakerecords/count_summary_trino_queued_test.go": "6941f8564a4be0165140eab788087886789afc37465e5ea65393e2e2e8707c09"
+  }
+}

@@ -1,0 +1,76 @@
+{
+  "gate": "P1 fixed concurrent read/write lifecycle",
+  "follow_up_report": "publication-2026-10-09.json records the subsequent measured startup fix, clock rollback recovery and latest failed workload; this report's next_experiment_decision is historical",
+  "result": "fail_publication_capacity_memory_regression_fixed",
+  "command": "docker --context colima-json-qualification compose --env-file /dev/null -f tests/lakecontract/compose.yaml run --rm --no-deps -e LAKE_WORKLOAD=1 preflight -test.run '^TestLakeConcurrentWorkload$' -test.v -test.timeout 10m",
+  "workload": {"tenants": 2, "collections_per_tenant": 6, "initial_records_per_collection": 1000, "seconds": 300, "offered_mutations_per_second": 10, "offered_queries_per_second": 2, "submitters": 2, "automatic_publishers": 2, "query_clients": 2, "expected_completed_mutations": 3000, "expected_verified_queries": 600},
+  "fixed_gates": {"write_p95_ms_max": 2000, "query_p95_ms_max": 5000, "oldest_pending_seconds_max": 10, "wrong_or_partial_answers": 0, "missed_acknowledged_record_revisions": 0},
+  "resources": {"runner_cpus": 2, "runner_memory_bytes": 2147483648, "duckdb_instance_threads": 2, "duckdb_instance_memory_bytes": 268435456, "catalog_cpus": 1, "catalog_memory_bytes": 805306368, "postgres_cpus": 0.5, "postgres_memory_bytes": 536870912, "minio_cpus": 0.5, "minio_memory_bytes": 536870912},
+  "go_race_instrumentation": true,
+  "corrected_image": "sha256:a75f1b221424781d803c7079f23dadc07b8691fbce79aa0cd69c0a42c14b2d7b",
+  "diagnostic_image": "sha256:9a495d1f92cab1af37b9386d4e1d3aef1a226b3e6c1bf0ffb38f8c642cc8d4ad",
+  "diagnostic_source_sha256": {
+    "internal/lakerecords/retention.go": "5db39399a6cb5303149bbff57b7d9c7f8fb9fdd60fda8efbdb6b3599dce88c92",
+    "internal/lakerecords/retention_test.go": "171b115fa49161ecf20e861b646b751d889a7841f1b5af66598a6465a1f10f28"
+  },
+  "diagnostic_change": "Only future-issuance rejection gains a sanitized clock-delta message wrapping the same ErrInvalidOperation sentinel; malformed/binding/expiry checks are unchanged, and no token or secret is logged. Unit regression confirms the one-second future case. Integration policy/token suite passes in 0.36 s in retained warehouse preflight_1791588691712662352.",
+  "corrected_source_sha256": {
+    "internal/lakerecords/query.go": "d8c0e782e8ac2d6f3f8fc012fa47845c7b648e76e5dcb7299013e9059cd667a5",
+    "internal/lakerecords/query_coverage.go": "32366f9466acdfdfd2f839f463ebc73645c9d72ef601d447b125e90c0627a787",
+    "internal/lakerecords/query_projection.go": "fd45e8d213233af9a3625a469296f41bf66d76ad8b5756889989e270aebcfaac",
+    "tests/lakecontract/workload_test.go": "0ea9e48771ccd8f529e0295acc445fa432a4c8a6c4682fb150a93e29e69a4f95"
+  },
+  "unchanged_sources": "All remaining source hashes in query-shapes-2026-10-09.json still apply; corrected_source_sha256 overrides its query.go/query_coverage.go/workload_test.go entries",
+  "corrected_regression_command": "docker --context colima-json-qualification compose --env-file /dev/null -f tests/lakecontract/compose.yaml run --rm --no-deps -e LAKE_WORKLOAD_RETAINED=preflight_1791587970697699086 preflight -test.run '^TestLake(QueryShapes|NestedRootArrays|Query|ProjectedQuery|QueryConcurrent|ProjectedQueryConcurrent|QueryFieldCoverage|QueryCoverageEvidence|ScalarProjections|ProjectionPruning|ProjectionConflictAndRecovery|WorkloadRetainedQuery)$' -test.v -test.timeout 240s",
+  "corrected_baseline_and_confirmation": [
+    {"test":"TestLakeProjectionConflictAndRecovery","seconds":[2.06,1.73],"warehouses":["preflight_1791588235382364541","preflight_1791588349426069104"]},
+    {"test":"TestLakeProjectionPruning","seconds":[4.01,4.00],"warehouses":["preflight_1791588237441948403","preflight_1791588351153797857"]},
+    {"test":"TestLakeScalarProjections","seconds":[4.97,5.01],"warehouses":["preflight_1791588241448050212","preflight_1791588355157035417"]},
+    {"test":"TestLakeQueryFieldCoverage","seconds":[14.32,13.98],"warehouses":["preflight_1791588246418014504","preflight_1791588360055459163"]},
+    {"test":"TestLakeQueryCoverageEvidence","seconds":[6.10,6.04],"warehouses":["preflight_1791588260741259722","preflight_1791588374035910493"]},
+    {"test":"TestLakeQueryShapes","seconds":[13.11,13.20],"warehouses":["preflight_1791588266841458073","preflight_1791588379964542948"]},
+    {"test":"TestLakeNestedRootArrays","seconds":[0.72,0.76],"warehouses":["preflight_1791588279949605730","preflight_1791588393168277037"]},
+    {"test":"TestLakeQuery","seconds":[9.42,9.38],"warehouses":["preflight_1791588280670866306","preflight_1791588393931779417"]},
+    {"test":"TestLakeProjectedQuery","seconds":[9.78,9.88],"warehouses":["preflight_1791588290086641071","preflight_1791588403203112186"]},
+    {"test":"TestLakeQueryConcurrent","seconds":[4.30,4.25],"warehouses":["preflight_1791588299867150490","preflight_1791588413080913553"]},
+    {"test":"TestLakeProjectedQueryConcurrent","seconds":[4.36,4.31],"warehouses":["preflight_1791588304167084665","preflight_1791588417219602292"]},
+    {"test":"TestLakeWorkloadRetainedQuery","seconds":[0.88,0.91],"warehouses":["preflight_1791587970697699086","preflight_1791587970697699086"]}
+  ],
+  "measurement": "Setup excluded. Query latency includes offered scheduling delay, capture and execution. Publication latency includes schedule delay and observed durable completion, with approximately 100 ms receipt-poll conservatism. Oracle work is outside query latency but inside each reader's schedule; it cannot hide backlog. Correctness and pending-age failures stop the run. No performance tuning by changing gates/resources.",
+  "oracle": "Retain exact submitted JSON by record and physical revision; read only identity/revision/deletion from the exact pinned snapshot; verify all independently acknowledged per-record minima captured before the cut; apply Go object/array traversal, typed joins, distinct-parent grouping and big.Int sums to original input. No engine JSON extraction or aggregate SQL is used by the oracle.",
+  "runs": [
+    {"label": "initial_baseline", "result": "fail", "image": "sha256:8b78c8d6aa576154c60fdeaa7588e8305f982efed4121ea2c18723c59ffd4c0c", "source_fingerprints": "query-shapes-2026-10-09.json", "warehouse": "preflight_1791587970697699086", "whole_test_seconds": 105.68, "measured_elapsed_seconds": 8.883689894, "offered_mutations": 84, "completed_mutations": 6, "verified_queries": 8, "write_p95_ms": 6139.5, "query_p95_ms": 2962.59, "max_pending_seconds": 7.965942, "worker_errors": 2, "error": "Nested-array count workload-1/4: DuckDB OutOfMemory allocating 8 MiB at 238.3/244.1 MiB", "worker_error_scope": "Two context-cancel/verification-unknown messages after the query failure cancelled the workload", "decision": "Stop, retain 12,000-record fixture and pending queue. Isolate nested query memory before changing concurrency or resource limits. Early latency values are failure diagnostics, not a five-minute throughput measurement."}
+  ],
+  "setup_failures": [
+    {"label":"corrected_attempt_setup","result":"fail_before_measurement","image":"sha256:a75f1b221424781d803c7079f23dadc07b8691fbce79aa0cd69c0a42c14b2d7b","warehouse":"preflight_1791588431254881674","whole_test_seconds":85.66,"seeded_records":10768,"seeded_collections":11,"pending_records":0,"error":"invalid operation token during seed batch admission","decision":"Preserve the partial seed. Add safe future-issuance clock-delta diagnostics without changing rejection or expiry semantics; one bounded rerun to classify the failure. No measured-capacity conclusion from this setup failure."}
+  ],
+  "corrected_measured_attempt": {
+    "result":"fail",
+    "image":"sha256:9a495d1f92cab1af37b9386d4e1d3aef1a226b3e6c1bf0ffb38f8c642cc8d4ad",
+    "warehouse":"preflight_1791588692070316003",
+    "whole_test_seconds":108.99,
+    "measured_elapsed_seconds":11.29352485,
+    "seeded_records":12000,
+    "offered_mutations":108,
+    "completed_mutations":9,
+    "verified_queries":11,
+    "write_p95_ms":10134.439,
+    "query_p95_ms":5051.043,
+    "max_pending_seconds":10.031645,
+    "worker_errors":2,
+    "worker_error_scope":"Cancellation/unknown-verification diagnostics after the pending-age guard stopped the run",
+    "error":"oldest pending 10.032 s exceeds fixed 10 s gate",
+    "wrong_accepted_answers_observed":0,
+    "query_oom_observed":false,
+    "setup_token_failure_reproduced":false,
+    "interpretation":"The nested-memory reproduction is fixed, but this configuration fails the concurrent publication gate. These are early-stop diagnostics, not a five-minute performance pass. The previous unclassified token rejection is retained as unresolved, not declared fixed by non-reproduction.",
+    "retained_queue":"99 pending operations across all 12 collections (8 or 9 each); two active frozen batches contain one operation each. The nine completed measured operations are first post-seed batches, each in a separate collection. No pending workload was drained or discarded."
+  },
+  "diagnostics": [
+    {"label": "read_only_reproduction", "result": "fail", "image": "sha256:f03f884951f3ffc6e8cd68d684e796d69f50a6ba41ccccd890ca5f371a5b50b8", "warehouse": "preflight_1791587970697699086", "test_seconds": 0.46, "tenant": "workload-0", "rows": 1001, "complete_profiles": 1001, "raw_bytes": 324735, "profile_bytes": 4855019, "snapshot": "5729595201423885656", "error": "Same nested count fails without writers: OutOfMemory allocating 8 MiB at 247.3/244.1 MiB"},
+    {"label": "targeted_memory_fix", "result": "pass", "image": "sha256:a75f1b221424781d803c7079f23dadc07b8691fbce79aa0cd69c0a42c14b2d7b", "warehouse": "preflight_1791587970697699086", "test_seconds": 0.92, "snapshots": ["5729595201423885656","4227283753359658563"], "rows_per_tenant": 1001, "complete_profiles_per_tenant": 1001, "raw_bytes_per_tenant": 324735, "profile_bytes_per_tenant": 4855019, "change": "Materialize incomplete-profile rows before correlated ambiguity subqueries; do not rely on SQL OR to short-circuit decorrelated nested checks. All rows still receive raw integrity and profile identity/version/flag checks. Same snapshots, data, two threads and 256 MiB memory.", "assertion": "Both tenants' exact nested counts equal the independent generator/revision oracle"}
+  ],
+  "next_experiment_decision": "No further broad load repeats now. Instrument publication prepare/head-read, conditional MERGE, independent raw/projection verification and receipt completion on the retained populated fixture; include engine-open and bucket request/byte costs. Compare bounded singleton versus distinct-ID batches to isolate fixed per-publication work and amortization, without changing correctness gates. Source currently opens independent DuckDB sessions for prepare, conditional write and verification; observed first publication batches are singletons. Their cost contribution is a hypothesis until timed. Optimize the measured cost while preserving immutable membership, no-op/revision evidence, unknown-outcome recovery and independent verification; only then rerun the same 300-second/10-write/2-query gate. Do not add an engine/service, weaken acknowledgement or increase limits to declare this passed.",
+  "host_checks":{"race_packages":"pass","vet_packages":"pass","root_compile_only":"pass","documentation_links":"pass; 178 Markdown files, 2280 local destinations at check; no anchor/external URL validation"},
+  "preservation": "Every failed/successful warehouse and pending receipt remains retained. No cleanup, drain, data reset, service addition, public API cutover, model call, credential change or AWS action is part of these tests."
+}

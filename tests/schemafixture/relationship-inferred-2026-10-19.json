@@ -1,0 +1,78 @@
+{
+  "date": "2026-10-19",
+  "gate": "P3.S2/S3 weighted intelligence step 1: opt-in executable inferred association slice",
+  "implementation": {
+    "policy_version": "weighted-association-v1",
+    "state": "system_inferred",
+    "default_enabled": false,
+    "configuration": "COLLECTION_INFERRED_RELATIONSHIP_POLICY JSON; also CollectionAPI.WithInferredRelationships",
+    "artifact": "internal/schemacatalog/testdata/inferred-policy-synthetic-v1.json",
+    "policy_binding": "Full policy digest in jobs and persisted support; changed or disabled policy blocks new execution and retained cursors and is filtered from planner navigation.",
+    "runtime": "Background worker measures a nominated pair, applies configured support policy and persists typed bindings. Reads verify bindings and user authority, not full pair statistics or reference completeness on every query.",
+    "planner_and_response": "Question relation metadata carries origin and inference evidence. Successful question responses include selected_relationships alongside executed_queries.",
+    "user_precedence": "Transactional CAS revocation can create a higher-revision user tombstone over an inferred record. Pair declaration fences prevent inferred execution from overriding user mappings/revocations.",
+    "bulk_storage": "Unchanged MinIO/S3 Iceberg/Parquet contract; no new service or engine",
+    "model_calls": 0
+  },
+  "diagnostic_calibration": {
+    "test": "TestInferredRelationshipCalibration",
+    "method": "Finite quarter-increment convex-weight search and observed-score boundaries. Maximize development recall subject to explicit at-most-one false-positive budget; ties prefer fewer false positives and then larger score margin. Artifact frozen before held-out diagnostics.",
+    "feature_order": ["max_distinct_containment", "max_membership_coverage", "1-largest_key_pair_share", "max_distinct_per_membership"],
+    "weights": [0, 0.75, 0.25, 0],
+    "minimum_score": 0.3516666666666666,
+    "meaning": "Support ranking, not probability. This is a synthetic evaluation artifact, NOT a production recommendation.",
+    "development": {"true_positive": 6, "false_positive": 1, "true_negative": 7, "false_negative": 0},
+    "held_out_diagnostic": {"true_positive": 5, "false_positive": 1, "true_negative": 6, "false_negative": 0},
+    "legacy_strict_holdout": {"true_positive": 0, "false_positive": 0, "true_negative": 7, "false_negative": 5},
+    "any_overlap_holdout": {"true_positive": 5, "false_positive": 7, "true_negative": 0, "false_negative": 0},
+    "retained_failure": "Copied/reused namespaces with equal values remain false positive inferred associations. Neither UUID formatting nor overlap resolves scope by itself.",
+    "limits": "Small authored synthetic splits; no external benchmark, broad family-separated validation, confidence calibration or measured model-selected-edge accuracy. Complete small-domain noise lexicon is limited; unknown large-domain contamination is not measured."
+  },
+  "integrated_acceptance": {
+    "test": "TestLakeInferredRelationships",
+    "warehouse": "preflight_1792433948244180775",
+    "seconds": 5.97,
+    "result": "pass",
+    "path": "Real HTTP, inferred schemas, PostgreSQL metadata, autonomous relationship worker, MinIO/Iceberg/DuckDB, scripted planner",
+    "supplied_relationship_declarations": 0,
+    "planner_scope": "Two supplied collections; relation ID, mapping, origin and evidence discovered from metadata, not supplied in the question request",
+    "fixtures": [
+      "100 items.owner string values vs differently named directory.id array; 97 shared values",
+      "Non-ID region categories repeated on both sides: many-to-many join counts distinct parents",
+      "One opaque string reference across differently named fields",
+      "Two UUID strings across differently named fields",
+      "active/inactive status overlap remains internal_only"
+    ],
+    "answers": {"count": 97, "sum": "4656", "exact_original_records": 97, "count_after_replacement": 96},
+    "checks": [
+      "Writes alone create system_inferred without UUID, complete-reference or uniqueness requirements",
+      "Scripted question count/sum/raw and exact direct replay",
+      "Selected relationship origin, policy digest, coverage and multiplicity appear in planner metadata and response",
+      "Replacement changes results without mandatory full-pair remeasurement; original assessment sources remain explicit",
+      "Restart preserves usable inferred relation",
+      "Disabled or same-name changed policy refuses execution and cursor continuation and hides relation from planner navigation",
+      "Restoring the policy permits retained cursor continuation",
+      "User revocation persists across restart and blocks ordinary queries and cursors"
+    ],
+    "earlier_fixture_failures": [
+      "Compiled binary was invoked outside its package directory and could not find the frozen policy fixture; rerun with package working directory.",
+      "Initial fixture supplied 100 receipt barriers to a 64-receipt API. Split the barrier checks into 64 and 36; no API/data-size limit changed.",
+      "Go vet rejected percent-hyphen test log text as a possible format directive; changed wording to 'percent'."
+    ],
+    "failed_fixture_warehouse": "preflight_1792433431260946695"
+  },
+  "verification": {
+    "component_suites": "internal/jsonprofile, internal/schemacatalog, internal/schemapg, internal/lakerecords, internal/collectionapi, internal/collectionhost, internal/backgroundwork passed",
+    "focused_race_and_vet": "passed; existing macOS DuckDB LC_DYSYMTAB linker warning retained",
+    "real_postgres": "TestRelationshipContextPostgres, TestRelationshipRarePostingPostgres and TestRelationshipSignalsPostgres passed in 0.555 seconds",
+    "documentation": "API/Compose YAML and evidence JSON parsed; 181 Markdown files / 2802 local destinations / zero broken paths",
+    "bucket_regressions": ["TestLakeCompoundDiscovery raw/projected", "TestLakeNonIDRelationshipMeasurement", "TestLakeHybridRelationshipRecovery", "TestLakeRelationshipRefinement raw/projected", "TestLakeRelationshipValidation", "TestLakeRelationshipValidationProjected"]
+  },
+  "next": [
+    "Copied/wrong-namespace controls, richer context/scope and frequency evidence before default rollout",
+    "External and broader family-separated calibration; real-model question selection",
+    "Scope-grounded integer and broader compound/constructed inferred relationships",
+    "Bounded policy backfill and record-churn refresh; changing configuration alone does not sweep existing schemas",
+    "Candidate pagination/recall, sampled differing-name recovery, catalog growth and end-to-end resource qualification"
+  ]
+}

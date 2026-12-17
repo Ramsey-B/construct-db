@@ -1,0 +1,65 @@
+{
+  "gate": "P4.V step 5: determine whether process packing addresses retained work amplification",
+  "date_utc": "2026-11-06",
+  "decision": "Do not implement process-packing alone as the scaling remedy. Request approval for a versioned bounded streaming work-unit/checkpoint contract that also reduces durable task, object and reduction amplification.",
+  "runtime_changes": false,
+  "approval": "requested; pending",
+  "aws_calls": 0,
+  "model_calls": 0,
+  "diagnostic": {
+    "test": "TestCountSummaryStartupCost",
+    "log": ".local/count-startup-cost-20261106.log",
+    "result": "PASS",
+    "attempts": 12,
+    "worker_image": "count-empty-map:local@sha256:e99c6c0f9f96c58ec80aa1bb03d0f40f3a38d581a2f7daffcce691db4c6cc171",
+    "test_image": "count-startup-test:local@sha256:b8a16f1d53586fcdbea7165ae67e22993f9b13c75bc0d5653a2fc810556a1c32",
+    "container_network": "none",
+    "container_cpus": 2,
+    "container_memory_bytes": 2147483648,
+    "child_memory_bytes": 402653184,
+    "child_deadline_seconds": 20,
+    "min_seconds": 0.006306,
+    "median_seconds": 0.006549,
+    "mean_seconds": 0.006714,
+    "max_seconds": 0.008057,
+    "peak_child_bytes": 5820416,
+    "oom_kills": 0,
+    "source_reads": 0,
+    "method": "Real production worker under the existing cgroup runner receives an empty lease. Source-proof validation rejects it before bucket IO or DuckDB database creation. Require exit 1, no usable receipt and no OOM on all twelve launches.",
+    "limitations": "This measures process/cgroup lifecycle plus early rejection, not useful execution, engine initialization, scan throughput or a rigorous lower bound. No data services were started."
+  },
+  "prior_successful_fixture": {
+    "evidence": "tests/lakecontract/count-summary-empty-map-2026-11-06.json",
+    "map_attempts": 9,
+    "map_executor_seconds": 2.093970,
+    "mean_map_seconds": 0.23266333333333333,
+    "reduction_attempts": 359,
+    "reduction_executor_seconds": 22.817726,
+    "reduction_share_of_map_plus_reduction_executor_seconds": 0.9159443018251348,
+    "exactness": "30720 values, 32767 memberships, 131077 weighted occurrences; complete publication in 23.01 seconds",
+    "interpretation": "Executor times overlap across slots; these are not CPU times or a decomposition of end-to-end latency. The startup diagnostic is a separate run and cannot establish an exact removable overhead percentage."
+  },
+  "retained_work": {
+    "evidence": "tests/lakecontract/count-summary-retained-budget-2026-11-06.json",
+    "minimum_physical_windows": 929541,
+    "minimum_logical_tasks": 2714369,
+    "remaining_file_bindings": 9588,
+    "two_slot_one_hour_physical_allowance_milliseconds": 7.745758390431406,
+    "local_mean_map_divided_by_required_allowance": 30.037514934722225,
+    "interpretation": "Necessary-rate comparison, not retained throughput prediction. Byte subdivision, repair, binding, reductions and publication add work. The one-hour test budget is not a claim that 50 TB should run on two CPUs."
+  },
+  "proposal_location": "ROADMAP.md, active P4.V step 5 decision and six-step migration/acceptance plan",
+  "unchanged": [
+    "Bucket-backed Iceberg/Parquet and DuckDB/Aurora product direction",
+    "Public APIs, inferred schemas, relationship semantics and LLM planner",
+    "Existing task IDs, claims, source-use protection, output receipts and generation visibility",
+    "No deployment or retained-volume retry; no worker, memory or deadline limit changes"
+  ],
+  "proposed_tradeoffs": [
+    "Small bounded memory batches become an internal worker detail; durable scheduling/enrollment units cover larger bounded source spans.",
+    "Exact membership aggregation and spill across batches reduce intermediate objects and reduction-tree work.",
+    "Larger units need attempt-fenced committed-prefix checkpoints and bounded replay. Old v1 tasks cannot be silently reinterpreted.",
+    "Keep v1 evidence and raw bucket data. Drain or explicitly abandon unfinished disposable v1 builds, then rebuild derived summaries through v2.",
+    "Require fixed-memory weak/strong scaling, CPU and bucket/control unit-cost accounting, concurrency and exact recovery tests before retained answers."
+  ]
+}

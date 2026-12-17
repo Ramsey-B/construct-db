@@ -1,0 +1,56 @@
+{
+  "date": "2026-11-17",
+  "scope": "U3/U5 user-reported device table 404; U14 and core queue unchanged",
+  "original_observation": {
+    "question": "Can you give me a table of all the devices?",
+    "screen": "U12 shared dashboard",
+    "saved_tool_response": {
+      "error": "not_found"
+    },
+    "displayed": "ConstructDB could not answer (HTTP 404)."
+  },
+  "correction": {
+    "catalog_exact_lookup": true,
+    "bounded_name_lookup_limit": 8,
+    "single_match_requires_no_cursor": true,
+    "ambiguous_scope_never_executes_question": true,
+    "persisted_choices_preserve_question": true,
+    "choice_buttons_wait_for_chat_readiness": true
+  },
+  "component_tests": {
+    "ui_host_and_cmd": "passed",
+    "focused_scope_regressions": "passed",
+    "frontend_lint": "passed",
+    "frontend_types_and_production_build": "passed"
+  },
+  "live_browser": {
+    "command": "UI_LIVE_COLLECTION_RESOLUTION=1 UI_LIVE_BASE_URL=http://127.0.0.1:8092 npx playwright test e2e/chat-collection-live.spec.ts --project=desktop",
+    "provider": "configured real model",
+    "result": "passed",
+    "duration_seconds": 13.7,
+    "question": "Can you give me a table of all the devices?",
+    "selected_collection": "demo_intune_devices",
+    "rows": 72,
+    "all_ids_equal_frozen_generated_records": true,
+    "choices_survive_reload": true,
+    "table_survives_reload": true,
+    "user_chat_and_home_unchanged": true
+  },
+  "retained_failed_checks": [
+    {
+      "stage": "first catalog-guard build",
+      "observation": "Model left scope blank; core discovery exceeded bounded metadata budget.",
+      "correction": "Action contract now distinguishes a user-provided category lookup hint from a verified scope."
+    },
+    {
+      "stage": "lookup-hint build",
+      "observation": "Choices persisted, but clicking immediately after reload could be ignored before model discovery completed.",
+      "correction": "Choice buttons share composer readiness guards."
+    }
+  ],
+  "limitations": [
+    "This qualifies the exact synthetic Intune table path, not general automatic cross-provider joins.",
+    "Blank cross-collection questions retain existing core discovery bounds."
+  ],
+  "runtime": "Only UI service rebuilt and restarted; data services and volumes preserved."
+}

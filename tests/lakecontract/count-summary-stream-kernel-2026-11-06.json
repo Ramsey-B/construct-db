@@ -1,0 +1,102 @@
+{
+  "date": "2026-11-06",
+  "gate": "P4.V approved streaming work-unit correction: descriptor/checkpoint values and ordinary-Parquet execution",
+  "status": "component and isolated real-MinIO executor comparison pass; production enrollment/checkpoint/publication integration pending",
+  "production_factory_changed": false,
+  "aws_calls": 0,
+  "model_calls": 0,
+  "contract": {
+    "version": "count-summary-stream-unit-v1",
+    "durable_unit": "contiguous, source-bound physical-file interval; no persisted window list",
+    "transient_window_rows": 8192,
+    "arrow_read_batch_rows_at_most": 4096,
+    "stage_batch_rows": 1024,
+    "max_windows_per_unit_in_fixture": 32,
+    "compressed_work_bytes": 67108864,
+    "uncompressed_work_bytes": 134217728,
+    "expanded_stage_bytes": 134217728,
+    "output_bytes": 8388608,
+    "total_read_bytes": 268435456,
+    "engine_memory_mib": 128,
+    "engine_spill_mib": 256,
+    "memory_semantics": "work-byte/staging allowances do not increase batch or engine memory; stage/spill use disk",
+    "checkpoint_semantics": "link complete unit output manifests; reject discontinuous/replayed coverage; durable CAS/lease adapter not implemented"
+  },
+  "planner_component": {
+    "physical_rows_described": 8192017,
+    "transient_windows": 1001,
+    "work_unit_descriptors": 32,
+    "actual_data_processed": false,
+    "checks": ["restart-stable identity", "complete interval coverage", "byte envelope", "empty file", "cancellation", "gap rejection", "overlap rejection", "source change rejection", "policy change rejection", "replay rejection", "missing output rejection"]
+  },
+  "bucket_executor_fixture": {
+    "source": "generated provider-independent occurrence Parquet; explicit trusted input manifests, not automatic Iceberg enrollment",
+    "physical_rows": 65536,
+    "row_groups": 8,
+    "live_rows": 62084,
+    "exact_memberships": 4096,
+    "oracle": "Go map generated before execution; compares every record/value membership and its weighted occurrences against both arms",
+    "features": ["cross-window duplicate memberships", "array occurrence multiplicity", "hot value", "foreign collection rows", "position deletes", "duplicate delete positions"],
+    "baseline_engine_opens": 8,
+    "stream_engine_opens": 1,
+    "baseline_uploaded_result_objects": 16,
+    "stream_uploaded_result_objects": 2,
+    "baseline_map_seconds": 0.587151,
+    "stream_execution_seconds": 0.341846,
+    "test_seconds_including_faults_retry_and_empty_span": 2.57,
+    "timing_scope": "single final-image executor comparison; baseline is sum of eight old map calls, excluding later durable reduction/registration. Not an end-to-end latency or scaling measurement; not a direct DuckDB-only baseline.",
+    "failure_checks": ["expanded stage budget", "aggregate read budget", "output budget", "forged end coverage", "manifest upload failure", "cancellation"],
+    "failure_semantics": "no successful receipt on failure; budget errors explicitly classified",
+    "retry": "after failed manifest upload, new attempt uses different immutable path and returns identical memberships; no durable takeover/claim tested",
+    "empty_span": "all 65536 physical rows covered, zero live rows, zero engine opens, one explicit empty manifest",
+    "worker_container": {
+      "image": "sha256:d223bab4a09520e140ef76dc2b30dc12f999b58e157827f3053fe256615bae03",
+      "cpus": 2,
+      "memory_bytes": 536870912,
+      "swap_enabled": false,
+      "whole_fixture_cgroup_peak_bytes": 87744512,
+      "exit": 0,
+      "oom_killed": false,
+      "state_after_test": "exited"
+    },
+    "minio_container": {
+      "image": "sha256:99b07b592967271136a820dc97d2d7f370650c44069e2bcbdff355424e533415",
+      "tag": "minio/minio:RELEASE.2025-04-22T22-12-26Z",
+      "cpus": 1,
+      "memory_bytes": 536870912,
+      "swap_enabled": false,
+      "storage": "isolated disk-backed Docker volume, not tmpfs",
+      "exit": 0,
+      "oom_killed": false,
+      "state_after_test": "exited"
+    }
+  },
+  "validation": {
+    "affected_packages": "go test ./internal/lakerecords ./internal/countworker ./internal/taskprocess -count=1: PASS (75.485 / 0.781 / 0.907 seconds)",
+    "final_stream_race": "go test -race ./internal/lakerecords -run '^TestCountSummaryStream' -count=1: PASS (30.657 seconds); bucket case skips without explicit endpoint",
+    "vet": "go vet ./internal/lakerecords: PASS",
+    "initial_fixture_failures": "invalid metadata-location suffix and absent physical group offsets were caught; fixture corrected and streaming footer adapter now assigns offsets from a bounded cursor",
+    "environment_failure": "default pinned MinIO registry pull rejected before test startup; reran with --pull never using the recorded cached image already used by the repository; no memory or test limits raised"
+  },
+  "reproduce": [
+    "docker --context colima-json-capacity build --network=none -f tests/lakecontract/Dockerfile.count-runtime-test --build-arg COUNT_RUNTIME_IMAGE=count-empty-map:local -t count-stream-test:local .",
+    "COUNT_TASK_MINIO_IMAGE=minio/minio:RELEASE.2025-04-22T22-12-26Z docker --context colima-json-capacity compose -f tests/lakecontract/compose.count-summary-stream.yaml up --pull never --abort-on-container-exit --exit-code-from worker"
+  ],
+  "source_sha256": {
+    "internal/lakerecords/count_summary_stream.go": "fab245902227d4dd5636bac8c14a29b10631060a6af92711d2590ceebb53a640",
+    "internal/lakerecords/count_summary_stream_executor.go": "e54faef98479b8e5022f11b8fbc90057c9f89d2205e49ecc5f71b9016a2de76f",
+    "internal/lakerecords/count_summary_stream_test.go": "8defdaad98fba81b73b7cee24844fe71e03443eba34a3ba15b2b9ed1de991c0d",
+    "internal/lakerecords/count_summary_stream_executor_test.go": "760a190ec8bbab36f88934f3fb9b4d769f3e67ee81bade696916f49a36a988ce",
+    "tests/lakecontract/compose.count-summary-stream.yaml": "53c8084c55724fbf273c8a8616901ee540c5043194e023b0d68e75cd7f87dd62"
+  },
+  "remaining_before_activation": [
+    "durable coarse-unit enrollment/claiming instead of window task rows",
+    "attempt-fenced checkpoint CAS, source-use protection, pre-write ownership and orphan reclamation",
+    "bounded split/yield on skew or output exhaustion",
+    "prepared-footer and repair-backed streaming input adapters",
+    "complete reduction/publication from unit manifests without per-window task recreation",
+    "straightforward DuckDB bucket baseline with matching semantics",
+    "finite 1/2/4 worker strong/weak end-to-end ladder with flat per-worker memory and measured unit costs",
+    "concurrent ingestion/time-to-query and frozen natural-language exact-answer gate"
+  ]
+}

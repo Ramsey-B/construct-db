@@ -1,0 +1,67 @@
+{
+  "date": "2026-11-03",
+  "gate": "P4.V structural correction step 3: owned reduction/intermediate object reclamation",
+  "status": "pass_reduction_intermediate_slice_generation_retirement_and_retained_history_remain",
+  "scope": "Local disposable PostgreSQL and versioned MinIO, real Go/DuckDB reduction workers and bucket Parquet. No AWS/model calls, service activation, native generation retirement or accuracy-policy changes.",
+  "implementation": {
+    "ownership": "At most three attempt-specific exact keys registered in the same transaction as the non-expiring execution use, before invoking worker IO. Export keys are marked protected. Legacy unregistered keys are not inferred by listing.",
+    "scheduling": "Terminal build transition atomically enqueues one build. Indexed ready-build and per-build unsettled-object selection bound each turn to one build and at most one object. Active source uses block the build even after leases expire. Terminal builds reject new execution uses. No DB lock spans bucket IO.",
+    "version_fence": "Each turn either freezes store identity, URI, ETag, length and non-null version ID in a checksummed durable binding, or deletes precisely that bound version and verifies absence. No bare-key deletion, prefix sweep or unversioned fallback. Bindings are bounded to 8192 bytes.",
+    "retry": "Unknown DELETE responses replay the frozen binding. Changed configured store identity rejects. Scheduling claims use a 30-second delay but never infer process death. Missing predeclared keys stay pending with one-hour reconciliation because an uncertain PUT may arrive late.",
+    "limits": "RunNext has a 20-second context and no payload downloads; at most one object version inspection or exact-version deletion per turn. Control bindings and queue rows remain durable; their retention/pruning is not implemented.",
+    "files": [
+      "internal/lakerecords/count_summary_reclaim.go",
+      "internal/lakerecords/count_summary_reclaim_objects.go",
+      "internal/lakerecords/count_summary_reduce_jobs.go",
+      "internal/lakerecords/count_summary_reduce_worker.go",
+      "internal/lakerecords/count_summary_task_store.go"
+    ]
+  },
+  "integrated_reduction_pipeline": {
+    "test": "TestCountReductionReclaimPipeline",
+    "race_detector": "PASS",
+    "test_seconds": 4.03,
+    "physical_rows": 64,
+    "position_deleted_rows": 23,
+    "exact_memberships": 8,
+    "map_tasks": 4,
+    "final_ranges": 2,
+    "max_worker_rows": 20,
+    "killed_after_upload": 1,
+    "replacement_attempt": 2,
+    "cleanup_turns_with_work": 38,
+    "exact_versions_deleted": 17,
+    "source_and_delete_objects_unchanged": true,
+    "crashed_attempt_payloads_reclaimed": true,
+    "coordinator_recreated_every_cleanup_turn": true,
+    "oracle_boundary": "Exact membership/value-count results are checked before cancellation; these terminal intermediates are not a published generation. This test does not exercise Iceberg generation retirement or live-model answers. Counts of cleanup jobs may vary with the fixture namespace's digest partitioning."
+  },
+  "fault_controls": {
+    "prewrite_registration": "TestCountReductionRegistersBeforeExecutor checks all three owned keys inside the executor, before it can upload; execution failure leaves the build hold intact.",
+    "live_use": "A terminal canceled build with an expired worker lease remains unreclaimable until its non-expiring execution use ends. The fixture advances scheduling timestamps, not liveness evidence.",
+    "export_protection": "TestCountReductionReclaimProtectsExports registers a real export lease then cancels/releases its uses; neither of its two keys is eligible. The export receipt seed is control-only, not native publication evidence.",
+    "unknown_delete": "The real MinIO version DELETE succeeds, then a wrapper loses the response. A newer version is put at the same key. Retry removes/settles only the original frozen version; the replacement and an unrelated sentinel remain unchanged.",
+    "late_upload": "The third predeclared key is initially absent and remains pending. After a late PUT and advancing its scheduling deadline, two turns bind and delete that exact version. Three total lifecycle-fixture versions settle.",
+    "store_change": "After binding, a different configured store identity returns ErrEvidence before any DELETE.",
+    "corrupt_binding": "TestCountReductionReclaimRejectsCorruptBinding rejects a bad durable checksum. Repairing only the checksum resumes the same frozen version, not a fresh HEAD binding.",
+    "unversioned_bucket": "TestCountReductionReclaimRequiresVersion rejects inspect/delete and leaves the original object retrievable.",
+    "payload_scope": "The focused version/retry fixture uses small arbitrary bytes. The separate integrated reduction pipeline uses actual Parquet and its existing independent exact oracle."
+  },
+  "verification": {
+    "focused_command": "COUNT_TASK_CONTROL_TEST=1 COUNT_TASK_MINIO_ENDPOINT=<disposable-MinIO> LAKE_POSTGRES_DSN=<disposable-PostgreSQL> GOCACHE=/tmp/json-storage-go-cache go test -race ./internal/lakerecords -run '^TestCountReduction|^TestCountSummaryReductionLeaseLifecycle$' -count=1 -v -timeout 2m",
+    "focused_result": "PASS, 9.647 seconds including lease heartbeat/loss controls",
+    "root_regression": "go test ./... PASS with loopback permission for httptest servers; lakerecords 59.919 seconds. External integration gates remain opt-in. An initial sandbox-only invocation failed local listener permissions and was rerun with the required permission.",
+    "vet": "go vet ./internal/lakerecords PASS",
+    "documentation": "node scripts/check-doc-links.mjs PASS: 184 Markdown files, 3286 local destinations, zero broken paths. Evidence JSON parses successfully.",
+    "infrastructure": "tests/lakecontract/compose.count-summary-tasks.yaml, control and objects only, isolated tmpfs and no application volumes. Local cached image overrides used for PostgreSQL and MinIO."
+  },
+  "remaining": [
+    "All export attempts remain protected, including failed exports; generation tables can reference their paths outside table directories.",
+    "Map/shared outputs, pre-registry legacy objects and other artifact families are not reclaimed by this slice.",
+    "Generation retirement must prove absence of published references, pending registration and pinned readers before exact-key deletion.",
+    "Native catalog snapshot/history maintenance and control-history pruning remain unimplemented here.",
+    "Existing source-vector and empty-generation policy closure, then fixed-resource 1/2/4-worker qualification remain on the active roadmap.",
+    "A newer unexpected version after a frozen deletion binding is intentionally preserved, not swept.",
+    "This is a bounded qualification component, not enabled service background maintenance or a volume/LLM accuracy claim."
+  ]
+}

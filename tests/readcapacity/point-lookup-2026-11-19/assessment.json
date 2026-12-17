@@ -1,0 +1,694 @@
+{
+  "gate": "P4.V large-collection mutation and readiness",
+  "previous": "../paced-mutation-2026-11-19/assessment.json",
+  "protocol": "../large-mutation-protocol.json",
+  "retained_transport": {
+    "snapshot": 4813080128785894651,
+    "rows": 3145728,
+    "resources": "one CPU and 1 GiB reader, no swap",
+    "oracle": "compare full selected row evidence for IN with and without inclusive ID bounds; key-only arm checks returned identities",
+    "accounting": "exact request and read-body bytes at the local bucket proxy. Parquet objects include native delete files",
+    "result": "Broad raw file access is unchanged by explicit bounds. A narrower projection also retains broad object fanout.",
+    "evidence": "transport.log",
+    "cases": [
+      {
+        "case": "untouched imported ID",
+        "predicate": "current",
+        "rows": 1,
+        "query_ms": 3521.36,
+        "parquet_objects": 72,
+        "parquet_requests": 265,
+        "parquet_bytes": 12174886,
+        "metadata_requests": 21,
+        "metadata_bytes": 104080
+      },
+      {
+        "case": "untouched imported ID",
+        "predicate": "bounds",
+        "rows": 1,
+        "query_ms": 3924.66,
+        "parquet_objects": 72,
+        "parquet_requests": 265,
+        "parquet_bytes": 12174886,
+        "metadata_requests": 21,
+        "metadata_bytes": 104080
+      },
+      {
+        "case": "untouched imported ID",
+        "predicate": "key_columns",
+        "rows": 1,
+        "query_ms": 3434.4,
+        "parquet_objects": 72,
+        "parquet_requests": 266,
+        "parquet_bytes": 11752592,
+        "metadata_requests": 21,
+        "metadata_bytes": 104080
+      },
+      {
+        "case": "second untouched imported ID",
+        "predicate": "current",
+        "rows": 1,
+        "query_ms": 3407.95,
+        "parquet_objects": 72,
+        "parquet_requests": 265,
+        "parquet_bytes": 12124263,
+        "metadata_requests": 21,
+        "metadata_bytes": 104080
+      },
+      {
+        "case": "second untouched imported ID",
+        "predicate": "bounds",
+        "rows": 1,
+        "query_ms": 3531.59,
+        "parquet_objects": 72,
+        "parquet_requests": 265,
+        "parquet_bytes": 12124263,
+        "metadata_requests": 21,
+        "metadata_bytes": 104080
+      },
+      {
+        "case": "second untouched imported ID",
+        "predicate": "key_columns",
+        "rows": 1,
+        "query_ms": 3536.68,
+        "parquet_objects": 72,
+        "parquet_requests": 266,
+        "parquet_bytes": 11754981,
+        "metadata_requests": 21,
+        "metadata_bytes": 104080
+      },
+      {
+        "case": "committed creation and tombstone",
+        "predicate": "current",
+        "rows": 2,
+        "query_ms": 3231.74,
+        "parquet_objects": 77,
+        "parquet_requests": 205,
+        "parquet_bytes": 64428001,
+        "metadata_requests": 21,
+        "metadata_bytes": 104080
+      },
+      {
+        "case": "committed creation and tombstone",
+        "predicate": "bounds",
+        "rows": 2,
+        "query_ms": 4124.92,
+        "parquet_objects": 77,
+        "parquet_requests": 333,
+        "parquet_bytes": 64428001,
+        "metadata_requests": 21,
+        "metadata_bytes": 104080
+      },
+      {
+        "case": "committed creation and tombstone",
+        "predicate": "key_columns",
+        "rows": 2,
+        "query_ms": 3527.3,
+        "parquet_objects": 77,
+        "parquet_requests": 269,
+        "parquet_bytes": 40744392,
+        "metadata_requests": 21,
+        "metadata_bytes": 104080
+      },
+      {
+        "case": "absent ID",
+        "predicate": "current",
+        "rows": 0,
+        "query_ms": 3531.96,
+        "parquet_objects": 72,
+        "parquet_requests": 264,
+        "parquet_bytes": 11293787,
+        "metadata_requests": 21,
+        "metadata_bytes": 104080
+      },
+      {
+        "case": "absent ID",
+        "predicate": "bounds",
+        "rows": 0,
+        "query_ms": 3828.99,
+        "parquet_objects": 72,
+        "parquet_requests": 264,
+        "parquet_bytes": 11293787,
+        "metadata_requests": 21,
+        "metadata_bytes": 104080
+      },
+      {
+        "case": "absent ID",
+        "predicate": "key_columns",
+        "rows": 0,
+        "query_ms": 3314.91,
+        "parquet_objects": 72,
+        "parquet_requests": 264,
+        "parquet_bytes": 11293787,
+        "metadata_requests": 21,
+        "metadata_bytes": 104080
+      }
+    ]
+  },
+  "implementation": "Checkpoint existing immutable partition paths only after exact native file validation. A complete verified bulk import qualifies routes. First-time admission with no control head reads the verified original partition to recover its physical revision. Missing or unreadable objects and legacy checkpoints fall back to the current native scan.",
+  "native_correctness": {
+    "result": "PASS",
+    "cases": [
+      "first replacement and absent key take the file route after import restart",
+      "unavailable original partition falls back and preserves the imported tombstone revision",
+      "late worker rejected after concurrent successor publishes"
+    ],
+    "evidence": "native-controls.log"
+  },
+  "disk": "Recovered capacity by removing unused images after verifying matching source archives and API/maintenance binaries. See disk-preparation.log.",
+  "go_suite": "go-suite.log",
+  "matched_routed_point": {
+    "result": "PASS: complete selected row evidence matches for the same untouched imported ID",
+    "native_snapshot": 4813080128785894651,
+    "issued_bulk_snapshot": 3923132343316966292,
+    "native_data_files": 76,
+    "files_with_both_id_bounds": 76,
+    "query_elapsed_ms": {
+      "native": 3693.84,
+      "routed": 201.16
+    },
+    "parquet_objects": {
+      "native": 72,
+      "routed": 1
+    },
+    "parquet_requests": {
+      "native": 265,
+      "routed": 6
+    },
+    "parquet_bytes": {
+      "native": 12174886,
+      "routed": 1056848
+    },
+    "limits": "Same one-CPU, one-GiB, no-swap diagnostic reader. A fresh engine and proxy per arm.",
+    "route": "The verified bulk-import ledger and frozen 64-partition fixture determine the ID partition. Resolve that segment digest on the original native bulk snapshot. Use the exact scoped ID predicate on read_parquet of that one object.",
+    "timing_scope": "The native and routed timings start at execution. They exclude fixture setup, catalog capture and discovering the historical route.",
+    "evidence": "routed-transport.log"
+  },
+  "fresh_preflight": {
+    "initial_disk_guard": "Stopped before creating a fixture after the new image consumed build cache.",
+    "recovery": "Reclaimed aged BuildKit cache and reran preflight at exactly the same disk and resource guards.",
+    "evidence": "fresh-disk-first-attempt.log",
+    "reclaim_evidence": "aged-build-cache.log"
+  },
+  "fresh": {
+    "result": "Interrupted by the existing VM disk guard during cold derivation. The timed mutation and current-query stages were unrun.",
+    "seed": {
+      "records": 3145728,
+      "raw_bytes": 775421952,
+      "seconds": 73.41,
+      "verified_snapshot": 1447213603352217672,
+      "accounting_valid": true
+    },
+    "schema_ready_observed_by_seconds": 319.456,
+    "field_groups_durably_published": 2,
+    "field_records_durably_published_at_disk_stop": 1967616,
+    "disk_floor_kib": 524288,
+    "disk_stop_sample_kib": 518576,
+    "setup_accounting_valid": false,
+    "evidence": "fresh"
+  },
+  "local_volume_recovery": {
+    "action": "Grew the dedicated local benchmark VM data disk in place from 76 GiB to 88 GiB after the interrupted runner restored the original containers. Restarted exactly the previously running test services. Preserved the original bucket and fixture.",
+    "resource_limits": "VM remains 8 CPUs and 16 GiB of RAM. The test keeps its fixed per-service CPU, memory, swap, disk safety floor and deadlines.",
+    "after_free_kib": 13635452,
+    "evidence": "volume-growth.log",
+    "during_cold_attempt_cache_recovery": [
+      "fresh-disk-spare.log",
+      "fresh-aged-cache.log"
+    ]
+  },
+  "resumed": {
+    "result": "FAIL",
+    "scope": "Same previously seeded fixture resumed from published checkpoints. It began with 64 certified hash partitions and zero prior write receipts.",
+    "setup_seconds": "541.803",
+    "scheduled_bursts": [
+      [
+        0,
+        0
+      ],
+      [
+        1,
+        1
+      ]
+    ],
+    "published_bursts_ms": [
+      [
+        0,
+        3455
+      ],
+      [
+        1,
+        6204
+      ]
+    ],
+    "exact_current_bursts_ms": [],
+    "pinned_exact_answers": 146,
+    "pinned_p95_ms": 356,
+    "final_drain": [],
+    "failures": [
+      "large_mutation_test.go:304: burst 0 at 26.179995208s: current aggregate: POST collections/assets/queries/execute: HTTP 503 {\"error\":\"unavailable\"}",
+      "large_mutation_test.go:327: burst 0 schema cut disagrees with native records: count=3145728 expected=0 unexpected revision or bytes for later burst record a3/c4ca4238a0b923820dcc509a6f75849b"
+    ],
+    "publication_phase_samples": {
+      "bulk_heads.open": [
+        {
+          "records": 1,
+          "elapsed_ms": 152.168
+        },
+        {
+          "records": 1,
+          "elapsed_ms": 276.581
+        },
+        {
+          "records": 1,
+          "elapsed_ms": 278.062
+        },
+        {
+          "records": 1,
+          "elapsed_ms": 685.918
+        },
+        {
+          "records": 1,
+          "elapsed_ms": 981.527
+        },
+        {
+          "records": 1,
+          "elapsed_ms": 584.319
+        }
+      ],
+      "bulk_heads.file": [
+        {
+          "records": 1,
+          "elapsed_ms": 86.353
+        },
+        {
+          "records": 1,
+          "elapsed_ms": 5.269
+        },
+        {
+          "records": 1,
+          "elapsed_ms": 15.642
+        },
+        {
+          "records": 1,
+          "elapsed_ms": 102.565
+        },
+        {
+          "records": 1,
+          "elapsed_ms": 10.816
+        },
+        {
+          "records": 1,
+          "elapsed_ms": 104.143
+        }
+      ],
+      "batch.heads": [
+        {
+          "records": 3,
+          "elapsed_ms": 865.568
+        },
+        {
+          "records": 1,
+          "elapsed_ms": 585.613
+        },
+        {
+          "records": 2,
+          "elapsed_ms": 686.668
+        }
+      ],
+      "batch.commit": [
+        {
+          "records": 3,
+          "elapsed_ms": 25.43
+        },
+        {
+          "records": 1,
+          "elapsed_ms": 115.666
+        },
+        {
+          "records": 2,
+          "elapsed_ms": 180.995
+        }
+      ],
+      "verify.heads": [
+        {
+          "records": 3,
+          "elapsed_ms": 848.966
+        },
+        {
+          "records": 1,
+          "elapsed_ms": 209.759
+        },
+        {
+          "records": 2,
+          "elapsed_ms": 614.124
+        }
+      ],
+      "finish": [
+        {
+          "records": 3,
+          "elapsed_ms": 7.142
+        },
+        {
+          "records": 1,
+          "elapsed_ms": 34.17
+        },
+        {
+          "records": 2,
+          "elapsed_ms": 100.301
+        }
+      ]
+    },
+    "receipt_evidence": [
+      {
+        "kind": "a2",
+        "admitted_at_utc": "19:35:38.124",
+        "commit_group": "1",
+        "complete": true
+      },
+      {
+        "kind": "large-mutation-new-0",
+        "admitted_at_utc": "19:35:38.426",
+        "commit_group": "1",
+        "complete": true
+      },
+      {
+        "kind": "a3",
+        "admitted_at_utc": "19:35:38.738",
+        "commit_group": "1",
+        "complete": true
+      },
+      {
+        "kind": "a2",
+        "admitted_at_utc": "19:35:54.239",
+        "commit_group": "2",
+        "complete": true
+      },
+      {
+        "kind": "large-mutation-new-1",
+        "admitted_at_utc": "19:35:55.514",
+        "commit_group": "3",
+        "complete": true
+      },
+      {
+        "kind": "a3",
+        "admitted_at_utc": "19:35:56.414",
+        "commit_group": "3",
+        "complete": true
+      }
+    ],
+    "cgroup": {
+      "capacity-reader1": {
+        "peak_bytes": 1074225152,
+        "swap_bytes": 0,
+        "oom_kills": 0
+      },
+      "capacity-writer": {
+        "peak_bytes": 2147483648,
+        "swap_bytes": 0,
+        "oom_kills": 0
+      }
+    },
+    "accounting_valid": {
+      "setup": true,
+      "measurement": true
+    },
+    "evidence": "resumed",
+    "additional_probe": {
+      "result": "Isolated receipt-bound aggregate succeeds on the final two-burst cut. The HTTP 503 from the loaded run did not recur in that replay.",
+      "evidence": "current-isolated-exact.log"
+    }
+  },
+  "followup": {
+    "result": "FAIL",
+    "scope": "Remaining two untouched bursts on the same seed after verifying six prior complete receipts.",
+    "setup_seconds": "4.453",
+    "scheduled_bursts": [
+      [
+        2,
+        0
+      ],
+      [
+        3,
+        0
+      ]
+    ],
+    "published_bursts_ms": [
+      [
+        2,
+        11622
+      ],
+      [
+        3,
+        9131
+      ]
+    ],
+    "exact_current_bursts_ms": [],
+    "pinned_exact_answers": 208,
+    "pinned_p95_ms": 327,
+    "final_drain": [],
+    "failures": [
+      "large_mutation_test.go:304: burst 2 at 30.000618s: current schema: context deadline exceeded"
+    ],
+    "publication_phase_samples": {
+      "bulk_heads.open": [
+        {
+          "records": 1,
+          "elapsed_ms": 421.022
+        },
+        {
+          "records": 1,
+          "elapsed_ms": 506.323
+        },
+        {
+          "records": 1,
+          "elapsed_ms": 609.19
+        },
+        {
+          "records": 1,
+          "elapsed_ms": 513.625
+        },
+        {
+          "records": 1,
+          "elapsed_ms": 488.896
+        },
+        {
+          "records": 1,
+          "elapsed_ms": 423.131
+        }
+      ],
+      "bulk_heads.file": [
+        {
+          "records": 1,
+          "elapsed_ms": 180.17
+        },
+        {
+          "records": 1,
+          "elapsed_ms": 3.926
+        },
+        {
+          "records": 1,
+          "elapsed_ms": 26.335
+        },
+        {
+          "records": 1,
+          "elapsed_ms": 16.166
+        },
+        {
+          "records": 1,
+          "elapsed_ms": 3.13
+        },
+        {
+          "records": 1,
+          "elapsed_ms": 99.044
+        }
+      ],
+      "batch.heads": [
+        {
+          "records": 2,
+          "elapsed_ms": 1603.332
+        },
+        {
+          "records": 1,
+          "elapsed_ms": 994.129
+        },
+        {
+          "records": 2,
+          "elapsed_ms": 701.274
+        },
+        {
+          "records": 1,
+          "elapsed_ms": 111.114
+        }
+      ],
+      "batch.commit": [
+        {
+          "records": 2,
+          "elapsed_ms": 96.792
+        },
+        {
+          "records": 1,
+          "elapsed_ms": 19.337
+        },
+        {
+          "records": 2,
+          "elapsed_ms": 106.996
+        },
+        {
+          "records": 1,
+          "elapsed_ms": 23.09
+        }
+      ],
+      "verify.heads": [
+        {
+          "records": 2,
+          "elapsed_ms": 1608.788
+        },
+        {
+          "records": 1,
+          "elapsed_ms": 1068.013
+        },
+        {
+          "records": 2,
+          "elapsed_ms": 705.624
+        },
+        {
+          "records": 1,
+          "elapsed_ms": 106.871
+        }
+      ],
+      "finish": [
+        {
+          "records": 2,
+          "elapsed_ms": 301.862
+        },
+        {
+          "records": 1,
+          "elapsed_ms": 89.505
+        },
+        {
+          "records": 2,
+          "elapsed_ms": 507.248
+        },
+        {
+          "records": 1,
+          "elapsed_ms": 87.08
+        }
+      ]
+    },
+    "receipt_evidence": [
+      {
+        "kind": "a2",
+        "admitted_at_utc": "19:35:38.124",
+        "commit_group": "1",
+        "complete": true
+      },
+      {
+        "kind": "large-mutation-new-0",
+        "admitted_at_utc": "19:35:38.426",
+        "commit_group": "1",
+        "complete": true
+      },
+      {
+        "kind": "a3",
+        "admitted_at_utc": "19:35:38.738",
+        "commit_group": "1",
+        "complete": true
+      },
+      {
+        "kind": "a2",
+        "admitted_at_utc": "19:35:54.239",
+        "commit_group": "2",
+        "complete": true
+      },
+      {
+        "kind": "large-mutation-new-1",
+        "admitted_at_utc": "19:35:55.514",
+        "commit_group": "3",
+        "complete": true
+      },
+      {
+        "kind": "a3",
+        "admitted_at_utc": "19:35:56.414",
+        "commit_group": "3",
+        "complete": true
+      },
+      {
+        "kind": "a2",
+        "admitted_at_utc": "19:44:33.856",
+        "commit_group": "4",
+        "complete": true
+      },
+      {
+        "kind": "large-mutation-new-2",
+        "admitted_at_utc": "19:44:34.459",
+        "commit_group": "4",
+        "complete": true
+      },
+      {
+        "kind": "a3",
+        "admitted_at_utc": "19:44:35.667",
+        "commit_group": "5",
+        "complete": true
+      },
+      {
+        "kind": "a2",
+        "admitted_at_utc": "19:44:48.880",
+        "commit_group": "6",
+        "complete": true
+      },
+      {
+        "kind": "large-mutation-new-3",
+        "admitted_at_utc": "19:44:49.988",
+        "commit_group": "6",
+        "complete": true
+      },
+      {
+        "kind": "a3",
+        "admitted_at_utc": "19:44:51.669",
+        "commit_group": "7",
+        "complete": true
+      }
+    ],
+    "cgroup": {
+      "capacity-reader1": {
+        "peak_bytes": 123592704,
+        "swap_bytes": 0,
+        "oom_kills": 0
+      },
+      "capacity-writer": {
+        "peak_bytes": 1153830912,
+        "swap_bytes": 0,
+        "oom_kills": 0
+      }
+    },
+    "accounting_valid": {
+      "setup": true,
+      "measurement": true
+    },
+    "evidence": "resumed",
+    "schema_refresh_inference_ms": 34986
+  },
+  "exact_final_cut": {
+    "result": "PASS",
+    "trace": "A single matching phase and no optimistic projection probe. This control ran after the paced workload and grade cutoff.",
+    "metadata_seconds": 6.507,
+    "query_seconds": 16.445,
+    "source": "63e6a2e31659969aa097a1c4b4476bcfaef9a03bf0b8e41f2f366a66519bda08",
+    "count": 3145728,
+    "sum": "4722366482869968699412",
+    "receipts": 12,
+    "evidence": "final-write-cut-control.log",
+    "native_point_oracle": {
+      "source": "63e6a2e31659969aa097a1c4b4476bcfaef9a03bf0b8e41f2f366a66519bda08",
+      "exact_receipt_bound_heads": 12,
+      "replacements": 4,
+      "creations": 4,
+      "tombstones": 4,
+      "result": "PASS",
+      "evidence": "final-native-heads.log"
+    }
+  },
+  "go_suite_final": "go-suite-final.log",
+  "focused_tests": "current-focused.log"
+}

@@ -1,0 +1,80 @@
+{
+  "date": "2026-11-11",
+  "gate": "architecture acceptance candidate: publication-backed ordinary reads",
+  "decision": "Qualified reads now use publication evidence instead of broad foreground source audits on both existing engines. DuckDB predicate pushdown and reduced HTTP bytes are measured. This completes that implementation boundary, not the frozen integrated scale/capacity/accuracy acceptance gate.",
+  "implementation": {
+    "authority": "PreparedPublication is a private, non-serializable host capability bound to tenant, collection and the full artifact descriptor. The separate-reader protected profile reloads it from a validated publication and summary digest. Execution-use enrollment rechecks the exact owner under the reclamation lock. It is never accepted from a plan, cursor or catalog annotation.",
+    "admission": "Publication AND complete compatible witnesses for every selected physical field are required. Field-only evidence cannot remove integrity/coverage checks. Artifact/scope mismatch, invalid formats, unknown and legacy sources retain guards. Constructed-key input validity is independent and versioned.",
+    "duckdb": "Qualified scalar sources directly read typed columns without empty raw joins or forced materialization. Qualified typed-group sources are non-materialized. Complete compact-group evidence avoids the data coverage preflight. Empty source-audit sets emit a constant coverage result instead of invalid SQL.",
+    "trino": "Qualified prepared sources omit the separate integrity and coverage statements. Exact native snapshot verification and execution-use protection remain. Scoped live-row filters are explicit on the base source.",
+    "preserved": "Raw-record hydration checks; unknown/invalid operator guards; array correlation; record deduplication; exact integer arithmetic; historical reads; missing-file errors; API CRUD; legacy fallback. No per-record control index, first-query corpus audit, new engine/service or changed physical ownership contract.",
+    "remaining_costs": "Manifest resolution and native file planning are not constant-time. Fieldless/unsupported plans still use guarded paths. Wider bucket populations, Trino pruning, out-of-core execution, capacity throughput, sustained writes and real-model accuracy remain in the active acceptance gate. Preparation and reclamation costs must remain in whole-path accounting."
+  },
+  "tests": {
+    "affected_packages": {
+      "command": "go test ./internal/lakerecords ./internal/collectionhost ./internal/execution/trino ./internal/queryspec ./internal/schemacatalog ./tests/architecture -count=1 -timeout=150s",
+      "result": "PASS",
+      "lakerecords_seconds": 60.626,
+      "note": "The HTTP pruning test explicitly skips on the host without a cached httpfs extension; its non-skipped container execution is recorded below."
+    },
+    "static_checks": "go vet ./internal/lakerecords ./internal/collectionhost ./internal/execution/trino ./internal/queryspec ./internal/schemacatalog: PASS",
+    "publication_and_lifecycle": {
+      "selector": "^TestProjection(FileCoverage|Publication|FilesInterrupted|ArtifactReplacement)",
+      "result": "PASS 1.800s against the local PostgreSQL service",
+      "cases": "Exact file-set/version/row count/scope/layout/digest; incomplete or late writer; current/historical roots; changed summaries; legacy fallback; active execution protection; replacement lifecycle."
+    },
+    "concurrent_protection": {
+      "selector": "^TestProjectionPublicationProtectedReads$",
+      "repetitions": 10,
+      "result": "PASS 4.996s",
+      "cases": "Concurrent cursor release and reclaimer cannot pass an active execution. After execution completion, two contending reclaimers produce exactly one deletion-lease winner. Previously captured publication authority cannot revive the expired/deleting cut."
+    },
+    "missing_file": "Final local TestPreparedFieldContractCompilers PASS 1.342s: scalar and typed-array publication-backed queries fail without a complete answer when their selected Parquet file is absent. Also checks invalid filtered-out formats and wrong-tenant capability rejection on both compilers.",
+    "same_file_constructed": {
+      "selector": "^TestPreparedConstructedKeysTrinoInterop$",
+      "result": "PASS 7/7, 7.71s whole fixture",
+      "namespace": "prepared_keys_1794442356209910761",
+      "profiles": ["raw DuckDB", "guarded prepared DuckDB", "field-admitted DuckDB", "publication-admitted DuckDB", "publication-admitted prepared Trino"],
+      "cases": ["compound/prefix three-collection join with correlated arrays and exact large integer sum", "invalid separator", "NUL", "UTF-8 byte overflow", "invalid sibling despite missing other input", "invalid prefix on a nonmatching row", "historical replay"],
+      "assertions": "Published Trino integrity/coverage statement counts are zero. Valid input has zero transform guards; invalid input retains its guard and returns no answer. DuckDB retains the corresponding logical behavior. Same writer-produced MinIO objects are used by both engines."
+    },
+    "pruning": {
+      "selector": "^TestPublishedQueryPruning$",
+      "result": "PASS, non-skipped, 1.10s whole fixture in the final container",
+      "rows": 270000,
+      "files": 1,
+      "row_groups": 3,
+      "engine": "DuckDB",
+      "transport": "Local HTTP range server with actual response-body byte accounting; external file cache disabled, fresh engine per arm. Separate MinIO correctness qualification above.",
+      "full_selection": {"exact_rows": 270000, "http_bytes": 597618},
+      "selective": {"exact_rows": 3, "http_bytes": 323592, "native_filter": "p_0001<3"},
+      "interpretation": "About 46 percent fewer transferred bytes. This is a physical pruning component regression, not a volume-growth experiment or a claim of constant work. DuckDB operator_rows_scanned reports 540000 on both scan operators despite lower HTTP transfer; do not use that metric to infer physical range pruning."
+    },
+    "deployed_http": {
+      "selector": "^TestPrepared(HostHTTP|ReaderIsolation)$",
+      "result": "PASS, 24/24 exact API results",
+      "fixture_seconds": 55.17,
+      "duckdb_seconds": 13.88,
+      "trino_seconds": 41.29,
+      "reader_isolation_seconds": 0.47,
+      "namespaces": ["prepared_host_1794442419064092131", "prepared_host_1794442432817008357"],
+      "coverage": "Ordinary create/read/replace/delete; conditional root/child publication and field/key summaries; prepared scalar/array answers and pages; two concurrent complete answers per profile; original raw bytes; current zero count after delete; pinned history through replacement/delete; autonomous reclamation drain; reader S3 mutations and Trino DML/DDL/procedure/control access denied.",
+      "note": "Whole-fixture times include setup/publication/queries/drain and are not a matched per-query speed comparison. An earlier image also passed in 54.71s."
+    }
+  },
+  "failed_attempts": [
+    "New audit-free compiler tests exposed empty UNION input generating FROM (). Fixed shared coverage generation to emit a constant zero when no checks remain; rerun passed.",
+    "Initial pruning fixture used unsupported predicate gte. Corrected to the existing gt -1 operator for full selection.",
+    "Initial local-file profile recorded 4655 bytes for both arms despite native pushdown because mmap payload reads are not included. Replaced the measurement with actual HTTP response bytes; retained this failed measurement rather than calling EXPLAIN alone proof of byte pruning.",
+    "Host httpfs was not cached. No dependency download was added. Host suite explicitly skips that transport test; the equipped final container executes it without skipping."
+  ],
+  "build": {
+    "image_id": "sha256:7cd07f51bd2392081a6e37867a0b81e5a043f383757bf0372e24579a738bd97f",
+    "application_sha256": "ee9ac8fa7345cf2b8341108036bf9bc008fe95e678f67b386daa3e3f45f34581",
+    "http_fixture_sha256": "f18cabc8834075d37f7cb733fd700d94211b374f3705e18080b3b4d787366086",
+    "query_fixture_sha256": "98598711aed16857cbfef8ab0d5a5c6c6961b6028bdb56fa33d9e284163ba59b",
+    "note": "The final missing-file assertion was added to a local-only test after this image build; no runtime code changed after the final image."
+  },
+  "resources": "Existing local colima-json-capacity stack, unchanged application 3 CPU/6 GiB and Trino coordinator plus two workers each 1 CPU/2 GiB. No AWS or model calls. Application container recreated; data and historical failed evidence retained.",
+  "next": "Matched ordinary compiled-query comparison on the frozen bucket corpus, including Trino pruning and fixed-selection work growth, followed by the frozen integrated acceptance axes."
+}

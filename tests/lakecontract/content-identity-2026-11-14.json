@@ -1,0 +1,112 @@
+{
+  "date": "2026-11-14",
+  "gate": "P4.V metadata content identity prerequisite",
+  "decision": "component and DuckDB HTTP/MinIO regression pass; deployed; retained migration drained; fresh corpus-growth pair rejected",
+  "changes": [
+    "Membership source applicability uses per-collection posting content revision; exact snapshot handles retained.",
+    "Occurrence content revisions change atomically with real extraction; shared-table rebases and equivalent compaction preserve them.",
+    "Count source epochs, paged Trino admission and protected partial-parent lookup use the same logical/physical boundary.",
+    "Legacy descriptors stay conservative; normal queues rebuild them. Migration invalidates old count admissions and is idempotent.",
+    "Partial checkpoints retain physical identity; completed plans retain original exact input receipts.",
+    "Producer-bound count inputs allow reused record origins from older raw snapshots in the same raw table. Unproven inputs retain single-origin validation."
+  ],
+  "tests": {
+    "root_suite": {
+      "command": "go test ./...",
+      "result": "pass",
+      "log": "content-identity-2026-11-14/root-tests-final.log"
+    },
+    "postgres": {
+      "result": "pass",
+      "logs": [
+        "content-identity-2026-11-14/control.log",
+        "content-identity-2026-11-14/control-final.log"
+      ],
+      "scope": "isolated PostgreSQL control tests; physical IO callbacks are stubs. Restart, completed queues, same-size replacement, deletion, legacy migration and retained exact handles; paged Trino admission including 513 sources."
+    },
+    "race": {
+      "result": "pass",
+      "log": "content-identity-2026-11-14/race.log"
+    },
+    "incremental_origins": {
+      "result": "pass",
+      "log": "content-identity-2026-11-14/incremental-origins.log",
+      "oracle": "Two distinct parents with one shared typed value produce exactly two memberships/two occurrences despite different raw extraction snapshots. Legacy and wrong-table input reject."
+    },
+    "bucket_first": {
+      "result": "fail",
+      "log": "content-identity-2026-11-14/http.log",
+      "seconds": 150.02,
+      "cause": "Count input validator rejected reused rows extracted at older raw snapshots.",
+      "observation": "content-identity-2026-11-14/origin-observation.json"
+    },
+    "bucket_corrected": {
+      "result": "pass",
+      "log": "content-identity-2026-11-14/http-v2.log",
+      "seconds": 44.39,
+      "executor": "DuckDB",
+      "count_builder": "DuckDB",
+      "http_query_cases": 15,
+      "indexed_seed": 1,
+      "indexed_join_hops": 2,
+      "unchanged_memberships": 14,
+      "unchanged_value_count_rows": 14,
+      "unchanged_field_count_rows": 7,
+      "other_tenant_actual_shared_shard_rebase": true,
+      "same_published_metadata_generations": true,
+      "raw_compactions": 3,
+      "current_after_delete_count": 0,
+      "retained_before_delete_count": 1,
+      "retained_before_delete_sum": "7",
+      "final_metadata_drain_ms": 5759,
+      "runtime_cpu_cap": 1,
+      "runtime_memory_cap_bytes": 2147483648,
+      "scope": "HTTP writes, inferred metadata, ordinary workers, real MinIO/Iceberg and exact complete metadata-row comparison. Not a model test or separated-reader capacity pair."
+    }
+  },
+  "deployment": {
+    "image": "json-storage-reader-capacity:content-identity-20261114",
+    "build_receipt": {
+      "source_archive_sha256": "b0ebc83a000933bd658ac7452fa33fae120723f573ec675d10eb281c934ab1e0",
+      "api_sha256": "ba5d29c60f7f16b921815855d14aa4c819da3c1afa3203c559c436cdd612eff7",
+      "builder_image": "sha256:43fcc9c259c47e433837c10fc9336a5a0ef1774584d967fb7ef799bd0b69d777",
+      "source_copy": "full_inventory_and_byte_comparison_passed",
+      "build_directory": "/build/source",
+      "command": "go build -o /tmp/capacity-app ./cmd/json-collections",
+      "host_test_sha256": "8e0f2f1ca59920d8f4fc38e86b8dc1c61494971129cbe7fbe46c799a8a7557ae"
+    },
+    "maintenance_sha256": "6de04bf42ce911aa83a87188bc3e72a3e648403dc1aa61014eae444d0a361e4c",
+    "source_archive": "/tmp/constructdb-content-identity-v2/source.tar",
+    "ready_endpoints": [
+      19093,
+      19094,
+      19095
+    ],
+    "resources": "unchanged; no AWS/model calls",
+    "migration_observations": "content-identity-2026-11-14/migration-observations.jsonl",
+    "last_migration_observation": {
+      "at": "2026-11-15T04:56:10.329068+00:00",
+      "count_pending": 134,
+      "membership_pending": 14,
+      "active_count_states": {
+        "executing": 134,
+        "published": 2
+      },
+      "terminal_count_operations": 0,
+      "missing_occurrence_revision": 0
+    },
+    "migration_completed_observation": {
+      "at": "2026-11-15T05:03:14.983036+00:00",
+      "count_pending": 0,
+      "membership_pending": 0,
+      "active_count_states": null
+    }
+  },
+  "limits": [
+    "One-time migration drained before the fresh growth pair. Fresh baseline misses membership drain; larger arm times out during ordinary ingestion.",
+    "Retained shared-stack field-value reclamation evidence errors predate this correction and remain undiagnosed.",
+    "Old descriptors are rebuilt, not relabelled; a populated deployment incurs this one-time cost.",
+    "Trino runtime count rebuilds are still pending; only its source/epoch/admission boundary has passed the new control regression."
+  ],
+  "growth_pair": "../readcapacity/growth-pair-content-2026-11-14.json"
+}

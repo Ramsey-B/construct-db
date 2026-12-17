@@ -1,0 +1,225 @@
+{
+  "date": "2026-11-14",
+  "gate": "P4.V indexed HTTP traversal during membership catch-up",
+  "decision": "HTTP gate passes; separated writer/reader growth qualification is recorded separately",
+  "changes": [
+    "Instrument optional seed/join capture, native scan and join-value extraction independently; deadlines unchanged.",
+    "Use one exact membership reduction when snapshot-bound native summaries bound the entire physical input at 65536 rows or less. Unknown, rebound or larger inputs retain the existing range-checkpoint builder. No sampling, truncation or query-result cap.",
+    "Size posting Bloom filters from completed spool rows, bounded by the existing row-group size; retain the same false-positive target and immutable operation semantics.",
+    "Restore the existing 256MiB MinIO heap target instead of the deployed 384MiB override, within the unchanged 1CPU/512MiB container. Same image, bucket volume and service topology."
+  ],
+  "attempts": [
+    {
+      "log": "catchup-lookup-2026-11-14/diagnostic.log",
+      "candidate": "phase instrumentation only; MinIO heap 384MiB",
+      "result": "pass",
+      "interpretation": "Shows timing variability in the unfixed candidate, not a fix or repeatability proof.",
+      "cold_forward_count_ms": 500,
+      "seed_lookup_ms": 58,
+      "final_drain_ms": 2253
+    },
+    {
+      "log": "catchup-lookup-2026-11-14/candidate.log",
+      "candidate": "small membership reduction only; MinIO heap 384MiB; original Bloom sizing",
+      "result": "fail",
+      "cold_forward_count_ms": 7490,
+      "seed_capture_ms": 11,
+      "seed_scan_ms": 1000,
+      "seed_lookup_ms": 1017,
+      "admitted_join_hops": 0,
+      "interpretation": "Correct fallback answer but optional join budget exhausted. Did not reach compaction or final-drain gate."
+    },
+    {
+      "log": "catchup-lookup-2026-11-14/final-http.log",
+      "candidate": "small membership reduction plus bounded Bloom sizing; MinIO heap 256MiB",
+      "result": "pass",
+      "warehouse": "catchup_balanced_20261114",
+      "query_ready_ms": 14865,
+      "membership_pending_at_query_readiness": true,
+      "exact_queries": 10,
+      "indexed_seed_per_query": 1,
+      "indexed_hops_per_query": 2,
+      "cold_forward_count_ms": 535,
+      "seed_capture_ms": 164,
+      "seed_scan_ms": 93,
+      "seed_lookup_ms": 275,
+      "first_join_lookup_ms": 95,
+      "second_join_lookup_ms": 27,
+      "cold_seed_gets": 6,
+      "cold_seed_response_bytes": 21391,
+      "cold_join_gets": 16,
+      "cold_join_response_bytes": 58072,
+      "actual_raw_compactions": 3,
+      "after_delete_current_count": 0,
+      "retained_count": 1,
+      "retained_sum": 7,
+      "final_drain_ms": 876,
+      "ingest_start_through_final_drain_ms": 24764,
+      "test_total_seconds": 28.56,
+      "count_worker": "external_not_qualified"
+    }
+  ],
+  "resources": {
+    "http_process_cpu": 1,
+    "http_process_memory_limit_bytes": 2147483648,
+    "http_process_lifetime_memory_peak_bytes": 116076544,
+    "minio_cpu": 1,
+    "minio_memory_limit_bytes": 536870912,
+    "minio_before": "catchup-lookup-2026-11-14/minio-before.txt",
+    "minio_after": "catchup-lookup-2026-11-14/minio-after-http.txt",
+    "after_memory_limit_hits": 0,
+    "after_memory_pressure_microseconds": 0,
+    "interpretation": "Before counters are cumulative over the old container lifetime, not deltas attributable to a specific attempt. After counters cover the recreated container through the HTTP gate. Runtime memory peak includes multiple HTTP attempts, not compilation or shared services.",
+    "minio_after_pair": "catchup-lookup-2026-11-14/minio-after-pair.txt",
+    "after_pair_memory_limit_hits": 5613,
+    "after_pair_memory_some_pressure_microseconds": 136989,
+    "after_pair_memory_full_pressure_microseconds": 76669,
+    "after_pair_note": "The larger workload did reach the unchanged memory cap; no OOM. Initial HTTP zero-pressure observation is not a lifetime no-pressure claim."
+  },
+  "verification": {
+    "root_go_test_all": "pass",
+    "focused_race_tests": "pass",
+    "membership_semantics": "Both production builders produce the same 1500 exact distinct memberships from 12000 physical rows, with tenant/collection distractors. Full plan recovery, empty generations, cancellation, snapshot rebinding and aggregate bounds covered.",
+    "posting_bloom": "Existing complete-row/deterministic-bucket tests pass and tiny-file Bloom allocation is bounded at 1024 bytes per group.",
+    "root_go_test_all_after_approval": "pass; catchup-lookup-2026-11-14/root-tests-final.log",
+    "projection_lock_order_postgres": "pass, three repetitions; current-projection-lock-pass.log",
+    "unrelated_schema_lock_launch": "not executed: those tests hard-code the Docker hostname postgres, unavailable to the host test process; retained current-lock-regressions.log. No schema-lock pass is claimed from that invocation."
+  },
+  "binaries": "catchup-lookup-2026-11-14/binaries.json",
+  "limitations": [
+    "A fresh small HTTP fixture with concurrent workers, not the frozen multi-process growth comparison or count-summary qualification.",
+    "Multiple changes plus timing variability prevent attributing all latency gains to one change. Immutable work reductions are separately regression-tested.",
+    "Existing immutable files retain their encoding/statistics until ordinary physical rewrite; they are not silently repaired.",
+    "No model calls, AWS spend, larger memory caps, relaxed deadlines or engine changes."
+  ],
+  "growth_pair": {
+    "decision": "rejected",
+    "report": "../readcapacity/growth-pair-catchup-2026-11-14.json",
+    "small": {
+      "records": 296,
+      "setup_seconds": 53.0,
+      "completed_exact_answers": 1460,
+      "qps": 24.266666666666666,
+      "p95_ms": 347,
+      "max_visibility_ms": 10976,
+      "all_mutations_visible": true,
+      "all_queues_drained": true
+    },
+    "large": {
+      "records_admitted": 4736,
+      "setup_seconds": 681.998907292,
+      "setup_cpu_seconds": 1386.882604,
+      "error": "POST relationships/ownership/approve: HTTP 409 schema_not_ready",
+      "measured_queries": 0
+    },
+    "cost_accounting_valid": true,
+    "ratios": null
+  },
+  "manual_approval_correction": {
+    "cause": "Manual approval used exact-source relationGeneration despite authorizing user intent against published field contracts. Data advancement could reject an otherwise complete current schema.",
+    "change": "Use queryGeneration for manual binding; retain exact-source relationGeneration for overlap measurement, generation CAS, scope/completeness/type/array checks and query execution validation.",
+    "regression": "TestDeclaredApprovalUsesPublishedContractsWhileMeasurementRequiresExactCut plus existing contract/type and chunk-generation tests pass, including race tests.",
+    "retained_recovery": {
+      "result": "pass",
+      "log": "catchup-lookup-2026-11-14/approval-after.log",
+      "schema_refresh": "Explicitly refreshed superseded owners schema generation 21 to 23; items generation 140 unchanged; key IDs and declared types unchanged.",
+      "same_request_before_after_claim": false,
+      "before_probe": "catchup-lookup-2026-11-14/approval-before.log",
+      "before_probe_note": "Later retry had conflict because the catalog generation was superseded. Original measured failure was schema_not_ready. Both are retained.",
+      "raw_records_written": 0,
+      "per_reader_aggregate_count": 2048,
+      "per_reader_selected_raw_count": 64,
+      "exact_reader_queries": 4,
+      "reader_request_ms": [
+        312,
+        95,
+        328,
+        96
+      ],
+      "scope": "Retained seed-only estate after workers had time to catch up; not concurrent capacity or deadline-qualified drain.",
+      "qualification": "Ran on the mistaken old-source image. It proves fixture/refresh/answer behavior only, not deployment of the approval fix."
+    },
+    "fresh_growth_pair": "completed on verified source; rejected for final drain and larger setup timeout",
+    "invalid_deployment": {
+      "api_sha256": "3ab9d9be7bba49379a8f7397333d68f691f26ab05e551bb550fa5636e6f2817e",
+      "image": "json-storage-reader-capacity:approval-20261114",
+      "image_id": "sha256:60a5a805c8914471a905045350a8a28ca110e84dee5ec5612379f32308b44620",
+      "cause": "docker cp internal container:/src/internal nested new source beneath the existing /src/internal. go build compiled the cached image source. The binary lacks declaredRelationBindings, buildMembershipProjectionSmall and lockProjectionCollection.",
+      "pair": "../readcapacity/growth-pair-approval-2026-11-14.json",
+      "classification": "invalid source deployment; failed outcomes remain real but do not qualify or reject the corrected implementation",
+      "small": "26.25 QPS, 244ms p95, two transient 503s, no wrong answers; final count/membership drain missed.",
+      "large": "Stopped after 276 admissions on a write HTTP 503; no query phase.",
+      "postgres": "catchup-lookup-2026-11-14/approval-pair-postgres.log",
+      "deadlocks": "Observed known old collection/epoch and query-scope/FK lock cycles; current source already contains fixes, so no new lock-order workaround was added."
+    },
+    "verified_build": {
+      "api_sha256": "661f92b9e7a1b999e9ca8f682a138eff23fb22c9259f96f310be7fddab9b82d1",
+      "image": "json-storage-reader-capacity:verified-approval-20261114",
+      "source_receipt": "catchup-lookup-2026-11-14/verified-build-receipt.txt",
+      "image_binary_receipt": "catchup-lookup-2026-11-14/verified-image-binaries.txt",
+      "method": "build-api.sh snapshots only module/cmd/internal source; empty build directory; independent full inventory/byte comparison; explicit build working directory; Docker receipt/hash verification. One API binary plus symlink.",
+      "retained_source_archive": "/tmp/constructdb-approval-verified/source.tar",
+      "retained_archive_matches_receipt": true
+    }
+  },
+  "local_infrastructure": {
+    "disk": "Disposable build cache reclaimed before the measured pair. A subsequent approval image build filled the VM after both arm reports were complete; PostgreSQL recovered after cache cleanup, and APIs restarted before the successful retained diagnostic. No bucket volumes or test data deleted.",
+    "archived_candidate_images": "/tmp/constructdb-catchup-fix/retained-candidates.tar.gz",
+    "warm_compiler_cache": "/tmp/constructdb-catchup-fix/approval-cache.tar.gz",
+    "normal_application_promoted": false,
+    "aws_or_model_calls": false
+  },
+  "confirmed_followup": {
+    "observation": "catchup-lookup-2026-11-14/physical-rebase-observation.jsonl",
+    "tenant": "growth_small_verified_20261114",
+    "when": "While a separate tenant ingested after the baseline completed. Read-only PostgreSQL observation.",
+    "unchanged_raw_sources": 3,
+    "physical_posting_snapshots_different_from_published_membership": 2,
+    "membership_work_requested": 18,
+    "membership_work_completed": 18,
+    "conclusion": "MembershipProjection.Covers hashes physical posting snapshots, so it rejects the retained projection after shared-shard rebasing despite unchanged raw source and logical posting-content revision. A completed queue does not establish usable membership metadata for untouched collections.",
+    "code_paths": [
+      "internal/fieldvalue/membership.go: MembershipSourceProof / membershipSourceKey",
+      "internal/lakerecords/membership_projection_publication.go: membershipProjectionSources",
+      "internal/lakerecords/fieldvalue_worker.go: rebase complete idle scopes after publication"
+    ],
+    "scope": "Confirmed invalidation defect; does not by itself attribute all elapsed drain time. Count-summary physical occurrence identity needs the equivalent audit.",
+    "next_acceptance": "After unrelated collection writes and physical compaction, unchanged collections keep exact membership/count access; real logical changes invalidate it; physical capture, pins, active-use and reclamation checks remain exact. Old descriptors without sufficient evidence remain conservative until rebuilt.",
+    "final_observation": "catchup-lookup-2026-11-14/physical-rebase-observation-final.jsonl",
+    "content_revision_stable_across_observations": true
+  },
+  "verified_pair": {
+    "status": "rejected",
+    "small_report": "../readcapacity/growth-small-verified-2026-11-14.json",
+    "small": {
+      "result": "failed final drain",
+      "completed_answers": 1526,
+      "exact_answers": 1526,
+      "read_errors": 0,
+      "qps": 25.383333333333333,
+      "p95_ms": 293,
+      "visibility_ms": [
+        11232,
+        7229,
+        11924,
+        12027
+      ],
+      "pending_at_final_drain": [
+        "counts",
+        "membership"
+      ]
+    },
+    "large_report": "../readcapacity/growth-large-verified-2026-11-14.json",
+    "pair_report": "../readcapacity/growth-pair-verified-2026-11-14.json",
+    "large": {
+      "records_admitted": 4033,
+      "records_planned": 4736,
+      "setup_seconds": 923.1798445,
+      "setup_error": "seed batch publication: Post \"http://127.0.0.1:19093/v2/collections/items/schema\": context deadline exceeded",
+      "setup_cpu_seconds": 1692.991181,
+      "accounting_valid": true,
+      "query_phase_executed": false
+    },
+    "deadline_note": "Setup context expires at 900s. The existing per-batch readiness loop continues until its local 30s deadline, so final report returns at 923.18s. No longer setup allowance was configured."
+  }
+}

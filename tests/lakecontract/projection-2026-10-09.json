@@ -1,0 +1,97 @@
+{
+  "gate": "P1 selected scalar projection correctness and actual bucket-byte pruning",
+  "result": "pass",
+  "hypothesis": "Stable same-row scalar columns with snapshot-bound per-field coverage can avoid payload downloads without changing exact filters, joins, aggregates, original bytes or concurrent-write visibility",
+  "scope": "Go admission -> MinIO/Iceberg -> pinned DuckDB typed/raw query; internal automatic-projection opt-in; trusted fixture catalog, no model or public API integration",
+  "acceptance": {"wrong_or_partial_accepted_answers": 0, "pruning_records": 64, "padding_bytes_per_record": 65536, "deterministic_rng_seed": 81273, "minimum_raw_parquet_bytes": 1048576, "maximum_typed_to_raw_parquet_ratio": 0.2, "fresh_reader_per_query": true, "same_snapshot_and_logical_plan": true, "final_runs": "one baseline plus one unchanged confirmation"},
+  "docker_context": "colima-json-qualification",
+  "compose_project": "json-storage-lake-preflight",
+  "image": "sha256:27024a43da050186d936f51e0eefaa215f5bf838be1dcd20f32f632e90ba3687",
+  "platform": "linux_arm64",
+  "artifact_locks": "Unchanged DuckDB 1.5.5, signed extension hashes, Lakekeeper 0.14.0, PostgreSQL and MinIO pins from prior reports and Compose",
+  "go_race_instrumentation": true,
+  "race_scope": "Go code, not native DuckDB internals",
+  "resources": {"runner_cpus": 2, "runner_memory_bytes": 2147483648, "duckdb_instance_threads": 2, "duckdb_instance_memory_bytes": 268435456, "catalog_cpus": 1, "catalog_memory_bytes": 805306368, "postgres_cpus": 0.5, "postgres_memory_bytes": 536870912, "minio_cpus": 0.5, "minio_memory_bytes": 536870912},
+  "source_sha256": {
+    "internal/lakerecords/store.go": "f45a7d4b0b26529b84b3aefd3fdc27687a6d49da2fbb2278dfde44e7a6db0844",
+    "internal/lakerecords/batch.go": "ed820c5a292295ef732e85654dbca20ac583f85f0a9b198d5b35d2d7c68e29fb",
+    "internal/lakerecords/projection.go": "ee1dd97d0217267201d27ae1dbf5fa10e77adf3aa99d80903817685802081ebd",
+    "internal/lakerecords/query.go": "4b0577159cd271000e875a6c5e3827e2bdc890b0a968e095df29b8bfa6b58efb",
+    "internal/lakerecords/query_coverage.go": "4b39df9c4913c057ee9669463fc3e6e9c12db3f5118f15f426ec4119b2b31f7b",
+    "internal/lakerecords/query_projection.go": "0ab0b141d6b1cbee04653a80623e3076abececc2ef6e54502a127ede4a9f4e98",
+    "internal/lakerecords/query_snapshot.go": "0e2abea4f7b88b4bb22181e150604134ad8f24e26932bab64216f9da199097cd",
+    "internal/lakerecords/projection_test.go": "944e81d9a1016053de6af932c2e34d4a2f02c6c1397efe1b5689fca36837d524",
+    "tests/lakecontract/projection_test.go": "c02d8d2fb879e2e29a889789bdbdf6a5c51f17b1a5893ed4636627533fd509a0",
+    "tests/lakecontract/projection_fault_test.go": "2dc364e6ead6c178310606ea586ba1e363289b13334eeefc7f307e4dede0f0ec",
+    "tests/lakecontract/projection_pruning_test.go": "97c9c9d35f2a4a2088f65c6e6ee11538f3e38cd9023bfa5682983239420fade4",
+    "tests/lakecontract/query_test.go": "2d2cfa44fb45192c6ad01b67089570dafc7b1a6edaded3838c23fc3da96e148a",
+    "tests/lakecontract/records_test.go": "7ee2bc6acb5579a23425e428d37b1db1bba970776047bac3cdc2282fcffeda3b",
+    "tests/lakecontract/compose.yaml": "1185f200076c3b0ce511609f3faefac92bfc2b6ab96c4d82615314d548b2d239",
+    "tests/lakecontract/Dockerfile": "8a1af944f6d27d17dff04e2494c8adcce22059af97d2a649e35eafc35b53ab2c"
+  },
+  "command": "docker --context colima-json-qualification compose --env-file /dev/null -f tests/lakecontract/compose.yaml run --rm --no-deps preflight -test.run '^TestLake(ProjectionDDL|ScalarProjections|ProjectedQuery|ProjectedQueryConcurrent|ProjectionConflictAndRecovery|ProjectionPruning|Query|QueryConcurrent|QueryFailureAndRootArray|QueryFieldCoverage|QueryCoverageEvidence|AdmissionRecovery|AdmissionNoopRecovery|BatchConflict|BatchAdapter|BatchMaximum)$' -test.v -test.timeout 240s",
+  "baseline_and_unchanged_confirmation": [
+    {"test": "TestLakeAdmissionRecovery", "seconds": [2.79, 2.46], "warehouses": ["preflight_1791586836859240578", "preflight_1791586926228109384"]},
+    {"test": "TestLakeBatchAdapter", "seconds": [2.71, 2.64], "warehouses": ["preflight_1791586839645022730", "preflight_1791586928683010923"]},
+    {"test": "TestLakeBatchMaximum", "seconds": [1.49, 1.42], "warehouses": ["preflight_1791586842353012685", "preflight_1791586931327683881"]},
+    {"test": "TestLakeBatchConflict", "seconds": [1.31, 1.34], "warehouses": ["preflight_1791586843841453957", "preflight_1791586932746846064"]},
+    {"test": "TestLakeProjectionConflictAndRecovery", "seconds": [1.68, 1.64], "warehouses": ["preflight_1791586845151586404", "preflight_1791586934090593015"]},
+    {"test": "TestLakeProjectionPruning", "seconds": [4.00, 4.08], "warehouses": ["preflight_1791586846830344935", "preflight_1791586935734494367"]},
+    {"test": "TestLakeProjectionDDL", "seconds": [1.05, 1.13], "warehouses": ["preflight_1791586850825928407", "preflight_1791586939816114954"]},
+    {"test": "TestLakeScalarProjections", "seconds": [5.06, 5.04], "warehouses": ["preflight_1791586851879285134", "preflight_1791586940941693385"]},
+    {"test": "TestLakeQueryFieldCoverage", "seconds": [14.07, 14.01], "warehouses": ["preflight_1791586856936611656", "preflight_1791586945977108202"]},
+    {"test": "TestLakeQueryCoverageEvidence", "seconds": [6.14, 6.09], "warehouses": ["preflight_1791586871007921337", "preflight_1791586959989678769"]},
+    {"test": "TestLakeQuery", "seconds": [9.49, 9.47], "warehouses": ["preflight_1791586877144712469", "preflight_1791586966075651380"]},
+    {"test": "TestLakeProjectedQuery", "seconds": [10.01, 9.88], "warehouses": ["preflight_1791586886630662168", "preflight_1791586975544651333"]},
+    {"test": "TestLakeQueryFailureAndRootArray", "seconds": [0.89, 0.88], "warehouses": ["preflight_1791586896636212566", "preflight_1791586985426833375"]},
+    {"test": "TestLakeQueryConcurrent", "seconds": [3.51, 3.51], "warehouses": ["preflight_1791586897521223054", "preflight_1791586986310940928"]},
+    {"test": "TestLakeProjectedQueryConcurrent", "seconds": [3.58, 3.57], "warehouses": ["preflight_1791586901034407068", "preflight_1791586989822419616"]},
+    {"test": "TestLakeAdmissionNoopRecovery", "seconds": [4.32, 4.30], "subtests": [
+      {"mixed": false, "seconds": [1.86, 1.92], "warehouses": ["preflight_1791586904615750980", "preflight_1791586993394385383"]},
+      {"mixed": true, "seconds": [2.46, 2.38], "warehouses": ["preflight_1791586906473911024", "preflight_1791586995318671686"]}
+    ]}
+  ],
+  "byte_measurements": [
+    {"run": "baseline", "snapshot": "345770621372613944", "typed": {"parquet_response_bytes": 20730, "all_bucket_response_bytes": 27675, "get_requests": 6}, "raw": {"parquet_response_bytes": 3173817, "all_bucket_response_bytes": 3180762, "get_requests": 5}},
+    {"run": "unchanged_confirmation", "snapshot": "4309664181215772923", "typed": {"parquet_response_bytes": 20734, "all_bucket_response_bytes": 27674, "get_requests": 6}, "raw": {"parquet_response_bytes": 3173821, "all_bucket_response_bytes": 3180761, "get_requests": 5}}
+  ],
+  "measurement_scope": "In-process HTTP proxy counts actual MinIO GET response body bytes read, including projection-state preflight and query. Fresh DuckDB instances; no cross-query DuckDB cache. Same exact count=1 and same published snapshot per comparison. GET count increases by one; transferred bytes fall. This is column pruning, not row/partition pruning or latency qualification.",
+  "timing_scope": "Whole-test durations including setup and mutation, not per-query latency",
+  "oracle": "Independent Go encoding/json UseNumber, object-only traversal, typed comparisons, same-element arrays, parent-ID sets and math/big.Int sums; malformed evidence and ambiguity assert explicit rejection separately",
+  "new_assertions": [
+    "Fifteen scalar oracle plans cover missing versus null, case-distinct and escaped keys, strings/booleans/int64, >2^53 values, overflow/decimal/exponent mismatches, old unprojected rows and exact original records",
+    "Existing sixteen-case query oracle runs with projection-enabled writes before and after replacements, inserts and deletion; correlated arrays retain raw execution and duplicate join targets do not inflate parent results",
+    "A held old-schema cut remains correct after registration and updates; schema-only commits do not expose new columns on an old data snapshot",
+    "No-op admission does not write a snapshot; a reconstructed writer with inference disabled still maintains registered fields on replacement",
+    "Changing a projected value without updating its proof rejects even a zero-match query; held earlier cuts remain valid",
+    "Two schema writers assigning incompatible p_0001 definitions have one whole winner; an independent reader completes while both commits are paused",
+    "Dropped successful schema-plus-data commit response reconciles against independent raw and projection verification with no extra snapshot; retry is read-only",
+    "Non-IT joins and sums complete while a writer is paused; old cut stays stable and new cut observes completed receipts",
+    "Unit tests bind registry to data-snapshot schema, reject partial/wrong primitive schema and verify fully covered scalar count/sum SQL contains no raw_bytes scan and independently rechecks readiness"
+  ],
+  "development_evidence": [
+    {"result": "fail", "test": "TestLakeProjectionDDL", "seconds": 1.07, "warehouse": "preflight_1791585458412328293", "image": "sha256:327bfc7c57fff4394c74e235d638fdd68851cb586cc9a9c64113578dd3193e1f", "error": "Binder Error: p_0001 not found on pinned old data snapshot after schema-only commit", "decision": "Bind projections to published data snapshot schema, not current-schema-id; old snapshot uses raw baseline"},
+    {"result": "pass", "image": "sha256:287dc53f0be2c91d4400dcb57b1e0afe324814f226539037ad8f3c69573edff3", "tests": [{"test": "TestLakeProjectionDDL", "seconds": 0.92, "warehouse": "preflight_1791585777541530574"}, {"test": "TestLakeScalarProjections", "seconds": 4.97, "warehouse": "preflight_1791585778457588107"}]},
+    {"result": "fail", "test": "TestLakeProjectionPruning", "seconds": 2.20, "warehouse": "preflight_1791585935516260024", "image": "sha256:03cf18ee60779d2c591d12f57371f96521f3be43a3344421960876915b53b2ff", "error": "Publication OutOfMemory: failed to allocate 4 MiB at 242.9/244.1 MiB", "decision": "Replace repeated SQL whole-document JSON extraction with bounded Go scalar extraction and primitive staging values; keep memory, input size and acceptance gate unchanged", "preservation": "Pending approximately 4 MiB synthetic batch and warehouse retained", "passing_regressions": [{"test": "TestLakeProjectionDDL", "seconds": 0.88, "warehouse": "preflight_1791585937712346499"}, {"test": "TestLakeScalarProjections", "seconds": 4.97, "warehouse": "preflight_1791585938594424081"}, {"test": "TestLakeProjectedQuery", "seconds": 10.10, "warehouse": "preflight_1791585943561544519"}, {"test": "TestLakeProjectedQueryConcurrent", "seconds": 3.50, "warehouse": "preflight_1791585953658459160"}]},
+    {"result": "fail", "test": "TestLakeProjectionPruning", "seconds": 4.16, "warehouse": "preflight_1791586206519145774", "snapshot": "2141874458748275363", "image": "sha256:2d894d8f8e387c334a7cb3f66dff44fda8d6050aed8a09dc62c67f90f6a51937", "error": "Exact answer passed but typed bytes exceeded unchanged gate", "typed": {"parquet_response_bytes": 3178033, "all_bucket_response_bytes": 3184969, "get_requests": 6}, "raw": {"parquet_response_bytes": 3173826, "all_bucket_response_bytes": 3180762, "get_requests": 5}, "passing_regressions": [{"test": "TestLakeProjectionConflictAndRecovery", "seconds": 1.82, "warehouse": "preflight_1791586204700076523"}, {"test": "TestLakeProjectionDDL", "seconds": 0.87, "warehouse": "preflight_1791586210676599201"}, {"test": "TestLakeScalarProjections", "seconds": 4.97, "warehouse": "preflight_1791586211547220470"}, {"test": "TestLakeProjectedQuery", "seconds": 9.61, "warehouse": "preflight_1791586216515205646"}, {"test": "TestLakeProjectedQueryConcurrent", "seconds": 3.49, "warehouse": "preflight_1791586226126497208"}]},
+    {"result": "fail", "test": "TestLakeProjectionPruning", "seconds": 4.06, "warehouse": "preflight_1791586340690320211", "snapshot": "8703122310308841863", "image": "sha256:3561cdc14a8d92e58a51cc7e9cc1552c0a97232520dd87e30f79d1f2638173d0", "typed": {"parquet_response_bytes": 3178066, "all_bucket_response_bytes": 3185004, "get_requests": 6}, "raw": {"parquet_response_bytes": 3173847, "all_bucket_response_bytes": 3180785, "get_requests": 5}, "diagnostic": "Scope ICEBERG_SCAN projects only identity and selected scalar columns, returns 64 rows. Raw fallback ICEBERG_SCAN filters state NULL/0 and returns zero rows but MinIO still serves payload range bytes=157-3157466, length 3157310. disable_parquet_prefetching=false; metadata cache=false."},
+    {"result": "fail", "test": "TestLakeProjectionPruning", "seconds": 4.03, "warehouse": "preflight_1791586441285035692", "snapshot": "303547953147824462", "image": "sha256:753aad695152ea4a87a20acf273f12efee4eb8b0e76bdda4775744908547bc6a", "typed": {"parquet_response_bytes": 2123247, "all_bucket_response_bytes": 2130184, "get_requests": 9}, "raw": {"parquet_response_bytes": 3178829, "all_bucket_response_bytes": 3185766, "get_requests": 8}, "attempt": "Set disable_parquet_prefetching=true for both query paths", "decision": "Insufficient for fixed 80% reduction gate; remove setting. Probe only selected coverage-state columns on same immutable snapshot and omit unnecessary payload branch, with main-statement coverage recheck. No custom file-plane or resource increase."},
+    {"result": "pass", "test": "TestLakeProjectionPruning", "seconds": 4.13, "warehouse": "preflight_1791586759967304269", "snapshot": "4235268647650544082", "image": "sha256:95ba8f23b0cf6c6fe4e3026170b2fdafb186db48ae9a8f1326937339a33dbdf5", "typed": {"parquet_response_bytes": 20723, "all_bucket_response_bytes": 27656, "get_requests": 6}, "raw": {"parquet_response_bytes": 3173822, "all_bucket_response_bytes": 3180755, "get_requests": 5}}
+  ],
+  "host_checks": [
+    {"command": "go test -race ./internal/lakerecords ./internal/jsonprofile ./tests/lakecontract", "result": "pass", "docker_flags_enabled": false},
+    {"command": "go vet ./internal/lakerecords ./internal/jsonprofile ./tests/lakecontract", "result": "pass"},
+    {"command": "go test ./... -run '^$'", "result": "pass", "scope": "Root compile-only, not full legacy suite execution"},
+    {"command": "node scripts/check-doc-links.mjs", "result": "pass", "scope": "178 Markdown files, 2268 local destinations, zero broken paths; no anchor or external URL validation"},
+    {"command": "JSON parse and SHA-256 comparison of every source_sha256 entry", "result": "pass"}
+  ],
+  "remaining": [
+    "Per-table selection is a bounded internal opt-in, not workload-adaptive; older or unselected rows can still require raw reads. Automatic backfill and projection retirement are not implemented.",
+    "Arrays keep qualified raw execution; LIST/STRUCT projections, group-by, richer nested arrays and partition pruning remain open.",
+    "Scope-wide narrow identity/proof checks and small per-query preflights remain costs; this byte test is not a proof of sustained throughput.",
+    "Fixed five-minute concurrent lifecycle workload, P2 active-cut protection/maintenance and later capacity gates remain open.",
+    "No LLM/API integration, AWS execution or product cutover. Aurora must reproduce the v1 ordered-compact-JSON projection proof encoding and logical semantics.",
+    "Snapshots/files remain retained; durable active-cut protection is required before expiration."
+  ],
+  "data_preservation": "All warehouses, bucket/catalog volumes, failed evidence and older reports retained. Deliberate corruption is confined to synthetic fixture data. Existing deployments and real credentials unchanged."
+}

@@ -1,0 +1,59 @@
+{
+  "date": "2026-10-12",
+  "gate": "P3.S2 explicit declared array-valued join execution",
+  "contract": "RelationDefinition.key_mode=element_tuple_v1 opts into one correlated ancestry per side, up to four levels. Scalar/ancestor components broadcast within the same element chain. Key components and filters share witnesses. Sibling branches refuse. Missing/null tuple components never match. Empty/missing/null/non-array containers have no elements. Results are distinct selected parent records and aggregates, not element counts.",
+  "implementation": "Inferred types and array ancestry are bound at approval and revalidated on protected current source cuts. Deduplicate parent/key tuples, then use EXISTS instead of enumerating opposite-side parent pairs. Omitted mode remains scalar-only. Array transforms and scalar-population validation/automatic authorization of arrays explicitly refuse.",
+  "initial_acceptance": {
+    "raw_seconds": [3.51, 3.54],
+    "raw_warehouses": ["preflight_1791832495468714343", "preflight_1791832502458541510"],
+    "projected_seconds": [3.49, 3.45],
+    "projected_warehouses": ["preflight_1791832498972360964", "preflight_1791832505995891022"],
+    "result": "PASS before expanding both-output-side, grouped-sum, large-integer and type-drift checks and switching lowering to EXISTS"
+  },
+  "final_acceptance": {
+    "TestLakeArrayRelationships": {
+      "seconds": [3.87, 3.63],
+      "warehouses": ["preflight_1791833681506313076", "preflight_1791833714330804746"],
+      "result": "PASS twice"
+    },
+    "TestLakeArrayRelationshipsProjected": {
+      "seconds": [4.78, 3.87],
+      "warehouses": ["preflight_1791833685374551836", "preflight_1791833717961133055"],
+      "result": "PASS twice with scalar projections configured; array sides retain the exact raw fallback, scalar endpoints may use projections"
+    },
+    "oracles": [
+      "Exact original bytes on left and right outputs, including root-array records",
+      "Compound nested-array keys with ancestor account field; scalar and root-array opposite endpoints",
+      "Swapped components cannot form a tuple across separate elements",
+      "Duplicate array elements do not multiply selected parents",
+      "Integer key 9007199254740993 preserved without float conversion; identical key in wrong account does not join",
+      "Unfiltered parent count 3 and exact sum 60",
+      "Grouped parent counts 2 and 1, each exact sum 30",
+      "Same-element enabled predicates produce only b and c, exact sum 50",
+      "Sibling-array predicate refuses instead of independent-element matching",
+      "Empty/null/missing arrays and null key components do not match",
+      "HTTP/reader/worker restart preserves declared bindings and exact results",
+      "Replacement rejects stale generation; fresh generation produces only c",
+      "Mixed-type array key drift refuses; deleting drifted record restores exact execution",
+      "Deleting the remaining matching target produces exact empty output",
+      "Revocation refuses subsequent execution",
+      "Exact scalar relationship-validation endpoint explicitly rejects element-tuple mode"
+    ]
+  },
+  "regressions": {
+    "TestLakeAutomaticExecution": {"seconds": [4.16, 4.00], "result": "PASS twice"},
+    "TestLakeDeclaredRelationships": {"seconds": [3.18, 3.20], "result": "PASS twice, including implicit-array refusal and in-flight revocation"},
+    "TestLakeQueryShapes": {"seconds": [13.29, 13.26], "result": "PASS twice: 14 grouped/nested independent query oracles"},
+    "TestLakeRelationshipValidation": {"seconds": [3.65, 3.55], "result": "PASS twice: scalar/compound/constructed evidence"},
+    "root_race": "Final go test -race ./... -timeout 120s PASS",
+    "vet": "Affected semantic, query, API and acceptance packages PASS",
+    "openapi": "YAML parses and 98 internal references resolve"
+  },
+  "deployment": "Current source tested through real HTTP with existing isolated Compose MinIO/Iceberg dependencies. Standalone service image not rebuilt. No model calls, new services/dependencies, format changes or data/volume deletion.",
+  "remaining": [
+    "Next active delivery: provider/model-agnostic natural-language workflow on the corrected backend",
+    "Array relationship statistics and automatic authorization with explicit multi-key-parent denominators",
+    "Array transformations, sibling quantifiers and element-level result aggregation",
+    "Broader relationship discovery recall and sustained capacity/release qualification"
+  ]
+}

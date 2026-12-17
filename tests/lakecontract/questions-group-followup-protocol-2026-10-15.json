@@ -1,0 +1,16 @@
+{
+  "gate": "P3.S3/S4 explicit group drill-down follow-ups",
+  "contract": "Grouped join-tree answers return the existing follow_up query/context. A caller selects exactly one group by copying its ordered typed keys to follow_up.group_keys. Go converts those keys into inherited predicates before metadata navigation or inference. No supplied keys means clarification, not a guessed group or all-group union.",
+  "semantics": "String, boolean and int64 values retain exact JSON spelling without float64; missing and null produce distinct predicates. Group-key order follows query.plan.group_by. Preserve all original common/OR filters, mappings, collections and receipts. Ungrouped subsequent answers carry the resolved selection without requiring group_keys again. Context is caller-carried, not proof a group appeared or authorization.",
+  "retention": "Allow fitting grouped count/sum snapshot starts, retaining the full selection and indexed field contracts. A selected-group follow-up uses the original cut and can page raw output. No new unpinned sources, grouped-result pages, sliding expiry or new state store.",
+  "acceptance": [
+    "Grouped scalar and multi-join/array-filter answers return reusable selection context; explicit drill-down returns exact raw records, full counts/sums and related records.",
+    "Multiple keys preserve near-neighbor integers above 2^53, booleans, null/missing and empty strings without conflation.",
+    "Current policy reevaluates the selected group after mutations; previous_snapshot preserves original members/types through replacement/delete and restart.",
+    "Missing group selection clarifies with zero inference; wrong arity/type/state, invalid JSON scalars and unsupported grouped shapes reject before inference.",
+    "A model dropping a selected-group or inherited predicate cannot produce an accepted answer; existing predicate/graph limits remain enforced.",
+    "No per-group copies of full queries, no group result/count payload in model context, no extra model call to resolve typed keys; group output overflow still refuses."
+  ],
+  "budget": "One integrated raw/projected suite and at most one diagnosed corrective rerun, focused API unit/race/vet and existing historical/page regressions. Unchanged local 2CPU/2GiB runner, 256MB DuckDB. Scripted proposals isolate semantics; no live-provider calls or repeated throughput trials.",
+  "excluded": "Automatic selection of a group from ambiguous prose, HAVING/rank/top-group membership, page-specific antecedents, grouped pagination, new retained scope expansion and broad live-model reliability claims."
+}

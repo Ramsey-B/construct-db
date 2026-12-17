@@ -1,0 +1,45 @@
+{
+  "gate": "P3.S3 scale-out: isolate write/control admission and remove unchanged-startup DDL contention",
+  "result": "Isolation and startup-lock regressions pass; sustained throughput remains open",
+  "prior_failure": "scaleout-qualification-2026-10-17.json",
+  "admission": {
+    "implementation": "Actual API matched routes select query/write/control lanes after authentication. Same default total of eight handlers: six query, one write, one metadata/cleanup. Unknown and expensive routes use query capacity. Full lanes return 429 with Retry-After.",
+    "configuration": "COLLECTION_API_CONCURRENCY remains total capacity, now range 3-64; two reserved slots are not additional handlers. Generic embedded handlers without the classification port retain their existing single-lane behavior.",
+    "acceptance": "admission-isolation-fixed-2026-10-17.log",
+    "seconds": 1.77,
+    "checks": ["Six actual S3 raw reads held in a real guarded API process", "Seventh read explicitly rejected", "Operation issuance, durable write, receipt, schema read, page close and snapshot close complete while reads remain held", "All six released reads return exact original bytes", "Independent background host publishes the admitted write"],
+    "scope": "Bounded HTTP admission isolation, not shared CPU/database bandwidth fairness or protection from all TCP connections being exhausted",
+    "unit_checks": "Actual route classifier, encoded-action boundary, wrong methods/unknown routes, per-lane overflow, authentication, health, graceful drain and race tests"
+  },
+  "startup": {
+    "initial_failure": "admission-startup-lock-before-2026-10-17.log",
+    "intermediate_failure": "admission-isolation-2026-10-17.log",
+    "cause": "Even IF NOT EXISTS ALTER and CREATE INDEX statements take table locks; re-running all provisioning on each replica conflicted with live schema workers",
+    "fix": "Commit a definition fingerprint with successful DDL under the existing advisory transaction lock; identical definitions skip table/index/column DDL. Namespace policy initialization still runs and preserves prior secrets.",
+    "checks": "Repeat initialization and create a new namespace while a transaction holds ROW EXCLUSIVE on schema_work; actual schema upgrades still use transactional provisioning and may take locks",
+    "numbered_migration_rule": "Definition digest includes all DDL constants and an explicit numbered-migration suffix; update that suffix when adding a procedural migration"
+  },
+  "service_diagnostic": {
+    "log": "scaleout-service-profile-2026-10-17.log",
+    "cpu_profile": "scaleout-service-2026-10-17.pprof",
+    "root_records": 33213,
+    "writes": 0,
+    "worker_loops": 0,
+    "exact_answers": 9,
+    "workload": "Three snapshot starts, three serial replays, one concurrent three-query wave; four-collection compound join, correlated arrays, exact count/large-integer sum/original bytes",
+    "serial_replay_ms": [7494,3788,4909],
+    "concurrent_replay_ms": [4306,8488,9852],
+    "max_engine_queue_ms": 8467,
+    "projection_probe_ms_range": [702,3711],
+    "source_check_ms_range": [388,3472],
+    "matching_ms_range": [67,220],
+    "resources": "Existing 2-CPU/2-GiB test container; reader 2 threads/256 MB/512 MB spill; primary VM remains 4 CPU/16 GiB. Other original services remain running. This is not the deployed 1-GiB frozen capacity comparison.",
+    "profile_limit": "CPU samples predominantly native/cgo; temporary test executable was removed by go test, so native symbolization is incomplete. Phase telemetry identifies probe/source-check cost, not a particular DuckDB operator."
+  },
+  "retained_test_failures": ["Initial isolation harness used a legacy plan for snapshots/start, correctly rejected with unsupported_query; corrected to supported join_tree_v1 without changing product validation", "Initial local go test lacked sandbox permission to bind loopback listeners; elevated local tests passed"],
+  "regressions": ["Full lakerecords/collectionapi/collectionhost/lakecontract package tests", "Admission/serving race tests", "go vet changed packages", "Real-process replica roles and cursor handoff", "admission-regressions-2026-10-17.log: active-writer startup plus new namespace, concurrent admissions, policy/token preservation, retention, guarded startup refusals and actual crash recovery; 14.631 seconds"],
+  "image": "json-storage-collections:local config sha256:4e9967747b8d63f1892a8b9fdf513622fc88ae9a8c2d18ff0229cf8ea6b22bc0 rebuilt successfully; existing services not replaced",
+  "runtime": "No VM/container budget changes. Four initially stopped qualification containers were started for tests and stopped afterward; original seven services remain running. Test data and guard evidence retained. Guard-recovery namespace ends with zero owners/uses. Capacity corpus unchanged at 33213 root plus seven support records. No new public listeners or model calls.",
+  "model_calls": 0,
+  "next": "Optimize projection coverage/source checks with unchanged integrity semantics, then repeat the frozen baseline at its explicitly recorded population before doubled-load and failure lanes. No unchanged load retry was performed."
+}

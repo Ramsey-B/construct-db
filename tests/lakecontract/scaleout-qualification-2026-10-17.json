@@ -1,0 +1,67 @@
+{
+  "gate": "P3.S3 independent-host execution scale-out",
+  "result": "Cross-kernel functional prerequisite passes; one-replica capacity baseline fails; added-capacity and failure lanes not run",
+  "protocol": "scaleout-protocol-2026-10-17.json",
+  "deployment": {
+    "kernels": 2,
+    "physical_hosts": 1,
+    "primary_vm": "8 CPUs / 16 GiB during qualification",
+    "secondary_vm": "2 CPUs / 4 GiB during qualification",
+    "query_replica": "2 CPUs / 1 GiB, 2 DuckDB threads / 256 MB engine / 512 MB spill",
+    "background": "One separate 4-CPU / 2-GiB worker set, unchanged",
+    "transport": "Private Lima user-v2 network with temporary TCP relays bound to 192.168.5.1 and accepting only 192.168.5.3; API/control observation uses loopback SSH forwards. No LAN exposure or new product service.",
+    "image": "sha256:1603aec4eec4e7af49c0cb33eea6652c3071b70ff4f48f2c458a70c3cc14fcca",
+    "compose": "compose.scaleout.yaml"
+  },
+  "pagination_fix": {
+    "failure": "Broad one-record page materialized matched raw payloads and exceeded the unchanged 256-MB DuckDB budget",
+    "implementation": "Separate matched identities and streaming full-selection raw hashes; hash before joining; hydrate bounded page keys and rehash returned bytes under the same protected cut",
+    "checks_preserved": "Off-page matched corruption, missing data, coverage, correlated joins, exact bytes, cancellation cleanup and corruption between integrity and hydration",
+    "remaining_cost": "Full-selection raw integrity still scans payloads every page; this corrects memory growth, not broad-pagination bandwidth",
+    "diagnostic_pass": "scaleout-page-bounded-2026-10-17.log",
+    "failed_attempts": ["scaleout-page-diagnostic-2026-10-17.log", "scaleout-page-streaming-2026-10-17.log"]
+  },
+  "connectivity": {
+    "log": "scaleout-connectivity-ready-relay-2026-10-17.log",
+    "root_records": 33200,
+    "supporting_records": 7,
+    "exact_queries": 6,
+    "exact_pages": 2,
+    "primary_page_ms": 9942,
+    "remote_continuation_ms": 12696,
+    "query_modes": "Four-collection compound joins, correlated arrays, count=8300, exact integer sum and original bytes",
+    "failures_retained": ["scaleout-connectivity-2026-10-17.log", "scaleout-connectivity-fixed-2026-10-17.log", "scaleout-connectivity-private-route-2026-10-17.log", "scaleout-connectivity-private-relay-2026-10-17.log"],
+    "transport_findings": "Two-hop SSH broad continuation exceeded the 30-s service deadline. Direct Docker-subnet routing through Lima user networking received no forwarded packets. Scoped VM TCP relays passed.",
+    "startup_defect": "Replica initialization hit PostgreSQL SQLSTATE 40P01: repeated schema_work DDL deadlocked with an active worker. One startup retry recovered. Product fix remains required; readiness must precede load."
+  },
+  "capacity": {
+    "log": "scaleout-baseline-2026-10-17.log",
+    "resources": "scaleout-baseline-2026-10-17-services.json",
+    "scheduled_reads": 45,
+    "started_reads": 12,
+    "exact_reads": 3,
+    "read_rejections": 1,
+    "inflight_reads_canceled_after_write_failure": 8,
+    "reads_canceled_before_schedule": 33,
+    "scheduled_writes": 60,
+    "admitted_writes": 13,
+    "next_write": "Operation issuance HTTP 429",
+    "workload_elapsed_ms": 13102,
+    "successful_read_ms": [5048, 7818, 10107],
+    "wrong_answers": 0,
+    "application_oom_or_cap_events": 0,
+    "cause": "All routes share eight foreground HTTP slots. Queries queued behind the single serial engine consume those slots, rejecting write admission and snapshot close as capacity unavailable.",
+    "cleanup_observation": "All 13 admitted writes subsequently published; 33213 root plus seven support records have admitted_revision=published_revision, all collection pending counts zero.",
+    "reporting_correction": "Original raw metrics reads=45 counts scheduled result entries, including cancellations, not executed reads; p50=0 includes unstarted cancellations and is not a latency result. Harness now reports started/exact/canceled counts separately and percentiles only for successful exact reads. Original evidence remains unchanged.",
+    "added_replica_arm": "Not run after failed baseline",
+    "cross_kernel_failure_lane": "Not run after failed baseline"
+  },
+  "regressions": {
+    "host": "go test ./internal/lakerecords ./internal/collectionhost ./tests/lakecontract passed",
+    "linux_component": "TestRecordPage and TestQueryStage passed, 4.823 seconds",
+    "bucket_backed": "TestLakeRecordPages raw/projected, TestLakeQueryShapes (14 grouped/nested plans), TestLakeJoinTree raw/projected all pass, 26.865 seconds total",
+    "model_calls": 0
+  },
+  "restoration": "Primary returned to 4 CPUs / 16 GiB with exactly its original seven services running; secondary returned to 8 CPUs / 24 GiB and stopped. Qualification containers stopped; PostgreSQL/MinIO back to 0.5 CPU each. Temporary route, firewall rules, relays and SSH forwards removed. Data and guard volumes retained; retained qualification namespace has zero query owners and zero query uses after graceful stop.",
+  "next": "Isolate bounded write/control admission from queued queries; attribute and improve serial foreground service rate without increasing memory/deadlines; remove startup DDL contention. Then repeat the frozen baseline on an explicitly recorded population before the doubled-load arm."
+}

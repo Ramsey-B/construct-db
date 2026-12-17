@@ -1,0 +1,111 @@
+{
+  "date": "2026-11-07",
+  "gate": "T1 empty physical batches and all-empty admitted generations",
+  "result": "pass",
+  "environment": {
+    "profile": "local PostgreSQL / Trino 483 / Iceberg REST / MinIO",
+    "docker_context": "colima-json-capacity",
+    "trino_container_cpu_limit": 2,
+    "trino_container_memory_gib": 2,
+    "aws_or_model_calls": 0
+  },
+  "implementation": {
+    "count_and_assembly": "Zero-row count outputs retain real Iceberg snapshots. Assembly admits those outputs through the same six count receipts and catalog evidence as populated batches. First-batch CTAS creates the actual serving tables even when empty.",
+    "empty_suffix": "Verify the empty private source and unchanged previous output. Journal a no-write result bound to the previous UUID/snapshot, then advance complete cut/source coverage. No INSERT, added data file or new output snapshot is needed. Restart after an unfinished intent repeats validation reads only.",
+    "publication": "Shared Go and SQL row-count contracts accept a fully verified zero/zero pair; negative and half-empty pairs reject. Complete source proofs, exact snapshots, atomic publication and historical pin semantics remain required.",
+    "compatibility": "Existing positive-row behavior and binding hashes are unchanged. New empty inputs were previously inadmissible. Existing projection rows survive the row-count constraint migration; no fallback implementation or new service was introduced."
+  },
+  "real_bucket_cases": [
+    {
+      "name": "AllEmpty",
+      "namespace": "task_control_1794071643336718000",
+      "physical_cuts": 2,
+      "batches": 2,
+      "input_rows_per_cut": [0, 0],
+      "published_value_rows": 0,
+      "published_field_rows": 0,
+      "empty_suffix_query_submissions": 0,
+      "empty_create_lost_reply_recovered_without_duplicate": true,
+      "replacement_historical_current_rows": [0, 1],
+      "elapsed_seconds": 8.25
+    },
+    {
+      "name": "EmptyPrefix",
+      "namespace": "task_control_1794071651587929000",
+      "physical_cuts": 2,
+      "batches": 2,
+      "input_rows_per_cut": [0, 1],
+      "published_value_rows": 1,
+      "published_field_rows": 1,
+      "populated_suffix_advances_snapshot": true,
+      "empty_create_lost_reply_recovered_without_duplicate": true,
+      "elapsed_seconds": 4.66
+    },
+    {
+      "name": "EmptySuffix",
+      "namespace": "task_control_1794071656252282000",
+      "physical_cuts": 2,
+      "batches": 2,
+      "input_rows_per_cut": [1, 0],
+      "published_value_rows": 1,
+      "published_field_rows": 1,
+      "empty_suffix_query_submissions": 0,
+      "replacement_historical_current_rows": [1, 0],
+      "elapsed_seconds": 7.18
+    }
+  ],
+  "real_bucket_assertions": [
+    "Two batches cover both admitted sources, including empty cuts",
+    "Both assembled table counts match the independent expected total",
+    "Unexecuted and uncheckpointed pairs cannot publish",
+    "Empty suffix keeps the exact prior output UUID/snapshot and records no query ID",
+    "Lost empty CTAS reply recovers from REST after worker takeover with exactly two assembly CREATE submissions",
+    "Shared serving capture and paged lookup preserve both source definitions and their exact proof",
+    "Published source holds release through the indexed bounded cleanup entry point",
+    "Pinned old/current reads are exact across empty-to-populated and populated-to-empty replacement"
+  ],
+  "component_and_postgres_assertions": [
+    "Negative and half-empty serving pairs reject; zero output is not proof of absent source coverage",
+    "Empty suffix rejects changed source rows/snapshot and changed target rows/snapshot",
+    "Deferred no-write receipt COMMIT failure leaves zero completed operations and zero engine submissions",
+    "Restart after an unfinished intent completes without submitting engine work",
+    "Stale worker cannot complete a no-op",
+    "Completed no-op replay does not reread or adopt a changed output head",
+    "No-op receipts cannot reference a new snapshot or claim an executed query"
+  ],
+  "validation": {
+    "empty_bucket_gate_seconds": 20.09,
+    "combined_trino_control_and_bucket_race_suite_seconds": 240.486,
+    "large_scope_regression": {
+      "namespace": "task_control_1794071671756580000",
+      "sources": 513,
+      "admission_bytes": 4514604,
+      "published_descriptor_bytes": 976,
+      "exact_set_difference_rows": 0,
+      "historical_current_results_and_fault_recovery": "pass"
+    },
+    "single_and_four_source_exact_statistic_regressions": "pass",
+    "version_2_paged_source_compatibility": "pass",
+    "trino_component_and_postgres_race_suite_seconds": 2.057,
+    "fieldvalue_race_suite_seconds": 1.582,
+    "full_non_external_lakerecords_suite_seconds": 93.354,
+    "go_vet": "pass: internal/execution/trino, internal/fieldvalue, internal/lakerecords"
+  },
+  "scope": "Exact empty/small-data lifecycle tests over real bucket tables, not throughput or live-model qualification. An all-empty generation still has a nonempty admitted source inventory; a tenant with no admitted sources remains non-executable. No application backend cutover.",
+  "remaining": [
+    "Terminal/unknown-write reconciliation and bounded obsolete-unpublished hold/output cleanup",
+    "Automatic host routing/heartbeat and process-kill qualification",
+    "Native snapshot-history maintenance and sequential assembly commit cost qualification",
+    "Application count-runtime retirement, query-adapter parity and capacity/product gates"
+  ],
+  "sha256": {
+    "internal/execution/trino/summary_assembly.go": "9b121782f822b0e3aa3576329da5ca12489a51ac0e51201fdd053e21237ecf8e",
+    "internal/execution/trino/summary_assembly_test.go": "c54593139dd0cf7bb0376db79a3a6fb13b2887c4caf102068282d398b2b506a0",
+    "internal/fieldvalue/count_summary.go": "ed7d849cdef5732be1191b427cc7f78e913dfe51a5c702c2f1409d5ce3090d7f",
+    "internal/fieldvalue/count_summary_source_set_test.go": "3b07efa9724b7e1a6eacd30d051f2f0839ed731a0d9dfd2bdb10ffd711b8e796",
+    "internal/lakerecords/count_summary_publication.go": "73d85038ff0a57dbd32bbed3590b3c1dc8e7adc3d980716fe85e44b2ec0155e9",
+    "internal/lakerecords/count_summary_trino_assembly.go": "847ab593b54a3288d9f1b94dde0ea7e359f5eb7c93a77ac1a4bdff490f83dcb5",
+    "internal/lakerecords/count_summary_trino_empty_test.go": "b3e49b05ff7fe35718d3d4149925333898b38f883d50554af86f4f1f71b00588",
+    "internal/lakerecords/count_summary_trino_publication_test.go": "b5363ca46bc4a0728248a1b2dcf58d06d3f682dc48b9a37ffb6ed3a90855e463"
+  }
+}

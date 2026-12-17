@@ -1,0 +1,80 @@
+{
+  "date": "2026-11-09",
+  "gate": "P4.V bounded replacement: multi-file publication and incremental unit reuse",
+  "result": "pass_finite_local_gate",
+  "environment": {
+    "docker_context": "colima-json-capacity",
+    "runner": "json-storage-multifile-20261109",
+    "runner_cpus": 2,
+    "runner_memory_bytes": 3221225472,
+    "runner_memory_plus_swap_bytes": 3221225472,
+    "engine_memory": "256 MiB",
+    "engine_threads": 2,
+    "engine_spill_limit": "512 MiB",
+    "services": ["PostgreSQL", "Lakekeeper", "MinIO"],
+    "cloud_or_model_calls": 0,
+    "cleanup": "Temporary runner removed; three existing services returned to stopped state; volumes, images and evidence warehouses preserved."
+  },
+  "bucket_gate": {
+    "command": "LAKE_MAINTENANCE_BINARY=/tmp/lake-compact go test -p 2 ./tests/lakecontract -run '^TestLake(TypedArrayArtifactPublication|ProjectionFilesReuseAndReclamation|ProjectionArtifactReclamation)$' -count=1 -timeout=180s -v",
+    "package_seconds": 26.166,
+    "typed_array_oracle": {
+      "test": "TestLakeTypedArrayArtifactPublication",
+      "warehouse": "preflight_1794256755431269481",
+      "warehouse_id": "01a1c209-5ae7-7e12-b051-0514f762d390",
+      "exact_answers": 21,
+      "seconds": 4.16,
+      "coverage": ["correlated nested arrays", "differently named compound keys", "three-collection joins", "grouped count and sum", "original records", "replacement and deletion", "pinned historical replay"]
+    },
+    "incremental_reuse": {
+      "test": "TestLakeProjectionFilesReuseAndReclamation",
+      "warehouse": "preflight_1794256735440408380",
+      "warehouse_id": "01a1c209-0cd0-7041-8a52-18f362896119",
+      "seconds": 19.99,
+      "small": {"unchanged_units": 2, "unchanged_output_rewrites": 0, "unchanged_raw_and_output_requests": 0, "preparation_bucket_requests": 21, "preparation_response_bytes": 24481, "preparation_ms": 270},
+      "large": {"unchanged_units": 30, "unchanged_output_rewrites": 0, "unchanged_raw_and_output_requests": 0, "preparation_bucket_requests": 21, "preparation_response_bytes": 32242, "preparation_ms": 394},
+      "unchanged_output_locations_identical": true,
+      "exact_current_and_historical_results": true,
+      "test_process_cumulative_vm_hwm_kib": 149320,
+      "sampled_engine_temp_peak_bytes": 0,
+      "temp_sampling_interval_ms": 20,
+      "publication_backlog": 0,
+      "maintenance_bucket_requests": 10,
+      "physically_reclaimed_superseded_objects": 5,
+      "eligible_reclamation_backlog": 0,
+      "shared_current_files_survived_reclamation": true
+    },
+    "scalar_reclamation": {
+      "test": "TestLakeProjectionArtifactReclamation",
+      "warehouse": "preflight_1794256733444203889",
+      "warehouse_id": "01a1c209-0504-7e91-bbea-8c47283c9cbb",
+      "seconds": 2.00,
+      "result": "pass"
+    }
+  },
+  "component_and_control_tests": {
+    "regression_command": "go test ./internal/queryspec ./internal/lakerecords ./internal/execution/trino -count=1 -timeout=180s",
+    "regression_result": "pass",
+    "vet": "go vet ./internal/queryspec ./internal/lakerecords: pass",
+    "root_package_compile": "go test -p 2 ./... -run '^$' -timeout=90s: pass (compile only)",
+    "postgresql_focused_result": "pass",
+    "architecture_tests": "go test ./tests/architecture -count=1 -timeout=90s: pass",
+    "tests": ["TestProjectionFilesInterruptedPublication", "TestProjectionArtifactReplacementLifecycle", "TestProjectionArtifactReclamationHonorsQueryPins", "TestProjectionManifestPreparedExecution", "TestRecordCursorRetainsProjectionArtifact", "TestProjectionManifestReclamationPages"],
+    "invariants": ["private root resumes across bounded turns", "unsealed output is never reused", "stale work attempt cannot seal", "incomplete manifest cannot publish", "changed source-unit version cannot reuse old output", "failed replacement preserves current descriptor", "artifact inventory head does not invalidate schema inventory", "wrong descriptor snapshot/layout/count/rows/hash rejected", "missing output and corrupt manifest membership rejected", "legacy and manifest cursors retain exact descriptors", "129 ownership references reclaimed in 128+1 pages; stale completion rejected"]
+  },
+  "retained_failed_attempt": {
+    "warehouse": "preflight_1794256242504696130",
+    "warehouse_id": "01a1c201-8748-7be2-849a-a98d71c065f3",
+    "cause": "new test harness stripped the metering proxy URL scheme, causing endpoint parse failure before ingestion",
+    "correction": "pass the complete proxy URL; existing measurement and answer assertions unchanged"
+  },
+  "limits": [
+    "Small physical-data test: 30 logical records with source-unit growth; not a large-byte or sustained-throughput result.",
+    "RSS is cumulative test-process high-water including fixture creation, not whole-stack or maintenance-child RSS.",
+    "Temporary bytes are sampled every 20 ms; shorter spikes are not excluded.",
+    "Worker interruption is simulated at the control/turn boundary, not a process kill during an object upload.",
+    "Native engine path-list binding and manifest metadata work grow with selected file count; no constant-RAM engine planning claim.",
+    "Unsupported native inventory layouts and empty tables retain exact full-snapshot fallback; legacy single-file artifacts remain readable.",
+    "No hosted model evaluation, Trino prepared-source qualification or mixed-version rolling-upgrade qualification in this gate."
+  ]
+}

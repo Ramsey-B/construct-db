@@ -1,0 +1,39 @@
+{
+  "date": "2026-11-03",
+  "gate": "P4.V structural correction step 3: catalog-written metadata JSON ownership and exact-version reclamation, including failed catalog-commit orphans",
+  "status": "pass_native_catalog_and_control",
+  "scope": "Local disposable PostgreSQL/MinIO/Lakekeeper. Real native metadata serialization, transaction failure, object version listing, GET and DELETE. No AWS or model resources, no service activation, no directory-based deletion authority.",
+  "implementation": {
+    "ownership": "New generation progress explicitly opts into v1 metadata ownership before creation. DDL adds jsonstorage.count-generation.metadata-owner-v1 alongside the separate table owner. Legacy generations are not upgraded/adopted.",
+    "discovery": "Only retired generations. Freeze store identity and trusted UUID/metadata-directory targets; list one version and read at most one exact candidate version per turn. Both compressed input and expanded JSON have separate 4-MiB bounds. Validate metadata grant, UUID, location and native shape; reject ambiguous JSON keys.",
+    "deletion": "Persist verified document digest plus exact store/version/ETag/size and cursor atomically with revision CAS. Finish discovery before deleting versions, preserving list cursor validity. Delete one frozen version per turn; retry unknown outcomes without rebinding.",
+    "late_writes": "After draining, park for an hour then rescan from the beginning. Idle does not mean that late server writes are impossible.",
+    "protected": "Live/pinned generations, active uses, legacy/unmarked/unversioned/ambiguous/wrong-UUID documents, unrelated nested files, oversized metadata, delete markers and newer unowned versions remain protected. Exclusive managed catalog ownership remains required."
+  },
+  "control_and_native_repeated": {
+    "command": "COUNT_TASK_CONTROL_TEST=1 LAKE_POSTGRES_DSN=<fixture PG> COUNT_TASK_MINIO_ENDPOINT=<fixture MinIO> COUNT_TASK_CATALOG_ENDPOINT=<fixture catalog> COUNT_TASK_METADATA_CATALOG_FAILURE=1 go test -race ./internal/lakerecords -run 'TestOwnedCountMetadata|TestCountMetadataReclaimLifecycle|TestCountMetadataCatalogFailedCommit' -count=2 -v -timeout 90s",
+    "result": "PASS",
+    "package_seconds": 78.245,
+    "native_test_seconds": [16.41, 13.45],
+    "control_test_seconds": [23.20, 21.11],
+    "note": "Executed concurrently with the root regression suite; timings are lifecycle evidence, not a performance comparison.",
+    "native_failure": "A deferred PostgreSQL constraint trigger, scoped to the fixture table UUID, raises at catalog COMMIT after metadata upload. The API request fails and the catalog pointer remains unchanged; the orphan exists as a real catalog-produced object.",
+    "native_result": {"committed_metadata_versions_reclaimed": 1, "real_failed_commit_orphans_reclaimed": 1, "lost_delete_reply_recovered": true, "newer_unowned_replacement_preserved": true},
+    "controls": ["live and pinned generation refusal", "restart each turn", "lost exact-version GET", "lost DELETE reply", "older owned version beneath newer unowned version", "late upload behind previous cursor", "legacy opt-out", "wrong store identity refusal", "duplicate identity/property JSON refusal", "compressed/expanded byte bounds"]
+  },
+  "failed_evidence": [
+    "Initial native test rejected Lakekeeper's .gz.metadata.json document. Added bounded gzip decoding with independent compressed/expanded limits; did not raise the budget or relax ownership checks.",
+    "Initial control test incorrectly expected the internal save helper to reject a terminal fixture progress edit. Replaced the assertion with an explicit legacy-progress opt-out check; no production lifetime rule was relaxed.",
+    "An additional combined generation/metadata race regression hit TestCountSummaryGenerationPagedControl's unchanged 90-second fixture deadline while seeding 4,097 exports, then the package's two-minute timeout. It overlapped the native metadata test. The isolated unchanged rerun passed in 41.03 seconds. No competing transaction remained before rerun; during isolated seeding PostgreSQL showed ClientRead, not a lock wait. The original timeout's cause was not established; no resource cap, fixture size or deadline was raised."
+  ],
+  "additional_checks": {
+    "delete_marker": "Final native catalog test repeated twice under race PASS: 19.26 and 18.64 seconds, package 39.935 seconds. A delete marker hides the real orphan's current key but its owned historical version is still reclaimed; the marker is not adopted.",
+    "stale_discovery": "Paused first worker, advanced a second worker, then released the first. Revision CAS rejects the stale cursor and exactly one ownership binding remains. Two race repetitions PASS: 13.36 and 14.20 seconds, package 29.598 seconds.",
+    "catalog_fixture": "Verified zero metadata_fail_* triggers remain in the disposable catalog after test cleanup.",
+    "final_native": "Final native test with the initial-single-version assertion PASS under race: 17.76 seconds, package 19.808 seconds.",
+    "isolated_paged_generation": "TestCountSummaryGenerationPagedControl PASS under race: 41.03 seconds, package 43.067 seconds. 4,097 exports, maximum frame 128, 34 catalog commits, one lost-ack replay, 35 history calls. Same 90-second fixture deadline; no fixture or production changes for rerun."
+  },
+  "regression": {"root": "go test ./... -count=1 PASS; lakerecords 212.708 seconds, records 418.195 seconds. Concurrent test timings are not a performance comparison.", "static": "go vet ./internal/lakerecords PASS", "format": "Changed Go files gofmt-clean; evidence JSON parses.", "documentation": "183 Markdown files; 3340 local destinations; zero broken paths. Anchors and remote URLs not checked."},
+  "cleanup": "Verified zero failure-injection triggers, then removed only the disposable count-task Compose stack and its reproducible tmpfs test data. Application/volume-test containers remained running; no application volumes were removed. No AWS or model resources used.",
+  "remaining": ["Live-generation physical metadata/manifest retention and retained control-history maintenance.", "Live-manifest-list growth under fixed resource limits.", "Inherited source-vector and empty-generation policy closure.", "Fixed-per-worker 1/2/4-worker and doubled-data capacity qualification before host activation."]
+}

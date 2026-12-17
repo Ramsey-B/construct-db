@@ -1,0 +1,33 @@
+{
+  "gate": "P3.S3 controlled live-model mutation/freshness",
+  "result": "PASS; three stale conflicts and five exact answers, not eight answered questions",
+  "protocol": "questions-concurrent-protocol-2026-10-13.json",
+  "harness_sha256": "ada1afc4c1b740199af24b3bdcc5b015446559dc67297be71e3339b8e31280fb",
+  "preflight_log": "questions-growth-scripted-concurrent-preflight-2026-10-13.log",
+  "live_log": "questions-growth-live-concurrent-first-2026-10-13.log",
+  "source_hashes": "Retained in both logs; production code/model/budgets unchanged from fresh breadth run",
+  "model": "gpt-5.4-2026-03-05",
+  "preflight": {"passed": true, "duration_seconds": 2.53, "model_calls": 0},
+  "live": {
+    "requests": 8,
+    "expected_conflicts": 3,
+    "observed_conflicts": 3,
+    "expected_answers": 5,
+    "exact_answers_and_replays": 5,
+    "wrong_accepted_answers": 0,
+    "unexpected_refusals_or_timeouts": 0,
+    "input_tokens": 21544,
+    "output_tokens": 1663,
+    "duration_including_setup_seconds": 27.99,
+    "phases": [
+      {"phase": "insert", "stale_http": 409, "write_ready_ms": 209, "stale_elapsed_ms": 4127, "fresh_elapsed_ms": 2659, "fresh_ids": ["r2", "r3"]},
+      {"phase": "replace", "stale_http": 409, "write_ready_ms": 172, "stale_elapsed_ms": 3410, "fresh_elapsed_ms": 3473, "fresh_ids": ["r3"]},
+      {"phase": "delete", "stale_http": 409, "write_ready_ms": 183, "stale_elapsed_ms": 3384, "fresh_elapsed_ms": 3114, "fresh_ids": []},
+      {"phase": "unrelated_write", "http": 200, "write_ready_ms": 204, "elapsed_ms": 2811, "ids": []},
+      {"phase": "api_worker_restart", "http": 200, "elapsed_ms": 3590, "ids": []}
+    ]
+  },
+  "method": "Real API writes and automatic schema publication run while a real provider call is active. A test-only provider-return barrier guarantees the changed source is published before the old proposal returns; storage, source fences and execution are unmodified. Exact raw bytes and replay are independently checked. Neither test retries the model automatically.",
+  "interpretation": "Current-source safety passes. A write to the queried collection during planning invalidates the request; the caller must submit a fresh question. This deliberate conflict result is not evidence of usable availability under continuous hot writes. The next gate measures exactness, conflicts and successful-answer rate under sustained multi-collection ingest. Changing freshness semantics requires an explicit contract decision, not weakened tests.",
+  "limits": "One writer, simple single-collection filter and controlled overlap; not multi-join mutation or sustained-load qualification. Restart covers API/readers/workers with retained database and buckets, not a VM crash. Both integration runs use a race-enabled binary."
+}

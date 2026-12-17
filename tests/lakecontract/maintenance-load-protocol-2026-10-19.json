@@ -1,0 +1,15 @@
+{
+  "gate": "P3.S3 automatic maintenance mixed-load efficiency and collection fairness",
+  "hypothesis": "The automatic host can reduce fragmentation in quiet collections while a busy collection continues accepting writes and exact queries, without growing publication/schema backlog.",
+  "arms": ["disabled", "automatic"],
+  "fixture": "Separate fresh warehouses; five collections, eight one-record publications each. One busy collection receives 60 replacements at one per second; four quiet collections receive no writes. Every record has an immutable numeric value and a mutable marker. Thirty exact queries alternate count and sum, cycling through all five collections, at one every two seconds. Final original-byte checks cover every record and all final replacements.",
+  "limits": {"application_cpus": 2, "application_memory_bytes": 2147483648, "bucket_cpus": 0.5, "bucket_memory_bytes": 536870912, "postgres_cpus": 0.5, "catalog_cpus": 1, "offered_seconds": 60, "drain_seconds": 15, "query_max_seconds": 15, "quiet_rewrite_seconds": 30, "publication_age_seconds": 15, "schema_age_seconds": 15, "pending_writes": 15, "test_timeout_seconds": 360},
+  "acceptance": [
+    "All 60 writes admitted and published, all 30 scheduled queries exact; count eight and sum 28 at every cut. Final eight original records per collection match the independent ledger.",
+    "No read-readiness barrier. Fetch published schema and retry only one explicit generation conflict; every other error fails. No worker or control-state manipulation during measured traffic.",
+    "All four quiet collections complete non-noop automatic data rewrites within 30 seconds while busy writes are still arriving. Disabled arm creates zero maintenance jobs.",
+    "Publication and schema age stay below 15 seconds, pending writes at most 15, final drain within 15 seconds. No memory-cap or OOM events.",
+    "Record cgroup CPU and proxied bucket request/body bytes for measured traffic plus drain, and observed successful non-noop data jobs. Report whole-workload CPU/IO per job, not falsely attributed compactor-only cost. Compare arms descriptively, not as a statistically replicated speedup claim."
+  ],
+  "decision": "Retain either failed arm and diagnose its specific cause before at most one corrected confirmation. Do not increase resource/deadline limits or reduce offered load to regrade a failure. This is a small five-collection contention/fairness gate, not large-catalog capacity, large-record rewrite efficiency, live-model accuracy or a saturation benchmark. Existing 65-collection paging tests remain separate component evidence."
+}

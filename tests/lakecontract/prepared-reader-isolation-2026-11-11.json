@@ -1,0 +1,78 @@
+{
+  "date": "2026-11-11",
+  "gate": "architecture acceptance candidate: separate read-only execution identities",
+  "decision": "Local permission and deployed correctness/lifecycle gates pass. No audit bypass, engine cutover, architecture acceptance or query-performance claim.",
+  "implementation": {
+    "duckdb": "Independent QueryReaderOptions.Open; host reader has optional distinct MinIO credentials and no mutable REST catalog attachment. Opening failure cannot fall back to the publisher opener. Temporary local staging and spill remain supported.",
+    "trino": "Immutable user-specific client; foreground uses constructdb_reader, registration and cross-user recovery use qualification. SQL access control plus per-user S3 mapping deny reader mutations.",
+    "configuration": "LAKE_QUERY_S3_ACCESS_KEY and LAKE_QUERY_S3_SECRET_KEY must be a complete, distinct MinIO pair. COLLECTION_TRINO_QUERY_USER is deployment-controlled. Missing options preserve the guarded compatibility profile, not certified read-only access.",
+    "provisioning": "One-shot policy setup using the existing MinIO image/CLI; no additional daemon or model dependency.",
+    "trust_boundary": "Trusted local loopback/container network. Username headers alone do not authenticate a remote principal; AWS role provisioning, authenticated remote services and process isolation are not implemented by this change."
+  },
+  "component_checks": [
+    {"command": "go test ./internal/lakerecords ./internal/collectionhost ./internal/execution/trino ./tests/architecture -count=1 -timeout=150s", "result": "PASS", "package_seconds": [53.380, 1.695, 0.436, 5.593]},
+    {"command": "go vet ./internal/lakerecords ./internal/collectionhost ./internal/execution/trino", "result": "PASS"},
+    {"command": "go test -race ./internal/execution/trino -run '^TestSeparateQueryIdentity$' -count=1 -timeout=30s", "result": "PASS", "package_seconds": 1.364},
+    {"command": "go test ./internal/collectionhost ./internal/execution/trino -count=1 -timeout=90s", "result": "PASS after fixture correction", "package_seconds": [1.145, 0.451]}
+  ],
+  "local_deployment": {
+    "docker_context": "colima-json-capacity",
+    "project": "json-storage-count-stream-test",
+    "application_image": "sha256:68bcb7be56d43d11de74eccba2abbc343b9be7e9593c4298512b46202b963443",
+    "application_sha256": "d12302e0b880d16539c2b3f880b0bcdf815fa2f4c02cceb9782a3b186911f682",
+    "fixture_sha256": "effd57bd2adb42718f3c1adddc8247db50b7b85d7ae21abfbeffb861d9ad97d2",
+    "trino_version": "483",
+    "resources": "Application unchanged at 3 CPUs / 6 GiB; Trino coordinator and two workers unchanged at 1 CPU / 2 GiB each. One-shot policy setup uses 0.25 CPU / 256 MiB with Go memory target 96 MiB and exits.",
+    "preservation": "Existing records, failed jobs and credentials preserved. Added only synthetic local reader principal/policy. Negative test creates and deletes its own sentinel/table. No AWS or LLM calls."
+  },
+  "final_bucket_gate": {
+    "command": "PREPARED_HOST_TEST=1 /usr/local/bin/prepared-host.test -test.run '^TestPrepared(ReaderIsolation|HostHTTP)$' -test.v -test.count=1 -test.timeout=300s",
+    "result": "PASS",
+    "api": {
+      "test": "TestPreparedHostHTTP",
+      "elapsed_seconds": 60.17,
+      "exact_query_results": 24,
+      "arms": [
+        {"profile": "duckdb", "elapsed_seconds": 15.64, "tenant": "prepared_host_1794427157795257298", "result": "PASS"},
+        {"profile": "trino", "elapsed_seconds": 44.52, "tenant": "prepared_host_1794427173440183523", "result": "PASS"}
+      ],
+      "checks": ["HTTP create/read/replace/delete", "sealed publication", "original records and pages", "exact aggregates", "two reads overlapping replacement per profile", "pinned original JSON after replacement/delete", "current empty membership", "projection catch-up", "zero unreferenced artifact objects in test scopes"],
+      "timing_limit": "Whole finite arms include preparation/background cleanup. Not per-query latency or a matched performance comparison."
+    },
+    "permissions": {
+      "test": "TestPreparedReaderIsolation",
+      "elapsed_seconds": 0.68,
+      "storage": "GET succeeds with original bytes; overwrite, new-object PUT, DELETE and multipart initiation all return AccessDenied.",
+      "duckdb": "Native read_blob succeeds with reader credentials, mutable lake catalog is absent, remote COPY is denied by object storage.",
+      "trino": "Exact native row and current_user verified; INSERT, DELETE, UPDATE, DROP, CREATE, unregister_table and control-catalog access return PERMISSION_DENIED (4)."
+    }
+  },
+  "retained_failed_attempts": [
+    {
+      "test": "TestPreparedHostHTTP before matching fixture layout to the shared warehouse",
+      "result": "DuckDB PASS 9.70s; Trino exact query checks completed but background drain failed at 81.65s",
+      "failed_tenant": "prepared_host_1794426718080308277",
+      "failure": "membership=false, projection=true, unreferenced_objects=2",
+      "diagnostic": "Service field-value worker had an active generation-2 derivation and indefinite source pin; fixture configured prepared_host_occurrences_v1 with one bucket/shard, whereas service uses occurrences_v2 with 16 buckets/shards in the same namespace.",
+      "correction": "Fixture now uses the service's existing occurrences_v2 / 16 / 16 contract. Final bounded combined rerun passes without deleting old jobs, extending its drain deadline or increasing engine resources.",
+      "limit": "Does not retroactively qualify earlier migration/concurrency failures or prove all retained namespace debt drained."
+    },
+    {
+      "test": "Initial TestPreparedReaderIsolation",
+      "elapsed_seconds": 5.40,
+      "failure": "Expected ACCESS_DENIED text; actual Trino mutation was correctly denied with PERMISSION_DENIED (4).",
+      "correction": "Assert actual pinned-engine error; final negative gate passes."
+    },
+    {
+      "stage": "Local setup",
+      "failures": ["Registry lookup unavailable for CLI/old MinIO images", "Host bind mount unavailable in remote Colima VM", "128 MiB one-shot CLI setup OOM exit 137 during policy attachment"],
+      "corrections": ["Reuse verified cached MinIO image via local tag", "Bake policy/script into setup image", "Bound Go at 96 MiB / one thread and use 256 MiB for the one-shot setup; exit 0"],
+      "limit": "No query-engine resource increase and no new persistent service."
+    }
+  ],
+  "next_boundary": {
+    "task": "Publish field-contract compatibility evidence before removing foreground full-data audits.",
+    "requirements": ["Exact source/layout binding", "Selected-path coverage and shape/type/format evidence", "All array members and ancestors", "Distinguish missing fields from invalid ancestors", "Versioned format and constructed-input validity", "Reuse unchanged source-unit summaries rather than rescan the corpus"],
+    "not_implemented_here": "Field compatibility summaries and guard removal remain work, not tested support. Broader writer/reclaimer races, prunable SQL and frozen integrated acceptance also remain."
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "date": "2026-11-03",
+  "gate": "P4.V structural correction step 3: bounded committed metadata retention during unpublished generation construction",
+  "status": "pass_repeated_native_catalog_and_control",
+  "scope": "Local disposable PostgreSQL, MinIO and native REST catalog. Synthetic snapshot/manifest references; real catalog metadata serialization, metadata history, version binding and deletion. Not a native Parquet query, added-worker capacity or live-LLM accuracy run. No AWS/model usage or service-default activation.",
+  "implementation": {
+    "publisher": "Durable opt-in before the first snapshot. After pruning, finish bounded cleanup before the next registration or publication. Restart without the opted-in cleanup port rejects. No adoption of partially built legacy generations.",
+    "discovery": "Compare the last and current sets of at most three native current/history metadata references. No bucket directory listing or manifest walk. Validate one current snapshot, main-only ref, matching table/snapshot/ownership and disabled catalog auto-delete.",
+    "ownership": "Dropped references nominate candidates, not deletion authority. Exact-version bounded JSON reads must establish the separate metadata grant. Preserve unowned replacements; freeze store/version/ETag/size and document digest before DELETE.",
+    "bounds": "One current catalog/HEAD/GET observation, or one candidate HEAD/GET plus exact DELETE per turn; ownership commits before DELETE in the same invocation. Existing independent 4-MiB compressed/expanded limits and a 20-second turn deadline. One at-most-32-KiB row per table, at most three kept and three pending URIs, one frozen binding. No per-commit cleanup journal.",
+    "concurrency": "Use the existing non-expiring publisher invocation. One statement reads authority plus cleanup progress without loading the source vector or opening another transaction. Checksummed progress CAS; no database transaction spans external IO. Abandonment does not steal the invocation. Published heads reject."
+  },
+  "initial_pass": {
+    "native": "17 exports: PASS in 12.48 seconds; five retained native metadata versions, two control rows, lost DELETE recovered.",
+    "control": "17 exports: PASS in 1.03 seconds; six retained owned versions plus one unowned replacement, two rows, maximum row 777 bytes, zero directory listings, coordinator restart every turn.",
+    "package": "go test -race ./internal/lakerecords -run '^TestCountStagingMetadata' -count=1 -v -timeout 90s: PASS, 15.559 seconds (before subsequent authority and doubled-workload tests)."
+  },
+  "failed_evidence": [
+    "The first native 17-export test reached its unchanged 45-second fixture deadline at coordinator turn 81. No incorrect deletion was reported; it did not complete. Removed a redundant transaction and repeated generation/source-vector lookup from staging cleanup, reading authority and small progress in one statement instead. The same 17-export native fixture then passed in 12.48 seconds without increasing its deadline or changing resource limits. These timings are not a controlled capacity comparison.",
+    "The first repeated expanded suite passed 17 exports in 36.75 seconds but 33 exports hit the same 45-second fixture deadline at turn 109. Its second repetition, in the same test binary, passed 17/33 in 1.32/2.34 seconds. The combined invocation therefore FAILED (172.388 seconds); original timing variability is unresolved. Separately removed redundant publisher re-admission between durable version binding and deletion, preserving write-before-delete and frozen-version retry. The final unchanged 17/33 workload then passed twice; no fixture deadline, export count or resource ceiling was increased."
+  ],
+  "final_repeated_confirmation": {
+    "command": "COUNT_TASK_CONTROL_TEST=1 LAKE_POSTGRES_DSN=<fixture PG> COUNT_TASK_MINIO_ENDPOINT=<fixture MinIO> COUNT_TASK_CATALOG_ENDPOINT=<fixture catalog> COUNT_TASK_METADATA_CATALOG_FAILURE=1 go test -race ./internal/lakerecords -run '^(TestCountStagingMetadata|TestOwnedCountMetadata|TestCountMetadata)' -count=2 -v -timeout 3m",
+    "result": "PASS",
+    "package_seconds": 29.705,
+    "native_17_exports_seconds": [9.28, 2.70],
+    "native_33_exports_seconds": [3.87, 3.36],
+    "each_native_result": {"retained_metadata_versions": 5, "control_rows": 2, "lost_delete_recovered": true},
+    "publisher_control_seconds": [1.24, 1.17],
+    "publisher_control": "17 exports; maximum control row 777 bytes; two rows; zero directory listings; six owned retained versions plus an unowned replacement. Coordinator recreated each turn. Assert binding is already durable inside the DELETE hook; replacement and lost reply injected after binding. One DB connection verifies no transaction spans object IO.",
+    "authority_guards": "Forged use, unpruned head, changed store and published generation reject. Concurrent publisher cannot enter; abandonment cannot steal the active hold. Restart cannot silently omit the opted-in cleaner. Extra branches/snapshots, changed snapshot, duplicate/foreign or excessive previous references reject.",
+    "retirement_regressions": "Both repetitions pass the previous real failed-catalog-commit orphan cleanup, stale-worker fencing, gzip/ownership checks and lifecycle controls.",
+    "timing_note": "Uncontrolled host timing variation; this is bounded lifecycle evidence, not latency or capacity qualification."
+  },
+  "generation_regression": {
+    "result": "PASS under race, 23.636 seconds",
+    "paged_control": "4,097 exports, maximum frame 128, 34 commits, one lost-ack replay and 35 history calls; 17.10 seconds with the unchanged 90-second fixture deadline.",
+    "coverage": "Whole-source coverage, missing ranges, catalog-only ownership, lost-create recovery and rejected unproven recovery, never-attempted creation, long-key page adaptation, abandonment during commit/history, non-expiring uses, current/pinned/expired-active reader protection, retirement replay and table-scoped locking."
+  },
+  "other_validation": {
+    "affected_packages": "go test ./internal/lakerecords ./internal/fieldvalue -count=1 -timeout 3m PASS: 66.417 and 0.526 seconds. Opt-in external-service tests run separately above.",
+    "root_compile": "go test ./... -run '^$' PASS; compilation only, not a full root test execution.",
+    "static": "go vet ./internal/lakerecords PASS; changed Go files gofmt-clean; evidence JSON parses.",
+    "documentation": "183 Markdown files; 3343 local destinations; zero broken paths. Anchors and remote URLs not checked."
+  },
+  "cleanup": "Verified zero metadata_fail_* triggers, then removed only the disposable count-task Compose stack and its reproducible tmpfs data. Application/volume-test containers remain running; no application volumes removed. No AWS or model resources used.",
+  "remaining": [
+    "Native registration/Parquet exact-read confirmation of this optional port.",
+    "Unobserved failed-commit orphans remain retirement-scanned, not bounded during an indefinitely failing live build.",
+    "Live Avro manifest/list retention and growth, and retention of other existing control histories.",
+    "Source-vector/empty-generation policies and fixed-per-worker added-capacity qualification before host activation."
+  ]
+}

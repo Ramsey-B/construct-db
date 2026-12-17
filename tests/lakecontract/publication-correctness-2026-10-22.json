@@ -1,0 +1,112 @@
+{
+  "date": "2026-10-22",
+  "gate": "P3.S4 publication and independent-verification correctness before concurrent-write growth",
+  "path": "PostgreSQL admission -> DuckDB writer -> Iceberg REST commit -> independent REST table pointer -> explicit immutable metadata/snapshot scan -> durable receipt and schema-work signal",
+  "resources": {
+    "runner": "2 CPUs / 2 GiB",
+    "publication_workers": 2,
+    "relationship_workers": 2,
+    "postgres": "0.5 CPU / 512 MiB",
+    "minio": "0.5 CPU / 512 MiB",
+    "catalog": "1 CPU / 768 MiB"
+  },
+  "reproduced_defects": [
+    {
+      "component": "PostgreSQL schema-work adoption",
+      "symptom": "rapid publication had recovered deadlocks while requesting schema work",
+      "cause": "adoption could insert the child schema_work row before obtaining the parent collection lock while publication held the parent and attempted the same child key",
+      "correction": "adoption locks the bounded ordered collection page before inserting missing work, matching publication, claim, completion and inventory parent-first ordering",
+      "deterministic_regression": "TestSchemaRefreshAdoptionPublicationLockOrder forces the former cycle and proves publication can signal exactly one work row while adoption waits at the parent"
+    },
+    {
+      "component": "DuckDB Iceberg attached-catalog verification",
+      "symptom": "metadata-log transaction times near 1970-01-21 and, after disabling that reconstruction, intermittent 'does not have a reachable state in this transaction' errors on a reused verifier",
+      "cause": "post-commit verification depended on mutable attached-catalog transaction reconstruction/state across many table evolutions",
+      "correction": "attached catalog operations use iceberg_use_metadata_log=false; product publication independently captures the current REST table pointer and verifies heads/projections through iceberg_scan(metadata_location,snapshot_from_id), the same immutable-cut mechanism used by queries",
+      "boundedness": "healthy automatic publishers retain one writer and one verifier engine; one bounded REST metadata read is added per committed batch, not an engine per record or a corpus scan"
+    }
+  ],
+  "qualification": {
+    "test": "TestLakeQuestionsReleaseCatalogGrowthAdversarialDiscovery",
+    "placement": "late-interleaved-v1",
+    "collections_per_domain": 1000,
+    "model_calls": 0,
+    "final_binary_runs": [
+      {
+        "domain": "research",
+        "fixture_sha256": "198e6cb346399903da038b484a33d75d9fd13cf02c285d7c2c3c2675cbe915e9",
+        "warehouse": "preflight_1792699349214772584",
+        "publication_ms": 330913,
+        "first_usable_after_publication_ms": 1712,
+        "ready_ms": 344013,
+        "useful_relationships": "3/3",
+        "rejected_noise_pairs": "3/3 absent",
+        "publication_retries": 0
+      },
+      {
+        "domain": "security",
+        "fixture_sha256": "a34938372a76ad8fbe3567352042b53dfd8ffecd4f35b4323f0e306c4bf56ff2",
+        "warehouse": "preflight_1792699723236672132",
+        "publication_ms": 296685,
+        "first_usable_after_publication_ms": 1602,
+        "ready_ms": 307392,
+        "useful_relationships": "3/3",
+        "rejected_noise_pairs": "3/3 absent",
+        "publication_retries": 0
+      },
+      {
+        "domain": "commerce",
+        "fixture_sha256": "cd50a7f72918f04e143bcd436276591c69a650a55cc78f6cc37391e9e63f4da2",
+        "warehouse": "preflight_1792700066368069984",
+        "publication_ms": 315120,
+        "first_usable_after_publication_ms": 1170,
+        "ready_ms": 331518,
+        "useful_relationships": "3/3",
+        "rejected_noise_pairs": "3/3 absent",
+        "publication_retries": 0
+      }
+    ],
+    "aggregate": {
+      "collections_published": 3000,
+      "useful_relationships": "9/9",
+      "rejected_noise_pairs": "9/9 absent",
+      "publication_retries": 0,
+      "postgres_deadlocks_in_persistent_service_log": 0,
+      "iceberg_metadata_log_or_reachable_state_signatures_in_final_test_streams": 0
+    }
+  },
+  "focused_integration": [
+    "TestLakeIcebergCatalogResolutionSetting",
+    "TestLakePublicationSessions with replacement, schema extension, no-op, delete, recreation and retained two-engine healthy reuse",
+    "TestLakePublicationSessions lost-response recovery",
+    "TestLakePublicationSessionFailure exact snapshot-loader outage recovery without an extra commit",
+    "TestSchemaRefreshPublicationLockOrder across unopened finish, finish, resume and abandon",
+    "TestSchemaRefreshAdoptionPublicationLockOrder",
+    "TestSchemaRefreshClaimsSkipPublishingCollection"
+  ],
+  "verification": {
+    "go_test_all": "pass",
+    "go_vet_all": "pass",
+    "service_log_note": "PostgreSQL emitted only expected statement cancellation/connection-close entries when test workers were canceled; no deadlock or Iceberg/catalog assertion signature was present.",
+    "performance_note": "The corrected accumulated-stack research run published in 330.913 seconds versus 303.719 seconds in the immediately preceding recovered run on this constrained profile. The approximately 9 percent observation is not a stable benchmark; it records the cost range rather than hiding it."
+  },
+  "limits": [
+    "The three final runs reuse the frozen security, commerce and research fixtures and therefore are regression evidence, not a fresh sealed holdout.",
+    "Records are physically small. This qualifies publication/control correctness and relationship readiness across 1,000 collections, not multi-terabyte scan throughput.",
+    "The final three domains ran on one long-lived service stack with retained prior qualification warehouses. Whole-host reboot and concurrent-write growth remain separate gates.",
+    "Independent adjudication of the 208-pair relationship corpus remains open."
+  ],
+  "code_sha256": {
+    "internal/lakerecords/store.go": "ab713c998bc19b9ae70d4ba576ce039a9fdefa3bc4639ddb7185bb64b6fd69da",
+    "internal/lakerecords/batch.go": "21cce09d74dd1faa99ef96365ce6f5bd5bf463989c2f2dc095c67395cd73199b",
+    "internal/lakerecords/projection.go": "928525727004be33ea8dc89a1f5dc73038bf3bbfbaeb6558f2373edf40bcd969",
+    "internal/lakerecords/publication_session.go": "6bdecb5c340bb8a547db1cc6d834981365677deb51562eb045b0120e5463c2f0",
+    "internal/lakerecords/schema_work.go": "8cf960d8473974de53ba271f55ef8c11aa84bfce0e4b1dc5792c57d1320caeca",
+    "internal/lakerecords/schema_work_lock_test.go": "4b8f95afc09ba399d6ddd8973d61028fc39eec082c2e2a7acdb66a598411a791",
+    "internal/collectionhost/lake.go": "28f1f3f9627443077be15d58d23e4c38d9179e11df39c40660079d01aee8abb6",
+    "tests/lakecontract/iceberg_settings_test.go": "57d9631061ea9890d2284f70fe9ea91fe8fa2a38dd2eb39f7de561abf6e756cb",
+    "tests/lakecontract/publication_session_test.go": "9ae378a44f51f8f284b33e5c4c752b1f5e539f745cd078e5717f2b61218a06cd",
+    "tests/lakecontract/questions_inferred_discovery_test.go": "e014ca870cbbba1bb62d3f39b6697f75b35791f51f4a3c17b36afd5631161af0"
+  },
+  "decision": "The reproduced PostgreSQL publication deadlock and DuckDB/Iceberg post-commit verification blockers are closed on the frozen 1,000-collection regression corpus. Proceed to independent pair adjudication, then concurrent-write growth qualification; do not reinterpret this as 50-TB throughput evidence."
+}

@@ -1,0 +1,156 @@
+name: json-storage
+services:
+  minio:
+    image: minio/minio:RELEASE.2025-04-22T22-12-26Z
+    command: server /data --console-address :9001
+    environment:
+      MINIO_ROOT_USER: ${OBJECT_STORE_ACCESS_KEY:-json-query-local}
+      MINIO_ROOT_PASSWORD: ${OBJECT_STORE_SECRET_KEY:-change-me-local}
+    ports:
+      - "127.0.0.1:${MINIO_API_PORT:-9000}:9000"
+      - "127.0.0.1:${MINIO_CONSOLE_PORT:-9001}:9001"
+    volumes:
+      - minio-data:/data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+  bucket-init:
+    image: minio/mc:RELEASE.2025-04-16T18-13-26Z
+    depends_on:
+      minio:
+        condition: service_healthy
+    environment:
+      OBJECT_STORE_ENDPOINT: ${OBJECT_STORE_ENDPOINT:-http://minio:9000}
+      OBJECT_STORE_ACCESS_KEY: ${OBJECT_STORE_ACCESS_KEY:-json-query-local}
+      OBJECT_STORE_SECRET_KEY: ${OBJECT_STORE_SECRET_KEY:-change-me-local}
+      OBJECT_STORE_BUCKET: ${OBJECT_STORE_BUCKET:-json-query}
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - 'mc alias set local "$$OBJECT_STORE_ENDPOINT" "$$OBJECT_STORE_ACCESS_KEY" "$$OBJECT_STORE_SECRET_KEY"; mc mb --ignore-existing "local/$$OBJECT_STORE_BUCKET"; mc mb --ignore-existing "local/$$OBJECT_STORE_BUCKET-tests"'
+  app:
+    build:
+      context: .
+      target: runtime
+    init: true
+    depends_on:
+      bucket-init:
+        condition: service_completed_successfully
+    environment:
+      APP_PORT: "8081"
+      QUERY_READ_MODE: ${QUERY_READ_MODE:-parquet}
+      PLANNER_PROVIDER: ${PLANNER_PROVIDER:-disabled}
+      PLANNER_MODEL: ${PLANNER_MODEL:-}
+      PLANNER_BASE_URL: ${PLANNER_BASE_URL:-}
+      PLANNER_ALLOW_REMOTE: ${PLANNER_ALLOW_REMOTE:-false}
+      PLANNER_MAX_OUTPUT_TOKENS: ${PLANNER_MAX_OUTPUT_TOKENS:-2048}
+      PLANNER_REASONING_EFFORT: ${PLANNER_REASONING_EFFORT:-}
+      PLANNER_REQUEST_TIMEOUT_SECONDS: ${PLANNER_REQUEST_TIMEOUT_SECONDS:-}
+      PLANNER_API_KEY: ${PLANNER_API_KEY:-}
+      OPENAI_BASE_URL: ${OPENAI_BASE_URL:-https://api.openai.com/v1}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPTIMIZER_ENABLED: ${OPTIMIZER_ENABLED:-true}
+      OPTIMIZER_INTERVAL: ${OPTIMIZER_INTERVAL:-30s}
+      OPTIMIZER_MIN_QUERIES: ${OPTIMIZER_MIN_QUERIES:-3}
+      OPTIMIZER_MIN_AGE: ${OPTIMIZER_MIN_AGE:-1m}
+      CATALOG_PATH: /var/lib/json-query/catalog.duckdb
+      CATALOG_REBUILD_ON_START: ${CATALOG_REBUILD_ON_START:-false}
+      CATALOG_RECLAMATION_ENABLED: ${CATALOG_RECLAMATION_ENABLED:-true}
+      CATALOG_RECLAMATION_INTERVAL: ${CATALOG_RECLAMATION_INTERVAL:-15m}
+      OBJECT_STORE_ENDPOINT: ${OBJECT_STORE_ENDPOINT:-http://minio:9000}
+      OBJECT_STORE_BUCKET: ${OBJECT_STORE_BUCKET:-json-query}
+      OBJECT_STORE_ACCESS_KEY: ${OBJECT_STORE_ACCESS_KEY:-json-query-local}
+      OBJECT_STORE_SECRET_KEY: ${OBJECT_STORE_SECRET_KEY:-change-me-local}
+      OBJECT_STORE_REGION: ${OBJECT_STORE_REGION:-us-east-1}
+      WRITE_FLUSH_MAX_AGE: ${WRITE_FLUSH_MAX_AGE:-5s}
+      WRITE_FLUSH_MAX_ROWS: ${WRITE_FLUSH_MAX_ROWS:-10000}
+      WRITE_FLUSH_MAX_BYTES: ${WRITE_FLUSH_MAX_BYTES:-67108864}
+      PAYLOAD_EVICTION_ENABLED: ${PAYLOAD_EVICTION_ENABLED:-}
+      LOCAL_PAYLOAD_MAX_BYTES: ${LOCAL_PAYLOAD_MAX_BYTES:-268435456}
+      LOCAL_DISK_MIN_FREE_BYTES: ${LOCAL_DISK_MIN_FREE_BYTES:-536870912}
+      MAINTENANCE_ENABLED: ${MAINTENANCE_ENABLED:-true}
+      COMPACTION_INTERVAL: ${COMPACTION_INTERVAL:-15m}
+      RECORD_HISTORY_RETENTION: ${RECORD_HISTORY_RETENTION:-720h}
+      COMPACTION_MIN_BATCHES: ${COMPACTION_MIN_BATCHES:-4}
+      COMPACTION_MAX_INPUT_BATCHES: ${COMPACTION_MAX_INPUT_BATCHES:-32}
+      COMPACTION_MAX_INPUT_ROWS: ${COMPACTION_MAX_INPUT_ROWS:-10000}
+      COMPACTION_MAX_INPUT_BYTES: ${COMPACTION_MAX_INPUT_BYTES:-67108864}
+    ports:
+      - "127.0.0.1:${APP_PORT:-8081}:8081"
+    volumes:
+      - app-data:/var/lib/json-query
+    healthcheck:
+      test: ["CMD", "json-query", "healthcheck"]
+      interval: 5s
+      timeout: 4s
+      retries: 30
+    stop_grace_period: 45s
+  llama:
+    profiles: ["llm"]
+    image: ${LLAMA_IMAGE:-ghcr.io/ggml-org/llama.cpp:server@sha256:8cbb24c55af02ccd2542b56851c65efff93151c8d6442da660b366d4971c5404}
+    init: true
+    command: ["--model", "/models/model.gguf", "--alias", "${PLANNER_MODEL:-local-planner}", "--host", "0.0.0.0", "--port", "8080", "--ctx-size", "${LLAMA_CTX_SIZE:-8192}", "--parallel", "1", "--threads", "${LLAMA_THREADS:-4}", "--no-webui", "--log-disable"]
+    ports:
+      - "127.0.0.1:${LLAMA_PORT:-8082}:8080"
+    volumes:
+      - type: bind
+        source: ${LLAMA_MODEL_PATH:-./models/model.gguf}
+        target: /models/model.gguf
+        read_only: true
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 60
+      start_period: 30s
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: ["ALL"]
+  planner-eval:
+    profiles: ["eval"]
+    build:
+      context: .
+      target: test
+    init: true
+    environment:
+      PLANNER_LIVE_TEST: "1"
+      PLANNER_EVAL_REPEATS: ${PLANNER_EVAL_REPEATS:-2}
+      PLANNER_EVAL_SUITE: ${PLANNER_EVAL_SUITE:-baseline-v1}
+      PLANNER_EVAL_SPLIT: ${PLANNER_EVAL_SPLIT:-development}
+      PLANNER_EVAL_MAX_CALLS: ${PLANNER_EVAL_MAX_CALLS:-36}
+      PLANNER_EVAL_CASES: ${PLANNER_EVAL_CASES:-}
+      PLANNER_EVAL_DISTRACTORS: ${PLANNER_EVAL_DISTRACTORS:-96}
+      PLANNER_EVAL_REPORT_DIR: /reports
+      PLANNER_PROVIDER: ${PLANNER_PROVIDER:-disabled}
+      PLANNER_MODEL: ${PLANNER_MODEL:-}
+      PLANNER_BASE_URL: ${PLANNER_BASE_URL:-}
+      PLANNER_ALLOW_REMOTE: ${PLANNER_ALLOW_REMOTE:-false}
+      PLANNER_MAX_OUTPUT_TOKENS: ${PLANNER_MAX_OUTPUT_TOKENS:-2048}
+      PLANNER_REASONING_EFFORT: ${PLANNER_REASONING_EFFORT:-}
+      PLANNER_REQUEST_TIMEOUT_SECONDS: ${PLANNER_REQUEST_TIMEOUT_SECONDS:-}
+      PLANNER_API_KEY: ${PLANNER_API_KEY:-}
+      OPENAI_BASE_URL: ${OPENAI_BASE_URL:-https://api.openai.com/v1}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+    volumes:
+      - ./data/planner-eval:/reports
+    command: ["go", "test", "-tags=livemodel", "./internal/planner", "-run", "^TestLiveModelEvaluation$", "-count=1", "-timeout=900s", "-v"]
+  test:
+    profiles: ["test"]
+    build:
+      context: .
+      target: test
+    depends_on:
+      bucket-init:
+        condition: service_completed_successfully
+    environment:
+      TEST_APP_BINARY: /usr/local/bin/json-query
+      PLANNER_PROVIDER: disabled
+      TEST_S3_ENDPOINT: ${OBJECT_STORE_ENDPOINT:-http://minio:9000}
+      TEST_S3_BUCKET: ${OBJECT_STORE_BUCKET:-json-query}-tests
+      TEST_S3_ACCESS_KEY: ${OBJECT_STORE_ACCESS_KEY:-json-query-local}
+      TEST_S3_SECRET_KEY: ${OBJECT_STORE_SECRET_KEY:-change-me-local}
+volumes:
+  app-data:
+  minio-data:

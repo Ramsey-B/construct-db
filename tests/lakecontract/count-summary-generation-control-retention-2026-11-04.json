@@ -1,0 +1,72 @@
+{
+  "date": "2026-11-04",
+  "gate": "P4.V structural correction step 3: generation metadata/native deletion-receipt retention",
+  "status": "pass_controls_native_catalog_and_native_query_retirement",
+  "scope": "Local disposable PostgreSQL/MinIO/Lakekeeper; no AWS/model calls and no service-default activation.",
+  "implementation": {
+    "metadata": "An acknowledged exact-version DELETE atomically removes its journal binding and increments Deleted in the checksummed existing work row. Unknown replies retain the binding or its committed aggregate acknowledgement. Legacy settled receipts drain before parking in indexed 128-row pages with revision fencing and LegacyReceiptsPruned accounting.",
+    "native": "Only after both tables are retired and generation uses drain, the existing reclaimer removes settled receipts in indexed 128-row pages and increments native_receipts_pruned in the same transaction. Pending/bound intents, including parked unresolved uploads, remain.",
+    "safety": "No bucket IO during receipt compaction; no whole-history allocation; no transaction spans external IO. Permanent table fences, terminal generation state, ownership/rescan authority and unresolved exact-version bindings remain. No age-based proof that a remote PUT cannot arrive.",
+    "not_closed": "Construction-time native history, task/reduction ownership and completion records, terminal generation definitions, current live-list growth and added-worker capacity."
+  },
+  "control": {
+    "command": "COUNT_TASK_CONTROL_TEST=1 LAKE_POSTGRES_DSN=<disposable PG> go test -race ./internal/lakerecords -run '^TestCount(NativeReceiptRetention|GenerationNative|Metadata(ReceiptRetentionPages|DeleteAcknowledgementRollback|ReclaimLifecycle|StaleDiscoveryCannotAdvance))' -count=2 -v",
+    "result": "PASS",
+    "seconds": 7.468,
+    "metadata_receipts": [{"initial":129,"pages":2,"remaining":0},{"initial":257,"pages":3,"remaining":0}],
+    "native_receipts": [{"initial":129,"pages":2,"remaining":0},{"initial":257,"pages":3,"remaining":0}],
+    "repetitions": 2,
+    "page_limit": 128,
+    "checks": "No object IO for history pruning; current-generation native history protected; two permanent table fences preserved; parked native intent preserved and later reclaimed; late catalog upload discovered after receipt drain; lost DELETE and replacement controls; stale worker rejected. Forced deferred PostgreSQL COMMIT failure after metadata bucket deletion rolls back both binding removal and acknowledgement count, then replays the frozen version exactly.",
+    "limits": "Existing 45-second fixture context, one PostgreSQL connection in retention fixtures."
+  },
+  "native_catalog": {
+    "test": "TestCountMetadataCatalogFailedCommit",
+    "result": "PASS",
+    "seconds": 0.42,
+    "committed_versions_deleted": 1,
+    "real_failed_commit_orphans_deleted": 1,
+    "remaining_receipt_rows": 0,
+    "lost_delete_recovered": true,
+    "unowned_replacement_preserved": true,
+    "note": "Real REST catalog metadata, versioned MinIO, and deferred database commit failure, not a Parquet-query or model-accuracy test."
+  },
+  "native_pipeline": {
+    "test": "TestCountSummaryGenerationStagingListsIcebergProcess",
+    "result": "PASS",
+    "seconds": 162.03,
+    "command": "COUNT_TASK_CONTROL_TEST=1 COUNT_TASK_CGROUP_TEST=/sys/fs/cgroup/tasks COUNT_TASK_REGISTER_BINARY=/tmp/count-generation-registrar COUNT_TASK_MINIO_ENDPOINT=http://objects:9000 COUNT_TASK_CATALOG_ENDPOINT=http://catalog:8181 LAKE_POSTGRES_DSN=<disposable PG> LAKE_EXTENSION_DIRECTORY=/opt/duckdb/extensions /tmp/count-history-retention.test -test.run '^TestCountSummaryGenerationStagingListsIcebergProcess$' -test.count=1 -test.v -test.timeout=6m",
+    "build": "Offline rebuilt pinned registrar and race-enabled Linux test binary; compilation excluded from fixture timing.",
+    "limits": "Unchanged two-CPU/4-GiB disposable worker, private child cgroups at 384 MiB/no swap/128 pids, 30-second registrar deadline, five-minute fixture context and six-minute test timeout.",
+    "native_owned_versions_reclaimed": 9,
+    "native_receipt_rows_remaining": 0,
+    "native_pruned_counter": 9,
+    "memberships": 125,
+    "values": 59,
+    "parents": 60,
+    "field_measures": [125,264,59,59,3,60,3],
+    "published_field_measures": [125,264,59],
+    "historical_join_overlap": 59,
+    "exact_reads_during_cleanup": 7,
+    "staging_json_versions_deleted": 4,
+    "staging_list_versions_deleted": 1,
+    "metadata_versions_retained": 6,
+    "staging_control_rows": 2,
+    "max_staging_control_bytes": 1117,
+    "accepted_export_files": 5,
+    "registration_calls": 7,
+    "retirement": "Two catalog entries dropped, nine native versions reclaimed including precommit orphan, five exports and 20 map-output versions reclaimed. Active expired-pin reader protected; replacement remains exact. Twenty settled map-output receipt rows intentionally remain for the separate task/reduction history gate.",
+    "registrar_retirer_peak_bytes": 23269376,
+    "healthy_reduction_peak_bytes": 134115328,
+    "healthy_regroup_peak_bytes": 140337152,
+    "healthy_export_peak_bytes": 41332736,
+    "faults": "Deliberate post-upload OOMs reach the unchanged 402653184-byte cap. Native precommit orphan, pre/post-registration lost replies, metadata/list DELETE lost replies and lost catalog-drop reply all recover."
+  },
+  "cleanup": "Stopped and removed only count-history-retention-20261104 and the disposable count-task Compose stack. Reproducible tmpfs fixtures and compiled worker copies discarded; application containers and volumes untouched. No AWS or model resources used.",
+  "validation": {
+    "affected_packages": "go test ./internal/lakerecords ./internal/fieldvalue -count=1 PASS: 57.506s / 0.528s.",
+    "static": "go vet ./internal/lakerecords PASS; changed Go files gofmt-clean.",
+    "root_compile": "go test ./... -run '^$' PASS; compilation only, not a full root test run.",
+    "documentation": "183 Markdown files, 3357 local destinations, zero broken paths; anchors and remote URLs not checked."
+  }
+}

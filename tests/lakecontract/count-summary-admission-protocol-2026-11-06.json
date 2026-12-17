@@ -1,0 +1,11 @@
+{
+  "gate": "P4.V inventory transaction overhead",
+  "hypothesis": "Advance separately reads the build, begins/loads inventory, and acquires an in-flight source use. Combine these into one locked admission transaction, eliminating duplicate build validations and transaction round trips per bounded turn, not increasing the turn size.",
+  "safety": "Retain immutable definition/checksum and queued-owner validation, planning-state lock, source use before any bucket IO, stale-attempt/revision fences at subsequent mutations, independent source use until turn exit, and rollback of inventory creation when use acquisition fails. Completed builds allocate no use. No lock spans bucket IO.",
+  "baseline": "count-stream-branches-test:20261106-1; independent value/parent scheduling retained in both arms.",
+  "sequence": "One isolated baseline original-four and double-data-four pair, new-image control/recovery tests, then changed original-four and double-data-four. If both improve, repeat the doubled-data baseline/changed pair once and run changed two-worker arm to quantify resource-doubling. Preserve every result; no best-of selection. Stop promotion on safety failure or lack of repeatable larger-workload gain.",
+  "fixture": "Unchanged nine collections; four/eight files; full 8192-row Parquet groups, skew/duplicates/deleted parent; byte-stream-v1; 11 exact checks and four actual Iceberg commits with pinned reads. Fresh control database per arm. No capacity run overlaps builds or regression suites.",
+  "resources": "Four CPU/2048MiB app or two CPU/1280MiB; PG one CPU/512MiB. Child 384MiB/no-swap/128 PIDs/20s; engine128MiB/spill256MiB/one thread. Same worker counts, source format, planner page size and 180s fixture deadline.",
+  "acceptance": "Fewer inventory control calls plus improved original and repeatable doubled-data readiness at unchanged accuracy and limits. Resource doubling still requires >=1.5x; API-ingestion/hosted-question exit remains separate.",
+  "cost": "Local only. No AWS/model spend. Preserve all data volumes and evidence."
+}

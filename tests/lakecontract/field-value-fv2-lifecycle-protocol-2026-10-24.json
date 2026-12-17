@@ -1,0 +1,24 @@
+{
+  "version": "field-value-fv2-lifecycle-protocol-v1",
+  "date": "2026-10-24",
+  "gate": "FV2",
+  "purpose": "Qualify autonomous, non-blocking construction and mutation of the selected bucket-backed occurrence layout without exposing partial coverage.",
+  "hard_acceptance": [
+    "Authoritative publication and occurrence scheduling commit atomically while extraction remains asynchronous.",
+    "Each backfill owns one immutable, durably protected source snapshot across bounded pages and process restart.",
+    "A turn reads at most 128 records or 64 MiB, or 128 coalesced changed record keys.",
+    "Replacement, deletion and insertion published during backfill remain writable/readable and are applied by a later generation.",
+    "Coverage changes only after a complete derived snapshot exists and binds exact source table/snapshot, derived table/snapshot, versions and record counts.",
+    "An older catalog pointer that cannot contain the requested revision is refused without advancing coverage and succeeds only after recapture.",
+    "A fresh reader observes exactly current occurrences, including nested array lineage, after restart and incremental catch-up.",
+    "Completed and abandoned jobs retire their indefinite source pins.",
+    "The autonomous host supervises a configurable bounded worker pool; API-only hosts construct no occurrence workers.",
+    "Adding worker and object-store capacity increases useful multi-collection derivation throughput without changing exact results or per-worker memory bounds.",
+    "Superseded derived snapshots and exact object keys are reclaimable only after coverage and read pins no longer reference them."
+  ],
+  "non_claims": [
+    "Lifecycle correctness alone does not qualify multi-worker throughput, file reclamation, FV3 relationship reads or 5/50-TB capacity.",
+    "Physical rows are never query authority without a complete compatible coverage descriptor.",
+    "The shared Iceberg table is not assumed to scale its commit rate until the explicit worker-capacity arm passes."
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "version": "metadata-navigation-ablation-v1",
+  "scales": [10, 100, 1000],
+  "top_k": 8,
+  "max_evidence_bytes": 32768,
+  "questions": [
+    {
+      "id": "literal-identity",
+      "question": "Count okta users whose accountStatus is disabled.",
+      "expected_collections": ["okta_users"]
+    },
+    {
+      "id": "semantic-synonym",
+      "question": "Which corporate endpoints fail policy?",
+      "expected_collections": ["intune_devices"]
+    },
+    {
+      "id": "opaque-described-field",
+      "question": "Show workforce identities with MFA disabled.",
+      "expected_collections": ["identity_accounts"]
+    },
+    {
+      "id": "preserve-ambiguity",
+      "question": "Find managed endpoint inventory.",
+      "expected_collections": ["intune_devices", "jamf_devices"]
+    }
+  ],
+  "field_question": {
+    "question": "account status",
+    "collection": "okta_users",
+    "field_id": "okta-status"
+  },
+  "relationship_question": {
+    "from": "intune_devices",
+    "to": "software_catalog",
+    "expected_relations": ["device-installation", "installation-software"]
+  }
+}

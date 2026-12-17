@@ -1,0 +1,23 @@
+First post-configuration race-enabled sequence (engine not restarted between tests):
+DORIS_COVERAGE_INDEX=1 DORIS_COVERAGE_STORAGE=1 DORIS_AUTHORITY=1 DORIS_QUERY=1 DORIS_FIELD_PROJECTION=1 DORIS_PIPELINE=1 go test -race . -run '^(TestNativeCoverageIndex|TestNativeCoverageStorage|TestNativeAuthority|TestNativeQuery|TestNativeFieldProjection|TestNativeMaintainedEvaluation|TestNativePagedEvaluation|TestNativePagedChallenge)$' -count=1
+
+--- FAIL: TestNativeCoverageIndex (52.30s)
+    coverage_index_test.go:179: COVERAGE_PROGRESS rows=2048
+    coverage_index_test.go:179: COVERAGE_PROGRESS rows=16384
+    coverage_index_test.go:221: {false 1 0} record has an unfinished admitted write
+FAIL
+FAIL jsonstorage/tests/nativejson 308.541s
+FAIL
+
+Query report: native-memory-fixed-query-v1.json (failed controls after 42 measured queries).
+Storage report: native-memory-fixed-storage-v1.json (all nine phase/layout measurements passed).
+The pending durable record is nativejson_coverage_dlqdyrdy0ezk / array_edges / no_array / revision 1.
+At inspection its outbox token was empty, xmax=0, and the native row was absent.
+This is not the earlier MEM_LIMIT_EXCEEDED failure. It is retained as an unsuccessful first sequence.
+No timeout/lease setting was changed and no pending result was reclassified as an acknowledgment.
+
+The ordinary authority-worker was later started for this exact namespace and then stopped.
+Verification: pending=0, head revision=1, payload_revision=1.
+Native record revision=1, projection=fields_v1, raw:
+{"unrelated_decimal":0.95,"owner":"u1","account":"A","amount":6}
+The underlying one-attempt claim refusal was not reproduced or attributed to a lease expiry.

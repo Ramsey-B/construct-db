@@ -1,0 +1,68 @@
+{
+  "version": "field-value-fv3-dual-table-capacity-minio-evidence-v1",
+  "date": "2026-10-25",
+  "gate": "FV3 current occurrence-plus-posting added-resource capacity",
+  "status": "pass",
+  "test": "TestLakeFieldValueFV2CapacityArm",
+  "environment": {
+    "object_store": "MinIO",
+    "catalog": "Lakekeeper with PostgreSQL",
+    "physical_scope_shards": 8,
+    "field_buckets_per_occurrence_table": 16,
+    "value_digest_buckets_per_posting_table": 32
+  },
+  "fixture": {
+    "collections": 8,
+    "records": 1024,
+    "expected_occurrences": 2048,
+    "expected_postings": 2048,
+    "exact_in_every_arm": true,
+    "retries_in_every_arm": 0
+  },
+  "comparisons": [
+    {
+      "one_worker": {
+        "application_cpus": 2,
+        "application_memory_gib": 2,
+        "elapsed_ms": 3061,
+        "records_per_second": 334.523,
+        "writer_calls": 8,
+        "writer_total_ms": 2417,
+        "writer_max_ms": 419
+      },
+      "two_workers": {
+        "application_cpus": 4,
+        "application_memory_gib": 4,
+        "elapsed_ms": 1801,
+        "records_per_second": 568.560,
+        "writer_calls": 8,
+        "writer_total_ms": 2691,
+        "writer_max_ms": 349
+      },
+      "scale_factor": 1.6996
+    },
+    {
+      "one_worker": {
+        "application_cpus": 2,
+        "application_memory_gib": 2,
+        "elapsed_ms": 2881,
+        "records_per_second": 355.391,
+        "writer_calls": 8,
+        "writer_total_ms": 2250,
+        "writer_max_ms": 333
+      },
+      "two_workers": {
+        "application_cpus": 4,
+        "application_memory_gib": 4,
+        "elapsed_ms": 1841,
+        "records_per_second": 556.215,
+        "writer_calls": 8,
+        "writer_total_ms": 2677,
+        "writer_max_ms": 353
+      },
+      "scale_factor": 1.5651
+    }
+  ],
+  "minimum_scale_factor": 1.5,
+  "decision": "Two unchanged consecutive exact comparisons pass. The measured result does not justify an occurrence/posting architecture rewrite."
+}

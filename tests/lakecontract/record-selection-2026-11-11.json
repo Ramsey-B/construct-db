@@ -1,0 +1,45 @@
+{
+  "date":"2026-11-11",
+  "status":"Bounded equality entry path implemented and component-tested; integrated candidate remains unaccepted",
+  "implementation": {
+    "lookup":"Existing digest-bucketed per-record posting table; separate field-value catalog loader and read-only DuckDB opener for both execution profiles",
+    "scope":"First eligible stable-field-ID string/integer equality in the common conjunction; no boolean or branch-only OR lookup",
+    "authority":"Complete same-tenant/namespace/collection coverage, exact raw UUID/snapshot, normalization/extraction versions and digest key; durable index capture/use/release",
+    "bound":"One two-second lookup; at most 256 complete candidate rows and 64 KiB of IDs. The 257th row, large IDs, stale/missing coverage or lookup timeout falls back to ordinary execution. No query/data limit is introduced.",
+    "compiler":"Non-serializable candidate capability rechecks cut/predicate/field binding. Exact record-ID membership and lower/upper bounds reach trusted scalar/typed-array sources. Original predicates, array witnesses, joins and remaining source guards remain.",
+    "deployment":"Application wiring added; no running application container restarted in this turn"
+  },
+  "tests": {
+    "shared_capability":"PASS: tenant/collection/table/snapshot/field binding, branch-only OR rejection, serialization rejection, immutable ID copies, empty versus unavailable, limits",
+    "posting_sql":"PASS: exact scope/type/key filtering, 256 boundary, 257 sentinel fallback, oversized ID and empty result. Local table-function substitution, not Iceberg transport.",
+    "postgres_lifecycle":"PASS: real local capture/use/release, matching lookup, raw snapshot advancement rejected before data connection, zero leaked active use/extra live pins. Physical table function substituted.",
+    "correlated_multi_join":"PASS: writer-produced typed fixture, candidate superset includes false positives, unchanged exact three-parent aggregate oracle",
+    "trino_compiler":"PASS: selected, empty, stale and untrusted-source cases; guards remain unfiltered. Native selective execution not yet qualified.",
+    "affected_packages":"queryspec, Trino, lakerecords, collectionhost, architecture and trinoapplication PASS",
+    "static_checks":"go vet passes for queryspec, Trino, lakerecords and collectionhost",
+    "physical_http_ranges": {
+      "result":"PASS",
+      "records":270000,
+      "row_groups":3,
+      "matches_each_arm":3,
+      "ordinary_bytes":5411685,
+      "candidate_bytes":2551385,
+      "fixture":"High-cardinality unsorted string values with group ranges spanning the equality literal; record IDs sorted by the production writer",
+      "measurement":"Actual HTTP response body bytes, fresh reader connections with external file cache disabled; same file and logical predicate in both arms",
+      "excluded":"Index lookup cost, MinIO/S3 transport, multiple joined sources, full foreground admission, scaling ladder",
+      "image_id":"sha256:b6e3a1f96320e312c7064933f0de5bbccf1d2dadf908ae61858b3f68fadb972a"
+    }
+  },
+  "retained_initial_failures":[
+    "Host physical test skipped: cached osx_arm64 httpfs extension absent; moved test to existing Linux image with cached extensions, no product change",
+    "PostgreSQL lifecycle test initially used lake-local-test instead of this stack's synthetic count-task-local-test password; corrected connection, no stack mutation",
+    "Posting boundary fixture SELECT * accidentally included the range generator column; changed to postings.*; boundary test then passed",
+    "Low-cardinality physical fixture: baseline and candidate each transferred 162031 bytes, both with IN-only and explicit ID bounds. Baseline dictionary filtering already eliminated unrelated groups; this fixture could not establish incremental pruning. Replaced with documented high-cardinality fixture, without changing the fewer-bytes assertion or the frozen scaling protocol."
+  ],
+  "remaining":["Actual bucket-backed posting lookup through ordinary foreground admission", "Selective propagation to joined collections", "Index preparation/storage/read work in total accounting", "Frozen candidate comparison and five architecture acceptance axes"],
+  "cost":"Local builds, finite tests and temporary auto-removed test containers; no AWS/model calls or existing-service resize",
+  "reproduction":[
+    "COUNT_TASK_CONTROL_TEST=1 LAKE_POSTGRES_DSN=<disposable-local-control-dsn> go test ./internal/lakerecords -run 'Test(PostingSelection|SelectionFieldIdentity|NativeBaselineOracle)' -count=1 -v",
+    "docker --context colima-json-capacity run --rm --network json-storage-count-stream-test_default --entrypoint /usr/local/bin/query-decision.test -e LAKE_EXTENSION_DIRECTORY=/opt/duckdb/extensions json-storage-query-decision:local -test.run '^TestPublishedRecordSelectionPruning$' -test.v -test.count=1 -test.timeout=90s"
+  ]
+}

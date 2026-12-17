@@ -1,0 +1,97 @@
+{
+  "date": "2026-10-21",
+  "gate": "P3.S4 release relationship readiness under catalog growth",
+  "test": "TestLakeQuestionsReleaseCatalogGrowthDiscovery",
+  "path": "raw JSON -> MinIO/Iceberg publication -> derived schema -> durable nomination -> exact validation -> executable inferred relationship",
+  "fixture": {
+    "domains": ["security", "commerce", "research"],
+    "collections_per_domain": 1000,
+    "records_in_relationship_fixture": 4,
+    "published_distractor_collections": 996,
+    "required_relationships_per_domain": 3,
+    "deadline_after_publication_seconds": 60,
+    "model_calls": 0,
+    "question_cases_executed": 0
+  },
+  "resources": {
+    "runner": "2 CPUs / 2 GiB",
+    "relationship_workers": 2,
+    "postgres": "0.5 CPU / 512 MiB",
+    "minio": "0.5 CPU / 512 MiB",
+    "catalog": "1 CPU / 768 MiB"
+  },
+  "final_current_code": [
+    {
+      "domain": "security",
+      "fixture_sha256": "a34938372a76ad8fbe3567352042b53dfd8ffecd4f35b4323f0e306c4bf56ff2",
+      "warehouse": "preflight_1792647699481116314",
+      "publication_ms": 300693,
+      "first_usable_after_publication_ms": 1493,
+      "all_relationships_after_publication_ms": 12297,
+      "total_ms": 312990,
+      "relationships": "3/3"
+    },
+    {
+      "domain": "commerce",
+      "fixture_sha256": "cd50a7f72918f04e143bcd436276591c69a650a55cc78f6cc37391e9e63f4da2",
+      "warehouse": "preflight_1792646950836532233",
+      "publication_ms": 328734,
+      "first_usable_after_publication_ms": 1660,
+      "all_relationships_after_publication_ms": 24053,
+      "total_ms": 352787,
+      "relationships": "3/3"
+    },
+    {
+      "domain": "research",
+      "fixture_sha256": "198e6cb346399903da038b484a33d75d9fd13cf02c285d7c2c3c2675cbe915e9",
+      "warehouse": "preflight_1792647313099194812",
+      "publication_ms": 358160,
+      "first_usable_after_publication_ms": 2075,
+      "all_relationships_after_publication_ms": 18768,
+      "total_ms": 376928,
+      "relationships": "3/3"
+    }
+  ],
+  "retained_failures": [
+    {
+      "configuration": "four-share exact validation before scheduler correction",
+      "domain": "commerce",
+      "warehouse": "preflight_1792645711227780885",
+      "publication_ms": 291751,
+      "first_usable_after_publication_ms": 1582,
+      "total_ms": 351752,
+      "relationships": "2/3",
+      "missing": "shipment-warehouse",
+      "diagnosis": "the exact validation job was still pending behind catalog-wide work when the fixed post-publication deadline expired"
+    },
+    {
+      "configuration": "attempted 32-share exact validation",
+      "domain": "commerce",
+      "warehouse": "preflight_1792646450983771800",
+      "publication_ms": 328226,
+      "total_ms": 388380,
+      "relationships": "0/3",
+      "diagnosis": "ServiceWeight 32 violated the durable JobSpec 1..16 contract; useful nomination jobs retried with backgroundwork.ErrInvalidSpec and no validation job was created"
+    }
+  ],
+  "implementation": [
+    "Exact relationship validation receives the contract maximum service weight of 16; nomination remains four, compound refinement two and optional exploration one.",
+    "The change affects bounded scheduler share only. It does not change candidate evidence, inference thresholds, relationship authority, execution validation or per-step budgets.",
+    "The seed and explorer paths share the same constant, and a focused regression now calls JobSpec.Validate so an out-of-range mock enqueue cannot hide the contract violation."
+  ],
+  "limits": [
+    "The four relevant collections are enrolled before the archive distractors. This does not prove insertion-order-independent readiness; an adversarial interleaved/late-placement rung remains required.",
+    "The background workers start after all 1,000 collections are published. The test measures backlog recovery, not concurrent ingestion plus discovery.",
+    "This arm checks the three independently labelled expected edges but has no negative relationship controls and executes no natural-language questions.",
+    "Physical data volume is small. This is metadata/catalog breadth evidence, not 5-TB or 50-TB throughput evidence.",
+    "No hosted provider was called. The separate 72-question development regression remains the current integrated model evidence."
+  ],
+  "code_sha256": {
+    "internal/lakerecords/relationship_background.go": "353768fe6494ea0dc9a7b9ab6e456627ab775f40fa0c8d99b196c794a776adef",
+    "internal/lakerecords/relationship_decided_test.go": "68d2e55a7fac3e8624b92a797909e94f879c18a7a7d3bc695fcc47cdb2438a7a",
+    "internal/backgroundwork/types.go": "7cf8135852b956e18144fe084a7e7eeeeec2c52d2385f24f4ad660237790167f",
+    "tests/lakecontract/questions_release_holdout_test.go": "d8bf414a061d36d5fab6ace6e660279f5747d37f895b986a5f95064354f0c6b8",
+    "tests/lakecontract/questions_inferred_discovery_test.go": "d3b84fe9ad29b32704fe11cb3d3d819a784dbf0893d046a904e87cabd8f35bfb"
+  },
+  "decision": "The favorable-order, model-free 1,000-collection readiness rung passes on all three domains at the fixed deadline. It closes the reproduced downstream-validation starvation defect. It does not close independent relationship adjudication, adversarial collection-order recall, concurrent-write growth accuracy or hosted-model accuracy at this breadth."
+}

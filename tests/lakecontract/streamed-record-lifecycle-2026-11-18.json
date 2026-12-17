@@ -1,0 +1,47 @@
+{
+  "scope": "Local MinIO, Iceberg REST catalog and PostgreSQL. The oversized document uses the private storage path. The inline control uses the public HTTP API.",
+  "build": {
+    "source_archive_sha256": "eed72d312f23bf72f1c484e9fa768266dd43d52ae1e8282e08f4e8a0367f4586",
+    "lake_test_sha256": "30385d84ce6fc8a531c362979925cbd210b0e7e9143eb1248977c1051d824122",
+    "host_test_sha256": "a85feac013fff5f0d5c61b7299649c8183be7bfc6e593b3c3fb41417615d9a93"
+  },
+  "external_iceberg_lifecycle": {
+    "status": "pass",
+    "test": "TestExternalPayloadIcebergLifecycle",
+    "raw_bytes": 1073741824,
+    "cpus": 1,
+    "memory_cap_bytes": 536870912,
+    "test_process_cgroup_peak_bytes": 41439232,
+    "oom_events": 0,
+    "swap_bytes": 0,
+    "duration_seconds": 32.9,
+    "preparation_and_publication_seconds": 25.698239054,
+    "checks": [
+      "A short source fails before advancing the catalog head.",
+      "The prepared upload cannot be relabeled under another operation.",
+      "The original is verified before publishing its reference, and its bytes stay outside batch staging.",
+      "An identical replay returns revision 1 with no extra snapshot. A different digest under the same operation conflicts.",
+      "A PostgreSQL cut use protects the stream while an inline replacement commits. The original digest still matches.",
+      "The current point lookup returns the exact replacement and reports a missing record after deletion. The retained cut still verifies the original 1 GiB.",
+      "The cut no longer has a live execution after the stream finishes."
+    ]
+  },
+  "inline_api_regression": {
+    "status": "pass",
+    "test": "TestLargeRecordHostHTTP",
+    "raw_bytes": 33554432,
+    "cpus": 1,
+    "memory_cap_bytes": 2147483648,
+    "test_process_cgroup_peak_bytes": 776974336,
+    "oom_events": 0,
+    "swap_bytes": 0,
+    "duration_seconds": 8.89,
+    "checks": ["Exact HTTP CRUD, schema inference and aggregate"]
+  },
+  "open_release_checks": [
+    "Durable admission receipts and restart between object upload, commit and receipt completion",
+    "Reachability-based reclamation of expired versions and abandoned private uploads",
+    "Public streamed PUT and GET, typed query routing over mixed snapshots, and many-element preparation",
+    "The same precision and coverage guarantees across execution profiles"
+  ]
+}

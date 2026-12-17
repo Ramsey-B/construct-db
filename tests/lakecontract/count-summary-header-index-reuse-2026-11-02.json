@@ -1,0 +1,43 @@
+{
+  "gate": "P4.V durable source-bound reuse of reconstructed Parquet indexes",
+  "status": "durable_adapter_component_and_local_bucket_process_recovery_pass",
+  "hypothesis": "Persist the standard offset-index metadata once, then cold workers recover without source-header reconstruction, preserve exact original rows, and halve total cold GET+HEAD requests versus repeated reconstruction under unchanged task limits.",
+  "scope": "Explicit qualification adapter. No automatic inventory/task handoff, source-aware cleanup, service activation, cloud deployment or model calls. Original Iceberg/Parquet objects are unchanged.",
+  "contract": {
+    "index": "Content-addressed standard Parquet offset-index bytes; existing 1-MiB bound",
+    "manifest": "Existing 64-KiB control bound; version, captured source proof, URI/ETag/version/size, group, footer SHA-256, column lengths and payload SHA-256",
+    "publication": "Both conditional immutable uploads must verify before returning the manifest reference. Unknown results replay identical objects. No successful reference on partial/failed upload.",
+    "restore": "Verify immutable artifact hashes, exact source/group/footer binding and bounded index geometry. Zero source-header reconstruction. Ordinary selected-page preflight remains mandatory. Artifact reads share source/footer/payload allowance.",
+    "failure": "Missing/corrupt/stale artifacts reject without hidden worker reconstruction. Automatic repair, reference registration and guarded cleanup remain host integration work."
+  },
+  "local_exactness": {
+    "v1": {"rows": 32768, "tasks": 20},
+    "v2": {"rows": 32768, "tasks": 24},
+    "per_fixture": {"groups": 2, "immutable_objects": 4, "restore_source_header_reads": 0},
+    "checks": "Fresh worker state per task; independent every-position/value oracle including nulls/dictionaries; deterministic upload replay; source bytes unchanged. Wrong cut/group/URI/ETag/version/size/footer, malformed wire, corrupt/missing payload, interrupted upload, cancellation, artifact bounds and one-under shared allowance reject."
+  },
+  "minio": {
+    "fixture": "Two unindexed groups; DataPageV2; original offset 12544 and 960 exact selected rows",
+    "one_group_build": {"header_reads": 51, "header_bytes": 17152, "index_bytes": 408, "manifest_bytes": 641},
+    "rebuild_per_read": {"get_bytes": 155726, "gets": 67, "heads": 0, "reconstruction_source_reads": 51},
+    "durable_cold_read": {"get_bytes": 139623, "gets": 18, "heads": 2, "reconstruction_source_reads": 0},
+    "request_reduction": 3.35,
+    "process_recovery": "Parent closes producer readers; separate test executable receives only captured source, manifest reference and task, returning identical result and request/byte counts without local cache.",
+    "cost_scope": "Counts all worker GETs and artifact HEADs, including cold footer, index manifests, selected page preflight and payload. Excludes setup upload/verification and control traffic; setup header work reported separately. Not a latency, added-worker throughput, automatic Iceberg inventory or LLM-accuracy claim."
+  },
+  "validation": {
+    "initial_race": "PASS 27.664s: durable component exactness/guards, real-MinIO unknown-upload replay and separate-process recovery, existing reconstruction regressions. No race reports; existing macOS LC_DYSYMTAB warning only.",
+    "full_suite": "go test ./... -count=1 -timeout=8m PASS: lakerecords 46.377s, records 140.162s, architecture 7.942s. Subsequent exact short-read guard covered by final package/race reruns.",
+    "final_checks": "Final package PASS 40.682s. Expanded final race suite PASS 42.689s, including durable recovery, page budgets, deletion windows and indexed/mixed-reader regressions; no race reports or selected-test skips. go vet PASS. Documentation: 183 Markdown files / 3181 local destinations / zero broken paths; JSON validated."
+  },
+  "repeat": {
+    "services": "Only disposable objects service from tests/lakecontract/compose.count-summary-tasks.yaml on colima-json-qualification",
+    "command": "COUNT_TASK_MINIO_ENDPOINT=http://127.0.0.1:<objects> go test -race ./internal/lakerecords -run '^TestCountSummaryHeaderIndex(Durable.*|edTasks|Guards)$' -count=1 -v -timeout=120s"
+  },
+  "cleanup": "Disposable local MinIO container/network and regenerable tmpfs fixture data removed. All six pre-existing application containers remain running. No AWS/model spend.",
+  "remaining": [
+    "Automatic captured-inventory reference checkpoint, source-guarded retention/recovery and task handoff",
+    "Unindexed delete projection/integration and indivisible pages/dictionaries",
+    "Process allocation, distributed publication and added-worker throughput qualification"
+  ]
+}

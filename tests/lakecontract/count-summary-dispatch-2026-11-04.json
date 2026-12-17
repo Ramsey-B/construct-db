@@ -1,0 +1,1493 @@
+{
+  "gate": "P4.V step 4: reduction/export dispatch attribution",
+  "status": "Bounded graph batching implemented; control, native recovery and exact bucket-result gates pass; capacity gate remains open",
+  "hypothesis": "Repeated single-transition coordinator transactions incur avoidable validation/selection work and compete with worker admission.",
+  "measurement": "Fixture-only pgx query tracing and coordinator/worker/executor timing. SQL/client elapsed includes waits, not server CPU; concurrent lane totals overlap. Traced counts cover the named reduction/regroup/export/worker contexts, not every database operation or publication. Polling the fixture's final ready count is not included.",
+  "treatment": "Advance at most min(pageSize,8) ready membership/regroup graph transitions per transaction; reuse source/policy validation and build-row lock. Recheck running state on each selection. Preserve atomic rollback, job identities, attempts, receipts, byte/row/process caps, bucket IO outside locks, source protection and serving visibility. No storage format change.",
+  "bounds": {
+    "namespace": "count_pipeline_scale_v1",
+    "collections": 9,
+    "exact_memberships": 13303,
+    "workers": 4,
+    "worker_cpu_quota": 4,
+    "child_memory_bytes": 402653184,
+    "duckdb_memory_bytes": 134217728,
+    "duckdb_spill_bytes": 268435456,
+    "reduction_policy": {
+      "rows": 4096,
+      "bytes": 8388608,
+      "batch_rows": 512
+    },
+    "control_pool": "12 open / 12 idle, fixture only",
+    "services": "fresh PostgreSQL 1 CPU/512 MiB, MinIO 1 CPU/512 MiB, Lakekeeper 1 CPU/768 MiB per arm",
+    "host": "shared colima-json-qualification 4 CPU/16 GiB VM",
+    "arm_deadline": "10-minute fixture / 11-minute test"
+  },
+  "comparison": {
+    "original_baseline": "Unmodified single-transition implementation with timing instrumentation.",
+    "initial_treatment": "Eight steps; initial 3.02 -> 4.75 s comparison is confounded by shared-host load and is NOT claimed as an improvement.",
+    "interleaved": "One/eight/one steps, with fresh services each time. One-step compiler overlay changes only countSummaryGraphSteps to 1 in the new code, retaining the same loop/state checks. It does not modify checked-in production source.",
+    "original_application_observation": "Existing application MinIO observed at 294.04% CPU on the four-CPU shared VM. Original seven application containers were left untouched.",
+    "other_host_activity": "Affected Go package regression ran on the host concurrently with the first interleaved control; later one/eight controls retain similar worker CPU/executor times. These are limited local samples, not a latency confidence interval."
+  },
+  "result_summary": [
+    {
+      "key": "dispatch-before",
+      "seconds": 3.020947109,
+      "sql": 18260,
+      "coordinator_sql": 13842,
+      "coordinator_seconds": 1.8086800699999985,
+      "child_cpu": 5.541169,
+      "executor_seconds": 8.570584892999998
+    },
+    {
+      "key": "dispatch-after-four",
+      "seconds": 4.754120257,
+      "sql": 14490,
+      "coordinator_sql": 10044,
+      "coordinator_seconds": 2.236537998000002,
+      "child_cpu": 6.606321,
+      "executor_seconds": 14.856738138
+    },
+    {
+      "key": "dispatch-control-a",
+      "seconds": 5.013805822,
+      "sql": 19505,
+      "coordinator_sql": 14831,
+      "coordinator_seconds": 2.7022750559999986,
+      "child_cpu": 6.741621,
+      "executor_seconds": 15.120357008
+    },
+    {
+      "key": "dispatch-treatment-b",
+      "seconds": 4.840492132,
+      "sql": 14553,
+      "coordinator_sql": 10063,
+      "coordinator_seconds": 2.2866200520000013,
+      "child_cpu": 6.765773,
+      "executor_seconds": 15.027189889999999
+    },
+    {
+      "key": "dispatch-control-c",
+      "seconds": 4.962457727,
+      "sql": 19393,
+      "coordinator_sql": 14823,
+      "coordinator_seconds": 2.630009289000001,
+      "child_cpu": 6.553593,
+      "executor_seconds": 15.325424965
+    }
+  ],
+  "decision": {
+    "traced_coordinator_call_reduction_fraction": 0.3213057260403318,
+    "total_traced_call_reduction_fraction": 0.25173530772790376,
+    "interleaved_reduction_seconds": [
+      5.013805822,
+      4.840492132,
+      4.962457727
+    ],
+    "executor_lane_seconds": {
+      "executor/export": {
+        "calls": 19,
+        "worked": 19,
+        "seconds": 1.776217411
+      },
+      "executor/finalize": {
+        "calls": 21,
+        "worked": 21,
+        "seconds": 2.291691314
+      },
+      "executor/merge": {
+        "calls": 55,
+        "worked": 55,
+        "seconds": 6.202891830999999
+      },
+      "executor/project": {
+        "calls": 22,
+        "worked": 22,
+        "seconds": 2.5578533110000006
+      },
+      "executor/split": {
+        "calls": 12,
+        "worked": 12,
+        "seconds": 2.198536023
+      },
+      "export": {
+        "calls": 615,
+        "worked": 18,
+        "seconds": 0.24136149400000004
+      },
+      "reduce": {
+        "calls": 615,
+        "worked": 53,
+        "seconds": 0.8845798840000005
+      },
+      "regroup": {
+        "calls": 615,
+        "worked": 134,
+        "seconds": 1.160678674000001
+      },
+      "worker": {
+        "calls": 639,
+        "worked": 129,
+        "seconds": 16.546785908000032
+      }
+    },
+    "interleaved_exact_checks": 33,
+    "all_measured_exact_checks": 55,
+    "unchanged_jobs_per_run": 129,
+    "budget_subdivisions_per_run": 5,
+    "retries": 0,
+    "acceptance": "Keep bounded batching for deterministic coordinator work reduction. Latency gain is modest (~3% vs adjacent controls); do not claim the scale gate or a broad capacity improvement.",
+    "next": "Attribute child launch/exit, input validation/download, kernel and output IO; complete queue-age, actual spill and server CPU/request accounting before selecting the next optimization. Exact-pair -> 17-paraphrase/oracle/replay exit remains required.",
+    "gate_closed": false,
+    "service_activated": false
+  },
+  "validation": {
+    "packages": "PASS go test ./internal/lakerecords ./internal/taskprocess ./internal/fieldvalue; lakerecords 57.003 s",
+    "race": "PASS focused GraphBatch*, ReductionFrontierControl and ReductionFrontierIndivisible, -race -count=2; final 18.420 s. Earlier bounds/concurrency run also passed in 13.911 s.",
+    "bounded_steps": "17-input control: page1 max1 probe/49 turns; page8 max8/7 turns; page128 max8/7 turns. Graph parks while payload jobs remain pending.",
+    "rollback": "Injected database exception on the third node update rolls back all frontier/node/job changes in the transaction; retry succeeds. Repeated twice under race detector.",
+    "concurrency": "Two recreated coordinators/workers complete 0/1/17 input control graphs including regroup; indivisible graph remains blocked.",
+    "native": {
+      "test": "TestCountSummaryGenerationPagedSourcesIcebergProcess",
+      "seconds": 38.76,
+      "status": "PASS",
+      "exact_memberships": 125,
+      "exact_values": 59,
+      "exact_field_measures": [
+        125,
+        264,
+        59,
+        59,
+        3,
+        60,
+        3
+      ],
+      "reads_during_cleanup": 37,
+      "old_snapshot_reads": 6,
+      "exports_reclaimed": 9,
+      "review_rows": 0,
+      "post_upload_oom_recovered": true,
+      "lost_replies_replayed": true,
+      "old_reader_protected": true,
+      "coordinator_recreated_each_turn": true
+    },
+    "notes": [
+      "Host race linker emits LC_DYSYMTAB warning; exit 0, no race reports.",
+      "Native recovery fixture uses its own random namespace; its job counts are not a timing/capacity comparison with the frozen nine-collection workload."
+    ]
+  },
+  "retained_observations": [
+    "First trace output exceeded the tool output cap and could not be parsed. Repeated on fresh fixtures with sufficient capture size; no unavailable timings used.",
+    "Initial registrar build command used non-existent cmd/bucket-register; corrected to existing cmd/lake-compact before measurement.",
+    "The initially faster baseline and slower treatment remain in results; interleaving was bounded to one/eight/one, not repeated until a desired timing appeared.",
+    "No AWS or hosted-model usage; unchanged original application and service resource limits."
+  ],
+  "results": [
+    {
+      "label": "dispatch-before",
+      "arm": "pipeline-four",
+      "child_cpu_seconds": 0.878434,
+      "child_processes": 8,
+      "collections": 9,
+      "conflicts": 0,
+      "exact_memberships": 13303,
+      "inventory_seconds": 1.426732819,
+      "metrics": {
+        "HTTP": {
+          "delete/GET": {
+            "Requests": 45,
+            "ReadBytes": 9405,
+            "WriteBytes": 0
+          },
+          "file/GET": {
+            "Requests": 136,
+            "ReadBytes": 1676784,
+            "WriteBytes": 0
+          },
+          "other/GET": {
+            "Requests": 193,
+            "ReadBytes": 631640,
+            "WriteBytes": 0
+          },
+          "other/HEAD": {
+            "Requests": 117,
+            "ReadBytes": 0,
+            "WriteBytes": 0
+          },
+          "other/PUT": {
+            "Requests": 72,
+            "ReadBytes": 0,
+            "WriteBytes": 594380
+          }
+        },
+        "OriginalRows": 53248,
+        "SortRows": 0,
+        "CandidateRows": 0,
+        "ColdMaps": 0,
+        "WarmMaps": 0
+      },
+      "oracle_digest": "37ba57330263fa4b4e9574c9d2424fbe49f63708e9a4fb4265507ca638dce8a4",
+      "peak_active_process_calls": 4,
+      "peak_child_bytes": 64286720,
+      "pipeline": {
+        "attempts": 129,
+        "budget_subdivisions": 5,
+        "child_cpu_seconds": 5.541169,
+        "control_pool_idle_closes": 0,
+        "control_pool_idle_setting": "12",
+        "control_pool_max_open": 12,
+        "control_pool_wait_count": 0,
+        "control_pool_wait_seconds": 0,
+        "coordinator_turns": 663,
+        "dispatch_trace": {
+          "sql_totals": {
+            "export": {
+              "calls": 1207,
+              "worked": 0,
+              "seconds": 0.17861962999999997
+            },
+            "reduce": {
+              "calls": 5316,
+              "worked": 0,
+              "seconds": 0.6432147789999999
+            },
+            "regroup": {
+              "calls": 7319,
+              "worked": 0,
+              "seconds": 0.8798284489999999
+            },
+            "worker": {
+              "calls": 4418,
+              "worked": 0,
+              "seconds": 0.7959483330000003
+            }
+          },
+          "stages": {
+            "executor/export": {
+              "calls": 19,
+              "worked": 19,
+              "seconds": 1.024599192
+            },
+            "executor/finalize": {
+              "calls": 21,
+              "worked": 21,
+              "seconds": 1.211635545
+            },
+            "executor/merge": {
+              "calls": 55,
+              "worked": 55,
+              "seconds": 3.4457979099999982
+            },
+            "executor/project": {
+              "calls": 22,
+              "worked": 22,
+              "seconds": 1.543022795
+            },
+            "executor/split": {
+              "calls": 12,
+              "worked": 12,
+              "seconds": 1.345529451
+            },
+            "export": {
+              "calls": 664,
+              "worked": 18,
+              "seconds": 0.18584988300000002
+            },
+            "reduce": {
+              "calls": 664,
+              "worked": 192,
+              "seconds": 0.681680583
+            },
+            "regroup": {
+              "calls": 664,
+              "worked": 283,
+              "seconds": 0.9411496039999987
+            },
+            "worker": {
+              "calls": 634,
+              "worked": 129,
+              "seconds": 9.455383049000003
+            }
+          },
+          "top_sql": [
+            {
+              "stage": "regroup",
+              "sql": "SELECT b.id FROM lake_admission.count_summary_task_builds b\nJOIN lake_admission.count_reduction_frontiers m ON m.namespace=b.namespace AND m.build=b.id\nWHERE b.namespace=$1 AND b.id>$2 AND b.state='ready' AND m.state='ready'\nAND NOT EXISTS(SELECT 1 FROM lake_admission.count_regroup_stages s WHERE s.namespace=b.namespace AND s.build=b.id AND (s.state='blocked' OR s.stage='field' AND s.state='ready'))\nAND (EXISTS(SELECT 1 FROM lake_admission.count_regroup_nodes n WHERE n.namespace=b.namespace AND n.build=b.id AND n.runnable)\n OR EXISTS(SELECT 1 FROM lake_admission.count_regroup_stages s WHERE s.namespace=b.namespace AND s.build=b.id AND s.state='seeding')\n OR (SELECT count(*) FROM lake_admission.count_regroup_stages s WHERE s.namespace=b.namespace AND s.build=b.id)<2\n OR ((SELECT count(*) FROM lake_admission.count_regroup_stages s WHERE s.namespace=b.namespace AND s.build=b.id AND s.state='ready')=2\n     AND NOT EXISTS(SELECT 1 FROM lake_admission.count_regroup_stages s WHERE s.namespace=b.namespace AND s.build=b.id AND s.stage='field')))\nORDER BY b.id LIMIT 1",
+              "calls": 1123,
+              "seconds": 0.2599963579999999
+            },
+            {
+              "stage": "reduce",
+              "sql": "SELECT b.id FROM lake_admission.count_summary_task_builds b LEFT JOIN lake_admission.count_reduction_frontiers f ON f.namespace=b.namespace AND f.build=b.id WHERE b.namespace=$1 AND b.id>$2 AND b.state='ready' AND (f.build IS NULL OR f.state='running' AND EXISTS(SELECT 1 FROM lake_admission.count_reduction_nodes n WHERE n.namespace=b.namespace AND n.build=b.id AND n.runnable)) ORDER BY b.id LIMIT 1",
+              "calls": 1214,
+              "seconds": 0.238576411
+            },
+            {
+              "stage": "worker",
+              "sql": "SELECT b.id FROM lake_admission.count_summary_task_builds b WHERE b.namespace=$1 AND b.id>$2 AND b.state='ready' AND NOT EXISTS(SELECT 1 FROM lake_admission.count_reduction_frontiers f WHERE f.namespace=b.namespace AND f.build=b.id AND f.state='blocked') AND NOT EXISTS(SELECT 1 FROM lake_admission.count_regroup_stages s WHERE s.namespace=b.namespace AND s.build=b.id AND s.state='blocked') AND NOT EXISTS(SELECT 1 FROM lake_admission.count_summary_exports e WHERE e.namespace=b.namespace AND e.build=b.id AND e.state='blocked') AND EXISTS(SELECT 1 FROM lake_admission.count_reduction_jobs j WHERE j.namespace=b.namespace AND j.build=b.id AND j.state!='complete' AND j.ready_at<=clock_timestamp() AND j.lease_until<=clock_timestamp()) ORDER BY b.id LIMIT 1",
+              "calls": 1065,
+              "seconds": 0.21432174400000029
+            },
+            {
+              "stage": "export",
+              "sql": "SELECT b.id FROM lake_admission.count_summary_task_builds b JOIN lake_admission.count_regroup_stages s ON s.namespace=b.namespace AND s.build=b.id AND s.stage='field' LEFT JOIN lake_admission.count_summary_exports e ON e.namespace=b.namespace AND e.build=b.id WHERE b.namespace=$1 AND b.id>$2 AND b.state='ready' AND s.state='ready' AND (e.build IS NULL OR e.state='seeding' OR e.state='running' AND e.pending=0) ORDER BY b.id LIMIT 1",
+              "calls": 1006,
+              "seconds": 0.14654823199999997
+            },
+            {
+              "stage": "regroup",
+              "sql": "SELECT definition,checksum,state,revision,files,last_file,file_root\nFROM lake_admission.count_summary_task_builds WHERE namespace=$1 AND id=$2 FOR UPDATE",
+              "calls": 585,
+              "seconds": 0.079681549
+            },
+            {
+              "stage": "worker",
+              "sql": "INSERT INTO lake_admission.count_reduction_objects(namespace,uri,build,job,attempt,source_token,exported) VALUES($1,$2,$3,$4,$5,$6,$7) ON CONFLICT DO NOTHING",
+              "calls": 270,
+              "seconds": 0.07662354899999999
+            },
+            {
+              "stage": "worker",
+              "sql": "SELECT definition,checksum,state,revision,files,last_file,file_root\nFROM lake_admission.count_summary_task_builds WHERE namespace=$1 AND id=$2 FOR SHARE",
+              "calls": 408,
+              "seconds": 0.07627804100000005
+            },
+            {
+              "stage": "regroup",
+              "sql": "SELECT prefix,first_input,inputs,state,mode,job,output,ref FROM lake_admission.count_regroup_nodes WHERE namespace=$1 AND build=$2 AND stage=$3 AND id=$4",
+              "calls": 843,
+              "seconds": 0.06781670699999993
+            },
+            {
+              "stage": "regroup",
+              "sql": "SELECT state,version FROM lake_admission.count_reduction_frontiers WHERE namespace=$1 AND build=$2",
+              "calls": 585,
+              "seconds": 0.05355415700000002
+            },
+            {
+              "stage": "worker",
+              "sql": "begin",
+              "calls": 408,
+              "seconds": 0.04987663599999999
+            },
+            {
+              "stage": "reduce",
+              "sql": "SELECT prefix,first_task,tasks,state,mode,job,output,ref FROM lake_admission.count_reduction_nodes WHERE namespace=$1 AND build=$2 AND id=$3",
+              "calls": 612,
+              "seconds": 0.04922915000000006
+            },
+            {
+              "stage": "regroup",
+              "sql": "SELECT state,proof,total,seeded,last_key,reason,policy FROM lake_admission.count_regroup_stages WHERE namespace=$1 AND build=$2 AND stage=$3",
+              "calls": 585,
+              "seconds": 0.04815225799999998
+            }
+          ]
+        },
+        "empty": false,
+        "exact_checks": 11,
+        "metrics": {
+          "HTTP": {
+            "other/GET": {
+              "Requests": 1050,
+              "ReadBytes": 9320319,
+              "WriteBytes": 0
+            },
+            "other/HEAD": {
+              "Requests": 444,
+              "ReadBytes": 0,
+              "WriteBytes": 0
+            },
+            "other/PUT": {
+              "Requests": 260,
+              "ReadBytes": 0,
+              "WriteBytes": 3919011
+            }
+          },
+          "OriginalRows": 0,
+          "SortRows": 0,
+          "CandidateRows": 0,
+          "ColdMaps": 0,
+          "WarmMaps": 0
+        },
+        "peak_child_bytes": 47751168,
+        "processes": 129,
+        "publication_seconds": 0.667342451,
+        "publication_stages": {
+          "ensure": {
+            "calls": 2,
+            "seconds": 0.228583052
+          },
+          "load": {
+            "calls": 4,
+            "seconds": 0.011506681
+          },
+          "prune": {
+            "calls": 2,
+            "seconds": 0.15586955000000002
+          },
+          "register": {
+            "calls": 2,
+            "seconds": 0.230863556
+          }
+        },
+        "query_seconds": 0.06931791,
+        "reduction_export_seconds": 3.020947109,
+        "retries": 0,
+        "source_bindings": 9
+      },
+      "task_retries": 0,
+      "tasks": 36,
+      "tasks_per_second": 75.35307026440626,
+      "windows": 4,
+      "worker_seconds": 0.477750938,
+      "worker_turns": 8,
+      "workers": 4
+    },
+    {
+      "label": "dispatch-after-four",
+      "arm": "pipeline-four",
+      "child_cpu_seconds": 1.00523,
+      "child_processes": 8,
+      "collections": 9,
+      "conflicts": 0,
+      "exact_memberships": 13303,
+      "inventory_seconds": 1.994129694,
+      "metrics": {
+        "HTTP": {
+          "delete/GET": {
+            "Requests": 45,
+            "ReadBytes": 9405,
+            "WriteBytes": 0
+          },
+          "file/GET": {
+            "Requests": 136,
+            "ReadBytes": 1676784,
+            "WriteBytes": 0
+          },
+          "other/GET": {
+            "Requests": 193,
+            "ReadBytes": 631640,
+            "WriteBytes": 0
+          },
+          "other/HEAD": {
+            "Requests": 117,
+            "ReadBytes": 0,
+            "WriteBytes": 0
+          },
+          "other/PUT": {
+            "Requests": 72,
+            "ReadBytes": 0,
+            "WriteBytes": 594380
+          }
+        },
+        "OriginalRows": 53248,
+        "SortRows": 0,
+        "CandidateRows": 0,
+        "ColdMaps": 0,
+        "WarmMaps": 0
+      },
+      "oracle_digest": "37ba57330263fa4b4e9574c9d2424fbe49f63708e9a4fb4265507ca638dce8a4",
+      "peak_active_process_calls": 4,
+      "peak_child_bytes": 58953728,
+      "pipeline": {
+        "attempts": 129,
+        "budget_subdivisions": 5,
+        "child_cpu_seconds": 6.606321,
+        "control_pool_idle_closes": 0,
+        "control_pool_idle_setting": "12",
+        "control_pool_max_open": 12,
+        "control_pool_wait_count": 0,
+        "control_pool_wait_seconds": 0,
+        "coordinator_turns": 613,
+        "dispatch_trace": {
+          "sql_totals": {
+            "export": {
+              "calls": 1183,
+              "worked": 0,
+              "seconds": 0.269645628
+            },
+            "reduce": {
+              "calls": 3551,
+              "worked": 0,
+              "seconds": 0.772840959
+            },
+            "regroup": {
+              "calls": 5310,
+              "worked": 0,
+              "seconds": 1.0743001470000009
+            },
+            "worker": {
+              "calls": 4446,
+              "worked": 0,
+              "seconds": 1.3897088239999995
+            }
+          },
+          "stages": {
+            "executor/export": {
+              "calls": 19,
+              "worked": 19,
+              "seconds": 1.726231151
+            },
+            "executor/finalize": {
+              "calls": 21,
+              "worked": 21,
+              "seconds": 2.130835443
+            },
+            "executor/merge": {
+              "calls": 55,
+              "worked": 55,
+              "seconds": 5.959523568000001
+            },
+            "executor/project": {
+              "calls": 22,
+              "worked": 22,
+              "seconds": 2.902944028
+            },
+            "executor/split": {
+              "calls": 12,
+              "worked": 12,
+              "seconds": 2.137203948
+            },
+            "export": {
+              "calls": 614,
+              "worked": 18,
+              "seconds": 0.2852567640000004
+            },
+            "reduce": {
+              "calls": 614,
+              "worked": 54,
+              "seconds": 0.8104805240000003
+            },
+            "regroup": {
+              "calls": 614,
+              "worked": 132,
+              "seconds": 1.1408007100000013
+            },
+            "worker": {
+              "calls": 616,
+              "worked": 129,
+              "seconds": 16.347996361
+            }
+          },
+          "top_sql": [
+            {
+              "stage": "worker",
+              "sql": "SELECT b.id FROM lake_admission.count_summary_task_builds b WHERE b.namespace=$1 AND b.id>$2 AND b.state='ready' AND NOT EXISTS(SELECT 1 FROM lake_admission.count_reduction_frontiers f WHERE f.namespace=b.namespace AND f.build=b.id AND f.state='blocked') AND NOT EXISTS(SELECT 1 FROM lake_admission.count_regroup_stages s WHERE s.namespace=b.namespace AND s.build=b.id AND s.state='blocked') AND NOT EXISTS(SELECT 1 FROM lake_admission.count_summary_exports e WHERE e.namespace=b.namespace AND e.build=b.id AND e.state='blocked') AND EXISTS(SELECT 1 FROM lake_admission.count_reduction_jobs j WHERE j.namespace=b.namespace AND j.build=b.id AND j.state!='complete' AND j.ready_at<=clock_timestamp() AND j.lease_until<=clock_timestamp()) ORDER BY b.id LIMIT 1",
+              "calls": 1133,
+              "seconds": 0.44473407099999973
+            },
+            {
+              "stage": "reduce",
+              "sql": "SELECT b.id FROM lake_admission.count_summary_task_builds b LEFT JOIN lake_admission.count_reduction_frontiers f ON f.namespace=b.namespace AND f.build=b.id WHERE b.namespace=$1 AND b.id>$2 AND b.state='ready' AND (f.build IS NULL OR f.state='running' AND EXISTS(SELECT 1 FROM lake_admission.count_reduction_nodes n WHERE n.namespace=b.namespace AND n.build=b.id AND n.runnable)) ORDER BY b.id LIMIT 1",
+              "calls": 1195,
+              "seconds": 0.41629249
+            },
+            {
+              "stage": "regroup",
+              "sql": "SELECT b.id FROM lake_admission.count_summary_task_builds b\nJOIN lake_admission.count_reduction_frontiers m ON m.namespace=b.namespace AND m.build=b.id\nWHERE b.namespace=$1 AND b.id>$2 AND b.state='ready' AND m.state='ready'\nAND NOT EXISTS(SELECT 1 FROM lake_admission.count_regroup_stages s WHERE s.namespace=b.namespace AND s.build=b.id AND (s.state='blocked' OR s.stage='field' AND s.state='ready'))\nAND (EXISTS(SELECT 1 FROM lake_admission.count_regroup_nodes n WHERE n.namespace=b.namespace AND n.build=b.id AND n.runnable)\n OR EXISTS(SELECT 1 FROM lake_admission.count_regroup_stages s WHERE s.namespace=b.namespace AND s.build=b.id AND s.state='seeding')\n OR (SELECT count(*) FROM lake_admission.count_regroup_stages s WHERE s.namespace=b.namespace AND s.build=b.id)<2\n OR ((SELECT count(*) FROM lake_admission.count_regroup_stages s WHERE s.namespace=b.namespace AND s.build=b.id AND s.state='ready')=2\n     AND NOT EXISTS(SELECT 1 FROM lake_admission.count_regroup_stages s WHERE s.namespace=b.namespace AND s.build=b.id AND s.stage='field')))\nORDER BY b.id LIMIT 1",
+              "calls": 1138,
+              "seconds": 0.3697754920000002
+            },
+            {
+              "stage": "export",
+              "sql": "SELECT b.id FROM lake_admission.count_summary_task_builds b JOIN lake_admission.count_regroup_stages s ON s.namespace=b.namespace AND s.build=b.id AND s.stage='field' LEFT JOIN lake_admission.count_summary_exports e ON e.namespace=b.namespace AND e.build=b.id WHERE b.namespace=$1 AND b.id>$2 AND b.state='ready' AND s.state='ready' AND (e.build IS NULL OR e.state='seeding' OR e.state='running' AND e.pending=0) ORDER BY b.id LIMIT 1",
+              "calls": 982,
+              "seconds": 0.20820517300000002
+            },
+            {
+              "stage": "worker",
+              "sql": "SELECT definition,checksum,state,revision,files,last_file,file_root\nFROM lake_admission.count_summary_task_builds WHERE namespace=$1 AND id=$2 FOR SHARE",
+              "calls": 400,
+              "seconds": 0.14626042499999992
+            },
+            {
+              "stage": "worker",
+              "sql": "INSERT INTO lake_admission.count_reduction_objects(namespace,uri,build,job,attempt,source_token,exported) VALUES($1,$2,$3,$4,$5,$6,$7) ON CONFLICT DO NOTHING",
+              "calls": 270,
+              "seconds": 0.11712634199999998
+            },
+            {
+              "stage": "worker",
+              "sql": "begin",
+              "calls": 400,
+              "seconds": 0.10771565000000012
+            },
+            {
+              "stage": "regroup",
+              "sql": "SELECT prefix,first_input,inputs,state,mode,job,output,ref FROM lake_admission.count_regroup_nodes WHERE namespace=$1 AND build=$2 AND stage=$3 AND id=$4",
+              "calls": 654,
+              "seconds": 0.09931141400000015
+            },
+            {
+              "stage": "worker",
+              "sql": "SELECT build=$3 AND job=$4 AND attempt=$5 AND source_token=$6 AND exported=$7 AND state='pending' FROM lake_admission.count_reduction_objects WHERE namespace=$1 AND uri=$2",
+              "calls": 270,
+              "seconds": 0.08810402199999996
+            },
+            {
+              "stage": "worker",
+              "sql": "commit",
+              "calls": 382,
+              "seconds": 0.08008299399999991
+            },
+            {
+              "stage": "regroup",
+              "sql": "UPDATE lake_admission.count_regroup_nodes SET state=$5,mode=$6,job=$7,output=$8,ref=$9,runnable=$10 WHERE namespace=$1 AND build=$2 AND stage=$3 AND id=$4",
+              "calls": 256,
+              "seconds": 0.07144959000000002
+            },
+            {
+              "stage": "regroup",
+              "sql": "SELECT definition,checksum,state,revision,files,last_file,file_root\nFROM lake_admission.count_summary_task_builds WHERE namespace=$1 AND id=$2 FOR UPDATE",
+              "calls": 277,
+              "seconds": 0.070996511
+            }
+          ]
+        },
+        "empty": false,
+        "exact_checks": 11,
+        "metrics": {
+          "HTTP": {
+            "other/GET": {
+              "Requests": 1050,
+              "ReadBytes": 9320112,
+              "WriteBytes": 0
+            },
+            "other/HEAD": {
+              "Requests": 444,
+              "ReadBytes": 0,
+              "WriteBytes": 0
+            },
+            "other/PUT": {
+              "Requests": 260,
+              "ReadBytes": 0,
+              "WriteBytes": 3919013
+            }
+          },
+          "OriginalRows": 0,
+          "SortRows": 0,
+          "CandidateRows": 0,
+          "ColdMaps": 0,
+          "WarmMaps": 0
+        },
+        "peak_child_bytes": 47263744,
+        "processes": 129,
+        "publication_seconds": 1.006945028,
+        "publication_stages": {
+          "ensure": {
+            "calls": 2,
+            "seconds": 0.389906314
+          },
+          "load": {
+            "calls": 4,
+            "seconds": 0.016075662
+          },
+          "prune": {
+            "calls": 2,
+            "seconds": 0.244967038
+          },
+          "register": {
+            "calls": 2,
+            "seconds": 0.31434495
+          }
+        },
+        "query_seconds": 0.104263284,
+        "reduction_export_seconds": 4.754120257,
+        "retries": 0,
+        "source_bindings": 9
+      },
+      "task_retries": 0,
+      "tasks": 36,
+      "tasks_per_second": 45.57076154116087,
+      "windows": 4,
+      "worker_seconds": 0.789980215,
+      "worker_turns": 8,
+      "workers": 4
+    },
+    {
+      "label": "dispatch-control-a",
+      "arm": "pipeline-four",
+      "child_cpu_seconds": 0.990918,
+      "child_processes": 8,
+      "collections": 9,
+      "conflicts": 0,
+      "exact_memberships": 13303,
+      "inventory_seconds": 2.153233309,
+      "metrics": {
+        "HTTP": {
+          "delete/GET": {
+            "Requests": 45,
+            "ReadBytes": 9459,
+            "WriteBytes": 0
+          },
+          "file/GET": {
+            "Requests": 136,
+            "ReadBytes": 1676784,
+            "WriteBytes": 0
+          },
+          "other/GET": {
+            "Requests": 193,
+            "ReadBytes": 631640,
+            "WriteBytes": 0
+          },
+          "other/HEAD": {
+            "Requests": 117,
+            "ReadBytes": 0,
+            "WriteBytes": 0
+          },
+          "other/PUT": {
+            "Requests": 72,
+            "ReadBytes": 0,
+            "WriteBytes": 594380
+          }
+        },
+        "OriginalRows": 53248,
+        "SortRows": 0,
+        "CandidateRows": 0,
+        "ColdMaps": 0,
+        "WarmMaps": 0
+      },
+      "oracle_digest": "37ba57330263fa4b4e9574c9d2424fbe49f63708e9a4fb4265507ca638dce8a4",
+      "peak_active_process_calls": 4,
+      "peak_child_bytes": 57544704,
+      "pipeline": {
+        "attempts": 129,
+        "budget_subdivisions": 5,
+        "child_cpu_seconds": 6.741621,
+        "control_pool_idle_closes": 0,
+        "control_pool_idle_setting": "12",
+        "control_pool_max_open": 12,
+        "control_pool_wait_count": 0,
+        "control_pool_wait_seconds": 0,
+        "coordinator_turns": 836,
+        "dispatch_trace": {
+          "sql_totals": {
+            "export": {
+              "calls": 1512,
+              "worked": 0,
+              "seconds": 0.3308926410000001
+            },
+            "reduce": {
+              "calls": 5688,
+              "worked": 0,
+              "seconds": 0.9936949079999997
+            },
+            "regroup": {
+              "calls": 7631,
+              "worked": 0,
+              "seconds": 1.24890231
+            },
+            "worker": {
+              "calls": 4674,
+              "worked": 0,
+              "seconds": 1.3899855700000008
+            }
+          },
+          "stages": {
+            "executor/export": {
+              "calls": 19,
+              "worked": 19,
+              "seconds": 1.791732941
+            },
+            "executor/finalize": {
+              "calls": 21,
+              "worked": 21,
+              "seconds": 2.2435571690000002
+            },
+            "executor/merge": {
+              "calls": 55,
+              "worked": 55,
+              "seconds": 6.2817906589999986
+            },
+            "executor/project": {
+              "calls": 22,
+              "worked": 22,
+              "seconds": 2.622293275
+            },
+            "executor/split": {
+              "calls": 12,
+              "worked": 12,
+              "seconds": 2.180982964
+            },
+            "export": {
+              "calls": 837,
+              "worked": 18,
+              "seconds": 0.3419741610000003
+            },
+            "reduce": {
+              "calls": 837,
+              "worked": 193,
+              "seconds": 1.0430945609999993
+            },
+            "regroup": {
+              "calls": 837,
+              "worked": 280,
+              "seconds": 1.317206333999999
+            },
+            "worker": {
+              "calls": 758,
+              "worked": 129,
+              "seconds": 16.623918891
+            }
+          },
+          "top_sql": [
+            {
+              "stage": "worker",
+              "sql": "SELECT b.id FROM lake_admission.count_summary_task_builds b WHERE b.namespace=$1 AND b.id>$2 AND b.state='ready' AND NOT EXISTS(SELECT 1 FROM lake_admission.count_reduction_frontiers f WHERE f.namespace=b.namespace AND f.build=b.id AND f.state='blocked') AND NOT EXISTS(SELECT 1 FROM lake_admission.count_regroup_stages s WHERE s.namespace=b.namespace AND s.build=b.id AND s.state='blocked') AND NOT EXISTS(SELECT 1 FROM lake_admission.count_summary_exports e WHERE e.namespace=b.namespace AND e.build=b.id AND e.state='blocked') AND EXISTS(SELECT 1 FROM lake_admission.count_reduction_jobs j WHERE j.namespace=b.namespace AND j.build=b.id AND j.state!='complete' AND j.ready_at<=clock_timestamp() AND j.lease_until<=clock_timestamp()) ORDER BY b.id LIMIT 1",
+              "calls": 1321,
+              "seconds": 0.4794521820000008
+            },
+            {
+              "stage": "regroup",
+              "sql": "SELECT b.id FROM lake_admission.count_summary_task_builds b\nJOIN lake_admission.count_reduction_frontiers m ON m.namespace=b.namespace AND m.build=b.id\nWHERE b.namespace=$1 AND b.id>$2 AND b.state='ready' AND m.state='ready'\nAND NOT EXISTS(SELECT 1 FROM lake_admission.count_regroup_stages s WHERE s.namespace=b.namespace AND s.build=b.id AND (s.state='blocked' OR s.stage='field' AND s.state='ready'))\nAND (EXISTS(SELECT 1 FROM lake_admission.count_regroup_nodes n WHERE n.namespace=b.namespace AND n.build=b.id AND n.runnable)\n OR EXISTS(SELECT 1 FROM lake_admission.count_regroup_stages s WHERE s.namespace=b.namespace AND s.build=b.id AND s.state='seeding')\n OR (SELECT count(*) FROM lake_admission.count_regroup_stages s WHERE s.namespace=b.namespace AND s.build=b.id)<2\n OR ((SELECT count(*) FROM lake_admission.count_regroup_stages s WHERE s.namespace=b.namespace AND s.build=b.id AND s.state='ready')=2\n     AND NOT EXISTS(SELECT 1 FROM lake_admission.count_regroup_stages s WHERE s.namespace=b.namespace AND s.build=b.id AND s.stage='field')))\nORDER BY b.id LIMIT 1",
+              "calls": 1480,
+              "seconds": 0.4303052379999996
+            },
+            {
+              "stage": "reduce",
+              "sql": "SELECT b.id FROM lake_admission.count_summary_task_builds b LEFT JOIN lake_admission.count_reduction_frontiers f ON f.namespace=b.namespace AND f.build=b.id WHERE b.namespace=$1 AND b.id>$2 AND b.state='ready' AND (f.build IS NULL OR f.state='running' AND EXISTS(SELECT 1 FROM lake_admission.count_reduction_nodes n WHERE n.namespace=b.namespace AND n.build=b.id AND n.runnable)) ORDER BY b.id LIMIT 1",
+              "calls": 1568,
+              "seconds": 0.4208179329999998
+            },
+            {
+              "stage": "export",
+              "sql": "SELECT b.id FROM lake_admission.count_summary_task_builds b JOIN lake_admission.count_regroup_stages s ON s.namespace=b.namespace AND s.build=b.id AND s.stage='field' LEFT JOIN lake_admission.count_summary_exports e ON e.namespace=b.namespace AND e.build=b.id WHERE b.namespace=$1 AND b.id>$2 AND b.state='ready' AND s.state='ready' AND (e.build IS NULL OR e.state='seeding' OR e.state='running' AND e.pending=0) ORDER BY b.id LIMIT 1",
+              "calls": 1311,
+              "seconds": 0.2707524430000001
+            },
+            {
+              "stage": "worker",
+              "sql": "SELECT definition,checksum,state,revision,files,last_file,file_root\nFROM lake_admission.count_summary_task_builds WHERE namespace=$1 AND id=$2 FOR SHARE",
+              "calls": 408,
+              "seconds": 0.130078396
+            },
+            {
+              "stage": "regroup",
+              "sql": "SELECT definition,checksum,state,revision,files,last_file,file_root\nFROM lake_admission.count_summary_task_builds WHERE namespace=$1 AND id=$2 FOR UPDATE",
+              "calls": 581,
+              "seconds": 0.1018137890000001
+            },
+            {
+              "stage": "worker",
+              "sql": "begin",
+              "calls": 408,
+              "seconds": 0.09731649099999999
+            },
+            {
+              "stage": "regroup",
+              "sql": "SELECT prefix,first_input,inputs,state,mode,job,output,ref FROM lake_admission.count_regroup_nodes WHERE namespace=$1 AND build=$2 AND stage=$3 AND id=$4",
+              "calls": 829,
+              "seconds": 0.094780325
+            },
+            {
+              "stage": "worker",
+              "sql": "INSERT INTO lake_admission.count_reduction_objects(namespace,uri,build,job,attempt,source_token,exported) VALUES($1,$2,$3,$4,$5,$6,$7) ON CONFLICT DO NOTHING",
+              "calls": 270,
+              "seconds": 0.09471466700000009
+            },
+            {
+              "stage": "worker",
+              "sql": "SELECT build=$3 AND job=$4 AND attempt=$5 AND source_token=$6 AND exported=$7 AND state='pending' FROM lake_admission.count_reduction_objects WHERE namespace=$1 AND uri=$2",
+              "calls": 270,
+              "seconds": 0.08798120099999997
+            },
+            {
+              "stage": "worker",
+              "sql": "commit",
+              "calls": 382,
+              "seconds": 0.08495096900000004
+            },
+            {
+              "stage": "regroup",
+              "sql": "SELECT state,version FROM lake_admission.count_reduction_frontiers WHERE namespace=$1 AND build=$2",
+              "calls": 581,
+              "seconds": 0.073600593
+            }
+          ]
+        },
+        "empty": false,
+        "exact_checks": 11,
+        "metrics": {
+          "HTTP": {
+            "other/GET": {
+              "Requests": 1050,
+              "ReadBytes": 9326202,
+              "WriteBytes": 0
+            },
+            "other/HEAD": {
+              "Requests": 444,
+              "ReadBytes": 0,
+              "WriteBytes": 0
+            },
+            "other/PUT": {
+              "Requests": 260,
+              "ReadBytes": 0,
+              "WriteBytes": 3921107
+            }
+          },
+          "OriginalRows": 0,
+          "SortRows": 0,
+          "CandidateRows": 0,
+          "ColdMaps": 0,
+          "WarmMaps": 0
+        },
+        "peak_child_bytes": 55570432,
+        "processes": 129,
+        "publication_seconds": 0.98819752,
+        "publication_stages": {
+          "ensure": {
+            "calls": 2,
+            "seconds": 0.381691227
+          },
+          "load": {
+            "calls": 4,
+            "seconds": 0.020232959000000002
+          },
+          "prune": {
+            "calls": 2,
+            "seconds": 0.218837304
+          },
+          "register": {
+            "calls": 2,
+            "seconds": 0.320455447
+          }
+        },
+        "query_seconds": 0.126420561,
+        "reduction_export_seconds": 5.013805822,
+        "retries": 0,
+        "source_bindings": 9
+      },
+      "task_retries": 0,
+      "tasks": 36,
+      "tasks_per_second": 49.569457591442635,
+      "windows": 4,
+      "worker_seconds": 0.72625366,
+      "worker_turns": 8,
+      "workers": 4
+    },
+    {
+      "label": "dispatch-treatment-b",
+      "arm": "pipeline-four",
+      "child_cpu_seconds": 1.038531,
+      "child_processes": 8,
+      "collections": 9,
+      "conflicts": 0,
+      "exact_memberships": 13303,
+      "inventory_seconds": 1.955393003,
+      "metrics": {
+        "HTTP": {
+          "delete/GET": {
+            "Requests": 45,
+            "ReadBytes": 9405,
+            "WriteBytes": 0
+          },
+          "file/GET": {
+            "Requests": 136,
+            "ReadBytes": 1676784,
+            "WriteBytes": 0
+          },
+          "other/GET": {
+            "Requests": 193,
+            "ReadBytes": 631532,
+            "WriteBytes": 0
+          },
+          "other/HEAD": {
+            "Requests": 117,
+            "ReadBytes": 0,
+            "WriteBytes": 0
+          },
+          "other/PUT": {
+            "Requests": 72,
+            "ReadBytes": 0,
+            "WriteBytes": 594380
+          }
+        },
+        "OriginalRows": 53248,
+        "SortRows": 0,
+        "CandidateRows": 0,
+        "ColdMaps": 0,
+        "WarmMaps": 0
+      },
+      "oracle_digest": "37ba57330263fa4b4e9574c9d2424fbe49f63708e9a4fb4265507ca638dce8a4",
+      "peak_active_process_calls": 4,
+      "peak_child_bytes": 60641280,
+      "pipeline": {
+        "attempts": 129,
+        "budget_subdivisions": 5,
+        "child_cpu_seconds": 6.765773,
+        "control_pool_idle_closes": 0,
+        "control_pool_idle_setting": "12",
+        "control_pool_max_open": 12,
+        "control_pool_wait_count": 0,
+        "control_pool_wait_seconds": 0,
+        "coordinator_turns": 614,
+        "dispatch_trace": {
+          "sql_totals": {
+            "export": {
+              "calls": 1182,
+              "worked": 0,
+              "seconds": 0.23291038999999994
+            },
+            "reduce": {
+              "calls": 3540,
+              "worked": 0,
+              "seconds": 0.8499448399999993
+            },
+            "regroup": {
+              "calls": 5341,
+              "worked": 0,
+              "seconds": 1.09194582
+            },
+            "worker": {
+              "calls": 4490,
+              "worked": 0,
+              "seconds": 1.386503485
+            }
+          },
+          "stages": {
+            "executor/export": {
+              "calls": 19,
+              "worked": 19,
+              "seconds": 1.776217411
+            },
+            "executor/finalize": {
+              "calls": 21,
+              "worked": 21,
+              "seconds": 2.291691314
+            },
+            "executor/merge": {
+              "calls": 55,
+              "worked": 55,
+              "seconds": 6.202891830999999
+            },
+            "executor/project": {
+              "calls": 22,
+              "worked": 22,
+              "seconds": 2.5578533110000006
+            },
+            "executor/split": {
+              "calls": 12,
+              "worked": 12,
+              "seconds": 2.198536023
+            },
+            "export": {
+              "calls": 615,
+              "worked": 18,
+              "seconds": 0.24136149400000004
+            },
+            "reduce": {
+              "calls": 615,
+              "worked": 53,
+              "seconds": 0.8845798840000005
+            },
+            "regroup": {
+              "calls": 615,
+              "worked": 134,
+              "seconds": 1.160678674000001
+            },
+            "worker": {
+              "calls": 639,
+              "worked": 129,
+              "seconds": 16.546785908000032
+            }
+          },
+          "top_sql": [
+            {
+              "stage": "worker",
+              "sql": "SELECT b.id FROM lake_admission.count_summary_task_builds b WHERE b.namespace=$1 AND b.id>$2 AND b.state='ready' AND NOT EXISTS(SELECT 1 FROM lake_admission.count_reduction_frontiers f WHERE f.namespace=b.namespace AND f.build=b.id AND f.state='blocked') AND NOT EXISTS(SELECT 1 FROM lake_admission.count_regroup_stages s WHERE s.namespace=b.namespace AND s.build=b.id AND s.state='blocked') AND NOT EXISTS(SELECT 1 FROM lake_admission.count_summary_exports e WHERE e.namespace=b.namespace AND e.build=b.id AND e.state='blocked') AND EXISTS(SELECT 1 FROM lake_admission.count_reduction_jobs j WHERE j.namespace=b.namespace AND j.build=b.id AND j.state!='complete' AND j.ready_at<=clock_timestamp() AND j.lease_until<=clock_timestamp()) ORDER BY b.id LIMIT 1",
+              "calls": 1177,
+              "seconds": 0.48492429399999976
+            },
+            {
+              "stage": "reduce",
+              "sql": "SELECT b.id FROM lake_admission.count_summary_task_builds b LEFT JOIN lake_admission.count_reduction_frontiers f ON f.namespace=b.namespace AND f.build=b.id WHERE b.namespace=$1 AND b.id>$2 AND b.state='ready' AND (f.build IS NULL OR f.state='running' AND EXISTS(SELECT 1 FROM lake_admission.count_reduction_nodes n WHERE n.namespace=b.namespace AND n.build=b.id AND n.runnable)) ORDER BY b.id LIMIT 1",
+              "calls": 1198,
+              "seconds": 0.45960090799999925
+            },
+            {
+              "stage": "regroup",
+              "sql": "SELECT b.id FROM lake_admission.count_summary_task_builds b\nJOIN lake_admission.count_reduction_frontiers m ON m.namespace=b.namespace AND m.build=b.id\nWHERE b.namespace=$1 AND b.id>$2 AND b.state='ready' AND m.state='ready'\nAND NOT EXISTS(SELECT 1 FROM lake_admission.count_regroup_stages s WHERE s.namespace=b.namespace AND s.build=b.id AND (s.state='blocked' OR s.stage='field' AND s.state='ready'))\nAND (EXISTS(SELECT 1 FROM lake_admission.count_regroup_nodes n WHERE n.namespace=b.namespace AND n.build=b.id AND n.runnable)\n OR EXISTS(SELECT 1 FROM lake_admission.count_regroup_stages s WHERE s.namespace=b.namespace AND s.build=b.id AND s.state='seeding')\n OR (SELECT count(*) FROM lake_admission.count_regroup_stages s WHERE s.namespace=b.namespace AND s.build=b.id)<2\n OR ((SELECT count(*) FROM lake_admission.count_regroup_stages s WHERE s.namespace=b.namespace AND s.build=b.id AND s.state='ready')=2\n     AND NOT EXISTS(SELECT 1 FROM lake_admission.count_regroup_stages s WHERE s.namespace=b.namespace AND s.build=b.id AND s.stage='field')))\nORDER BY b.id LIMIT 1",
+              "calls": 1141,
+              "seconds": 0.35588073600000014
+            },
+            {
+              "stage": "export",
+              "sql": "SELECT b.id FROM lake_admission.count_summary_task_builds b JOIN lake_admission.count_regroup_stages s ON s.namespace=b.namespace AND s.build=b.id AND s.stage='field' LEFT JOIN lake_admission.count_summary_exports e ON e.namespace=b.namespace AND e.build=b.id WHERE b.namespace=$1 AND b.id>$2 AND b.state='ready' AND s.state='ready' AND (e.build IS NULL OR e.state='seeding' OR e.state='running' AND e.pending=0) ORDER BY b.id LIMIT 1",
+              "calls": 981,
+              "seconds": 0.19533351299999996
+            },
+            {
+              "stage": "worker",
+              "sql": "SELECT definition,checksum,state,revision,files,last_file,file_root\nFROM lake_admission.count_summary_task_builds WHERE namespace=$1 AND id=$2 FOR SHARE",
+              "calls": 400,
+              "seconds": 0.12895487500000002
+            },
+            {
+              "stage": "worker",
+              "sql": "INSERT INTO lake_admission.count_reduction_objects(namespace,uri,build,job,attempt,source_token,exported) VALUES($1,$2,$3,$4,$5,$6,$7) ON CONFLICT DO NOTHING",
+              "calls": 270,
+              "seconds": 0.11843400600000006
+            },
+            {
+              "stage": "regroup",
+              "sql": "SELECT prefix,first_input,inputs,state,mode,job,output,ref FROM lake_admission.count_regroup_nodes WHERE namespace=$1 AND build=$2 AND stage=$3 AND id=$4",
+              "calls": 659,
+              "seconds": 0.09736391500000006
+            },
+            {
+              "stage": "worker",
+              "sql": "SELECT build=$3 AND job=$4 AND attempt=$5 AND source_token=$6 AND exported=$7 AND state='pending' FROM lake_admission.count_reduction_objects WHERE namespace=$1 AND uri=$2",
+              "calls": 270,
+              "seconds": 0.09360797
+            },
+            {
+              "stage": "worker",
+              "sql": "begin",
+              "calls": 400,
+              "seconds": 0.087075247
+            },
+            {
+              "stage": "worker",
+              "sql": "commit",
+              "calls": 382,
+              "seconds": 0.07753837300000006
+            },
+            {
+              "stage": "regroup",
+              "sql": "UPDATE lake_admission.count_regroup_nodes SET state=$5,mode=$6,job=$7,output=$8,ref=$9,runnable=$10 WHERE namespace=$1 AND build=$2 AND stage=$3 AND id=$4",
+              "calls": 257,
+              "seconds": 0.067338239
+            },
+            {
+              "stage": "regroup",
+              "sql": "SELECT n.id FROM lake_admission.count_regroup_nodes n WHERE n.namespace=$1 AND n.build=$2 AND n.stage=$3 AND n.runnable AND EXISTS(SELECT 1 FROM lake_admission.count_regroup_stages s WHERE s.namespace=n.namespace AND s.build=n.build AND s.stage=n.stage AND s.state='running') ORDER BY n.id LIMIT 1",
+              "calls": 389,
+              "seconds": 0.05987398300000003
+            }
+          ]
+        },
+        "empty": false,
+        "exact_checks": 11,
+        "metrics": {
+          "HTTP": {
+            "other/GET": {
+              "Requests": 1050,
+              "ReadBytes": 9320108,
+              "WriteBytes": 0
+            },
+            "other/HEAD": {
+              "Requests": 444,
+              "ReadBytes": 0,
+              "WriteBytes": 0
+            },
+            "other/PUT": {
+              "Requests": 260,
+              "ReadBytes": 0,
+              "WriteBytes": 3919011
+            }
+          },
+          "OriginalRows": 0,
+          "SortRows": 0,
+          "CandidateRows": 0,
+          "ColdMaps": 0,
+          "WarmMaps": 0
+        },
+        "peak_child_bytes": 46809088,
+        "processes": 129,
+        "publication_seconds": 1.066570144,
+        "publication_stages": {
+          "ensure": {
+            "calls": 2,
+            "seconds": 0.398279659
+          },
+          "load": {
+            "calls": 4,
+            "seconds": 0.017013632
+          },
+          "prune": {
+            "calls": 2,
+            "seconds": 0.247654553
+          },
+          "register": {
+            "calls": 2,
+            "seconds": 0.346369084
+          }
+        },
+        "query_seconds": 0.101191132,
+        "reduction_export_seconds": 4.840492132,
+        "retries": 0,
+        "source_bindings": 9
+      },
+      "task_retries": 0,
+      "tasks": 36,
+      "tasks_per_second": 46.1616638091571,
+      "windows": 4,
+      "worker_seconds": 0.779867904,
+      "worker_turns": 8,
+      "workers": 4
+    },
+    {
+      "label": "dispatch-control-c",
+      "arm": "pipeline-four",
+      "child_cpu_seconds": 1.007712,
+      "child_processes": 8,
+      "collections": 9,
+      "conflicts": 0,
+      "exact_memberships": 13303,
+      "inventory_seconds": 1.948107689,
+      "metrics": {
+        "HTTP": {
+          "delete/GET": {
+            "Requests": 45,
+            "ReadBytes": 9405,
+            "WriteBytes": 0
+          },
+          "file/GET": {
+            "Requests": 136,
+            "ReadBytes": 1676784,
+            "WriteBytes": 0
+          },
+          "other/GET": {
+            "Requests": 193,
+            "ReadBytes": 631640,
+            "WriteBytes": 0
+          },
+          "other/HEAD": {
+            "Requests": 117,
+            "ReadBytes": 0,
+            "WriteBytes": 0
+          },
+          "other/PUT": {
+            "Requests": 72,
+            "ReadBytes": 0,
+            "WriteBytes": 594380
+          }
+        },
+        "OriginalRows": 53248,
+        "SortRows": 0,
+        "CandidateRows": 0,
+        "ColdMaps": 0,
+        "WarmMaps": 0
+      },
+      "oracle_digest": "37ba57330263fa4b4e9574c9d2424fbe49f63708e9a4fb4265507ca638dce8a4",
+      "peak_active_process_calls": 4,
+      "peak_child_bytes": 60821504,
+      "pipeline": {
+        "attempts": 129,
+        "budget_subdivisions": 5,
+        "child_cpu_seconds": 6.553593,
+        "control_pool_idle_closes": 0,
+        "control_pool_idle_setting": "12",
+        "control_pool_max_open": 12,
+        "control_pool_wait_count": 0,
+        "control_pool_wait_seconds": 0,
+        "coordinator_turns": 845,
+        "dispatch_trace": {
+          "sql_totals": {
+            "export": {
+              "calls": 1480,
+              "worked": 0,
+              "seconds": 0.2841734410000004
+            },
+            "reduce": {
+              "calls": 5677,
+              "worked": 0,
+              "seconds": 0.9097636920000003
+            },
+            "regroup": {
+              "calls": 7666,
+              "worked": 0,
+              "seconds": 1.3031725239999996
+            },
+            "worker": {
+              "calls": 4570,
+              "worked": 0,
+              "seconds": 1.267074369
+            }
+          },
+          "stages": {
+            "executor/export": {
+              "calls": 19,
+              "worked": 19,
+              "seconds": 1.7481175020000002
+            },
+            "executor/finalize": {
+              "calls": 21,
+              "worked": 21,
+              "seconds": 2.202119417
+            },
+            "executor/merge": {
+              "calls": 55,
+              "worked": 55,
+              "seconds": 6.043365899999999
+            },
+            "executor/project": {
+              "calls": 22,
+              "worked": 22,
+              "seconds": 2.7192325660000005
+            },
+            "executor/split": {
+              "calls": 12,
+              "worked": 12,
+              "seconds": 2.6125895799999994
+            },
+            "export": {
+              "calls": 846,
+              "worked": 18,
+              "seconds": 0.2931334790000001
+            },
+            "reduce": {
+              "calls": 846,
+              "worked": 192,
+              "seconds": 0.9494692539999997
+            },
+            "regroup": {
+              "calls": 846,
+              "worked": 283,
+              "seconds": 1.387406556000001
+            },
+            "worker": {
+              "calls": 709,
+              "worked": 129,
+              "seconds": 16.720726319000025
+            }
+          },
+          "top_sql": [
+            {
+              "stage": "regroup",
+              "sql": "SELECT b.id FROM lake_admission.count_summary_task_builds b\nJOIN lake_admission.count_reduction_frontiers m ON m.namespace=b.namespace AND m.build=b.id\nWHERE b.namespace=$1 AND b.id>$2 AND b.state='ready' AND m.state='ready'\nAND NOT EXISTS(SELECT 1 FROM lake_admission.count_regroup_stages s WHERE s.namespace=b.namespace AND s.build=b.id AND (s.state='blocked' OR s.stage='field' AND s.state='ready'))\nAND (EXISTS(SELECT 1 FROM lake_admission.count_regroup_nodes n WHERE n.namespace=b.namespace AND n.build=b.id AND n.runnable)\n OR EXISTS(SELECT 1 FROM lake_admission.count_regroup_stages s WHERE s.namespace=b.namespace AND s.build=b.id AND s.state='seeding')\n OR (SELECT count(*) FROM lake_admission.count_regroup_stages s WHERE s.namespace=b.namespace AND s.build=b.id)<2\n OR ((SELECT count(*) FROM lake_admission.count_regroup_stages s WHERE s.namespace=b.namespace AND s.build=b.id AND s.state='ready')=2\n     AND NOT EXISTS(SELECT 1 FROM lake_admission.count_regroup_stages s WHERE s.namespace=b.namespace AND s.build=b.id AND s.stage='field')))\nORDER BY b.id LIMIT 1",
+              "calls": 1471,
+              "seconds": 0.4748063319999996
+            },
+            {
+              "stage": "reduce",
+              "sql": "SELECT b.id FROM lake_admission.count_summary_task_builds b LEFT JOIN lake_admission.count_reduction_frontiers f ON f.namespace=b.namespace AND f.build=b.id WHERE b.namespace=$1 AND b.id>$2 AND b.state='ready' AND (f.build IS NULL OR f.state='running' AND EXISTS(SELECT 1 FROM lake_admission.count_reduction_nodes n WHERE n.namespace=b.namespace AND n.build=b.id AND n.runnable)) ORDER BY b.id LIMIT 1",
+              "calls": 1575,
+              "seconds": 0.45441127800000014
+            },
+            {
+              "stage": "worker",
+              "sql": "SELECT b.id FROM lake_admission.count_summary_task_builds b WHERE b.namespace=$1 AND b.id>$2 AND b.state='ready' AND NOT EXISTS(SELECT 1 FROM lake_admission.count_reduction_frontiers f WHERE f.namespace=b.namespace AND f.build=b.id AND f.state='blocked') AND NOT EXISTS(SELECT 1 FROM lake_admission.count_regroup_stages s WHERE s.namespace=b.namespace AND s.build=b.id AND s.state='blocked') AND NOT EXISTS(SELECT 1 FROM lake_admission.count_summary_exports e WHERE e.namespace=b.namespace AND e.build=b.id AND e.state='blocked') AND EXISTS(SELECT 1 FROM lake_admission.count_reduction_jobs j WHERE j.namespace=b.namespace AND j.build=b.id AND j.state!='complete' AND j.ready_at<=clock_timestamp() AND j.lease_until<=clock_timestamp()) ORDER BY b.id LIMIT 1",
+              "calls": 1232,
+              "seconds": 0.43715441499999963
+            },
+            {
+              "stage": "export",
+              "sql": "SELECT b.id FROM lake_admission.count_summary_task_builds b JOIN lake_admission.count_regroup_stages s ON s.namespace=b.namespace AND s.build=b.id AND s.stage='field' LEFT JOIN lake_admission.count_summary_exports e ON e.namespace=b.namespace AND e.build=b.id WHERE b.namespace=$1 AND b.id>$2 AND b.state='ready' AND s.state='ready' AND (e.build IS NULL OR e.state='seeding' OR e.state='running' AND e.pending=0) ORDER BY b.id LIMIT 1",
+              "calls": 1279,
+              "seconds": 0.2249689920000004
+            },
+            {
+              "stage": "worker",
+              "sql": "SELECT definition,checksum,state,revision,files,last_file,file_root\nFROM lake_admission.count_summary_task_builds WHERE namespace=$1 AND id=$2 FOR SHARE",
+              "calls": 405,
+              "seconds": 0.13576559299999988
+            },
+            {
+              "stage": "regroup",
+              "sql": "SELECT definition,checksum,state,revision,files,last_file,file_root\nFROM lake_admission.count_summary_task_builds WHERE namespace=$1 AND id=$2 FOR UPDATE",
+              "calls": 586,
+              "seconds": 0.10536827799999998
+            },
+            {
+              "stage": "regroup",
+              "sql": "SELECT prefix,first_input,inputs,state,mode,job,output,ref FROM lake_admission.count_regroup_nodes WHERE namespace=$1 AND build=$2 AND stage=$3 AND id=$4",
+              "calls": 839,
+              "seconds": 0.09864224399999993
+            },
+            {
+              "stage": "worker",
+              "sql": "INSERT INTO lake_admission.count_reduction_objects(namespace,uri,build,job,attempt,source_token,exported) VALUES($1,$2,$3,$4,$5,$6,$7) ON CONFLICT DO NOTHING",
+              "calls": 270,
+              "seconds": 0.0969658430000001
+            },
+            {
+              "stage": "worker",
+              "sql": "SELECT build=$3 AND job=$4 AND attempt=$5 AND source_token=$6 AND exported=$7 AND state='pending' FROM lake_admission.count_reduction_objects WHERE namespace=$1 AND uri=$2",
+              "calls": 270,
+              "seconds": 0.08654219399999995
+            },
+            {
+              "stage": "worker",
+              "sql": "begin",
+              "calls": 405,
+              "seconds": 0.08205219800000005
+            },
+            {
+              "stage": "regroup",
+              "sql": "SELECT state,version FROM lake_admission.count_reduction_frontiers WHERE namespace=$1 AND build=$2",
+              "calls": 586,
+              "seconds": 0.072102033
+            },
+            {
+              "stage": "regroup",
+              "sql": "UPDATE lake_admission.count_regroup_nodes SET state=$5,mode=$6,job=$7,output=$8,ref=$9,runnable=$10 WHERE namespace=$1 AND build=$2 AND stage=$3 AND id=$4",
+              "calls": 256,
+              "seconds": 0.06611802599999997
+            }
+          ]
+        },
+        "empty": false,
+        "exact_checks": 11,
+        "metrics": {
+          "HTTP": {
+            "other/GET": {
+              "Requests": 1050,
+              "ReadBytes": 9321961,
+              "WriteBytes": 0
+            },
+            "other/HEAD": {
+              "Requests": 444,
+              "ReadBytes": 0,
+              "WriteBytes": 0
+            },
+            "other/PUT": {
+              "Requests": 260,
+              "ReadBytes": 0,
+              "WriteBytes": 3919453
+            }
+          },
+          "OriginalRows": 0,
+          "SortRows": 0,
+          "CandidateRows": 0,
+          "ColdMaps": 0,
+          "WarmMaps": 0
+        },
+        "peak_child_bytes": 46149632,
+        "processes": 129,
+        "publication_seconds": 1.001074011,
+        "publication_stages": {
+          "ensure": {
+            "calls": 2,
+            "seconds": 0.379962191
+          },
+          "load": {
+            "calls": 4,
+            "seconds": 0.020097351
+          },
+          "prune": {
+            "calls": 2,
+            "seconds": 0.229240779
+          },
+          "register": {
+            "calls": 2,
+            "seconds": 0.326592096
+          }
+        },
+        "query_seconds": 0.086745956,
+        "reduction_export_seconds": 4.962457727,
+        "retries": 0,
+        "source_bindings": 9
+      },
+      "task_retries": 0,
+      "tasks": 36,
+      "tasks_per_second": 47.539344826192675,
+      "windows": 4,
+      "worker_seconds": 0.757267483,
+      "worker_turns": 8,
+      "workers": 4
+    }
+  ]
+}

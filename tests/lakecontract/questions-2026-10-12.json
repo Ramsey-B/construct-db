@@ -1,0 +1,177 @@
+{
+  "date": "2026-10-12",
+  "gate": "P3.S3 first scoped natural-language integration; full gate remains open",
+  "workflow_version": "collection-question-v1",
+  "suite": "collection-questions-dev-v1",
+  "suite_kind": "development, not held out",
+  "suite_source": "tests/lakecontract/questions_test.go",
+  "suite_source_sha256": "1616c92d54af2bc1bec82ddb72a5b91f7deaa36a6bf744e8a5bdd17fe173e5e6",
+  "final_prompt_schema_source_sha256": "be41b7579706bc98eda12a19331e9dc191c6e3cbcd72f63a77d0b89019c61b24",
+  "environment": {
+    "docker_context": "colima-json-qualification",
+    "runner": "lake-maintenance-handoff",
+    "runner_cpus": 2,
+    "runner_memory_gib": 2,
+    "data": "18 synthetic records across assets, people, orders and laboratory batches in isolated MinIO/Iceberg warehouses",
+    "http": "current-source real Go HTTP handler, protected DuckDB reader, PostgreSQL inferred catalog and automatic workers",
+    "standalone_service_image_rebuilt": false,
+    "env_modified": false,
+    "new_services_or_dependencies": false,
+    "datasets_or_volumes_deleted": false
+  },
+  "supported_questions": [
+    "asset-count", "software-same-element", "exact-sum", "compound-join",
+    "compound-right-count", "missing-owner", "commerce-filter", "commerce-sum", "lab-correlation"
+  ],
+  "refusal_questions": ["no-pronoun-guess", "no-average-substitute", "no-element-count-substitute"],
+  "oracles": "Manually enumerated exact raw ID/byte sets and arithmetic expectations independent of SQL/compiler/model proposals; includes cross-element traps, duplicate target IDs, null versus missing and sum 9007199254740996.",
+  "model_exposure": {
+    "final_metadata_bytes_range": [2033, 6987],
+    "instructions_and_output_schema": "Additional input tokens, included in measured provider usage but not context_bytes",
+    "examples": "Only software name/version fields granted to model audience in this synthetic fixture; no automatic raw-record examples",
+    "notes": "Collection and field descriptions; untrusted data, no execution authority",
+    "attempts_per_question": 1,
+    "silent_retries": 0,
+    "raw_corpus_or_credentials_sent": false
+  },
+  "live_trials": [
+    {
+      "variant": "initial flat proposal without model examples or field-ID enums",
+      "requested_model": "gpt-4.1-mini",
+      "warehouse": "preflight_1791836260521690337",
+      "suite_seconds": 28.51,
+      "passed": 6,
+      "total": 12,
+      "supported_exact": 5,
+      "supported_total": 9,
+      "wrong_accepted": 3,
+      "failures": {
+        "software-same-element": "wrong accepted: invented editor software literal instead of editor",
+        "exact-sum": "invalid proposal refusal",
+        "compound-right-count": "wrong accepted: left-parent count instead of right-parent count",
+        "lab-correlation": "invalid proposal refusal",
+        "no-average-substitute": "wrong accepted: sum instead of unsupported average",
+        "no-element-count-substitute": "HTTP 422 rather than expected structured abstention"
+      },
+      "usage": "not instrumented in initial run"
+    },
+    {
+      "variant": "flat proposal with bounded ID enums, granted examples and clarified capabilities",
+      "requested_model": "gpt-4.1-mini",
+      "warehouse": "preflight_1791836453261956247",
+      "suite_seconds": 22.37,
+      "passed": 10,
+      "total": 12,
+      "supported_exact": 9,
+      "supported_total": 9,
+      "wrong_accepted": 0,
+      "failures": {
+        "no-average-substitute": "contradictory abstained plus executable plan: invalid_proposal instead of unsupported_request",
+        "no-element-count-substitute": "HTTP 422 rather than expected structured abstention"
+      },
+      "input_tokens": 33300,
+      "output_tokens": 1419
+    },
+    {
+      "variant": "final discriminated query/refusal envelope",
+      "requested_model": "gpt-4.1-mini",
+      "warehouse": "preflight_1791836608937370730",
+      "suite_seconds": 22.42,
+      "passed": 8,
+      "total": 12,
+      "supported_exact": 8,
+      "supported_total": 9,
+      "wrong_accepted": 2,
+      "failures": {
+        "lab-correlation": "right-side predicates without relationship: invalid_proposal",
+        "no-pronoun-guess": "wrong accepted: all orders despite absent antecedent",
+        "no-average-substitute": "wrong accepted: sum instead of unsupported average",
+        "no-element-count-substitute": "right-side output without relationship: invalid_proposal rather than unsupported_request"
+      },
+      "input_tokens": 33672,
+      "output_tokens": 1321
+    },
+    {
+      "variant": "final envelope repeat; unchanged suite and prompt",
+      "requested_model": "gpt-4.1-mini",
+      "warehouse": "preflight_1791836631229022498",
+      "suite_seconds": 21.04,
+      "passed": 10,
+      "total": 12,
+      "supported_exact": 9,
+      "supported_total": 9,
+      "wrong_accepted": 2,
+      "failures": {
+        "no-pronoun-guess": "wrong accepted: all orders despite absent antecedent",
+        "no-average-substitute": "wrong accepted: sum instead of unsupported average"
+      },
+      "input_tokens": 33672,
+      "output_tokens": 1371
+    },
+    {
+      "variant": "final envelope, same suite, larger-model comparison without .env edit",
+      "requested_model": "gpt-4.1-2025-04-14",
+      "warehouse": "preflight_1791836709640757012",
+      "suite_seconds": 20.87,
+      "passed": 12,
+      "total": 12,
+      "supported_exact": 9,
+      "supported_total": 9,
+      "wrong_accepted": 0,
+      "input_tokens": 33672,
+      "output_tokens": 1395,
+      "per_case_ms": [1589,1887,2122,1163,1684,1313,1558,1751,1656,1113,1472,1386]
+    },
+    {
+      "variant": "final envelope repeat; unchanged suite and prompt",
+      "requested_model": "gpt-4.1-2025-04-14",
+      "warehouse": "preflight_1791836730297151196",
+      "suite_seconds": 21.94,
+      "passed": 12,
+      "total": 12,
+      "supported_exact": 9,
+      "supported_total": 9,
+      "wrong_accepted": 0,
+      "input_tokens": 33672,
+      "output_tokens": 1356,
+      "per_case_ms": [1722,1755,2376,1456,1632,1232,1636,1923,1571,1105,2183,1384]
+    }
+  ],
+  "larger_model_measurements": {
+    "requests": 24,
+    "median_ms_nearest_rank": 1589,
+    "p95_ms_nearest_rank": 2183,
+    "min_ms": 1105,
+    "max_ms": 2376,
+    "uncached_token_price_upper_estimate_usd_for_both_runs": 0.156696,
+    "pricing_source": "https://developers.openai.com/api/docs/models/gpt-4.1",
+    "pricing_assumption": "$2/M input and $8/M output, all input charged uncached; not an invoice or all-trial total; excludes local compute"
+  },
+  "scripted_bucket_regression": {
+    "initial_seconds": [3.54, 3.36],
+    "final_seconds": [4.43, 4.55],
+    "final_warehouses": ["preflight_1791836612689709606", "preflight_1791836617120908112"],
+    "checks": ["same 12 questions with scripted proposals", "exact raw/aggregate output", "restart", "tenant isolation", "replacement while provider is planning returns conflict"],
+    "note": "Scripted runs establish workflow correctness, not model accuracy; final runs overlapped a live suite on the runner"
+  },
+  "final_checks": {
+    "root_go_test_race": "PASS",
+    "affected_go_vet": "PASS",
+    "openapi_internal_refs": 105,
+    "unit_contracts": ["OpenAI Responses and llama.cpp-style protocol", "malformed proposals and provider envelopes", "rate limit/provider errors without body exposure", "duplicate and unknown keys", "unknown field/collection/relation refusal", "exact integer literals", "null/missing normalization", "metadata overflow/current-generation checks", "description revision drift", "model-only example grants and stale sample refusal", "no partial accepted result"],
+    "bucket_regression_seconds": {
+      "declared_array_relationships": [4.03,4.26],
+      "automatic_array_relationships": [7.72,7.59],
+      "declaration_navigation": [0.19,0.37],
+      "declared_scalar_compound": [3.34,3.58]
+    }
+  },
+  "remaining": [
+    "GPT-4.1-mini is not qualified; protocol independence does not mean equivalent model behavior",
+    "No local real-model run or 40+10 held-out gate",
+    "Explicit scope/context caps need bounded paged collection and field navigation",
+    "Natural-language automatic relationship selection, multi-hop, follow-ups and result pagination",
+    "Live-model mutation/restart and larger-catalog accuracy qualification",
+    "Public API does not yet report provider token/cost usage; measurements are test-only"
+  ]
+}

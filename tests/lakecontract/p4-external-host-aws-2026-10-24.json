@@ -1,0 +1,255 @@
+{
+  "version": "p4-external-host-aws-v3",
+  "status": "failed_query_deadline_after_larger_v2_layout_passed",
+  "environment": {
+    "provider": "AWS",
+    "region": "us-west-2",
+    "instance_type": "m7g.xlarge",
+    "application_cpus": 4,
+    "application_memory_bytes": 4294967296,
+    "duckdb_memory_bytes": 268435456,
+    "bucket_service": "Amazon S3",
+    "catalog": "Lakekeeper 0.14.0 colocated on the EC2 host",
+    "control": "PostgreSQL 16 colocated on the EC2 host",
+    "credentials": "EC2 instance profile for Lakekeeper and DuckDB; no static S3 key",
+    "network": "No inbound security-group rules; AWS Systems Manager operation"
+  },
+  "cost_controls": {
+    "ec2_rate_usd_per_hour": "0.1632",
+    "public_ipv4_rate_usd_per_hour": "0.005",
+    "root_volume_gib": 32,
+    "automatic_shutdown_minutes": 240,
+    "s3_expiration_days": 2,
+    "terraform_resources_destroyed_after_evidence": 10
+  },
+  "attempts": [
+    {
+      "name": "v1_default_admission",
+      "status": "failed_admission_capacity",
+      "elapsed_ms": 937660,
+      "completed_records": 9984,
+      "s3_objects": 629,
+      "s3_bytes": 499132668,
+      "evidence": "p4-external-host-v1-failure-2026-10-23.json"
+    },
+    {
+      "name": "v2_raw_retained",
+      "status": "failed_relationship_validation",
+      "warehouse": "preflight_1792821162097178911",
+      "published_records": 65536,
+      "records_per_collection": 16384,
+      "s3_objects": 2410,
+      "s3_bytes": 3681320030,
+      "schema": {
+        "collections_complete": 4,
+        "records_profiled_per_collection": 16384,
+        "source_units_per_collection": 137,
+        "pending_ranges": 0
+      },
+      "required_relationships_ready": 0,
+      "required_relationships": 3,
+      "cause": "Exact relationship validation repeatedly hit the fixed 20-second QueryReader execution timeout while decoding the raw multi-GiB population. Four validation jobs exhausted retry policy with INTERRUPT/context deadline errors."
+    },
+    {
+      "name": "v2_scalar_and_subtree_projections",
+      "status": "failed_relationship_validation",
+      "warehouse": "preflight_1792825095776978856",
+      "elapsed_ms": 2233970,
+      "published_records": 65536,
+      "records_per_collection": 16384,
+      "publication_workers": 4,
+      "publication_batch_records": 120,
+      "s3_objects": 2317,
+      "s3_bytes": 3508031831,
+      "schema": {
+        "collections_complete": 4,
+        "records_profiled_per_collection": 16384,
+        "source_units_per_collection": 137,
+        "pending_ranges": 0
+      },
+      "nomination": {
+        "bounded_kmv_string_candidates": 4,
+        "required_candidates_present": 3,
+        "boolean_candidates": 0
+      },
+      "validation": {
+        "required_relationships_ready": 0,
+        "required_relationships": 3,
+        "terminal_failed_jobs": 2,
+        "retry_jobs_at_test_deadline": 2,
+        "observed_attempt_wall_time_seconds": "approximately 20.6 per exact validation attempt",
+        "failure": "context deadline exceeded / DuckDB INTERRUPT during lake source checks"
+      },
+      "queries": {
+        "executed": 0,
+        "required": 8,
+        "reason": "The gate correctly refused to execute through candidate-only relationships."
+      },
+      "resource_samples": {
+        "runner_cpu_percent": 257.2,
+        "runner_memory": "455.1 MiB / 4 GiB",
+        "oom_exit_observed": false
+      }
+    },
+    {
+      "name": "v3_metadata_first_relationship_authority",
+      "status": "failed_query_deadline",
+      "warehouse": "preflight_1792828467981307864",
+      "elapsed_ms": 1723340,
+      "published_records": 65536,
+      "records_per_collection": 16384,
+      "publication_workers": 4,
+      "publication_batch_records": 120,
+      "s3_objects_before_teardown": 2286,
+      "s3_bytes_before_teardown": 3445315858,
+      "schema": {
+        "collections_complete": 4,
+        "records_profiled_per_collection": 16384,
+        "source_units_per_collection": 137
+      },
+      "authority": {
+        "policy_version": "weighted-overlap-sketch-v1",
+        "system_inferred_edges": 4,
+        "required_relationships_ready": 3,
+        "required_relationships": 3,
+        "boolean_noise_executable": 0,
+        "boolean_noise_total": 3,
+        "persisted_edge_window_ms": 405,
+        "exact_population_scan_required": false,
+        "matched_sketch_keys_per_edge": 127,
+        "score_range": [0.9206702503733629, 0.9345279720279721],
+        "note": "The fourth edge connects two child collections through their common device key; it is not a labelled boolean/noise control."
+      },
+      "queries": {
+        "executed_exact": 0,
+        "required": 8,
+        "first_shape": "broad-count over the three-edge graph",
+        "failure": "HTTP 504 deadline_exceeded under the unchanged 20-second reader limit",
+        "wrong_answers": 0
+      },
+      "result_log": "qualification-results/p4-external-20261024T075427Z.log"
+    },
+    {
+      "name": "v4_online_automatic_maintenance",
+      "status": "stopped_after_measured_compaction_floor_before_queries",
+      "warehouse": "preflight_1792831565919360340",
+      "records_per_collection": 16384,
+      "publication_workers": 4,
+      "maintenance_identity": "EC2 instance-profile provider chain; no static S3 credentials",
+      "source_files_per_collection": 137,
+      "settled_live_files_per_collection": [37, 37, 38, 37],
+      "input_budget_bytes_per_job": 29360128,
+      "write_budget_bytes_per_job": 33554432,
+      "s3_objects_at_stop": 4355,
+      "s3_bytes_at_stop": 8143987452,
+      "queries": {
+        "executed_exact": 0,
+        "reason": "The initial seven-file acceptance target was below the fixed policy's measured file-size floor; the run was stopped rather than waiting for the phase deadline."
+      },
+      "terraform_resources_destroyed_after_evidence": 10
+    },
+    {
+      "name": "v5_measured_larger_v1_floor",
+      "status": "failed_query_deadline",
+      "warehouse": "preflight_1792838934540267810",
+      "seed_elapsed_ms": 1214828,
+      "records_per_collection": 16384,
+      "settled_live_files": {
+        "asset_groups": 39,
+        "assets": 37,
+        "packages": 40,
+        "principals": 37
+      },
+      "queries": {
+        "executed_exact": 0,
+        "required": 8,
+        "first_shape": "broad-count over the three-edge graph",
+        "projection_stage_ms": 7411,
+        "source_check_ms": 79,
+        "matching_ms": 12860,
+        "failure": "HTTP 504 just beyond the unchanged 20-second reader limit",
+        "wrong_answers": 0
+      },
+      "interpretation": "The remaining first-query cost is compact-array staging plus exact matching over the fragmented S3 layout, not schema retrieval, relationship authority or scalar coverage probing.",
+      "result_log": "qualification-results/p4-external-20261024T104854Z.log",
+      "terraform_resources_destroyed_after_evidence": 10
+    },
+    {
+      "name": "v6_larger_v2_with_legacy_attempt_timeout",
+      "status": "stopped_after_repeated_bounded_maintenance_timeouts",
+      "warehouse": "preflight_1792841070563793147",
+      "data_layout": "larger-v2",
+      "input_budget_bytes_per_job": 67108864,
+      "write_budget_bytes_per_job": 83886080,
+      "maintenance_attempt_deadline_seconds": 10,
+      "observed_control_state": {
+        "collections_with_v3_job": 4,
+        "completed_jobs": 0,
+        "attempts_per_collection_range": [2, 3]
+      },
+      "interpretation": "The larger fixed byte window could not complete remote S3 read/rewrite/upload/CAS inside the legacy ten-second maintenance envelope. The run was stopped early rather than consuming the 40-minute phase allowance.",
+      "query_limits_changed": false,
+      "terraform_resources_destroyed_after_evidence": 10
+    },
+    {
+      "name": "v7_larger_v2_corrected_attempt_envelope",
+      "status": "failed_query_deadline_after_layout_and_schema_passed",
+      "warehouse": "preflight_1792841714857756434",
+      "elapsed_ms": 1425280,
+      "seed_elapsed_ms": 1148076,
+      "published_records": 65536,
+      "records_per_collection": 16384,
+      "data_layout": "larger-v2",
+      "settled_live_files": {
+        "asset_groups": 15,
+        "assets": 14,
+        "packages": 14,
+        "principals": 15
+      },
+      "maintenance": {
+        "final_v3_jobs_complete": 4,
+        "attempts_per_final_job": 1,
+        "attempt_deadline_seconds": 30,
+        "input_budget_bytes_per_job": 67108864,
+        "write_budget_bytes_per_job": 83886080
+      },
+      "schema": {
+        "collections_complete": 4,
+        "requested_refresh_version": 176,
+        "completed_refresh_version": 176,
+        "attempts_per_collection": 2,
+        "note": "Each collection incurred one bounded cold interruption and then completed."
+      },
+      "queries": {
+        "executed_exact": 0,
+        "required": 8,
+        "first_shape": "broad-count over the three-edge graph",
+        "projection_stage_ms": 5674,
+        "source_check_ms": 80,
+        "matching_until_deadline_ms": 14539,
+        "failure": "HTTP 504 at the unchanged 20-second reader limit",
+        "wrong_answers": 0,
+        "note": "Matching was interrupted by the deadline; 14,539 ms is the remaining envelope consumed, not a completed matching latency."
+      },
+      "interpretation": "The replay-bound tier fixed remote maintenance progress and met the frozen file-count target. It reduced compact-array staging by about 1.7 seconds versus v5, but the exact multi-join matching statement still did not finish inside the remaining envelope.",
+      "result_log": "qualification-results/p4-external-20261024T113514Z.log",
+      "terraform_resources_destroyed_after_evidence": 10
+    }
+  ],
+  "decision": {
+    "result_retained": true,
+    "accuracy_gate_changed": false,
+    "reader_deadline_raised": false,
+    "reader_memory_raised": false,
+    "relationship_thresholds_changed": false,
+    "next": "Do not spend on another identical AWS run. Retain the 20-second reader and 256-MiB DuckDB limits. First measure the unfinished matching statement to completion in a diagnostic lane, identify its remote opens/operator costs, and remove work through the existing query/projection contracts. Requalify locally, then rerun this exact AWS gate. Relationship strengthening/veto and broader calibration remain separate work."
+  },
+  "non_claims": [
+    "S3/Iceberg publication, bounded automatic maintenance, the 16-file layout target, complete schema profiling and required relationship authority passed on the latest rung; the integrated query gate did not.",
+    "The S3 byte total includes data and Iceberg metadata because the test failed before the Parquet-metadata-only measurement.",
+    "No 5-TB or 50-TB extrapolation is supported by this failed 4-GiB qualification.",
+    "The S3 object/byte total includes the source artifact, data, Iceberg metadata and the result log because the query failed before the Parquet-only measurement was logged.",
+    "The matching duration is censored by the 20-second query deadline and is not a completed latency measurement.",
+    "The disposable warehouses and all ten Terraform-managed AWS resources were destroyed after each evidence capture."
+  ]
+}

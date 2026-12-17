@@ -1,0 +1,91 @@
+{
+  "date": "2026-11-09",
+  "gate": "P4.V bounded typed-data replacement step 4: application wiring and protected prepared-source admission",
+  "status": "pass_local_application_and_lifecycle; metadata_retirement_and_broader_concurrency_before_cost_comparison",
+  "implementation": {
+    "startup": "collectionhost.Open qualifies the Trino reader before constructing registration-aware maintenance; existing worker group starts the registrar for Trino with background workers enabled",
+    "api_only": "No background registration or maintenance dependencies; query ownership recovery still runs and published registrations remain readable",
+    "receipts": "At most 128 configured-bucket artifact HEADs; validates all paths before I/O, rejects duplicates, binds size/ETag/version/row count with receipt hash; no payload hashing/copy",
+    "credentials": "Uses configured static MinIO credentials or existing AWS instance-role profile with refreshing SDK credentials; no cloud calls in these tests",
+    "selection": "Bounded owner lookup offers only complete exact captured artifact/source registrations; actual compiler-selected prepared sources are verified against authoritative native UUID/head/marker before and after execution",
+    "fallback": "Pending/absent registrations, record results and unsupported fields retain raw execution; valid prepared coverage failure allows one same-cut raw retry without another model call; corruption remains an error",
+    "strategy": "Internal query result strategy trino_prepared_snapshot_v1 identifies actual prepared use, including mixed prepared/raw plans; raw-only results retain trino_raw_snapshot_v1",
+    "lifecycle": "Reuses existing root ownership, query pins, qualified remote journal and unregister-before-reclamation; no new service, engine, storage format or durable queue"
+  },
+  "environment": {
+    "docker_context": "colima-json-capacity",
+    "services": "Existing local PostgreSQL, MinIO and Iceberg REST catalog; disposable Trino 483 coordinator and Go/native runner",
+    "trino_cpus": 2,
+    "trino_memory_limit_bytes": 2147483648,
+    "runner_cpus": 2,
+    "runner_memory_limit_bytes": 3221225472,
+    "component_warehouse": "trino-summary",
+    "application_warehouse": "prepared_host",
+    "application_bucket": "prepared-host",
+    "cloud_and_model_calls": 0,
+    "cleanup": "Removed this turn's two stopped disposable containers and temporary catalog config; restored the three existing services to stopped. Named volumes, images, the dedicated local bucket/warehouse and retained fixtures are preserved."
+  },
+  "production_reader_lifecycle": {
+    "command": "go test -race ./internal/lakerecords -run '^TestProjectionRegistrationLifecycle$|^TestTrinoPreparedAdmission$|^TestProjectionArtifactReceipts$' -count=1 -v -timeout=150s",
+    "schema": "registration_1794266139210321042",
+    "lifecycle_seconds": 4.41,
+    "package_seconds": 5.546,
+    "exact_answers": 8,
+    "checks": [
+      "Existing typed payload/manifest lifecycle fixture now invokes TrinoQueryReader.Execute, rather than passing prepared descriptors directly to the compiler",
+      "Count/sum exactness across old/current/replacement/cleanup with trino_prepared_snapshot_v1; the raw native table does not exist, so this cannot silently pass by scanning raw",
+      "A real child runs journaled native CREATE then is SIGKILLed before UUID checkpoint; a second preparer is blocked until qualified retirement proves the earlier operation complete",
+      "Late creator checkpoint after recovery rejects; committed-page lost reply reuses saved exact receipts",
+      "Automatic replacement discovery and old/current query-pin/remote-use protection survive",
+      "Unregister reply-loss recovery and physical deletion of only the old manifest and unshared child pass",
+      "Ready-source admission rejects mismatched source snapshot, origin, retirement, pending receipt, cursor, rows and unsafe table names; pending/missing sources yield raw fallback and protected historical roots remain usable",
+      "Receipt tests reject oversized/empty/duplicate/wrong-bucket/negative-row inputs before HEAD, bind version changes and reject missing identities or HEAD failure"
+    ]
+  },
+  "application_http": {
+    "command": "PREPARED_HOST_TEST=1 go test ./internal/collectionhost -run '^TestPreparedHostHTTP$' -count=1 -v -timeout=180s",
+    "tenant": "prepared_host_1794266292154722849",
+    "seconds": 12.58,
+    "package_seconds": 12.600,
+    "exact_answers": 4,
+    "writes": 2,
+    "checks": [
+      "Full Config.Open with the same ordinary core/additional workers as the application; HTTP writes only, no direct control-state mutations or manually stepped preparation",
+      "Automatic inferred schema and native registration publish for the initial record and its full replacement",
+      "Exact sums 7 then 11, plus original JSON byte preservation through raw-record fallback",
+      "Read-only coordinator query inventory confirms completed queries used each ready prepared table with FOR VERSION AS OF",
+      "Registration-aware reclamation is wired by the same application startup path; actual physical cleanup semantics remain covered by the lifecycle gate"
+    ],
+    "race_repeat": {
+      "command": "PREPARED_HOST_TEST=1 go test -race ./internal/collectionhost -run '^TestPreparedHostHTTP$|^TestMaintenanceConfiguration$' -count=1 -v -timeout=180s",
+      "tenant": "prepared_host_1794266369183791424",
+      "seconds": 9.17,
+      "package_seconds": 10.224,
+      "result": "pass; 4/4 exact answers and startup checks",
+      "shutdown_observation": "One background registration-deferred log occurred during cancellation; workers drained and the test passed. No claim of zero transient background errors."
+    }
+  },
+  "regression": {
+    "affected_packages": "go test ./internal/queryspec ./internal/execution/trino ./internal/lakerecords ./internal/collectionhost ./tests/architecture -count=1 -timeout=180s: pass; lakerecords 43.029s",
+    "vet": "go vet ./internal/lakerecords ./internal/collectionhost ./internal/execution/trino: pass",
+    "root_compile": "go test -p 2 ./... -run '^$' -timeout=90s: pass (compile only)",
+    "protected_raw_live": "TestTrinoQueryProtectedIceberg passed in 12.33s, including signed pages/replacement/restart and registered-query process kill",
+    "startup_negatives": "API-only Trino skips registration dependencies; a background Trino cleaner without a qualified registrar rejects construction"
+  },
+  "initial_fixture_failures": [
+    "Native runner was accidentally built from the library package instead of ./cmd/lake-compact; corrected executable target, no product change",
+    "Admission unit fixture omitted its required collection parent row; added the parent",
+    "Legacy hyphenated component warehouse is not a valid application namespace; application now uses a separate valid prepared_host warehouse",
+    "Reusing a bucket already owned without a prefix caused catalog storage-overlap rejection; dedicated prepared-host bucket created through the local S3 API",
+    "Fixture occurrence table lacked its mandatory physical-generation suffix; corrected to prepared_host_occurrences_v1"
+  ],
+  "limits_and_next": [
+    "This is exact local scripted execution, not live-model accuracy or a new throughput/capacity benchmark",
+    "HTTP fixture has one collection and replacement; compound/multi-join compiler evidence is retained from the earlier interop gate, not represented as new HTTP multi-join evidence",
+    "Creator SIGKILL is real; append/unregister interruption still uses method reply-loss tests. Broader overlapping readers/writers/registrars and concurrent late callbacks need qualification",
+    "The one-shot raw coverage retry is implemented; the live HTTP test qualifies raw-record fallback, not an injected prepared-coverage miss",
+    "Native unregister still leaves metadata objects; exact owned metadata retirement/retention is next, never DROP or orphan purge of shared payloads",
+    "Mixed old/new cleaner upgrades, AWS role execution and sustained backfill remain unqualified; no dependency or engine pivot and DuckDB default unchanged",
+    "Repeat the frozen same-data engine comparison only after remaining cleanup/concurrency gates, including preparation and cleanup costs"
+  ]
+}

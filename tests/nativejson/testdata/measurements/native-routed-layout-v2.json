@@ -1,0 +1,419 @@
+{
+  "canonical_ddl": "CREATE TABLE `records` (\n  `tenant` varchar(128) NOT NULL,\n  `collection` varchar(128) NOT NULL,\n  `id` varchar(256) NOT NULL,\n  `scope` varchar(64) AS (sha2(concat(hex(`tenant`), ':', hex(`collection`)), 256)) NOT NULL,\n  `revision` bigint NOT NULL,\n  `deleted` boolean NOT NULL,\n  `raw` text NOT NULL,\n  `doc` variant\u003cPROPERTIES (\"variant_max_subcolumns_count\" = \"64\",\"variant_enable_typed_paths_to_sparse\" = \"false\",\"variant_max_sparse_column_statistics_size\" = \"10000\",\"variant_sparse_hash_shard_count\" = \"1\")\u003e NULL,\n  `projection` varchar(64) NOT NULL,\n  `schema_tags` variant\u003cPROPERTIES (\"variant_max_subcolumns_count\" = \"64\",\"variant_enable_typed_paths_to_sparse\" = \"false\",\"variant_max_sparse_column_statistics_size\" = \"10000\",\"variant_sparse_hash_shard_count\" = \"1\")\u003e NULL,\n  `coverage` array\u003ctext\u003e NULL,\n  INDEX coverage_tokens (`coverage`) USING INVERTED\n) ENGINE=OLAP\nUNIQUE KEY(`tenant`, `collection`, `id`, `scope`)\nCOMMENT 'jsonstorage.native.records/routed_v1'\nPARTITION BY LIST (`scope`)\n(PARTITION s48788b51a73b2648312e52e4702aebae610e2d0b VALUES IN (\"48788b51a73b2648312e52e4702aebae610e2d0b3d8a764f12bfce1fba028c0a\"),\nPARTITION s5d1c27c4fac4c669fa2b9d333a322a8f462cebcd VALUES IN (\"5d1c27c4fac4c669fa2b9d333a322a8f462cebcd5ad7e279ae23e8c1d2c1464f\"),\nPARTITION s9e71a4299e8ba531fc56d3b8371cae7482dd5689 VALUES IN (\"9e71a4299e8ba531fc56d3b8371cae7482dd5689f9f13065cd78a457dd5312b5\"),\nPARTITION scb469867c612356d4e7c71663fc7c61d28d5c62c VALUES IN (\"cb469867c612356d4e7c71663fc7c61d28d5c62c4cad838fa11c08c9b685d126\"),\nPARTITION sefc4be47ddcb6b9ff87c1d050b0de380100c5411 VALUES IN (\"efc4be47ddcb6b9ff87c1d050b0de380100c5411c0858bf44f92a5a38ecc3e1c\"))\nDISTRIBUTED BY HASH(`tenant`, `collection`, `id`) BUCKETS 2\nPROPERTIES (\n\"replication_allocation\" = \"tag.location.default: 3\",\n\"min_load_replica_num\" = \"2\",\n\"is_being_synced\" = \"false\",\n\"storage_medium\" = \"hdd\",\n\"storage_format\" = \"V2\",\n\"inverted_index_storage_format\" = \"V3\",\n\"enable_unique_key_merge_on_write\" = \"true\",\n\"light_schema_change\" = \"true\",\n\"function_column.sequence_col\" = \"revision\",\n\"disable_auto_compaction\" = \"false\",\n\"group_commit_interval_ms\" = \"10000\",\n\"group_commit_data_bytes\" = \"134217728\",\n\"enable_mow_light_delete\" = \"false\"\n);",
+  "coverage_refusal": true,
+  "escaped_raw_exact": true,
+  "hosted_model_calls": 0,
+  "immutable_replay": true,
+  "layout": "jsonstorage.native.records/routed_v1",
+  "migration_implemented": false,
+  "namespace": "nativejson_routed_dlr64geys1q0",
+  "passed": true,
+  "production_qualified": false,
+  "queries": [
+    {
+      "exact": true,
+      "plan": {
+        "collection": "sources",
+        "output": "left",
+        "mode": "sum",
+        "sum_field": "amount"
+      },
+      "pruned_scans": 1,
+      "strategy": "raw_json_baseline"
+    },
+    {
+      "exact": true,
+      "plan": {
+        "collection": "sources",
+        "output": "left",
+        "mode": "sum",
+        "sum_field": "amount",
+        "predicates": [
+          {
+            "side": "left",
+            "field": "app",
+            "op": "eq",
+            "value": "editor"
+          },
+          {
+            "side": "left",
+            "field": "version",
+            "op": "eq",
+            "value": "2"
+          }
+        ]
+      },
+      "pruned_scans": 1,
+      "strategy": "raw_json_baseline"
+    },
+    {
+      "exact": true,
+      "plan": {
+        "collection": "",
+        "relation": "owner",
+        "output": "left",
+        "mode": "sum",
+        "sum_field": "amount",
+        "predicates": [
+          {
+            "side": "left",
+            "field": "app",
+            "op": "eq",
+            "value": "editor"
+          },
+          {
+            "side": "left",
+            "field": "version",
+            "op": "eq",
+            "value": "2"
+          }
+        ]
+      },
+      "pruned_scans": 2,
+      "strategy": "raw_json_baseline"
+    },
+    {
+      "exact": true,
+      "plan": {
+        "collection": "sources",
+        "output": "left",
+        "mode": "records"
+      },
+      "pruned_scans": 1,
+      "strategy": "raw_json_baseline"
+    },
+    {
+      "exact": true,
+      "plan": {
+        "collection": "",
+        "relation": "owner",
+        "output": "right",
+        "mode": "records",
+        "predicates": [
+          {
+            "side": "left",
+            "field": "app",
+            "op": "eq",
+            "value": "editor"
+          },
+          {
+            "side": "left",
+            "field": "version",
+            "op": "eq",
+            "value": "2"
+          }
+        ]
+      },
+      "pruned_scans": 2,
+      "strategy": "raw_json_baseline"
+    },
+    {
+      "exact": true,
+      "plan": {
+        "collection": "sources",
+        "output": "left",
+        "mode": "sum",
+        "sum_field": "amount"
+      },
+      "pruned_scans": 1,
+      "strategy": "raw_json_baseline"
+    },
+    {
+      "exact": true,
+      "plan": {
+        "collection": "sources",
+        "output": "left",
+        "mode": "sum",
+        "sum_field": "amount",
+        "predicates": [
+          {
+            "side": "left",
+            "field": "app",
+            "op": "eq",
+            "value": "editor"
+          },
+          {
+            "side": "left",
+            "field": "version",
+            "op": "eq",
+            "value": "2"
+          }
+        ]
+      },
+      "pruned_scans": 1,
+      "strategy": "raw_json_baseline"
+    },
+    {
+      "exact": true,
+      "plan": {
+        "collection": "",
+        "relation": "owner",
+        "output": "left",
+        "mode": "sum",
+        "sum_field": "amount",
+        "predicates": [
+          {
+            "side": "left",
+            "field": "app",
+            "op": "eq",
+            "value": "editor"
+          },
+          {
+            "side": "left",
+            "field": "version",
+            "op": "eq",
+            "value": "2"
+          }
+        ]
+      },
+      "pruned_scans": 2,
+      "strategy": "raw_json_baseline"
+    },
+    {
+      "exact": true,
+      "plan": {
+        "collection": "sources",
+        "output": "left",
+        "mode": "records"
+      },
+      "pruned_scans": 1,
+      "strategy": "raw_json_baseline"
+    },
+    {
+      "exact": true,
+      "plan": {
+        "collection": "",
+        "relation": "owner",
+        "output": "right",
+        "mode": "records",
+        "predicates": [
+          {
+            "side": "left",
+            "field": "app",
+            "op": "eq",
+            "value": "editor"
+          },
+          {
+            "side": "left",
+            "field": "version",
+            "op": "eq",
+            "value": "2"
+          }
+        ]
+      },
+      "pruned_scans": 2,
+      "strategy": "raw_json_baseline"
+    },
+    {
+      "exact": true,
+      "plan": {
+        "collection": "sources",
+        "output": "left",
+        "mode": "sum",
+        "sum_field": "amount"
+      },
+      "pruned_scans": 1,
+      "strategy": "native_scalar_columns"
+    },
+    {
+      "exact": true,
+      "plan": {
+        "collection": "sources",
+        "output": "left",
+        "mode": "sum",
+        "sum_field": "amount",
+        "predicates": [
+          {
+            "side": "left",
+            "field": "app",
+            "op": "eq",
+            "value": "editor"
+          },
+          {
+            "side": "left",
+            "field": "version",
+            "op": "eq",
+            "value": "2"
+          }
+        ]
+      },
+      "pruned_scans": 1,
+      "strategy": "native_array_subtree"
+    },
+    {
+      "exact": true,
+      "plan": {
+        "collection": "",
+        "relation": "owner",
+        "output": "left",
+        "mode": "sum",
+        "sum_field": "amount",
+        "predicates": [
+          {
+            "side": "left",
+            "field": "app",
+            "op": "eq",
+            "value": "editor"
+          },
+          {
+            "side": "left",
+            "field": "version",
+            "op": "eq",
+            "value": "2"
+          }
+        ]
+      },
+      "pruned_scans": 2,
+      "strategy": "native_array_subtree"
+    },
+    {
+      "exact": true,
+      "plan": {
+        "collection": "sources",
+        "output": "left",
+        "mode": "records"
+      },
+      "pruned_scans": 1,
+      "strategy": "raw_json_baseline"
+    },
+    {
+      "exact": true,
+      "plan": {
+        "collection": "",
+        "relation": "owner",
+        "output": "right",
+        "mode": "records",
+        "predicates": [
+          {
+            "side": "left",
+            "field": "app",
+            "op": "eq",
+            "value": "editor"
+          },
+          {
+            "side": "left",
+            "field": "version",
+            "op": "eq",
+            "value": "2"
+          }
+        ]
+      },
+      "pruned_scans": 2,
+      "strategy": "raw_json_baseline"
+    },
+    {
+      "exact": true,
+      "plan": {
+        "collection": "sources",
+        "output": "left",
+        "mode": "sum",
+        "sum_field": "amount"
+      },
+      "pruned_scans": 2,
+      "strategy": "native_scalar_columns"
+    },
+    {
+      "exact": true,
+      "plan": {
+        "collection": "sources",
+        "output": "left",
+        "mode": "sum",
+        "sum_field": "amount",
+        "predicates": [
+          {
+            "side": "left",
+            "field": "app",
+            "op": "eq",
+            "value": "editor"
+          },
+          {
+            "side": "left",
+            "field": "version",
+            "op": "eq",
+            "value": "2"
+          }
+        ]
+      },
+      "pruned_scans": 2,
+      "strategy": "native_array_subtree"
+    },
+    {
+      "exact": true,
+      "plan": {
+        "collection": "",
+        "relation": "owner",
+        "output": "left",
+        "mode": "sum",
+        "sum_field": "amount",
+        "predicates": [
+          {
+            "side": "left",
+            "field": "app",
+            "op": "eq",
+            "value": "editor"
+          },
+          {
+            "side": "left",
+            "field": "version",
+            "op": "eq",
+            "value": "2"
+          }
+        ]
+      },
+      "pruned_scans": 4,
+      "strategy": "native_array_subtree"
+    },
+    {
+      "exact": true,
+      "plan": {
+        "collection": "sources",
+        "output": "left",
+        "mode": "records"
+      },
+      "pruned_scans": 1,
+      "strategy": "raw_json_baseline"
+    },
+    {
+      "exact": true,
+      "plan": {
+        "collection": "",
+        "relation": "owner",
+        "output": "right",
+        "mode": "records",
+        "predicates": [
+          {
+            "side": "left",
+            "field": "app",
+            "op": "eq",
+            "value": "editor"
+          },
+          {
+            "side": "left",
+            "field": "version",
+            "op": "eq",
+            "value": "2"
+          }
+        ]
+      },
+      "pruned_scans": 2,
+      "strategy": "raw_json_baseline"
+    }
+  ],
+  "scripted_pipeline": {
+    "data": {
+      "complete": true,
+      "count": 8,
+      "sum": "36"
+    },
+    "profile_records": 0,
+    "profile_bytes": 0,
+    "context_bytes": 647,
+    "model_calls": 3,
+    "strategy": "native_scalar_columns",
+    "metadata_shards": 24,
+    "metadata_rows": 174,
+    "discovery_context_bytes": 180,
+    "metadata_bytes": 16834,
+    "review": "independent_intent_agreement"
+  }
+}

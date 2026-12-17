@@ -1,0 +1,49 @@
+{
+  "gate": "P3.S3 scale-out prerequisite: guarded deployed collection host",
+  "result": "passed real-process crash recovery and built-image retained-volume restart",
+  "implementation": {
+    "command": "json-collections supervise launches one trusted serve child with QueryRuntime",
+    "ownership": "NewProcessAdmission and NewProcessQueryReader share the inherited guard across foreground queries, publication, schema inference and validation warmup; independent engine gates remain",
+    "deployment": "Collection image defaults to supervise; Compose retains a private named local guard volume and restarts failed supervisors",
+    "shutdown": "SIGTERM first drains HTTP/workers; bounded fallback kills/reaps the child before reconciliation",
+    "safety": "No timer-based retirement, copied guard state, remote leases or unguarded fallback"
+  },
+  "real_process_crash": {
+    "log": "collection-guard-recovery-thread-fixed-2026-10-17.log",
+    "test": "TestLakeCollectionGuardRecovery",
+    "seconds": 4.74,
+    "warehouse": "preflight_1792253526027823295",
+    "checks": [
+      "Actual authenticated raw GET paused at S3 GET with an observed registered execution use",
+      "Killed supervisor; replacement using original directory leaves live child protection intact over multiple recovery passes",
+      "Other API continues returning exact original bytes including integer 9007199254740993",
+      "SIGKILL exact child using pidfd; interrupted request explicitly fails",
+      "Replacement supervisor automatically removes only the proven-exited owner's uses and guard file",
+      "Graceful replacement stop and new process restart return exact original bytes"
+    ]
+  },
+  "guarded_roles": {
+    "log": "collection-guard-recovery-private-2026-10-17.log",
+    "test": "TestLakeCollectionReplicaRoles",
+    "seconds": 3.90,
+    "warehouse": "preflight_1792253473035262930",
+    "checks": "4 initial writes plus replacement, 6 exact array-filtered queries, cursor continuation after origin exit, separate background stop/restart; all serving processes supervised"
+  },
+  "startup_refusals": {
+    "log": "collection-guard-startup-2026-10-17.log",
+    "seconds": 0.28,
+    "passed": ["missing guard directory", "non-private permissions", "invalid domain", "forged owner without inherited guard"],
+    "checks": "No missing-directory recreation, extra owner or unguarded fallback"
+  },
+  "image_restart": "collection-guard-container-2026-10-17.json",
+  "image_build": "collection-guard-image-2026-10-17.log",
+  "final_control_cleanup": {"test_warehouses": 6, "remaining_owners": 0, "remaining_query_uses": 0, "remaining_mutation_uses": 0},
+  "regressions": ["Go collectionhost/cmd/lakerecords tests", "collectionhost race tests", "Linux QueryGuard/QueryRuntime/ProcessAdmission tests", "go vet changed packages", "Compose config validation"],
+  "initial_failures_preserved": [
+    {"log": "collection-guard-recovery-run-2026-10-17.log", "cause": "Harness used ordinary t.TempDir permissions and invalid numeric-only guard domains; production refused startup. Corrected fixtures and Compose default domain, no relaxed guard validation."},
+    {"log": "collection-guard-recovery-private-2026-10-17.log", "cause": "Fault harness searched only process-leader children; Go launched child on another OS thread. Corrected test to enumerate thread children and pin target with pidfd. Guarded role test passed in this run."},
+    {"cause": "Fresh collection image build found pre-existing missing modelwire COPY; fixed both collection and preflight Dockerfiles. Collection image rebuild passed; full preflight image rebuild not run."}
+  ],
+  "runtime": "One 4-CPU/16-GiB local VM; fault tests in existing 2-CPU/2-GiB container; image restart in new 2-CPU/1-GiB container. New stopped image container/guard volume retained, original service states restored; no bucket deletion or model calls.",
+  "remaining": "Private cross-VM endpoint connectivity and frozen one-vs-two query-replica capacity/failure comparison. Same-kernel restart evidence does not qualify whole-host reboot or independent-hardware capacity. Guard boot mismatch remains fail-closed."
+}

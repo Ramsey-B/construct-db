@@ -1,0 +1,34 @@
+{
+  "date": "2026-11-10",
+  "purpose": "Qualify conditional derived-file publication under the user-approved exclusive ConstructDB ownership contract, preserving API CRUD",
+  "result": "PASS_FINITE_PUBLICATION_GATE",
+  "contract": "API create/read/full replacement/delete remain supported. Direct edits to database bucket files are unsupported. This is not server-enforced protection against administrators.",
+  "implementation": {
+    "file": "internal/lakerecords/projection_publish.go",
+    "sha256": "222663937a5372da14c424d36422d3860a5ffb12ce7637102f4a40e1139ea47c",
+    "routes": ["scalar and typed per-unit files", "single-file artifact fallback", "root manifest"],
+    "behavior": "Private local COPY output; bounded-memory SHA-256; conditional PUT or conditional multipart completion with SHA-256 checksums; retry recovery requires matching producer digest and byte length; no direct bucket COPY fallback when publisher is absent",
+    "cost": "One changed output staged on local disk and read for hashing/upload; multipart file sections do not allocate part-sized Go buffers. Worker-crash staging cleanup and incomplete multipart lifecycle policy remain deployment obligations."
+  },
+  "local_minio": {
+    "test": "internal/lakerecords/projection_publish_live_test.go",
+    "test_sha256": "6e191cad54d2d8ac2be11fcff48d6e94fe958796d08a531d9f5b60478a9a3ae9",
+    "command": "PROJECTION_PUBLICATION_MINIO_TEST=1 go test ./internal/lakerecords -run 'TestProjectionConditional|TestProjectionPublicationStages' -v -count=1 -timeout=60s",
+    "reported_live_test_seconds": 1.02,
+    "package_seconds": 2.063,
+    "exit_code": 0,
+    "cases": ["two different concurrent writers produce one winner with exact retained bytes", "same-byte retry succeeds", "multipart collision preserves existing object", "failed multipart attempt is aborted", "multipart creation succeeds", "validated scalar and typed Parquet files publish"],
+    "fixture": "New disposable bucket and unique key prefix on existing local MinIO; synthetic local credentials; exact test objects and bucket removed",
+    "initial_test_failure": "An unprefixed multipart listing returned three unrelated historical upload keys despite targeting the new bucket. The test now lists its unique prefix. Those unrelated uploads were not aborted or deleted."
+  },
+  "unit_cases": ["lost successful PUT response", "lost successful multipart completion response", "different-content collision rejection", "invalid target rejection", "cancelled upload refusal", "validation failure never uploads", "normal/failure staging cleanup", "missing publisher fails closed", "multipart part failure aborts"],
+  "regression": {
+    "full_suite": "go test ./... -count=1 -timeout=180s passed after granting local HTTP-test-server permission; this run preceded the final explicit checksum addition, whose focused tests passed afterward",
+    "static_checks": "go vet ./... passed on final code",
+    "opt_in_tests": "Other opt-in live/AWS/model tests remain skipped; this is not a newly run integrated CRUD/load/LLM gate"
+  },
+  "historical_failure_preserved": "prepared-read-binding-2026-11-10.json still rejects server-enforced MinIO write-once policy; user approval changes the supported ownership contract, not that result",
+  "runtime_changes": "Source and documentation updated; existing application containers not redeployed; foreground guards and default engine unchanged",
+  "not_demonstrated": ["complete source/cross-unit coverage", "legacy artifact eligibility", "enforced read-only query credentials", "publisher/reclaimer race acceptance", "prunable native SQL integration", "end-to-end scale acceptance"],
+  "cost": {"aws_calls": 0, "model_calls": 0, "new_services": 0}
+}

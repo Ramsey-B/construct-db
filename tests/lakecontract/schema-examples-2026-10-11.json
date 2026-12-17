@@ -1,0 +1,42 @@
+{
+  "date": "2026-10-11 America/Boise",
+  "gate": "P3.S1 bounded automatic schema examples and explicit exposure policy",
+  "implementation": {
+    "profile_version": "json-profile-v4",
+    "private_evidence_version": "json-profile-kmv-v4",
+    "algorithm": "bottom3-sha256-json-spelling-v1",
+    "capacity_per_field": 3,
+    "max_encoded_scalar_bytes": 128,
+    "selection": "Deterministic distinct scalar JSON spellings ranked by SHA256, exact-value equality and tie-break. Not frequency or row sampling. Nulls/containers excluded; oversized encoded values skipped whole.",
+    "precision": "Encoded JSON scalars carried as strings. Numeric token spelling/precision preserved; decoded string content preserved, not original escape spelling.",
+    "population": "Eligible and inspected occurrence counts, complete/partial/uninspected/not_applicable inspection coverage; independent truncation flag for more than three inspected spellings. Never exact query authority or a declared enum.",
+    "persistence": "Existing private unit/partition checkpoints and indexed catalog fields. Automatic inference maintains candidates; requests read one indexed field and validate matching generation/current captured cut without a raw sampling scan.",
+    "privacy": "Summary() and ordinary HTTP field search omit examples. SummaryWithExamples/internal catalog ports are trusted sensitive metadata, not direct model inputs. Dedicated endpoint defaults to 403; host grants must scope principal, tenant, collection, field and caller/model audience. Deny-or-expose, not automatic PII redaction. No hosted model calls.",
+    "migration": "Same-cut catalogs and checkpoint epochs rebuild automatically; stop old inference writers. Raw v1/v2/v3 structural profiles remain accepted. No new table/service or raw rewrite. Field budget charge includes retained samples. Current evidence retirement is not WAL/backup erasure."
+  },
+  "race_enabled_integration": {
+    "command": "/tmp/lake-schema-test -test.run '^(TestLakeCollectionHTTPWorkflow|TestLakeSchemaNativeUnits|TestLakeIncrementalSchema|TestLakeSchemaIndexedCatalog|TestLakeAutomaticSchemaQuery|TestLakeSchemaIncompleteRefuses)$' -test.v -test.count=2 -test.timeout=180s",
+    "TestLakeCollectionHTTPWorkflow": {
+      "seconds": [6.00, 5.96],
+      "example_subtest_seconds": [1.11, 1.11],
+      "warehouses": ["preflight_1791778195999584266", "preflight_1791778219802666007"],
+      "assertions": "Real HTTP writes automatically produce indexed examples. Exact 9007199254740993 and 1.2300e+45 tokens, literal/nested array paths, booleans, oversized strings and null fields. Ordinary search has no values. Explicit caller grant; default/model/other-tenant denial and immediate subsequent-request revocation. Examples persist through fresh server/repository/reader. With inference paused, published replace/delete makes old examples refuse. After restart/reinference, old generation refuses, retired numeric field refuses, surviving values contain only survivor. Exact count remains one; original raw bytes unchanged. Existing arrays/numeric/cardinality/ambiguous-data tests pass."
+    },
+    "TestLakeSchemaNativeUnits": {"seconds": [10.83, 10.46], "result": "Schema and examples match full rebuild oracles through file reuse/recovery/replacement/delete; exact count 71 and zero unrelated data-file bytes retained"},
+    "TestLakeIncrementalSchema": {"seconds": [2.88, 2.81], "result": "Fallback partition/profile recovery and example-inclusive full rebuild oracles; exact count 136"},
+    "TestLakeSchemaIndexedCatalog": {"seconds": [0.56, 0.56], "result": "605-field indexed lookup/pagination/isolation/concurrency and stale-version refusal"},
+    "TestLakeAutomaticSchemaQuery": {"seconds": [2.65, 2.71], "result": "Exact raw/array/mutation/restart queries, including stored v1/v2 structural profiles"},
+    "TestLakeSchemaIncompleteRefuses": {"seconds": [0.89, 0.90], "result": "Incomplete and stale authority remains refused"}
+  },
+  "component_checks": {
+    "full_root_race": "go test -race ./... -timeout 120s passes; cached unchanged packages reused. Local-listener escalation, no hosted-model/integration flags. jsonprofile 17.868s, schemacatalog 3.108s, collectionapi 1.273s, lakerecords 4.099s.",
+    "vet": "Affected packages and tests/lakecontract pass",
+    "new_cases": "Exact spelling and Unicode content, literal/nested arrays, encoded byte and sample count bounds, coverage, private/public separation, immutable returned samples, duplicate-key atomic refusal, deterministic 16-way merge/replacement, malformed example descriptor/codec refusal, v3 native checkpoint upgrade, strict scoped HTTP authorization and failure privacy",
+    "limitations": "No new live-model qualification; no claim that samples enumerate values, prove joins or preserve correlation across fields. Current S1 acceptance/deployment and S2/S3 integration remain on ROADMAP."
+  },
+  "retained_failed_trials": [
+    "First new unit test used a substring privacy assertion that matched its own source snapshot named examples. Corrected the assertion to test the examples property delimiter; no value exposure defect.",
+    "Initial repeated bucket suite: example subtest passed (1.08s/1.13s), but HTTP parent failed twice at its final old test with 400 instead of 409. New subtest had left collection/base pointing at its dedicated fixture while the next query named the original collection. Restored fixture scope on subtest exit; no production behavior/gate changed. All other five suites passed both initial trials. Final corrected six-suite run above passes twice."
+  ],
+  "environment": "Existing local MinIO/Lakekeeper/PostgreSQL fixture and cached race runner. Replaced only the generated test executable for scratch capacity; preserved buckets/volumes and failed fixture evidence. No hosted model or external data calls."
+}

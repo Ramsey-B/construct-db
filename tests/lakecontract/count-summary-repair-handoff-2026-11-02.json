@@ -1,0 +1,83 @@
+{
+  "gate": "P4.V automatic repaired-data inventory/task handoff with original position deletes",
+  "status": "local_bucket_crash_and_actual_iceberg_bounded_process_race_pass",
+  "scope": "Source-bound physical count tasks in the qualification path. Real MinIO/PostgreSQL and Iceberg/Lakekeeper discovery, bounded Linux repair and worker subprocesses, exact logical-reader and independent-oracle comparison. No AWS/model resources, raw/table rewrites, ordinary cap increases, or production service activation.",
+  "implementation": {
+    "task_version": "count-summary-repair-slice-v5",
+    "routing": "An opt-in CountSummaryInventoryPlanner.Repair plus RepairLimits admits a measured indivisible data group into an immutable repair-group request. Existing repair-owner/repair-ready lifecycle protects the source and artifacts. Persisted routing survives coordinator recreation and does not rescan a known broken source on every task.",
+    "identity": "Task file identity and original FirstGroup/FirstRow/GroupOffset/GroupRows remain unchanged in meaning. Task hash binds the complete repair request and exact manifest reference. Cursor binds the reference for all remaining windows of the original group. Old V1-V4 JSON/hashes are unchanged when new fields are absent.",
+    "registration": "Same transaction as original-file cursor/task append validates bound input, repair-group routing, matching repair-owner, repair-ready and exact reference. A rehashed valid-shaped substitution or absent completion is rejected.",
+    "execution": "Workers open the immutable derivative, validate schema and remeasure actual indexed pages under unchanged normal task limits. Manifest/footer/header/payload use one normal read allowance. The specialized window reader seeks within the derivative, emits original absolute row positions and invokes unchanged position-delete/membership logic. Generic physical readers reject untransformed V5 tasks.",
+    "prefix_recovery": "A repair may start after a safe original prefix has committed; the source-order map supports nonaligned derivative windows without repeating or dropping rows.",
+    "configuration": "Repair requires a separately supplied executor and finite resource class; no automatic RAM increase or unbounded process fallback. Qualification uses CountSummaryRepairProcess inside a 384-MiB leaf on Linux and the component kernel for non-Linux bucket tests."
+  },
+  "bucket_handoff": {
+    "test": "TestCountSummaryRepairAutomaticHandoff",
+    "arms": [
+      {"layout":"indexed","original_rows":256,"original_groups":2,"repaired_group_first_row":128,"tasks":48,"repaired_tasks":32,"repaired_rows":128,"empty_tasks":4,"exact_memberships":45,"source_file_bytes":43307,"ordinary_worker_source_range_bytes":140982},
+      {"layout":"unindexed","original_rows":256,"original_groups":2,"repaired_group_first_row":128,"tasks":48,"repaired_tasks":32,"repaired_rows":128,"empty_tasks":4,"exact_memberships":45,"source_file_bytes":42305,"ordinary_worker_source_range_bytes":96432}
+    ],
+    "normal_limits": {"rows":8,"row_groups":1,"compressed_bytes":1048576,"decoded_bytes":131072},
+    "repair_limits": {"rows":8192,"source_read_bytes":33554432,"decoded_work_bytes":16777216,"output_bytes":8388608,"footer_bytes":1048576},
+    "repaired_worker_original_source_read_bytes":0,
+    "oracle": "Independent fixture checks every original position exactly once, exact per-task input/live row counts, delete boundaries (including group origin and adjacent task boundaries), other-collection filtering, all-delete empty slices and merged membership occurrence totals.",
+    "failure_recovery": "Claimed repaired task is run in a real subprocess, killed after verified membership upload and before PG completion. Old completion is rejected; replacement worker retries attempt 2 and all results remain exact. Unindexed arm also retains the unknown header-manifest upload/replay regression.",
+    "registration_negatives": "Rehashed valid-shaped alternative manifest is rejected by the same registry validator used inside append transaction. Temporarily removing repair-ready inside a rolled-back test transaction rejects the legitimate task too.",
+    "non_race_result": "PASS, 25.71s test / 26.540s package",
+    "final_race_result": "PASS, 51.34s test / 53.350s package; indexed 25.39s, unindexed 25.95s",
+    "measurement_boundary": "Finite correctness/crash tests, not user-query latency or throughput benchmarks. Source byte totals include ordinary first-group workers; repaired workers are checked separately and read zero original-source bytes. Repair still costs one decode/rewrite/verification and auxiliary artifacts."
+  },
+  "actual_iceberg_handoff": {
+    "test": "TestCountSummaryRepairIcebergHandoff",
+    "source": "Actual DuckDB Iceberg table creation, append, update and delete through Lakekeeper/MinIO; a protected captured snapshot is inventoried without manually enrolling its data/delete inputs.",
+    "data_files":3,
+    "delete_files":4,
+    "delete_links":4,
+    "coordinator_turns":49,
+    "coordinator_recreated_every_turn":true,
+    "tasks":18,
+    "repaired_tasks":16,
+    "exact_memberships":40,
+    "normal_limits": {"rows":8,"row_groups":1,"compressed_bytes":2097152,"decoded_bytes":131072},
+    "process_limits": {"memory_bytes":402653184,"pids":128,"slots":1,"attempt_timeout_seconds":20},
+    "repair_peak_charged_bytes_final_run":[115126272,129708032],
+    "repair_oom_kills":0,
+    "worker_injected_oom_peak_charged_bytes":402653184,
+    "worker_injected_oom_counter":2,
+    "healthy_worker_peak_range_final_run":[77795328,103419904],
+    "healthy_worker_oom_kills":0,
+    "oracle": "All 40 parent/value occurrence totals exactly match both the unchanged iceberg_scan logical reader at the captured snapshot and the independent generated oracle. A newer catalog head is ignored. Omitted-delete, skipped-file and premature-seal negatives remain active.",
+    "failure": "A normal worker is OOM-killed after verified output upload. Its receipt is discarded; source use remains until process reap/cgroup emptiness. A fresh bounded process retries without partial publication. Both normalization subprocesses and subsequent workers use real kernel limits.",
+    "runs": [
+      {"result":"PASS -race","iceberg_test_seconds":40.32,"package_seconds":41.373},
+      {"result":"PASS -race final source plus window mapping guard test","iceberg_test_seconds":33.78,"window_test_seconds":1.33,"package_seconds":36.174}
+    ],
+    "measurement_boundary": "memory.peak is cgroup-charged memory with race instrumentation/page-cache effects, not RSS or production capacity sizing. Test runtime includes fault injection and per-task subprocess startup. No latency or multi-host throughput claim."
+  },
+  "component_guards": {
+    "test": "TestCountSummaryRepairWindowMappingAndGuards",
+    "original_offsets":[0,1,127,255,256,4095],
+    "coverage": "Exact values/positions across partial and boundary windows; source reads remain unchanged; changed first row, interval size, page charges, manifest, or task version rejects; cursor cannot switch repair reference; one-byte shared read budget rejects; legacy task JSON omits repair fields.",
+    "linux_final_race_seconds":1.33
+  },
+  "validation": {
+    "root_suite": "go test ./... -count=1 -timeout=8m PASS; lakerecords 48.773s, records 142.069s. Externally enabled integration gates reported separately above.",
+    "targeted_race": "go test -race ./internal/lakerecords -run '^TestCountSummary(RepairWindow|RepairLarge|RepairFails|RepairProcessProtocol|HeaderTaskIdentity|RowSlice|PageBudget|LaterOversized)' -count=1 -timeout=120s PASS, 16.252s",
+    "vet": "go vet ./internal/lakerecords ./internal/taskprocess PASS",
+    "initial_failure_retained": "First handoff fixture assumed 256/8=32 tasks. Actual page-work admission correctly reduced repaired intervals to four rows and emitted 48 tasks. Replaced that false fixed-size assumption with exact per-original-row coverage and per-task input/live/delete accounting; retained normal byte/row caps. Both final arms pass with 48 tasks. No accuracy threshold or memory budget was loosened.",
+    "platform_warning": "Existing macOS LC_DYSYMTAB linker warning during race builds, no race report."
+  },
+  "repeat": {
+    "services": "Isolated tests/lakecontract/compose.count-summary-tasks.yaml --profile inventory with tmpfs MinIO/PostgreSQL and Lakekeeper. Existing six application containers remain untouched.",
+    "bucket": "COUNT_TASK_CONTROL_TEST=1 LAKE_POSTGRES_DSN=<disposable DSN> COUNT_TASK_MINIO_ENDPOINT=<disposable endpoint> go test -race ./internal/lakerecords -run '^TestCountSummaryRepairAutomaticHandoff$' -count=1 -timeout=120s -v",
+    "linux": "Cached json-storage-lake-preflight-preflight image; disposable --privileged --cgroupns=private --memory 4g --memory-swap 4g --cpus 2 container with NO host mounts, connected only to the fixture network. Copy source/go.mod/go.sum/cached SDK archives and count-task-cgroup-entrypoint.sh. Run GOPROXY=off go test -race ./internal/lakerecords -run '^TestCountSummary(RepairIcebergHandoff|RepairWindowMappingAndGuards)$' -count=1 -timeout=120s -v. COUNT_TASK_MINIO_ENDPOINT=http://objects:9000, COUNT_TASK_CATALOG_ENDPOINT=http://catalog:8181, COUNT_TASK_CONTROL_TEST=1, disposable control DSN; COUNT_TASK_CATALOG_BOOTSTRAP=1 only for the first fresh catalog run. Private-cgroup privileges are fixture setup, not a production deployment prescription.",
+    "cleanup": "Disposable handoff container, four compose fixture containers/network and temporary rerun script removed after validation. Synthetic tmpfs fixture data is discarded and reproducible. No AWS/model spend."
+  },
+  "next_gate": "Indivisible deletion-group repair under shared physical ownership, retaining delete-file offsets, original data target positions and exact logical-reader results across owner cancellation/restart.",
+  "remaining_scale_gates": [
+    "Shared deletion repair and measured repair/metadata/artifact overhead",
+    "Cross-collection physical execution reuse",
+    "Distributed reduction and verified publication",
+    "Quiescence-safe reclamation and fixed-resource added-worker throughput before service activation"
+  ]
+}

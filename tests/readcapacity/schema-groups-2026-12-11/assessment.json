@@ -1,0 +1,75 @@
+{
+  "gate": "P4.V large-collection mutation and readiness",
+  "date_utc": "2026-12-11",
+  "decision": "REJECT at fresh setup",
+  "protocol": "../large-mutation-protocol.json",
+  "previous": "../point-lookup-2026-11-19/assessment.json",
+  "profile": "Local DuckDB API, Postgres, MinIO, and shared fixture services from the frozen protocol",
+  "limits": "Unchanged. Writer 1 CPU / 2 GiB, reader 1 CPU / 1 GiB, MinIO 2 CPU / 512 MiB. No swap. Setup deadline 900 seconds.",
+  "changes": "Schema refresh uses persisted reductions for groups of up to 16 immutable source units. Binding includes ordered IDs, delete-sensitive versions, inference limits and field interval. Publication verifies the exact new cut.",
+  "initial_diagnostic": {
+    "result": "Stopped during setup. The first anchor inspected a low ID nibble, which is zero for physical ranges with aligned row offsets. It made those groups singletons. The candidate now hashes the full ID for its anchors.",
+    "evidence": "aligned-id-diagnostic/publisher.log"
+  },
+  "component_control": {
+    "result": "PASS. Replacements, deletions and insertions still match a fresh raw profile including discovery signatures. Alignment and durable checkpoint replay covered.",
+    "source_units": [
+      64,
+      256
+    ],
+    "raw_records_read_after_change": [
+      2,
+      2
+    ],
+    "leaf_checkpoints_read_after_change": [
+      15,
+      16
+    ],
+    "unchanged_groups_reused": [
+      7,
+      21
+    ]
+  },
+  "fresh": {
+    "seed_records": 3145728,
+    "seed_raw_bytes": 775421952,
+    "seed_elapsed_seconds": 61.700555167,
+    "seed_cpu_seconds": 129.45435099999997,
+    "setup_elapsed_seconds": 899.975492667,
+    "setup_cpu_seconds": 2092.749914,
+    "whole_stack_sampled_setup_peak_bytes_including_cache": 5138472960,
+    "accounting_valid": true,
+    "schema_ready_observed_by_seconds": 242.847,
+    "field_values_ready_observed_by_seconds": 759.779,
+    "membership_ready_observed_by_seconds": 881.595,
+    "pending_at_setup_deadline": {
+      "schema": 0,
+      "field_values": 0,
+      "typed": 1,
+      "count": 1,
+      "membership": 0
+    },
+    "typed_rows_sealed_after_runner_stopped": 2694915,
+    "typed_projection_deadlines_by_stage": {
+      "projection_backfill_narrow": 2,
+      "projection_backfill_columns": 2,
+      "projection_artifact_materialize": 1,
+      "projection_artifact_write": 2,
+      "projection_artifact_field_evidence": 3
+    },
+    "min_free_kib": 5821568,
+    "writer_oom_kills": 0,
+    "writer_swap_bytes": 0,
+    "seed_evidence": "seed.log",
+    "setup_evidence": "api.log",
+    "progress_evidence": "constructdb-schema-groups-final-progress.txt"
+  },
+  "axes": {
+    "unrelated_growth": "NOT RUN in this qualification",
+    "relevant_growth": "NOT RUN in this qualification",
+    "added_capacity": "NOT RUN in this qualification",
+    "concurrent_read_write": "NOT RUN. Fresh setup rejected at 900 seconds before the timed phase.",
+    "real_model_accuracy": "NOT RUN. The frozen large-mutation gate uses scripted plans."
+  },
+  "next_decision": "End this bounded architecture attempt. Decide whether to fund an independently scalable derivation path or shelve the production candidate. The measurements do not support repeating the unchanged run or raising RAM and deadlines."
+}

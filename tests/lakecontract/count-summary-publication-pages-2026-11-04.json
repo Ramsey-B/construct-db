@@ -1,0 +1,677 @@
+{
+  "gate": "P4.V step 4: measured dispatch/publication overhead",
+  "status": "Publication treatment accepted; all 44 post-change exact checks pass; strong/weak scaling targets remain open",
+  "hypothesis": "Per-collection registration/pruning creates a serial catalog cost even when multiple collections fit within the existing 128-export and process-wire bounds.",
+  "measurement": "Instrument Ensure, Load, Register and PruneHistory on the frozen nine-collection pipeline; keep independent membership/value/field/three-way-join checks. Baseline and treatment use fresh disposable PostgreSQL, Lakekeeper and MinIO.",
+  "treatment": "New paged-source generations bind count-publication-pages-v2 into their identity. Coalesce verified export references across collection boundaries within fixed export, source-binding and wire-size bounds. Persist exact registration frames and the next build/cursor/ordinal/root before catalog IO; advance only after acknowledgements. No payload gathering, relaxed source proofs, or new storage engine.",
+  "bounds": {
+    "worker_memory_bytes": 402653184,
+    "duckdb_memory_bytes": 134217728,
+    "duckdb_spill_bytes": 268435456,
+    "max_exports_per_page": 128,
+    "max_bindings_per_page": 128,
+    "process_wire_limits": "unchanged; halve candidate page before persisting if frame exceeds existing wire budget",
+    "control_connections": "12 open / 12 idle (fixture only, unchanged); application host pool not modified",
+    "worker_cpus": "one CPU quota per worker, 1/2/4 workers",
+    "host": "colima-json-qualification, 4 CPUs / 16 GiB VM; quotas are not exclusive reservations",
+    "services": "PostgreSQL 1 CPU / 512 MiB; MinIO 1 CPU / 512 MiB; Lakekeeper 1 CPU / 768 MiB",
+    "arm_deadline": "10-minute fixture context, 11-minute test timeout",
+    "namespace": "count_pipeline_scale_v1",
+    "logical_population": "Nine uneven collections, duplicate array occurrences, hot shared value, deletes; 13,303 memberships (26,615 doubled). Exact independent oracle; not an API/LLM benchmark."
+  },
+  "acceptance": [
+    "Matched four-worker publication falls 5.198992270 to 1.118512080 seconds; registration and pruning calls each fall 18 to 2",
+    "Baseline 11/11 and treatment four arms 44/44 exact checks pass; same base-data oracle digest",
+    "Lost acknowledgement replays identical operation with no early cursor advancement or partial visibility",
+    "Partial collection pages, 130 mostly empty bindings, missing export ranges, long-key byte adaptation and in-flight abandonment retain their bounds and fences",
+    "Legacy generation protocol retained; old decoder cannot recompute the new version-bound definition identity",
+    "Real native paged generation passes lost acknowledgements, exact reads during cleanup, old reader pins and protected retirement"
+  ],
+  "decision_result": {
+    "four_worker_publication_speedup": 4.648132427858982,
+    "four_worker_publication_reduction_fraction": 0.7848598301532,
+    "matched_four_worker_stage_speedup": 1.4531106786127843,
+    "strong_1_to_2": 1.4674172546897895,
+    "strong_2_to_4": 1.114974576969796,
+    "weak_2_to_4_double_data": 1.2949577504732865,
+    "all_treatment_exact_checks": 44,
+    "max_treatment_child_peak_bytes": 65380352,
+    "scaling_threshold": 1.5,
+    "gate_closed": false,
+    "notes": [
+      "Measured stage sum is inventory + map + reduction/export + publication, consistent with the preceding capacity evidence. Query grading, fixture construction and cleanup are excluded; complete test wall seconds also retained.",
+      "Single local sample per arm, not confidence intervals. Publication consistently falls to 1.06-1.23 seconds. Strong/weak gains miss 1.5x; the previous weak-scaling pass is not reproduced.",
+      "Reduction/export dominates after treatment: 4.96 seconds at four workers and 9.41 seconds doubled. Its 129/246 child processes and exact oracle are unchanged; coordinator polling/dispatch still needs attribution.",
+      "No AWS or hosted-model calls, no default service activation, no changes to production host pool settings."
+    ]
+  },
+  "results": [
+    {
+      "label": "publication-before",
+      "arm": "pipeline-four",
+      "child_cpu_seconds": 1.023329,
+      "child_processes": 8,
+      "collections": 9,
+      "conflicts": 0,
+      "exact_memberships": 13303,
+      "inventory_seconds": 2.086689603,
+      "metrics": {
+        "HTTP": {
+          "delete/GET": {
+            "Requests": 45,
+            "ReadBytes": 9414,
+            "WriteBytes": 0
+          },
+          "file/GET": {
+            "Requests": 136,
+            "ReadBytes": 1676784,
+            "WriteBytes": 0
+          },
+          "other/GET": {
+            "Requests": 193,
+            "ReadBytes": 631640,
+            "WriteBytes": 0
+          },
+          "other/HEAD": {
+            "Requests": 117,
+            "ReadBytes": 0,
+            "WriteBytes": 0
+          },
+          "other/PUT": {
+            "Requests": 72,
+            "ReadBytes": 0,
+            "WriteBytes": 594380
+          }
+        },
+        "OriginalRows": 53248,
+        "SortRows": 0,
+        "CandidateRows": 0,
+        "ColdMaps": 0,
+        "WarmMaps": 0
+      },
+      "oracle_digest": "37ba57330263fa4b4e9574c9d2424fbe49f63708e9a4fb4265507ca638dce8a4",
+      "peak_active_process_calls": 4,
+      "peak_child_bytes": 65409024,
+      "pipeline": {
+        "attempts": 129,
+        "budget_subdivisions": 5,
+        "child_cpu_seconds": 6.531508,
+        "control_pool_idle_closes": 0,
+        "control_pool_idle_setting": "12",
+        "control_pool_max_open": 12,
+        "control_pool_wait_count": 0,
+        "control_pool_wait_seconds": 0,
+        "coordinator_turns": 785,
+        "empty": false,
+        "exact_checks": 11,
+        "metrics": {
+          "HTTP": {
+            "other/GET": {
+              "Requests": 1050,
+              "ReadBytes": 9320461,
+              "WriteBytes": 0
+            },
+            "other/HEAD": {
+              "Requests": 444,
+              "ReadBytes": 0,
+              "WriteBytes": 0
+            },
+            "other/PUT": {
+              "Requests": 260,
+              "ReadBytes": 0,
+              "WriteBytes": 3919082
+            }
+          },
+          "OriginalRows": 0,
+          "SortRows": 0,
+          "CandidateRows": 0,
+          "ColdMaps": 0,
+          "WarmMaps": 0
+        },
+        "peak_child_bytes": 51027968,
+        "processes": 129,
+        "publication_seconds": 5.19899227,
+        "publication_stages": {
+          "ensure": {
+            "calls": 2,
+            "seconds": 0.388737279
+          },
+          "load": {
+            "calls": 4,
+            "seconds": 0.021787286
+          },
+          "prune": {
+            "calls": 18,
+            "seconds": 2.2055114760000003
+          },
+          "register": {
+            "calls": 18,
+            "seconds": 2.479400155
+          }
+        },
+        "query_seconds": 0.153798355,
+        "reduction_export_seconds": 4.776231217,
+        "retries": 0,
+        "source_bindings": 9
+      },
+      "task_retries": 0,
+      "tasks": 36,
+      "tasks_per_second": 45.66071963105347,
+      "windows": 4,
+      "worker_seconds": 0.788423842,
+      "worker_turns": 8,
+      "workers": 4,
+      "measured_stage_seconds": 12.850336932000001,
+      "test_seconds": 16.08
+    },
+    {
+      "label": "publication-after-one",
+      "arm": "pipeline-one",
+      "child_cpu_seconds": 0.827286,
+      "child_processes": 8,
+      "collections": 9,
+      "conflicts": 0,
+      "exact_memberships": 13303,
+      "inventory_seconds": 2.930113154,
+      "metrics": {
+        "HTTP": {
+          "delete/GET": {
+            "Requests": 45,
+            "ReadBytes": 9405,
+            "WriteBytes": 0
+          },
+          "file/GET": {
+            "Requests": 136,
+            "ReadBytes": 1676784,
+            "WriteBytes": 0
+          },
+          "other/GET": {
+            "Requests": 193,
+            "ReadBytes": 631640,
+            "WriteBytes": 0
+          },
+          "other/HEAD": {
+            "Requests": 117,
+            "ReadBytes": 0,
+            "WriteBytes": 0
+          },
+          "other/PUT": {
+            "Requests": 72,
+            "ReadBytes": 0,
+            "WriteBytes": 594380
+          }
+        },
+        "OriginalRows": 53248,
+        "SortRows": 0,
+        "CandidateRows": 0,
+        "ColdMaps": 0,
+        "WarmMaps": 0
+      },
+      "oracle_digest": "37ba57330263fa4b4e9574c9d2424fbe49f63708e9a4fb4265507ca638dce8a4",
+      "peak_active_process_calls": 1,
+      "peak_child_bytes": 36614144,
+      "pipeline": {
+        "attempts": 129,
+        "budget_subdivisions": 5,
+        "child_cpu_seconds": 6.146244,
+        "control_pool_idle_closes": 0,
+        "control_pool_idle_setting": "12",
+        "control_pool_max_open": 12,
+        "control_pool_wait_count": 0,
+        "control_pool_wait_seconds": 0,
+        "coordinator_turns": 1505,
+        "empty": false,
+        "exact_checks": 11,
+        "metrics": {
+          "HTTP": {
+            "other/GET": {
+              "Requests": 1050,
+              "ReadBytes": 9325996,
+              "WriteBytes": 0
+            },
+            "other/HEAD": {
+              "Requests": 444,
+              "ReadBytes": 0,
+              "WriteBytes": 0
+            },
+            "other/PUT": {
+              "Requests": 260,
+              "ReadBytes": 0,
+              "WriteBytes": 3921004
+            }
+          },
+          "OriginalRows": 0,
+          "SortRows": 0,
+          "CandidateRows": 0,
+          "ColdMaps": 0,
+          "WarmMaps": 0
+        },
+        "peak_child_bytes": 46964736,
+        "processes": 129,
+        "publication_seconds": 1.226899641,
+        "publication_stages": {
+          "ensure": {
+            "calls": 2,
+            "seconds": 0.588339973
+          },
+          "load": {
+            "calls": 4,
+            "seconds": 0.020661686
+          },
+          "prune": {
+            "calls": 2,
+            "seconds": 0.23945268800000002
+          },
+          "register": {
+            "calls": 2,
+            "seconds": 0.341706173
+          }
+        },
+        "query_seconds": 0.120025471,
+        "reduction_export_seconds": 8.966065531,
+        "retries": 0,
+        "source_bindings": 9
+      },
+      "task_retries": 0,
+      "tasks": 36,
+      "tasks_per_second": 26.75019154400349,
+      "windows": 4,
+      "worker_seconds": 1.345784756,
+      "worker_turns": 8,
+      "workers": 1,
+      "measured_stage_seconds": 14.468863081999999,
+      "test_seconds": 17.38
+    },
+    {
+      "label": "publication-after-two",
+      "arm": "pipeline-two",
+      "child_cpu_seconds": 0.868176,
+      "child_processes": 8,
+      "collections": 9,
+      "conflicts": 0,
+      "exact_memberships": 13303,
+      "inventory_seconds": 2.082621016,
+      "metrics": {
+        "HTTP": {
+          "delete/GET": {
+            "Requests": 45,
+            "ReadBytes": 9405,
+            "WriteBytes": 0
+          },
+          "file/GET": {
+            "Requests": 136,
+            "ReadBytes": 1676784,
+            "WriteBytes": 0
+          },
+          "other/GET": {
+            "Requests": 193,
+            "ReadBytes": 631604,
+            "WriteBytes": 0
+          },
+          "other/HEAD": {
+            "Requests": 117,
+            "ReadBytes": 0,
+            "WriteBytes": 0
+          },
+          "other/PUT": {
+            "Requests": 72,
+            "ReadBytes": 0,
+            "WriteBytes": 594380
+          }
+        },
+        "OriginalRows": 53248,
+        "SortRows": 0,
+        "CandidateRows": 0,
+        "ColdMaps": 0,
+        "WarmMaps": 0
+      },
+      "oracle_digest": "37ba57330263fa4b4e9574c9d2424fbe49f63708e9a4fb4265507ca638dce8a4",
+      "peak_active_process_calls": 2,
+      "peak_child_bytes": 47349760,
+      "pipeline": {
+        "attempts": 129,
+        "budget_subdivisions": 5,
+        "child_cpu_seconds": 6.365992,
+        "control_pool_idle_closes": 0,
+        "control_pool_idle_setting": "12",
+        "control_pool_max_open": 12,
+        "control_pool_wait_count": 0,
+        "control_pool_wait_seconds": 0,
+        "coordinator_turns": 1039,
+        "empty": false,
+        "exact_checks": 11,
+        "metrics": {
+          "HTTP": {
+            "other/GET": {
+              "Requests": 1050,
+              "ReadBytes": 9320112,
+              "WriteBytes": 0
+            },
+            "other/HEAD": {
+              "Requests": 444,
+              "ReadBytes": 0,
+              "WriteBytes": 0
+            },
+            "other/PUT": {
+              "Requests": 260,
+              "ReadBytes": 0,
+              "WriteBytes": 3919013
+            }
+          },
+          "OriginalRows": 0,
+          "SortRows": 0,
+          "CandidateRows": 0,
+          "ColdMaps": 0,
+          "WarmMaps": 0
+        },
+        "peak_child_bytes": 53985280,
+        "processes": 129,
+        "publication_seconds": 1.059545356,
+        "publication_stages": {
+          "ensure": {
+            "calls": 2,
+            "seconds": 0.366443755
+          },
+          "load": {
+            "calls": 4,
+            "seconds": 0.026414970999999995
+          },
+          "prune": {
+            "calls": 2,
+            "seconds": 0.23704087000000001
+          },
+          "register": {
+            "calls": 2,
+            "seconds": 0.393726244
+          }
+        },
+        "query_seconds": 0.133069149,
+        "reduction_export_seconds": 5.861750933,
+        "retries": 0,
+        "source_bindings": 9
+      },
+      "task_retries": 0,
+      "tasks": 36,
+      "tasks_per_second": 42.047696124327544,
+      "windows": 4,
+      "worker_seconds": 0.856170571,
+      "worker_turns": 8,
+      "workers": 2,
+      "measured_stage_seconds": 9.860087876000001,
+      "test_seconds": 12.67
+    },
+    {
+      "label": "publication-after-four",
+      "arm": "pipeline-four",
+      "child_cpu_seconds": 1.022954,
+      "child_processes": 8,
+      "collections": 9,
+      "conflicts": 0,
+      "exact_memberships": 13303,
+      "inventory_seconds": 2.019019223,
+      "metrics": {
+        "HTTP": {
+          "delete/GET": {
+            "Requests": 45,
+            "ReadBytes": 9405,
+            "WriteBytes": 0
+          },
+          "file/GET": {
+            "Requests": 136,
+            "ReadBytes": 1676784,
+            "WriteBytes": 0
+          },
+          "other/GET": {
+            "Requests": 193,
+            "ReadBytes": 631640,
+            "WriteBytes": 0
+          },
+          "other/HEAD": {
+            "Requests": 117,
+            "ReadBytes": 0,
+            "WriteBytes": 0
+          },
+          "other/PUT": {
+            "Requests": 72,
+            "ReadBytes": 0,
+            "WriteBytes": 594380
+          }
+        },
+        "OriginalRows": 53248,
+        "SortRows": 0,
+        "CandidateRows": 0,
+        "ColdMaps": 0,
+        "WarmMaps": 0
+      },
+      "oracle_digest": "37ba57330263fa4b4e9574c9d2424fbe49f63708e9a4fb4265507ca638dce8a4",
+      "peak_active_process_calls": 4,
+      "peak_child_bytes": 60223488,
+      "pipeline": {
+        "attempts": 129,
+        "budget_subdivisions": 5,
+        "child_cpu_seconds": 6.530766,
+        "control_pool_idle_closes": 0,
+        "control_pool_idle_setting": "12",
+        "control_pool_max_open": 12,
+        "control_pool_wait_count": 0,
+        "control_pool_wait_seconds": 0,
+        "coordinator_turns": 844,
+        "empty": false,
+        "exact_checks": 11,
+        "metrics": {
+          "HTTP": {
+            "other/GET": {
+              "Requests": 1050,
+              "ReadBytes": 9318408,
+              "WriteBytes": 0
+            },
+            "other/HEAD": {
+              "Requests": 444,
+              "ReadBytes": 0,
+              "WriteBytes": 0
+            },
+            "other/PUT": {
+              "Requests": 260,
+              "ReadBytes": 0,
+              "WriteBytes": 3919381
+            }
+          },
+          "OriginalRows": 0,
+          "SortRows": 0,
+          "CandidateRows": 0,
+          "ColdMaps": 0,
+          "WarmMaps": 0
+        },
+        "peak_child_bytes": 54935552,
+        "processes": 129,
+        "publication_seconds": 1.11851208,
+        "publication_stages": {
+          "ensure": {
+            "calls": 2,
+            "seconds": 0.457325105
+          },
+          "load": {
+            "calls": 4,
+            "seconds": 0.023655635
+          },
+          "prune": {
+            "calls": 2,
+            "seconds": 0.237101694
+          },
+          "register": {
+            "calls": 2,
+            "seconds": 0.363101383
+          }
+        },
+        "query_seconds": 0.111813494,
+        "reduction_export_seconds": 4.961684387,
+        "retries": 0,
+        "source_bindings": 9
+      },
+      "task_retries": 0,
+      "tasks": 36,
+      "tasks_per_second": 48.37967816671596,
+      "windows": 4,
+      "worker_seconds": 0.744114086,
+      "worker_turns": 8,
+      "workers": 4,
+      "measured_stage_seconds": 8.843329776,
+      "test_seconds": 11.72
+    },
+    {
+      "label": "publication-after-double",
+      "arm": "pipeline-four-double",
+      "child_cpu_seconds": 2.004159,
+      "child_processes": 16,
+      "collections": 9,
+      "conflicts": 0,
+      "exact_memberships": 26615,
+      "inventory_seconds": 3.222202152,
+      "metrics": {
+        "HTTP": {
+          "delete/GET": {
+            "Requests": 45,
+            "ReadBytes": 9405,
+            "WriteBytes": 0
+          },
+          "file/GET": {
+            "Requests": 272,
+            "ReadBytes": 3353126,
+            "WriteBytes": 0
+          },
+          "other/GET": {
+            "Requests": 341,
+            "ReadBytes": 1252540,
+            "WriteBytes": 0
+          },
+          "other/HEAD": {
+            "Requests": 225,
+            "ReadBytes": 0,
+            "WriteBytes": 0
+          },
+          "other/PUT": {
+            "Requests": 144,
+            "ReadBytes": 0,
+            "WriteBytes": 1189072
+          }
+        },
+        "OriginalRows": 106496,
+        "SortRows": 0,
+        "CandidateRows": 0,
+        "ColdMaps": 0,
+        "WarmMaps": 0
+      },
+      "oracle_digest": "94163b31ef79e7658b6aa6a197872bf1dff57a9250cda634a817d232251af60c",
+      "peak_active_process_calls": 4,
+      "peak_child_bytes": 65380352,
+      "pipeline": {
+        "attempts": 246,
+        "budget_subdivisions": 16,
+        "child_cpu_seconds": 14.211609,
+        "control_pool_idle_closes": 0,
+        "control_pool_idle_setting": "12",
+        "control_pool_max_open": 12,
+        "control_pool_wait_count": 0,
+        "control_pool_wait_seconds": 0,
+        "coordinator_turns": 1751,
+        "empty": false,
+        "exact_checks": 11,
+        "metrics": {
+          "HTTP": {
+            "other/GET": {
+              "Requests": 2235,
+              "ReadBytes": 25428736,
+              "WriteBytes": 0
+            },
+            "other/HEAD": {
+              "Requests": 877,
+              "ReadBytes": 0,
+              "WriteBytes": 0
+            },
+            "other/PUT": {
+              "Requests": 499,
+              "ReadBytes": 0,
+              "WriteBytes": 10905430
+            }
+          },
+          "OriginalRows": 0,
+          "SortRows": 0,
+          "CandidateRows": 0,
+          "ColdMaps": 0,
+          "WarmMaps": 0
+        },
+        "peak_child_bytes": 59310080,
+        "processes": 246,
+        "publication_seconds": 1.1736564170000001,
+        "publication_stages": {
+          "ensure": {
+            "calls": 2,
+            "seconds": 0.416819382
+          },
+          "load": {
+            "calls": 4,
+            "seconds": 0.042699537
+          },
+          "prune": {
+            "calls": 2,
+            "seconds": 0.264638408
+          },
+          "register": {
+            "calls": 2,
+            "seconds": 0.40857770699999996
+          }
+        },
+        "query_seconds": 0.177934364,
+        "reduction_export_seconds": 9.408808919,
+        "retries": 0,
+        "source_bindings": 9
+      },
+      "task_retries": 0,
+      "tasks": 72,
+      "tasks_per_second": 50.570168642767996,
+      "windows": 8,
+      "worker_seconds": 1.423764285,
+      "worker_turns": 16,
+      "workers": 4,
+      "measured_stage_seconds": 15.228431773,
+      "test_seconds": 20.06
+    }
+  ],
+  "validation": {
+    "packages": "PASS: go test ./internal/lakerecords ./internal/taskprocess ./internal/fieldvalue; lakerecords 53.685 s",
+    "linux_control": "PASS: new coalesced/version controls; legacy 4,097-file paged publication, long-key adaptation, abandon during commit/history, paged source controls",
+    "control_race": "PASS: go test -race ./internal/lakerecords -run '^TestCountSummary(GenerationCoalesced|PublicationVersionFence)$|^TestCountSummaryGenerationCoalesced' -count=3 -timeout=3m; 45.989 s after bounded fixture-claim retry. Host linker emitted its LC_DYSYMTAB warning; test exit 0, no race report.",
+    "native_paged_sources": {
+      "test": "TestCountSummaryGenerationPagedSourcesIcebergProcess",
+      "status": "PASS",
+      "seconds": 39.4,
+      "exact_values": 59,
+      "exact_field_measures": [
+        125,
+        264,
+        59,
+        59,
+        3,
+        60,
+        3
+      ],
+      "exact_reads_during_cleanup": 37,
+      "retained_snapshot_reads": 6,
+      "native_manifest_consolidations": 2,
+      "review_rows": 0,
+      "exports_reclaimed": 9,
+      "old_reader_protected": true,
+      "lost_ack_replayed": true,
+      "failed_commit_orphan_reclaimed": true,
+      "source_release_after_publication": true,
+      "note": "Deliberate map/reducer OOM injections recover under the unchanged 384-MiB cap. This recovery fixture forces one-export pages; the capacity arms separately exercise cross-collection native batches."
+    }
+  },
+  "retained_failures": [
+    "First three-repeat host race run: EmptyBindingBound failed during fixture task creation, before generation publication, because ClaimCountSummaryTask returned found=false with no error. Database retained one pending task in a running build; two later repetitions passed. Exact cause of the missed claim was not established. The shared test helper now follows the API's idle-claim contract with a one-second retry deadline and 10-ms spacing, logging recovery and still failing if unclaimable. Production scheduling and publication were not changed for this test.",
+    "One doubled-data command used the invalid arm name pipeline-double and was rejected before workload creation; corrected to pipeline-four-double. It is not a measured capacity result.",
+    "A one-worker output was unavailable after context recovery; repeated on fresh services to capture the full measurement. No unobserved times are used.",
+    "Earlier retained-fixture MinIO OOM and earlier strong-scaling failures remain in count-summary-pipeline-scale-2026-11-04.json; no caps were raised."
+  ],
+  "remaining": "Measure stage-level queue age, actual spill, control/catalog CPU and request counts; separate reduction coordinator/dispatch wait from child execution, then optimize the measured limiter and repeat the frozen comparison. Exact-pair -> 17-paraphrase/oracle/replay production exit remains required. This opt-in path is not activated in the default service."
+}

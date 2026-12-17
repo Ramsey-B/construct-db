@@ -1,0 +1,48 @@
+{
+  "gate": "P4.V indivisible Parquet page/dictionary boundary",
+  "status": "physical_boundary_confirmed_early_diagnosis_implemented_repair_decision_open",
+  "hypothesis": "Determine whether shrinking row ranges can bound the pinned decoder's individual page/dictionary allocation; stop redundant preflight work when the starting row necessarily requires an over-limit physical unit.",
+  "scope": "Local component tests using standard Parquet and the pinned Arrow reader. No bucket deployment, source rewrite, custom decoder, new worker class, larger task limits or service activation.",
+  "dependency_evidence": {
+    "module": "github.com/apache/arrow-go/v18 v18.5.1",
+    "source": "parquet/file/page_reader.go: dictionary and V1/V2 data paths ResizeNoShrink to lenUncompressed before decoding; decompress buffers the compressed input. Inspected the locally installed pinned dependency, not assumed current upstream behavior.",
+    "experiment": "Write a single-column 4096-row fixture with one large page or dictionary, then request one output row with allocator instrumentation. Both V1/V2 versions return the correct first value while requesting a 4247552-byte allocation.",
+    "interpretation": "One-row output does not bound page/dictionary allocation. This is a maximum individual allocator request, not process RSS, total peak memory or a production resource guarantee."
+  },
+  "implemented": {
+    "error": "CountSummaryPhysicalLimitError reports kind, original group/column/page offset, requested first row, measured compressed/decoded work and limits; it unwraps to ErrQueryBudget and contains no record values or paths.",
+    "planner": "Data and deletion window planners stop their inner halving search for proven indivisible failures. Automatic deletion discovery does not rebuild indexes for that failure. Durable outer retry policy is unchanged.",
+    "correctness": "Only an over-limit page containing the starting row or its mandatory dictionary loads can produce the terminal error. A later oversized page still permits a smaller safe prefix. No tasks or partial answers are accepted for the offending range."
+  },
+  "measurements": {
+    "each_fixture_rows": 4096,
+    "page_versions": ["V1", "V2"],
+    "max_single_allocation_for_one_output_row": 4247552,
+    "task_decoded_limit": 1048576,
+    "data_page": {"old_preflights": 13, "new_preflights": 1, "old_header_index_bytes": 3471, "new_header_index_bytes": 267},
+    "dictionary": {"old_preflights": 13, "new_preflights": 1, "old_header_index_bytes": 3328, "new_header_index_bytes": 256},
+    "comparison": "Old halving is reproduced test-only on the same immutable input and receives the same physical floor at every size. Counters exclude initial footer parsing. Both arms reject; this is not successful oversized-input support or a latency claim."
+  },
+  "negative_and_regression_checks": [
+    "Compressed-only and decoded-only physical floors are distinguished",
+    "Later-offset dictionary reload work cannot be avoided by row subdivision",
+    "A small first page is admitted even when a later page is oversized; the next cursor identifies that exact failing boundary",
+    "Normal 32768-row V1/V2 byte-oversized groups retain all exact positions across 20/24 bounded tasks",
+    "Projected deletion, nested payload exclusion, missing/corrupt durable indexes and existing group guards remain passing"
+  ],
+  "validation": {
+    "race": "PASS 28.516s, no race reports or selected-test skips; existing macOS LC_DYSYMTAB warning only.",
+    "vet": "go vet ./internal/lakerecords PASS",
+    "full_suite": "go test ./... -count=1 -timeout=8m PASS: lakerecords 47.599s, records 139.541s, architecture 8.571s. External-service qualification tests remain environment-gated; no integrated bucket run is claimed for this change.",
+    "documentation": "183 Markdown files / 3190 local destinations / zero broken paths. Evidence JSON validated; changed Go files gofmt clean."
+  },
+  "decision_required": {
+    "recommended": "Explicit bounded normalization task within the existing isolated-process architecture: preserve authoritative objects, pin exact source, verify original-row mapping, persist owned standard smaller-page Parquet once and hand off only verified artifacts.",
+    "resource_constraint": "Repair using the existing decoder still requires a finite admitted envelope that fits the source's indivisible unit. Sources beyond that ceiling need explicit larger repair capacity or upstream rewriting; no fixed-RAM solution for arbitrary single pages is claimed.",
+    "cost_and_migration": "Extra one-time decode/rewrite/verification, temporary disk and bucket bytes, source guards and artifact retention. New derived task/artifact version rather than an authoritative table replacement. Ordinary worker limits remain unchanged.",
+    "alternatives": "Rebuild affected derived data from raw records into a new protected source generation, or implement and qualify streaming/disk-backed page and dictionary decoding. The latter has substantial codec/encoding correctness cost. Neither is silently selected or implemented.",
+    "gate": "User agreement on resource/lifecycle change before repair implementation; roadmap gate remains open."
+  },
+  "repeat": "go test -race ./internal/lakerecords -run '^TestCountSummary(IndivisiblePhysicalLimits|LaterOversizedPageStillSubdivides|ByteOversizedPageTasks|DeleteIndexGroupGuards|DeletePage.*|DeleteHeaderProjection|HeaderIndexDurableExact|HeaderIndexDurableGuards)$' -count=1 -v -timeout=120s",
+  "operations": "No Docker/AWS changes, model spend or user data deletion."
+}

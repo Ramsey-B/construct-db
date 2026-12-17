@@ -1,0 +1,115 @@
+{
+  "version": 1,
+  "date": "2026-10-27",
+  "gate": "P4.V/V0 current-path baseline",
+  "protocol": "tests/lakecontract/volume-v0-protocol-2026-10-27.json",
+  "corpus_digest": "5fda3341b2060b65125e3c12d9802916497bfa28cd0ab1546d53e8e15d633a8d",
+  "status": "failed_current_path_early_stop",
+  "reason": "Both minimum representative arms project far beyond the frozen six-hour 50-GB envelope; per-record PostgreSQL state and HTTP protocol amplification are architectural walls.",
+  "environment": {
+    "api_cpus": 2,
+    "api_memory_bytes": 2147483648,
+    "postgres_cpus": 0.5,
+    "postgres_memory_bytes": 536870912,
+    "minio_cpus": 0.5,
+    "minio_memory_bytes": 536870912,
+    "catalog_cpus": 1,
+    "catalog_memory_bytes": 805306368,
+    "models_enabled": false
+  },
+  "arms": [
+    {
+      "name": "representative-2900-w1",
+      "workers": 1,
+      "records": 2900,
+      "collections": 29,
+      "logical_bytes": 25686596,
+      "admitted": 2900,
+      "published": 2900,
+      "distinct_live_heads": 2900,
+      "elapsed_ms": 405056,
+      "published_records_per_second": 7.159504,
+      "projected_50gb_hours": 1307.469554,
+      "http_requests": 10078,
+      "http_requests_per_record": 3.475172,
+      "transient_transport_retries": 26,
+      "first_ready_schema_ms": 405080,
+      "all_29_schemas_ready_ms": 405830,
+      "all_schema_records_exact": true,
+      "observed_cpu_seconds_lower_bound": {
+        "api": 71.708439,
+        "postgres": 125.824802,
+        "minio": 130.578349,
+        "total": 328.11159,
+        "per_record": 0.113141928
+      }
+    },
+    {
+      "name": "representative-2900-w2",
+      "workers": 2,
+      "records": 2900,
+      "collections": 29,
+      "logical_bytes": 25686596,
+      "admitted": 2900,
+      "published": 2900,
+      "distinct_live_heads": 2900,
+      "elapsed_ms": 231675,
+      "published_records_per_second": 12.517535,
+      "projected_50gb_hours": 747.817608,
+      "http_requests": 10354,
+      "http_requests_per_record": 3.570345,
+      "http_429_retries": 196,
+      "first_ready_schema_ms": 231699,
+      "all_29_schemas_ready_ms": 232696,
+      "all_schema_records_exact": true,
+      "observed_cpu_seconds": {
+        "api": 370.223535,
+        "postgres": 81.966113,
+        "minio": 86.177463,
+        "total": 538.367111,
+        "per_record": 0.185643831
+      },
+      "peak_memory_bytes": {
+        "api": 941023232,
+        "postgres": 537096192,
+        "minio": 536973312
+      },
+      "selected_postgres_table_byte_growth": 11673600,
+      "selected_postgres_bytes_per_record": 4025.38,
+      "heads_rows_added": 2900,
+      "receipts_rows_added": 2900
+    }
+  ],
+  "scaling": {
+    "throughput_multiplier_w2_over_w1": 1.74838,
+    "throughput_floor": 1.5,
+    "throughput_scaling_passed": true,
+    "cpu_seconds_per_record_multiplier": 1.640805,
+    "constant_unit_cpu_cost_passed": false,
+    "full_rung_time_envelope_passed": false,
+    "record_count_independent_postgres_state_passed": false
+  },
+  "maintenance_after_arms": {
+    "field_value_work_rows": 146,
+    "field_value_change_rows": 5580,
+    "oldest_pending_background_seconds": 1907,
+    "w1_pending_background_jobs": 29,
+    "w2_pending_background_jobs": 30,
+    "w1_incomplete_field_value_collections": 21,
+    "w2_incomplete_field_value_collections": 21,
+    "inferred_relationships_ready_for_these_arms": 0
+  },
+  "ordered_bottlenecks": [
+    "Per-record token, mutation and receipt protocol plus small Iceberg publication commits projects a 50-GB load in 31-55 days.",
+    "PostgreSQL heads and receipts add one row each per live object; selected control tables grew about 4.0 KB per record in the paired arm.",
+    "Derived indexing and relationship work did not catch up: 21 of 29 field-value collections per arm remained incomplete and no inferred relationship was ready.",
+    "Two workers improve throughput 1.748x but produce 429 retries and 1.641x CPU seconds per record, failing constant unit cost.",
+    "MinIO and PostgreSQL reached their fixed 512-MiB cgroup peaks during the bounded arms."
+  ],
+  "decision": {
+    "next_gate": "V1 bulk import path",
+    "then": "V2 record-count-independent control plane",
+    "question_suite": "Not run at a falsely downscaled substitute. It remains mandatory after V1/V2 can load the retained rung; no accuracy claim is made.",
+    "full_50gb_import": "Stopped by the frozen early-stop rule. This is a retained failure, not an extrapolated pass."
+  }
+}

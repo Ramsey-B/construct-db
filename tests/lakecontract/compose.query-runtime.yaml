@@ -1,0 +1,26 @@
+# Opt-in same-host runtime qualification, not the product API deployment.
+# Build the normal preflight image first. Runtime replacements MUST reuse this
+# named LOCAL volume; never use tmpfs, anonymous volumes, NFS or a copied volume.
+# Only the explicit seed mode provisions a new private per-fixture directory.
+services:
+  query-runtime:
+    profiles: ["query-runtime"]
+    image: ${LAKE_RUNTIME_IMAGE:-json-storage-lake-preflight-preflight:latest}
+    entrypoint: ["lake-test"]
+    command: ["-test.run", "^TestLakeQueryRuntimeDeployment$", "-test.v", "-test.timeout", "120s"]
+    environment:
+      LAKE_INTEGRATION: "1"
+      LAKE_EXTENSION_DIRECTORY: /opt/duckdb/extensions
+      LAKE_RUNTIME_FIXTURE: ${LAKE_RUNTIME_FIXTURE:-}
+      LAKE_RUNTIME_MODE: ${LAKE_RUNTIME_MODE:-recover}
+      GOMAXPROCS: "2"
+    volumes:
+      - query-runtime-data:/var/lib/lake-query-runtime
+    cpus: 2
+    mem_limit: 2g
+    stop_grace_period: 15s
+    depends_on:
+      catalog: {condition: service_healthy}
+
+volumes:
+  query-runtime-data:

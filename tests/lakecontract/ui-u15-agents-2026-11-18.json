@@ -1,0 +1,131 @@
+{
+  "date": "2026-11-18",
+  "scope": "UI U15: bounded iterative workspace agent, typed research/draft workers, planner budget and usage dependency",
+  "core_queue": "Unchanged. Optional question model-budget/usage API dependency only; no query accuracy, authority or execution-profile changes.",
+  "limits": {
+    "parent_actions": {
+      "fast": 1,
+      "default": 4,
+      "high": 6
+    },
+    "turn_seconds": 120,
+    "children_per_turn": 4,
+    "child_job_seconds": 60,
+    "catalog_model_rounds": 4,
+    "catalog_pages_per_job": 4,
+    "cards_per_page": 12,
+    "catalog_context_bytes": 16000,
+    "parent_and_catalog_wire_attempts": 12,
+    "parent_and_catalog_reserved_output_tokens": 24576,
+    "fast_wire_attempts": 2,
+    "fast_reserved_output_tokens": 4096,
+    "question_requests_per_turn": 4,
+    "fast_question_requests": 1,
+    "question_wire_attempts": 6,
+    "question_reserved_output_tokens": 12288
+  },
+  "semantics": [
+    "Each action is validated against existing skills and permissions; repeated actions stop.",
+    "Review cards pause further parent actions. New drafts cannot approve or overwrite existing metadata.",
+    "Current-turn widgets can be reused without re-querying or guessing result IDs.",
+    "Worker reads share a cache only within the authorized turn; observations retain explicit search, generation and pagination scope.",
+    "Retries reserve output tokens and count as wire attempts. Provider-reported usage includes failed/incomplete attempts where available. Missing usage is unknown, never estimated.",
+    "Input bytes remain bounded by existing transport limits. No claim of unlimited autonomous work or full coding-agent parity."
+  ],
+  "checks": {
+    "go_race": {
+      "status": "passed",
+      "packages": [
+        "internal/uihost",
+        "internal/modelwire",
+        "internal/collectionapi",
+        "internal/queryspec"
+      ],
+      "includes": [
+        "iterative inspect then answer",
+        "repetition and fast stop",
+        "current-turn artifact lookup",
+        "draft write/approval rejection",
+        "invented fields and cursors",
+        "same-turn read coalescing and cross-turn isolation",
+        "provider retry/output/effort caps",
+        "question API usage and unchanged exact count"
+      ]
+    },
+    "postgres": {
+      "status": "passed",
+      "tests": [
+        "TestQueryJobsPostgresParentTurn",
+        "TestQueryJobsPostgresAtomicDashboardBatch",
+        "TestAgentDraftsPostgresReviewAndUsage"
+      ],
+      "evidence": "Three bound panels packed without overlap; two independent pending cards survive reload; parent and planner counters sum in the same turn transaction. Temporary test tenants are cleaned."
+    },
+    "frontend": {
+      "status": "passed",
+      "unit_tests": 46,
+      "lint": "passed",
+      "production_build": "passed",
+      "browser_projects": [
+        "desktop",
+        "mobile"
+      ],
+      "browser_evidence": "Multiple streamed widgets and persisted activity; two review cards, independently applying one; reuse-question composer action; unique accessible card labels."
+    },
+    "configured_model_live": {
+      "status": "passed",
+      "fixture": "Hash-verified synthetic Aster Labs demo_defender_alerts",
+      "sequence": [
+        "Inspect published metadata, then return one table in the same turn.",
+        "Return two independent pending field-note proposals for severity and status; neither applied.",
+        "Verify reported planner usage contributes to exact saved thread sums.",
+        "Reload and find both review cards. Delete the temporary test chat."
+      ],
+      "screenshot": "/tmp/constructdb-chat-agents-live.png",
+      "qualification": "Real configured UI model and real local bucket-backed demo API. Does not qualify other models or production datasets.",
+      "final_pagination_recheck": "passed: final host-owned continuation and reserved completion-round implementation; Playwright .last-run.json passed and both review cards visually inspected",
+      "initial_pass_duration_seconds": 21.6
+    },
+    "configured_parent_fixture": {
+      "status": "passed",
+      "duration_seconds": 8.07,
+      "evidence": "Real configured model delegated KPI, line and table; deterministic query fixture returned three independent binds; PostgreSQL persisted five activity steps and packed all three panels without overlap."
+    },
+    "parallel_live_queries": {
+      "status": "passed",
+      "duration_seconds": 8.1,
+      "evidence": "Real parent and core planner returned a 96-alert statistic and records table from the verified synthetic fixture; both widgets and activity survived reload."
+    }
+  },
+  "failures_and_corrections": [
+    {
+      "failure": "Semantic dependency test rejected collectionapi importing modelwire.",
+      "correction": "Move pure model-budget state/contracts into queryspec; enforce them in the HTTP adapter. Boundary test passes unchanged."
+    },
+    {
+      "failure": "PostgreSQL rejected new review action names.",
+      "correction": "Add migration 12 extending the confirmation constraint by two create-only draft actions; rerun PostgreSQL acceptance."
+    },
+    {
+      "failure": "UI image omitted the new transitive shared-contract packages.",
+      "correction": "Copy queryspec and schemacatalog into the UI build stage; production image builds."
+    },
+    {
+      "failure": "Two initial real-model inspect/table trials stopped catalog research on a repeated page; the parent still returned the correct 96-row table.",
+      "correction": "Provide original search request, explicit page completion, observed continuation cursor, and no-repeat instructions. Repetition guard retained. Next live run completes inspection, table, two proposals and usage checks."
+    },
+    {
+      "failure": "A later live trial copied a cursor into the wrong search; another used all four research rounds without returning findings.",
+      "correction": "Workers now choose only host-issued, single-use continuation handles. The host owns original search/generation/cursor. Repeated reads return feedback without another API request. The fourth model round permits only finish or a draft; partial coverage is disclosed and draft prose without a real proposal remains a failure."
+    }
+  ],
+  "deployment": {
+    "engine": "desktop-linux only",
+    "url": "http://127.0.0.1:8092",
+    "volumes_and_credentials": "preserved",
+    "separate_colima_capacity_stack": "untouched",
+    "core_image": "sha256:384092ae807d1d369bf934cd5fe9ec012992d3b6fe0b7650577b5080a66600cb",
+    "final_ui_image": "sha256:147b4383aae94eb09ba042a9a17faf2cafa64578b0220b50232fffef2c91b86a",
+    "health": "UI, collections, catalog, PostgreSQL, MinIO and model services healthy after final configured-model check"
+  }
+}

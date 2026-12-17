@@ -1,0 +1,190 @@
+{
+  "date": "2026-10-16",
+  "gate": "P3.S3",
+  "result": "PASS: optional compact-subtree publication and bucket execution, small-fixture gate",
+  "protocol": "subtree-publication-protocol-2026-10-16.json",
+  "implementation": {
+    "enablement": "COLLECTION_SUBTREE_PROJECTIONS=1, default 0; WithSubtreeProjections on the store",
+    "format": "subtree_v1 entry with Fields in existing jsonstorage.projections.v1 registry; compact VARCHAR, state and SHA256 proof columns in the same Iceberg row",
+    "selection": "First eligible complete write-time profile, one immutable group per collection, up to 32 selected fields and one of the existing 16 physical projection slots. Includes array fields. Incomplete value evidence and unsupported field kinds are skipped. This is an optimization budget, not a schema or input-field limit.",
+    "budgets": {
+      "definition_bytes": 32768,
+      "original_extraction_bytes": 1048576,
+      "compact_bytes": 65536,
+      "compact_must_not_exceed_original_bytes": true
+    },
+    "integrity": "Original complete profile and referenced-type/ancestor checks precede compaction. UTF-8 byte-length-prefixed proof binds definition, tenant, collection, record, revision, operation, original digest, coverage state and compact bytes. SQL production proof independently checked by Go against original bytes.",
+    "execution": "Pinned state probe; all live rows on a query side must be covered. Complete sides validate identity, uniqueness and proofs before filtering and stage compact JSON for the existing array/join compiler. Mixed/uncovered sides use the qualified whole-side raw path. Raw output hydrates original bytes.",
+    "compatibility": "Current writers maintain registered groups even when selection is off. Legacy strict decoders reject new entries rather than publish stale projections. Scalar registry serialization is unchanged."
+  },
+  "resources": {
+    "docker_context": "colima-json-qualification",
+    "vm_cpus": 4,
+    "vm_memory_gib": 16,
+    "vm_disk_gib": 220,
+    "app_cpus": 2,
+    "app_memory_gib": 2,
+    "engine_memory": "256MB",
+    "engine_threads": 2,
+    "resource_or_deadline_increases": false
+  },
+  "bucket_tests": {
+    "publication": {
+      "name": "TestLakeSubtreeProjections",
+      "result": "PASS",
+      "seconds": 5.69,
+      "warehouse": "preflight_1792188351367969913",
+      "fixture": "65 records: one pre-projection row plus 64 rows with distinct high-entropy 64-KiB member payloads",
+      "expected_initial_count": 33,
+      "expected_initial_sum": "288230376151711783",
+      "expected_after_replace_delete": 31,
+      "assertions": [
+        "automatic selection",
+        "mixed coverage raw fallback",
+        "old snapshot unchanged",
+        "nonselecting current writer maintains registered group",
+        "exact parent dedup and split-witness semantics",
+        "original byte output",
+        "unchanged-content write does not publish a snapshot",
+        "replacement and delete update current answer while held cut remains 33",
+        "off-filter compact corruption rejects whole result"
+      ],
+      "cold_raw": {
+        "elapsed_ms": 256,
+        "requests": 13,
+        "download_bytes": 3200562,
+        "parquet_download_bytes": 3182692,
+        "parquet_read_objects": 4,
+        "avro_read_objects": 5
+      },
+      "cold_compact": {
+        "elapsed_ms": 190,
+        "requests": 15,
+        "download_bytes": 49352,
+        "parquet_download_bytes": 31482,
+        "parquet_read_objects": 4,
+        "avro_read_objects": 5
+      },
+      "comparison": "Fresh engines, same frozen population; at least fourfold Parquet response-byte reduction required. Observed about 101x less Parquet response bytes, not a 101x latency claim.",
+      "log": "subtree-publication-2026-10-16.log"
+    },
+    "http": {
+      "name": "TestLakeSubtreeJoinTree",
+      "result": "PASS",
+      "seconds": 4.23,
+      "warehouse": "preflight_1792188473153897653",
+      "assertions": [
+        "explicit compact strategy assertion",
+        "four-collection chain and branch joins",
+        "same-array-member constraints across incident edges",
+        "OR deduplication",
+        "exact grouped sums",
+        "alternate raw-output root",
+        "original bytes",
+        "source vector and tenant isolation",
+        "one-record cursor continuation after reader/API restart",
+        "delete and stale-generation behavior",
+        "in-flight relationship revocation"
+      ],
+      "log": "subtree-http-joins-2026-10-16.log"
+    },
+    "compatibility": {
+      "result": "14/14 existing top-level bucket semantic suites PASS",
+      "tests": {
+        "TestLakeArrayRelationships": 4.78,
+        "TestLakeArrayRelationshipsProjected": 4.59,
+        "TestLakeProjectionSchemaFallback": 9.06,
+        "TestLakeQueryFieldCoverage": 16.16,
+        "TestLakeQueryCoverageEvidence": 7,
+        "TestLakeRecordPages": 8.11,
+        "TestLakeQueryShapes": 14.49,
+        "TestLakeNestedRootArrays": 0.81,
+        "TestLakeQueryFailureAndRootArray": 0.99,
+        "TestLakeJoinTree": 7.81,
+        "TestLakeRelationshipValidation": 4.12,
+        "TestLakeRelationshipValidationProjected": 4.93,
+        "TestLakePublishedSchemaNonblocking": 11.78,
+        "TestLakePublishedSchemaProjectedNonblocking": 12.51
+      },
+      "qualification": "Existing raw/scalar compatibility checks, distinct from the two explicitly enabled subtree suites.",
+      "log": "subtree-regressions-2026-10-16.log"
+    }
+  },
+  "component_tests": {
+    "packages": {
+      "lakerecords": "PASS 21.440s",
+      "schemacatalog": "PASS 2.115s",
+      "collectionhost": "PASS 2.027s",
+      "lakecontract": "PASS 1.554s; environment-gated integrations skip in this host command"
+    },
+    "command": "GOCACHE=/tmp/json-storage-protected-go-cache go test ./internal/lakerecords ./internal/schemacatalog ./internal/collectionhost ./tests/lakecontract -count=1 -timeout 120s",
+    "race": {
+      "result": "PASS",
+      "lakerecords_seconds": 9.022,
+      "collectionhost_seconds": 2.128,
+      "filter": "TestSubtree|TestScalarProjectionConfiguration|TestProjectedCompiler|TestProjectionRegistry|TestQueryStageOriginalChecks",
+      "note": "Nonfatal macOS LC_DYSYMTAB linker warnings"
+    },
+    "vet": "PASS for the four packages",
+    "final_schema_test": "Ten scalar/subtree REST snapshot column-schema cases PASS (0.573s); added after full package run, production code unchanged.",
+    "coverage": [
+      "legacy strict registry decoding fence",
+      "immutable projection definitions and deep copies",
+      "Go/SQL proof conformance including Unicode and delimiters",
+      "shape, duplicate-key, unsupported numeric and oversize fallback",
+      "eleven off-filter identity/proof/corruption mutations reject",
+      "count, exact sum, original records and whole-side legacy fallback",
+      "aggregate still succeeds after raw_bytes/profile_json columns are removed from a fully covered component fixture"
+    ]
+  },
+  "retained_development_failures": [
+    {
+      "failure": "First TestSubtreeExecutionAndProofs: Values were not provided for prepared statement parameter 3",
+      "cause": "Verifier appended SQL proof parameters before replacing the expression with the stored subtree proof column",
+      "correction": "Build SQL proof only for scalar verification; subtree verification uses independent Go proof",
+      "confirmation": "Focused, full package, race and bucket gates pass"
+    },
+    {
+      "failure": "Initial host httptest could not bind [::1]:0 inside sandbox",
+      "correction": "Reran with permission for local HTTP listeners",
+      "confirmation": "Host tests pass"
+    }
+  ],
+  "runtime_restoration": {
+    "qualification_containers": "All four temporarily started qualification containers stopped after tests, original caps unchanged",
+    "original_services": "Seven original distributed/architecture services remain running and healthy",
+    "existing_data_deleted": false,
+    "new_data": "Fresh isolated test warehouses retained, including deliberately corrupted publication fixture after its valid lifecycle checks",
+    "credentials_changed": false,
+    "provider_calls": 0
+  },
+  "limitations": [
+    "No automatic backfill or workload-driven group evolution yet; older/uncovered populations remain exact via whole-side raw fallback.",
+    "First group is immutable, up to 32 fields, and optional. Broad/uncovered queries retain existing raw-path performance.",
+    "No new 2-GiB concurrent capacity result; prior 3/9 exact plus six timeouts remains unresolved until the next frozen experiment.",
+    "No Aurora execution or new live-model accuracy qualification in this gate."
+  ],
+  "next": "Build a fresh equivalent 2-GiB fixture with the approved format, preserve prior oracles, nine-query/twelve-write schedule, resources and fresh-result checks; qualify concurrent reads/writes before automatic backfill and workload-driven projection evolution.",
+  "sha256": {
+    "internal/lakerecords/store.go": "26d7f5dbd53e05a78f6b075b850d6b2160a213ec279ba7c450af4fb4c5e34c1f",
+    "internal/lakerecords/projection.go": "59998d23e8bc4f24ddcef008d872fd02dff4def872e2d4457b723e4176a804ec",
+    "internal/lakerecords/projection_subtree.go": "9acd1e1c65dc5c8000eeadf999b2d9048194612a8c19b6743c76e025b7158e77",
+    "internal/lakerecords/query_subtree.go": "0050ead67090ffdb1480e83af2276fa763fbd6c61caa793535505f7640be65ac",
+    "internal/lakerecords/query.go": "813d1f3ca52c4f2da722fcb616280efd0c349878fb7a70739513ab16d753306a",
+    "internal/lakerecords/query_tree.go": "4d13410ab7b9fa2610e25978072a818f7d9180e468e5408d02039da3aa4ac429",
+    "internal/lakerecords/query_snapshot.go": "524485bb32f20afc0ce9e7c4f7e78e180e2ac4c1e563990aee5c71efbecd2886",
+    "internal/schemacatalog/field.go": "71b73941e0cdb4a0aeb1bccbaada6c43ed397028b913f2cd8e57e4c953ea7e77",
+    "internal/collectionhost/config.go": "46caee699bf7aa3b6875b13633a7eb71b156fef1020ac2c1031d247b98e400dc",
+    "internal/collectionhost/lake.go": "fab281557d123df650b3753ff11686e13793cdb31c07a34a26ffb638e3bfb9e3",
+    "tests/lakecontract/compose.collections.yaml": "f35a77f09e941507bfc78f6449146cd665c8e6cb4b40ec9ae344983ccfbf3a29",
+    "internal/lakerecords/projection_subtree_test.go": "30a572b50f1a02ed60cd9d5979f83fc06d9228bde8eb8dff95cb174e0d5f3111",
+    "internal/lakerecords/projection_test.go": "a4482d2cfcfb571b5b3c4fcdfbcc3a97cb4991e5a3f0bfc01964ee6b7220daa9",
+    "internal/collectionhost/host_test.go": "f661eb176c57fc4449a670feb0a8afe613bb681062a564a0dde9013dde3f314e",
+    "tests/lakecontract/subtree_projection_test.go": "0bbc982acd7436ad9897cb5948040f74c140e176784334fda3959fcbc695fd48",
+    "tests/lakecontract/query_tree_test.go": "da7943d4212653901975573586e31c34e46a34d625b950dfeaccfa0a404305c6",
+    "tests/lakecontract/subtree-publication-protocol-2026-10-16.json": "b0e0bf1733bf0ac89fafcc301227c40f0a6307c4c9be9994f35dd73642eae206",
+    "tests/lakecontract/subtree-publication-2026-10-16.log": "25b6be19ffc33d808d950e04eac04c55f132274a9fcb56097b8105d696c170bc",
+    "tests/lakecontract/subtree-http-joins-2026-10-16.log": "c6456b21032f23c0772ad832ad7abbcd8e6cefb8ba06c4add6b65507dfcf5829",
+    "tests/lakecontract/subtree-regressions-2026-10-16.log": "16316fbadf48666057a23456544071115fd2ef9ab8ce2f28bcb9811b4f3c156b"
+  }
+}

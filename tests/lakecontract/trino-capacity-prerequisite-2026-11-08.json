@@ -1,0 +1,110 @@
+{
+  "date": "2026-11-08",
+  "gate": "T3 local distributed execution prerequisite",
+  "status": "native_exactness_pass_capacity_not_qualified",
+  "boundary": "Native prepared Iceberg/Parquet data uses the production query compiler, all integrity/coverage/type guards and exact decoder. A separate built-application HTTP matrix covers ingestion, inference, protected execution, replay, pages, history and scripted replan. Native timings do not include application admission, automatic metadata readiness or durable summary publication.",
+  "resources": {
+    "host": {"logical_cpus": 10, "memory_bytes": 68719476736},
+    "capacity_vm": {"cpus": 8, "memory_gib": 16, "previous_cpus": 6, "previous_memory_gib": 8, "resized_before_measurements": true, "disk_preserved": true},
+    "coordinator": {"cpus": 1, "container_memory_gib": 2, "heap_mib": 768, "executes_worker_splits": false},
+    "each_worker": {"cpus": 1, "container_memory_gib": 2, "heap_mib": 768, "query_memory_mib": 256, "pids_limit": 512},
+    "shared_cluster_query_memory_gib": 1,
+    "application": {"cpus": 1, "container_memory_gib": 2},
+    "control": {"cpus": 0.5, "memory_mib": 512},
+    "catalog": {"cpus": 0.5, "memory_mib": 768},
+    "minio": {"cpus": 1, "container_memory_mib": 512, "corrected_internal_memory_limit_mib": 256},
+    "two_worker_steady_caps": {"cpus": 6, "memory_gib": 9.75},
+    "four_worker_steady_caps": {"cpus": 8, "memory_gib": 13.75},
+    "container_or_worker_limits_raised_during_measurements": false,
+    "coordinator_image": "sha256:dcfdf7f39266a579b106df24ec0bacedf66847299bf725067f18c298b23b704b",
+    "worker_image": "sha256:7137f2bae0d17852ce1a483593343e518d20d71ac75ae1a86eca91967884883d",
+    "application_image": "sha256:e53c5331b406a14315bf27c991639adbce0ea4660a7947759402b5a11f317e6a"
+  },
+  "frozen_input": {
+    "schema": "t3_20261108a",
+    "warehouse": "trino_application",
+    "generator": "querytest.PlanFixture, deterministic replicated IDs and matching keys, 25% hot-key population; compound array ownership plus group membership",
+    "copies": [32, 32768, 65536],
+    "records_across_three_collections": [352, 360448, 720896],
+    "expected_counts": [96, 98304, 196608],
+    "expected_sums": ["288230376151712288", "295147905179353382912", "590295810358706765824"],
+    "record_id_buckets_per_table": 32,
+    "tables_created_once": 9,
+    "preparation_test_seconds": 31.05,
+    "same_immutable_snapshots_reused": true,
+    "statements_per_logical_query": 10,
+    "statement_deadline_seconds": 120,
+    "logical_plan_deadline_seconds": 180
+  },
+  "initial_runs": {
+    "two_workers": {"small_ms": 10402, "base_ms": 42660, "base_cpu_ms": 42194, "exact": true},
+    "four_workers": {"small_ms": 78506, "base_ms": 62427, "double_ms": 123066, "base_cpu_ms": 48235, "double_cpu_ms": 80548, "exact": true},
+    "qualification": "failed speed comparison; invalid for attributing the regression to worker scaling because storage pressure and competing host load were observed",
+    "storage_diagnostics": {
+      "memory_current_bytes": 536711168,
+      "container_limit_bytes": 536870912,
+      "observed_max_limit_events": 524411,
+      "observed_full_memory_stall_avg10_percent": 13.06,
+      "observed_direct_reclaim_pages": 28458888,
+      "observed_major_page_faults": 833276,
+      "oom_kills": 0,
+      "interpretation": "No OOM kill does not imply a healthy capacity environment. Cgroup reclaim stalls and filesystem refaults coincided with very slow tiny scans."
+    }
+  },
+  "storage_correction": {
+    "change": "Set supported MINIO_MEMLIMIT=256MiB in the shared local bucket Compose profile. Leave the container's 512-MiB cap, CPU, worker heaps, partitions and all accuracy guards unchanged.",
+    "reason": "Pinned MinIO defaults its internal limit to 90% of the cgroup allowance; observed anonymous memory plus kernel charges left insufficient file-cache headroom.",
+    "source": "https://github.com/minio/minio/blob/RELEASE.2025-04-22T22-12-26Z/cmd/handler-api.go",
+    "configuration_source": "https://github.com/minio/minio/blob/RELEASE.2025-04-22T22-12-26Z/cmd/common-main.go",
+    "health_check": "Four-worker small/base/double queries all exact; zero measured full-memory stalls and zero memory-limit events after recreation. Example MinIO working set 292.5 MiB. No additional container RAM.",
+    "new_preflight": "Mandatory explicit Docker context and cgroup-v2 memory.pressure. Reject full-stall avg10 >1% before a rung; invalidate >5% full-stall time or counter reset during a rung; missing metrics are errors.",
+    "preflight_reproduction": "Known unhealthy bucket rejected in 0.11 test seconds at 1.69% full-stall avg10, before timed scans."
+  },
+  "matched_corrected_runs": {
+    "two_workers": {"small_ms": 2517, "base_ms": 37199, "base_cpu_ms": 41089, "base_full_memory_stall_us": 1919, "exact": true},
+    "four_workers": {"small_ms": 3033, "base_ms": 25112, "double_ms": 38998, "base_cpu_ms": 46529, "double_cpu_ms": 85634, "full_memory_stall_us": 0, "exact": true},
+    "fixed_data_speedup": 1.4813236699585854,
+    "required_speedup": 1.5,
+    "fixed_data_threshold_pass": false,
+    "double_data_double_worker_elapsed_ratio": 1.0483615150944918,
+    "maximum_elapsed_ratio": 1.25,
+    "double_data_threshold_pass": true,
+    "all_statement_spill_bytes": 0,
+    "largest_observed_query_user_memory_bytes": 127206856,
+    "qualification": "preliminary component evidence only; fixed-data target missed, not rounded up. No repeat-until-green or partition/heap tuning. The unchanged-repeat and isolated whole-system gates remain outstanding."
+  },
+  "host_contention": {
+    "other_vm": "json-qualification (4 vCPUs/16 GiB), not modified",
+    "observed_other_minio_cpu_percent": [292.56, 6.38, 300.80, 301.24],
+    "action": "Requested approval to temporarily stop and restore the unrelated test stack before an isolated comparison; no response yet. Do not claim isolated scaling from these runs."
+  },
+  "http_oracles": {
+    "two_workers": {"query_cases": "14/14 pass", "query_matrix_seconds": 60.86, "replan_cases": "2/2 pass", "replan_seconds": 7.79, "package_seconds": 69.907, "prefix": "t3w2_20261108a"},
+    "four_workers_first": {"query_cases": "11/14 pass; three executor-provenance assertions failed before remaining oracle checks", "query_matrix_seconds": 47.17, "historical_checks": "not reached: snapshot setup followed a failed assertion", "replan_cases": "2/2 pass", "package_seconds": 51.657, "prefix": "t3w4_20261108a"},
+    "provenance_assertion_correction": "The previous assertion compared total journal row counts even though closed entries expire after one hour. Cleanup can offset new executions. Require a new execution identity with a registered nonempty remote query ID instead. Six regression cases cover growing, unchanged, shrinking and cleanup-only journals. No application routing or answer oracle changed; failed log retained.",
+    "four_workers_corrected": {"query_cases": "14/14 pass including exact replay, pages and retained historical type-change/deletion checks", "query_matrix_seconds": 59.54, "replan_cases": "2/2 pass", "replan_seconds": 17.01, "package_seconds": 77.825, "prefix": "t3w4_20261108b"}
+  },
+  "regressions": {"trino_race_seconds": 1.643, "application_harness_race_seconds": 1.538, "root_compile_only": "pass", "vet": "pass", "documentation_links": "184 files; 3582 local destinations; zero broken paths", "sandbox_note": "A final race-test attempt could not bind httptest loopback listeners under the sandbox; rerun with local-network permission passed both packages."},
+  "artifacts": [
+    "trino-capacity-prepare-2026-11-08.log",
+    "trino-capacity-workers2-first-2026-11-08.log",
+    "trino-capacity-workers4-first-2026-11-08.log",
+    "trino-capacity-pressure-rejection-2026-11-08.log",
+    "trino-capacity-workers2-headroom-2026-11-08.log",
+    "trino-capacity-workers4-headroom-2026-11-08.log",
+    "trino-capacity-api-workers2-2026-11-08.log",
+    "trino-capacity-api-workers4-2026-11-08.log",
+    "trino-capacity-api-workers4-journal-2026-11-08.log"
+  ],
+  "remaining": [
+    "Isolated equivalent two/four-worker comparison and unchanged repeat; fixed-data threshold still unpassed",
+    "Whole-service CPU/peak RAM and bucket request/byte accounting, not just native query metrics",
+    "Matched retained DuckDB durable-output comparison including capture/protection/publication/readback",
+    "Capacity workload with concurrent HTTP ingestion and worker loss",
+    "T4 live-model product suite"
+  ],
+  "aws_or_hosted_model_calls": 0,
+  "capacity_test_containers_stopped": true,
+  "unrelated_qualification_stack_untouched": true,
+  "data_and_failed_evidence_preserved": true
+}

@@ -1,0 +1,83 @@
+{
+  "date": "2026-11-11",
+  "result": "PASS_BULK_AND_RECORD_COMPACTION_IDENTITY_TRANSITIONS",
+  "scope": "The architecture acceptance candidate's publication dependency: preserve uniqueness across native bulk loads, mixed live mutations and qualified maintenance. Not whole-publication/read authorization, scale acceptance or a new engine decision.",
+  "implementation": {
+    "bulk": "Existing deep plan validation establishes globally unique IDs by strict in-partition ordering and deterministic ownership. One verified prefix tuple on bulk_imports advances atomically with segment checkpoints, requiring the exact native parent and checked append contents. Complete-prefix source proof and import visibility commit together. Old/unqualified prefixes do not inherit. Late completed publishers cannot regress a newer proof.",
+    "mixed_merge": "DuckDB mixed replacement/insert MERGE can emit two snapshots in one catalog commit. Live checkpoints now retain base metadata location and last sequence. A two-step proof requires that immediate metadata predecessor, two new consecutive sequences, matching table UUID and explicit ancestry back to the proven base. Intervening commits, old side branches, missing evidence and longer chains stay unknown.",
+    "data_compaction": "Before commit, independently project selected input and new output tenant/collection/record-ID columns; apply native-selected position deletes and compare exact multisets in both directions with EXCEPT ALL. Preserve multiplicity and tenant identity, not just counts or hashes. New outputs get an identity marker only after this succeeds.",
+    "working_set": "1024-row Go/Arrow batches; identity and deletion population storage/comparison is engine-owned, with 512 MiB buffer and 1 GiB spill settings. Positions use an anti-join, not a Go population map or 10000-position cutoff. These are engine settings, not process RSS measurements.",
+    "io": "Only selected input/new output identity columns and applicable delete columns are read. Extra verification uses the existing maintenance IO budget. No unchanged payload reads or bucket-wide scan added. Existing planning still has metadata costs; this test is not a throughput comparison.",
+    "other_maintenance": "Existing exact manifest file/sequence comparison and exact position-delete tuple comparison also commit the versioned marker. These marker additions have component coverage, not a newly repeated broad bucket suite.",
+    "completion": "Admission loads native identity marker and operation, requires exact UUID/result/direct parent and a proven base, and advances the current proof atomically with maintenance completion. Replay uses the committed marker; no retroactive upgrade of legacy snapshots. No-op snapshots retain their proof.",
+    "boundary": "Record identity preservation is not full raw-byte equality. All foreground integrity/coverage guards remain, as do independent raw-result checks. No added service or per-record PostgreSQL index."
+  },
+  "component_checks": {
+    "postgres_command": "LAKE_INTEGRATION=1 LAKE_TEST_CONTROL_DSN=<existing local database> go test ./internal/lakerecords -run 'Test(BulkIdentityPrefix|MaintenanceIdentityBinding|MutationIdentityLifecycle|MixedMergeIdentityCommit|NativeSnapshotParent)' -count=1 -v -timeout=90s",
+    "postgres_seconds": 1.284,
+    "cases": ["prefix checkpoint rollback", "wrong prefix population", "wrong parent/UUID", "unknown or nonnative prefix", "legacy maintenance marker", "wrong maintenance operation/result", "atomic completion rollback", "nonmonotonic snapshot IDs", "two-snapshot atomic MERGE", "intervening metadata commit rejected", "old parent sequence rejected", "missing ancestry and sequence gaps rejected"],
+    "maintenance_module": {"command": "cd internal/lakemaintenance && go test . -count=1 -timeout=150s", "seconds": 1.551, "result": "pass"},
+    "rewrite_negative_oracle": "TestRecordIdentityRewrite uses 10002 delete tuples including duplicate positions and an unselected file reference. Exact reordered output passes. Same-count duplicate output, wrong tenant, omission, resurrection and duplicate removed-file selection fail.",
+    "root_packages": {"lakerecords_seconds": 51.392, "collectionhost_seconds": 2.425, "collectionapi_seconds": 8.695, "architecture_seconds": 5.633, "result": "all pass"},
+    "vet": "Affected root packages and maintenance module pass",
+    "format": "All changed Go files pass gofmt -l"
+  },
+  "bucket_gate": {
+    "runner": "Disposable local container, 2 CPUs/2 GiB; existing MinIO/Iceberg/PostgreSQL services; no resource increases",
+    "command": "lake-test -test.run '^TestLake(BulkImportRestartAndLazyAdmission|MaintenanceIdentityRecovery)$' -test.v -test.count=1 -test.timeout=150s",
+    "bulk": {
+      "warehouse": "preflight_1794414894695142327",
+      "seconds": 1.98,
+      "rows": 3,
+      "segments": 3,
+      "lazy_control_heads": 2,
+      "checks": "Initial source proof; reopen committed checkpoint and reconcile without duplicate append; preserved tombstone/raw semantics; mixed replacement/new-ID batch; current source proof equals latest native snapshot after those writes"
+    },
+    "maintenance": {
+      "warehouse": "preflight_1794414896672292401",
+      "seconds": 2.87,
+      "base_snapshot": "2848882694026969197",
+      "compacted_snapshot": "5047440203061444632",
+      "subsequent_write_snapshot": "7523957231690992346",
+      "checks": "Ordinary admitted overlapping-ID batches plus replacement create native position deletes. Compaction commits; a fixture-scoped PostgreSQL constraint rejects proof checkpoint completion. Old source proof stays intact. Remove constraint, reconstruct Admission, replay native operation, atomically complete proof, verify four exact raw records, then verify next ordinary write inherits proof.",
+      "fault_limit": "Injected checkpoint failure and reconstructed Admission, not OS SIGKILL. Unrelated namespace rows are exempt from the temporary constraint."
+    }
+  },
+  "deployed_http_observations": {
+    "earlier_pre_mixed_fix_image_seconds": 37.77,
+    "earlier_pre_mixed_fix_result": "Both profiles passed 24 exact query results and drain; logged registration deferrals and recovery retries.",
+    "final_image_initial_combined": {"seconds": 78.08, "duckdb_seconds": 52.80, "duckdb_result": "failed", "trino_seconds": 25.28, "trino_result": "passed"},
+    "failed_run_limit": "Repetitive reclamation/registration logs truncated the returned output, so the precise DuckDB assertion was not retained. Read-only follow-up observed requested=completed projection work and two unreferenced reclaim-state root objects for prepared_host_1794414919779182265; later observed two query pins, one still live and no query uses. These observations do not establish the failure's root cause. No pins/queues were edited or objects deleted.",
+    "isolated_same_image_duckdb_retry": {"seconds": 10.24, "tenant": "prepared_host_1794415067027705370", "result": "passed exact query/CRUD and autonomous drain"},
+    "final_same_image_combined_confirmation": {
+      "seconds": 32.52,
+      "duckdb_seconds": 9.34,
+      "duckdb_tenant": "prepared_host_1794415213959170269",
+      "trino_seconds": 23.18,
+      "trino_tenant": "prepared_host_1794415223192358542",
+      "result": "passed 24 exact query results, six direct raw GET checks, six HTTP mutations, concurrent reads/replacement, pinned original JSON after replace/delete, current empty memberships and autonomous artifact drain on both profiles",
+      "limits": "Same image, workload and resource limits; no queue edits, data cleanup or guard changes between attempts. Lifecycle duration, not individual query latency."
+    },
+    "qualification": "Intermittent combined failure retained; an isolated pass does not establish sustained availability."
+  },
+  "failed_evidence": [
+    {"case": "Initial new control migration", "failure": "SQLSTATE 40P01 while full existing admission DDL requested AccessExclusiveLock on field_value_work against an active background claim; another migration/background schema-work lock conflict was also logged", "outcome": "Migration and component gate passed on retry; rolling migration concurrency remains unqualified. No worker or schema was removed to hide this failure."},
+    {"case": "Initial manifest marker component regression", "failure": "Exact snapshot metadata oracle rejected the new identity marker", "outcome": "Oracle now asserts the expected new marker before comparing all remaining unchanged metadata; full module passes."},
+    {"case": "Initial in-memory component fixture", "failure": "Bare blob writer double-close returned context canceled in existing position-delete writer", "outcome": "Fixture now uses the production bounded/conditional IO wrapper; full exact identity oracle passes."},
+    {"case": "Stronger bulk-to-live proof assertion", "image_config": "sha256:5422b70a314e7301e58fdbdfe3a7c44052fdff266477b27068a2d5249991c9e5", "warehouse": "preflight_1794414572556143528", "seconds": 1.92, "failure": "Proof stayed at bulk snapshot 2372224569937957323 while mixed MERGE ended at 5520430116952821119 via parent 8845946973458878285. Raw results were correct but direct-parent-only inheritance was insufficient.", "outcome": "Fixed by exact metadata predecessor and consecutive native sequence binding for the two-snapshot atomic commit. Final real-bucket assertion passes; arbitrary intervening chains remain rejected."}
+  ],
+  "deployment": {
+    "context": "colima-json-capacity",
+    "container": "json-storage-count-stream-test-collections-trino-1",
+    "image": "sha256:23f10b965fbe978f010275307786572f4467ab0fc65154d2911841279b738a90",
+    "image_config": "sha256:c1f939679a68817e8129cf50367cac9276a40cd0d6d0c75dc452dcdaac5418d8",
+    "application_sha256": "67f6cccd034e2c88e5f7f25d4185c1ea41be11bc63a7e7550aaeec064f0d0892",
+    "maintenance_sha256": "badfd272ce86f5ad8acdfd47b5c0a1bc707e65378446248e4ff4a26807ecbbee",
+    "lake_test_sha256": "8ee15fbfe2b0f0d772d7e1ff262c22985c27a98dd99697f34925447f1e507b3a",
+    "host_test_sha256": "e07c54457a599cd86f7e8930460969158087606bd507d7b286cfa41df35e5cb1",
+    "default_executor": "duckdb",
+    "aws_or_model_calls": 0,
+    "retained_data_deleted": false
+  },
+  "remaining_gate": ["whole-publication/read authority", "read-only execution identities", "writer/reclaimer and rolling-migration races", "native pruning and ordinary compiled SQL", "frozen integrated architecture acceptance"]
+}

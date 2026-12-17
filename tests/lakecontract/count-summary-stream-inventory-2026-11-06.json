@@ -1,0 +1,63 @@
+{
+  "date": "2026-11-06",
+  "gate": "P4.V streaming correction: automatic enrollment and prepared-footer execution",
+  "status": "real PostgreSQL/MinIO/Lakekeeper automatic discovery and exact stream execution pass; production selection unchanged",
+  "aws_calls": 0,
+  "model_calls": 0,
+  "implementation": {
+    "entry": "EnrollCountSummaryStreamPipeline persists immutable optional stream policy in the existing captured-population request",
+    "scheduling": "existing enrollment coordinator and leased inventory dispatcher; no new queue/table",
+    "enrollment": "captured Iceberg metadata/manifests, applicable position deletes, bound inputs and complete inventory root; directly creates coarse units without intermediate per-window task rows",
+    "prepared_footer": "one selected group reader plus existing bounded directory cache; preserves physical row coordinates and does not reconstruct a full large footer",
+    "turn_budget": "complete deterministic units may commit as a prefix at the read budget; partial units cannot commit; first-unit budget failure is explicit",
+    "compatibility": "nil stream policy omitted from old serialized configuration; replay cannot change modes or limits",
+    "factory_enabled": false
+  },
+  "automatic_iceberg_fixture": {
+    "inputs": "existing provider-independent occurrence fixture, real Iceberg inserts/update/delete, tenant source enrollment and queue-discovered inventory; no injected physical inventory/task list",
+    "oracle": "every membership count matches both an independent Go oracle and iceberg_scan of the captured snapshot",
+    "ordinary": {"original_occurrences": 128, "files": 3, "delete_files": 4, "delete_links": 4, "inventory_turns": 26, "durable_units": 3, "transient_windows": 9, "prepared_footers": 0, "exact_memberships": 40, "test_seconds": 2.45},
+    "large_footer": {"original_occurrences": 512, "files": 3, "delete_files": 4, "delete_links": 4, "inventory_turns": 51, "durable_units": 17, "transient_windows": 68, "prepared_footers": 2, "exact_memberships": 40, "test_seconds": 6.14, "original_footer_bytes_each": 1116403, "original_source_bytes": [3294149, 3294150]},
+    "checks": ["coordinator and dispatcher recreated each turn", "newer catalog head ignored for captured work", "actual updates and position deletes", "cross-file repeated memberships and weighted array occurrences", "omitted applicable deletion link rejected", "skipped authoritative file rejected", "unfinished inventory not runnable", "complete results only", "no window-format task rows in stream builds"],
+    "limits": {"worker_cpus": 2, "worker_memory_bytes": 536870912, "swap_enabled": false, "engine_memory_mib": 128, "engine_spill_mib": 256, "footer_cap_bytes": 1048576, "transient_window_rows": 16, "windows_per_unit": 4},
+    "scope": "automatic inventory through exact membership outputs; no final reduction/publication or natural-language requests; not an end-to-end scale rung"
+  },
+  "component_checks": {
+    "prepared_source": ["descriptors equal full-footer planning", "restart at each unit including interior groups", "exact physical row positions and record IDs", "read budget enforced", "completed-prefix paging", "source geometry mismatch rejected", "changed source identity rejected", "corrupt prepared footer rejected"],
+    "enrollment": ["same-request replay", "mode changes rejected", "limit changes rejected", "stream policy retained in captured build"]
+  },
+  "regressions": {
+    "affected_packages": "go test ./internal/lakerecords ./internal/countworker ./internal/taskprocess -count=1: PASS (78.343 / 0.797 / 0.932 seconds)",
+    "durable_control": "65536 rows, 8 windows, 4 units, 2 hosts, 64 records each with 1024 occurrences; recovery/fencing/replay PASS",
+    "executor": "65536 rows, 62084 live, 4096 exact memberships; one aggregation/two output objects versus eight/sixteen; unchanged memory/spill; PASS",
+    "window_controls": ["TaskPageBatchAtomicity", "BatchSchedulingAndFallback", "BatchConcurrentWorkers", "BatchCancellationKeepsSourceUses", "BatchIndependentCompletion"],
+    "race": "go test -race ./internal/lakerecords -run '^TestCountSummaryStream' -count=1: PASS, 36.905 seconds; external fixtures skip locally and are run separately in Compose",
+    "vet": "go vet ./internal/lakerecords: PASS"
+  },
+  "environment": {
+    "worker_image": "sha256:f045e43c2139d186f74a565676c80ea217357bf2f1648d352a92ea71d46a9200",
+    "base_image": "count-empty-map:local@sha256:e99c6c0f9f96c58ec80aa1bb03d0f40f3a38d581a2f7daffcce691db4c6cc171",
+    "storage": "isolated disk-backed PostgreSQL, MinIO and worker staging volumes",
+    "final_worker_exit": 0,
+    "peak_bytes_at_end_of_executor_test": 146214912,
+    "peak_scope": "cumulative worker peak through executor fixture, not measured peak of every later test or a scale resource measurement",
+    "first_run_failure": "prepared-footer fixture lacked COUNT_TASK_REGISTER_BINARY and failed before registration; configured existing /usr/local/bin/lake-compact, then both automatic paths passed twice",
+    "bootstrap": "test reads disposable catalog bootstrap status before initializing; repeated runs retain existing test volumes"
+  },
+  "reproduce": [
+    "docker --context colima-json-capacity build --network=none -f tests/lakecontract/Dockerfile.count-runtime-test --build-arg COUNT_RUNTIME_IMAGE=count-empty-map:local -t count-stream-control-test:local .",
+    "COUNT_TASK_MINIO_IMAGE=minio/minio:RELEASE.2025-04-22T22-12-26Z COUNT_TASK_POSTGRES_IMAGE=count-capacity-postgres:local docker --context colima-json-capacity compose -f tests/lakecontract/compose.count-summary-stream.yaml up -d --pull never --wait catalog",
+    "COUNT_TASK_MINIO_IMAGE=minio/minio:RELEASE.2025-04-22T22-12-26Z COUNT_TASK_POSTGRES_IMAGE=count-capacity-postgres:local docker --context colima-json-capacity compose -f tests/lakecontract/compose.count-summary-stream.yaml up --no-deps --pull never --abort-on-container-exit --exit-code-from worker worker",
+    "docker --context colima-json-capacity compose -f tests/lakecontract/compose.count-summary-stream.yaml stop"
+  ],
+  "source_sha256": {
+    "internal/lakerecords/count_summary_enrollment.go": "b513b4665822b610f5fb662582f39b25baf4b2089968fc11fe972943d2b86578",
+    "internal/lakerecords/count_summary_inventory.go": "543358059c5fcbc22945e13a4760783e31d490ba7223fa12e9733351d0057869",
+    "internal/lakerecords/count_summary_stream_source.go": "f22c301c8683c18f7b6c8e9976b34116d16625301947f115b78756eb1cfee91f",
+    "internal/lakerecords/count_summary_stream_executor.go": "172b319b82892e0444d0924b360cdfcf0c3dca2af94b3856065627ba607a4031",
+    "internal/lakerecords/count_summary_stream_source_test.go": "04b656e2f4ff4029bd52e5fef17283761b090e8f9d301107604c2cb28657942d",
+    "internal/lakerecords/count_summary_inventory_test.go": "e87ef4c19e355551dfb2508e1dffc4abc791bd203e8f903351da090137834295",
+    "tests/lakecontract/compose.count-summary-stream.yaml": "86e267d7ef2aff7a99dd3469e628fd8045e7a991cd8a990e6dd7919197677968"
+  },
+  "remaining": ["source-bound header/page-repair streaming adapter", "bounded split/yield for oversized work/output", "process-isolated stream host integration", "reduction/publication without per-window recreation", "unchanged complete resource/data ladder, concurrent ingestion and frozen natural-language accuracy gate"]
+}

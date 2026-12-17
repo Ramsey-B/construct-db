@@ -1,0 +1,276 @@
+{
+  "gate": "P4.V step 5 source-weighted completion budget",
+  "date_utc": "2026-11-06",
+  "task_rows": 8192,
+  "profile": {
+    "physical_inventories": [
+      {
+        "id": 1,
+        "phase": "ready",
+        "consumers": 3,
+        "logical_files": 960,
+        "bound_files": 554,
+        "physical_files": 320,
+        "physical_rows": 598468616,
+        "source_bytes": 2606431916,
+        "minimum_windows": 73201
+      },
+      {
+        "id": 2,
+        "phase": "ready",
+        "consumers": 4,
+        "logical_files": 2048,
+        "bound_files": 703,
+        "physical_files": 512,
+        "physical_rows": 871625568,
+        "source_bytes": 4030757584,
+        "minimum_windows": 106638
+      },
+      {
+        "id": 3,
+        "phase": "ready",
+        "consumers": 3,
+        "logical_files": 528,
+        "bound_files": 528,
+        "physical_files": 176,
+        "physical_rows": 278135724,
+        "source_bytes": 1314287778,
+        "minimum_windows": 34046
+      },
+      {
+        "id": 4,
+        "phase": "ready",
+        "consumers": 2,
+        "logical_files": 672,
+        "bound_files": 305,
+        "physical_files": 336,
+        "physical_rows": 597429596,
+        "source_bytes": 2452574480,
+        "minimum_windows": 73105
+      },
+      {
+        "id": 5,
+        "phase": "ready",
+        "consumers": 3,
+        "logical_files": 288,
+        "bound_files": 288,
+        "physical_files": 96,
+        "physical_rows": 86985304,
+        "source_bytes": 414527496,
+        "minimum_windows": 10674
+      },
+      {
+        "id": 6,
+        "phase": "ready",
+        "consumers": 3,
+        "logical_files": 2784,
+        "bound_files": 64,
+        "physical_files": 928,
+        "physical_rows": 1679270224,
+        "source_bytes": 8431837065,
+        "minimum_windows": 205454
+      },
+      {
+        "id": 7,
+        "phase": "ready",
+        "consumers": 1,
+        "logical_files": 32,
+        "bound_files": 32,
+        "physical_files": 32,
+        "physical_rows": 42594080,
+        "source_bytes": 205948124,
+        "minimum_windows": 5213
+      },
+      {
+        "id": 8,
+        "phase": "ready",
+        "consumers": 2,
+        "logical_files": 576,
+        "bound_files": 290,
+        "physical_files": 288,
+        "physical_rows": 470120158,
+        "source_bytes": 2560600180,
+        "minimum_windows": 57539
+      },
+      {
+        "id": 9,
+        "phase": "ready",
+        "consumers": 3,
+        "logical_files": 1776,
+        "bound_files": 377,
+        "physical_files": 592,
+        "physical_rows": 1041291500,
+        "source_bytes": 5325398312,
+        "minimum_windows": 127385
+      },
+      {
+        "id": 10,
+        "phase": "ready",
+        "consumers": 1,
+        "logical_files": 80,
+        "bound_files": 80,
+        "physical_files": 80,
+        "physical_rows": 157320160,
+        "source_bytes": 568507712,
+        "minimum_windows": 19249
+      },
+      {
+        "id": 11,
+        "phase": "ready",
+        "consumers": 3,
+        "logical_files": 3072,
+        "bound_files": 7,
+        "physical_files": 1024,
+        "physical_rows": 1768861452,
+        "source_bytes": 8136380674,
+        "minimum_windows": 216375
+      },
+      {
+        "id": 12,
+        "phase": "ready",
+        "consumers": 1,
+        "logical_files": 32,
+        "bound_files": 32,
+        "physical_files": 32,
+        "physical_rows": 5247776,
+        "source_bytes": 24795429,
+        "minimum_windows": 662
+      }
+    ],
+    "unique_file_paths": 4416,
+    "unique_file_rows": 7597350158,
+    "unique_file_bytes": 36072046750,
+    "duplicate_file_refs": 0,
+    "minimum_unique_windows": 929541
+  },
+  "capture": {
+    "instance": "i-02e8e26c9ed6cae94",
+    "region": "us-west-2",
+    "ssm_profile": "257cf4c6-d61c-4b71-ad9b-b36b5466ef83",
+    "ssm_limits": "b376c0e4-114d-47d7-9d04-7c9ffc393dda",
+    "sql_source": ".local/ssm-count-source-weight-20261106.json",
+    "execution": "Read-only diagnostic; only existing PostgreSQL container started; no application/map/reduction/model work.",
+    "checkpoint": {
+      "tasks": 4429,
+      "attempts": 0,
+      "rows": 35981226,
+      "ready_footer_files": 231,
+      "ready_footer_groups": 226316
+    },
+    "limits": {
+      "task_rows": 8192,
+      "task_groups": 1,
+      "compressed_bytes": 2097152,
+      "decoded_bytes": 4194304,
+      "builds": 29
+    },
+    "shutdown_timer_minutes": 15,
+    "instance_verified_stopped": true,
+    "sql": "BEGIN READ ONLY;\nSET LOCAL statement_timeout='25s';\nWITH p AS (\n SELECT i.id,convert_from(i.state,'UTF8')::jsonb s FROM lake_admission.count_physical_inventories i WHERE i.namespace='collections_volume_v1_aws' AND NOT retired\n), e AS (\n SELECT r.build,convert_from(r.value,'UTF8')::jsonb->'File' f FROM lake_admission.count_physical_inventory_rows r JOIN p ON p.id=r.build WHERE r.kind='entry' AND convert_from(r.value,'UTF8')::jsonb->>'Kind'='file'\n), consumers AS (\n SELECT (convert_from(state,'UTF8')::jsonb->>'PhysicalInventory')::bigint inventory,count(*) n,sum((convert_from(state,'UTF8')::jsonb->>'Files')::bigint) files,sum((convert_from(state,'UTF8')::jsonb->>'SeenRows')::bigint) bound FROM lake_admission.count_summary_inventories WHERE namespace='collections_volume_v1_aws' GROUP BY 1\n), per AS (\n SELECT p.id,p.s->>'Phase' phase,c.n consumers,c.files logical_files,c.bound bound_files,count(e.f) physical_files,COALESCE(sum((f->>'Records')::bigint),0) physical_rows,COALESCE(sum((f->>'Bytes')::bigint),0) source_bytes,COALESCE(sum(((f->>'Records')::bigint+8191)/8192),0) minimum_windows FROM p LEFT JOIN e ON e.build=p.id LEFT JOIN consumers c ON c.inventory=p.id GROUP BY p.id,p.s,c.n,c.files,c.bound\n), unique_files AS (\n SELECT f->>'Path' path,(f->>'Records')::bigint rows,(f->>'Bytes')::bigint bytes,count(*) refs FROM e GROUP BY 1,2,3\n)\nSELECT json_build_object('physical_inventories',(SELECT json_agg(per ORDER BY id) FROM per),'unique_file_paths',(SELECT count(*) FROM unique_files),'unique_file_rows',(SELECT sum(rows) FROM unique_files),'unique_file_bytes',(SELECT sum(bytes) FROM unique_files),'duplicate_file_refs',(SELECT sum(refs-1) FROM unique_files),'minimum_unique_windows',(SELECT sum((rows+8191)/8192) FROM unique_files));\nSELECT json_build_object('phase',convert_from(state,'UTF8')::jsonb->>'Phase','builds',count(*),'files',sum((convert_from(state,'UTF8')::jsonb->>'Files')::bigint),'seen',sum((convert_from(state,'UTF8')::jsonb->>'SeenRows')::bigint)) FROM lake_admission.count_summary_inventories WHERE namespace='collections_volume_v1_aws' GROUP BY convert_from(state,'UTF8')::jsonb->>'Phase';\nCOMMIT;",
+    "captured_utc": "2026-11-06T14:57:10Z"
+  },
+  "decision": "No full retained retry: source-weighted map task lower bound makes the current one-hour/two-slot budget implausible before reductions or remaining binding. No deadline/limits/protocol changed.",
+  "measurement_gaps": [
+    "Full retained selectivity and output-cardinality distribution is not captured by metadata counts.",
+    "No retained map/reduction service-time measurement: small local full-density fixture times are conditional sensitivity inputs, not a source-weighted forecast.",
+    "Remaining 9588 file bindings include unknown preparation work; there is no measured total binding duration."
+  ],
+  "model_calls": 0,
+  "required_budget": {
+    "physical_window_lower_bound": 929541,
+    "logical_map_task_lower_bound": 2714369,
+    "collections": 29,
+    "remaining_file_bindings": 9588,
+    "slots": 2,
+    "deadline_seconds": 3600,
+    "required_physical_windows_per_second": 258.2058333333333,
+    "required_logical_tasks_per_second": 753.9913888888889,
+    "max_mean_physical_window_slot_milliseconds": 7.745758390431407,
+    "max_mean_logical_map_task_slot_milliseconds": 2.6525501875389823,
+    "interpretation": "Necessary rates only, not a forecast or retry approval. Each mean allowance assigns ALL worker-slot time to that lane alone: binding, reductions, registration, retries and contention receive zero. Physical reuse does not erase logical coverage tasks; batching can amortize their process launches. Row-group/byte limits and repair can increase counts. Capture does not establish selectivity or output cardinality."
+  },
+  "saved_footer_profiles": [
+    {
+      "file": "footer-1242342.bin",
+      "rows": 3827052,
+      "groups": 468,
+      "full_8192_row_groups": 467,
+      "all_column_compressed_bytes": 6362769,
+      "all_column_decoded_bytes": 18642818,
+      "constant_min_max_groups": {
+        "collection": 468,
+        "namespace": 468,
+        "tenant": 468
+      },
+      "unknown_min_max_groups": {},
+      "distinct_constant_collection_bounds": 1
+    },
+    {
+      "file": "footer-1516452.bin",
+      "rows": 4765630,
+      "groups": 582,
+      "full_8192_row_groups": 581,
+      "all_column_compressed_bytes": 7054889,
+      "all_column_decoded_bytes": 20698626,
+      "constant_min_max_groups": {
+        "collection": 582,
+        "field_id": 129,
+        "namespace": 582,
+        "tenant": 582
+      },
+      "unknown_min_max_groups": {},
+      "distinct_constant_collection_bounds": 1
+    },
+    {
+      "file": "footer-2469964.bin",
+      "rows": 7612217,
+      "groups": 930,
+      "full_8192_row_groups": 929,
+      "all_column_compressed_bytes": 14559554,
+      "all_column_decoded_bytes": 39933286,
+      "constant_min_max_groups": {
+        "collection": 930,
+        "namespace": 930,
+        "tenant": 930
+      },
+      "unknown_min_max_groups": {},
+      "distinct_constant_collection_bounds": 1
+    },
+    {
+      "file": "footer-3770977.bin",
+      "rows": 10351822,
+      "groups": 1264,
+      "full_8192_row_groups": 1263,
+      "all_column_compressed_bytes": 30266912,
+      "all_column_decoded_bytes": 91378612,
+      "constant_min_max_groups": {
+        "collection": 1264,
+        "namespace": 1264,
+        "tenant": 1264
+      },
+      "unknown_min_max_groups": {},
+      "distinct_constant_collection_bounds": 1
+    }
+  ],
+  "saved_footer_scope_interpretation": "All 3244 inspected groups have constant collection bounds, and each of these four files has one such collection. Footer selection was size-driven and is not a representative population sample. This suggests scope-aware exclusion as an optimization to test; it does not authorize skipping rows or establish output cardinality.",
+  "conditional_sensitivity": {
+    "source": "tests/lakecontract/count-summary-reduction-preflight-2026-11-06.json",
+    "local_map_executor_seconds_per_task": [
+      0.2400468888888889,
+      0.23286311111111113
+    ],
+    "physical_window_only_hours_at_two_slots": [
+      30.990753492314813,
+      30.06330682851852
+    ],
+    "meaning": "Illustration only: if retained physical windows had the small fixture's average map duration and shared consumers were free, map work alone would take these hours. Not a measured retained duration, lower-bound runtime, CPU forecast or capacity qualification. Actual source compression, selectivity, output cardinality, network and consumer reuse differ. Binding/reduction/publication costs omitted."
+  },
+  "validation": {
+    "result": "PASS: command race tests, command vet and saved-footer diagnostic; no production runtime changed",
+    "command": "go test -race ./cmd/count-summary-budget -count=1",
+    "footer_command": "COUNT_SUMMARY_RETAINED_FOOTERS=<absolute saved-footer-directory> go test ./internal/lakerecords -run '^TestCountSummaryRetainedWorkShape$' -count=1 -v",
+    "budget_reproduction": "go run ./cmd/count-summary-budget -input tests/lakecontract/count-summary-retained-budget-2026-11-06.json",
+    "checks": "Physical/logical fanout separation, overflow rejection, incomplete/duplicate/inconsistent capture rejection, fixed retained totals, CLI parity. No production runtime changed."
+  },
+  "next": "First qualify source-aware exclusion of nonmatching consumers and amortized execution through existing task/receipt interfaces on a realistic mixed-scope fixture; measure useful versus empty work separately. Preserve exact empty coverage, pins, deletes, restart and immutable receipts. Recompute source-weighted map/reduction/binding costs afterward. If that requires a changed task/claim/coverage contract or fails the fixed-budget gate, present explicit architecture/resource alternatives for agreement rather than silently extending limits."
+}

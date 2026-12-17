@@ -1,0 +1,240 @@
+{
+  "date": "2026-11-15",
+  "gate": "P4.V architecture acceptance",
+  "status": "rejected: small-arm raw-result undercount; large-arm setup deadline; no paired query ratios",
+  "changes": [
+    "One bounded parameterized metadata-only receipt lookup, with full identity and missing/expired fallback checks.",
+    "At most 128 success proofs per protected exclusive-publication reader, keyed by namespace/tenant/table UUID/metadata/snapshot and all requested physical revisions.",
+    "Fresh receipts, catalog pointers, pins and execution protection on every request, including proof hits; no negative caching."
+  ],
+  "retained_probe": {
+    "results": {
+      "before": [
+        {
+          "turn": 0,
+          "receipts": 0,
+          "elapsed_us": 21055
+        },
+        {
+          "turn": 1,
+          "receipts": 1,
+          "elapsed_us": 690587
+        },
+        {
+          "turn": 2,
+          "receipts": 64,
+          "elapsed_us": 27261
+        },
+        {
+          "turn": 3,
+          "receipts": 64,
+          "elapsed_us": 25208
+        },
+        {
+          "turn": 4,
+          "receipts": 1,
+          "elapsed_us": 16435
+        },
+        {
+          "turn": 5,
+          "receipts": 64,
+          "elapsed_us": 40709
+        },
+        {
+          "turn": 6,
+          "receipts": 64,
+          "elapsed_us": 25965
+        },
+        {
+          "turn": 7,
+          "receipts": 0,
+          "elapsed_us": 15074
+        }
+      ],
+      "after": [
+        {
+          "turn": 0,
+          "receipts": 0,
+          "elapsed_us": 16917
+        },
+        {
+          "turn": 1,
+          "receipts": 1,
+          "elapsed_us": 628775
+        },
+        {
+          "turn": 2,
+          "receipts": 64,
+          "elapsed_us": 53213
+        },
+        {
+          "turn": 3,
+          "receipts": 64,
+          "elapsed_us": 15981
+        },
+        {
+          "turn": 4,
+          "receipts": 1,
+          "elapsed_us": 13843
+        },
+        {
+          "turn": 5,
+          "receipts": 64,
+          "elapsed_us": 17373
+        },
+        {
+          "turn": 6,
+          "receipts": 64,
+          "elapsed_us": 13829
+        },
+        {
+          "turn": 7,
+          "receipts": 0,
+          "elapsed_us": 9753
+        }
+      ]
+    },
+    "repeated_64_turns": [
+      3,
+      5,
+      6
+    ],
+    "before_repeated_ms": [
+      25.208,
+      40.709,
+      25.965
+    ],
+    "after_repeated_ms": [
+      15.981,
+      17.373,
+      13.829
+    ],
+    "limits": "Sequential idle same-estate diagnostic, not randomized load comparison. First new 64-receipt verification was slower in candidate (53.213 vs 27.261 ms); only repeated successful exact proofs skip physical verification."
+  },
+  "validation": {
+    "root_go_suite": "pass",
+    "focused_control_race": "pass",
+    "control_receipt_cases": "64 cross-tenant/collection references + duplicate; current pending state, physical/logical no-op revisions, identity corruption, missing, foreign, expired and invalid tokens",
+    "unit_proof_cases": "replacement/tombstone revision semantics, changed scope/snapshot/UUID/location/revision requirements, no failure caching, compatibility readers, cancellation, fixed capacity and race checks",
+    "http_crud_retained_history": "pass, 17.93 seconds",
+    "http_indexed_join": "failed: correct forward_count=1, but posting seed scan returned after 4.991 seconds and fell back; required indexed path absent. Code configures a two-second optional lookup deadline. 1365 posting-seed GETs/1174 Parquet GETs. Retained in bucket.log; no unchanged replay.",
+    "harness_tests": "pass, including compilation of first-wrong-answer witness capture"
+  },
+  "build": {
+    "source_archive_sha256": "a089d6e64f7821424bf05719726b77dc898c72d746e36fa7f5df1f7eb9991495",
+    "api_sha256": "416c635f473b046c614743965c225f2d65d08a056ae9d56aa3f5ded7d4bd10e6",
+    "builder_image": "sha256:43fcc9c259c47e433837c10fc9336a5a0ef1774584d967fb7ef799bd0b69d777",
+    "source_copy": "full_inventory_and_byte_comparison_passed",
+    "build_directory": "/build/source",
+    "command": "go build -o /tmp/capacity-app ./cmd/json-collections",
+    "host_test_sha256": "5b9ff79a8eebf66b9672ad9127ca05f8deb7b6c9bd358bf7c4919d5bc132eacd",
+    "maintenance_sha256": "d6d690bbb82cd5da1b205496e905eaa9546451eae0679c5f646dad20c0bd7109",
+    "maintenance_source": "unchanged_posting_pack_v2_20261115"
+  },
+  "resource_changes": "none",
+  "inference_or_aws_calls": 0,
+  "environment": "Removed copied diagnostic test binaries, disposable build cache and unused superseded content-identity image layer. Source/binaries/receipts and data retained.",
+  "small_arm": {
+    "Pass": false,
+    "SeedAdmitted": 296,
+    "SetupSeconds": 87.887355333,
+    "SetupRequests": {
+      "POST": {
+        "Calls": 6,
+        "TotalSeconds": 2.768604249,
+        "MaxSeconds": 2.392869375
+      },
+      "PUT": {
+        "Calls": 298,
+        "TotalSeconds": 23.13241075400001,
+        "MaxSeconds": 0.900901208
+      },
+      "operation_token": {
+        "Calls": 296,
+        "TotalSeconds": 7.433924707000004,
+        "MaxSeconds": 0.924172125
+      },
+      "schema_visibility": {
+        "Calls": 43,
+        "TotalSeconds": 16.436395125000004,
+        "MaxSeconds": 1.1496165
+      }
+    },
+    "ExactQPS": 19.866666666666667,
+    "SuccessFraction": 0.9552715654952076,
+    "P95MS": 373,
+    "Drained": true,
+    "completed": 1252,
+    "exact": 1196,
+    "wrong": 56,
+    "wrong_window_ms": [
+      9,
+      9255
+    ],
+    "wrong_answer": "raw count/completeness got=48/true want=64",
+    "mutation_visibility_ms": [
+      9300,
+      8902,
+      4998,
+      13182
+    ]
+  },
+  "diagnostic_limit": "Original query sessions were normally closed and cleaned before diagnosis; retained-cuts lookup found zero rows. Raw snapshot history was recovered by the initial query timestamp. This does not reconstruct its exact typed/index execution proof. Do not attribute the undercount to a particular component without reproduction.",
+  "failure_capture_improvement": "Future failed arms preserve one bounded wrong-answer witness (IDs, logical plan and server-owned Tables/Catalog), only after the exactness gate has already failed. No cursor signing keys, operation tokens or raw payloads. Not present in this running frozen pair; it was already compiled.",
+  "large_arm": {
+    "Pass": false,
+    "SeedAdmitted": 3970,
+    "SetupSeconds": 927.153701083,
+    "SetupError": "seed batch publication: Post \"http://127.0.0.1:19093/v2/collections/items/schema\": context deadline exceeded",
+    "SetupRequests": {
+      "PUT": {
+        "Calls": 3970,
+        "TotalSeconds": 311.9365499940001,
+        "MaxSeconds": 1.298150416
+      },
+      "operation_token": {
+        "Calls": 3970,
+        "TotalSeconds": 63.841606877,
+        "MaxSeconds": 0.857495084
+      },
+      "schema_visibility": {
+        "Calls": 1099,
+        "TotalSeconds": 290.7955198750007,
+        "MaxSeconds": 1.6428020829999999
+      }
+    },
+    "ExactQPS": 0,
+    "accounting_valid": true,
+    "whole_stack_cpu_seconds": 1591.5832739999996,
+    "publisher_cpu_seconds": 881.872575,
+    "publisher_peak_bytes": 434880512,
+    "setup_deadline_seconds": 900,
+    "return_after_deadline": "Existing 30-second seed-readiness loop continued after outer context expiration; report returned at 927.15 seconds, without additional acknowledged writes."
+  },
+  "historical_raw_check": {
+    "query_id": "20261115_124901_03484_ng6k4",
+    "seconds": 1.6578174589958508,
+    "rows": [
+      [
+        128,
+        64
+      ]
+    ],
+    "error": null,
+    "sql": "historical-raw.sql",
+    "expected": [
+      [
+        128,
+        64
+      ]
+    ],
+    "match": true,
+    "scope": "Independent raw-SQL check at timestamp-recovered historical raw snapshots; not replay of the original optimized query cut."
+  },
+  "reports": {
+    "small": "../growth-small-visibility-2026-11-15.json",
+    "large": "../growth-large-visibility-2026-11-15.json",
+    "pair": "../growth-pair-visibility-2026-11-15.json"
+  },
+  "next_acceptance": "First reproduce the retained initial raw-selection undercount with physical Tables/Catalog and returned IDs retained, compare native raw/typed/index-assisted paths on the same protected cut, and correct the demonstrated completeness/source defect. Require zero wrong answers under concurrent replacement/delete before any new performance qualification. Do not rerun this candidate unchanged."
+}

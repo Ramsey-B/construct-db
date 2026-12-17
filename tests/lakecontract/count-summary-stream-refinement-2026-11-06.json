@@ -1,0 +1,97 @@
+{
+  "date": "2026-11-06",
+  "gate": "P4.V source-bound single-window row refinement",
+  "status": "targeted local component and real bucket/control gates PASS; production factory unchanged",
+  "aws_calls": 0,
+  "model_calls": 0,
+  "implementation": {
+    "contract": "row slices bind the original single-window unit ID plus a relative offset; Rows is selected length; Start/End retain the original window hash-chain proof",
+    "coverage": "binary children are the exact disjoint partition of the parent range; fixed-size anchor survives recursive refinement; no invented intermediate cursor roots",
+    "execution": "re-derive original source-bound window, validate full original byte/page proof, seek/select child rows; original positions retained for captured deletes",
+    "io": "each child conservatively charges original physical bytes; shared page/dictionary reads may repeat; unindexed files may require prefix reads; no claim of halved IO or smaller indivisible pages",
+    "control": "existing attempt-fenced atomic split transaction, claims and readiness use unsplit leaves; slices rejected by initial inventory enrollment and whole-window checkpoint helper",
+    "failure": "one-row resource failure parks with explicit reason, no receipt and incomplete protected build; old parked experimental builds not silently reactivated",
+    "limits": "no increases to worker, engine, read, staging, spill, output or execution limits",
+    "production_factory_enabled": false
+  },
+  "bucket_execution": {
+    "fixture_seconds": 5.52,
+    "adaptive_split_seconds": 2.40,
+    "physical_rows": 65536,
+    "live_rows": 62084,
+    "exact_memberships": 4096,
+    "stage_limit_bytes": 1048576,
+    "binary_splits": 15,
+    "row_splits": 8,
+    "completed_leaves": 16,
+    "oracle": "independent Go-generated exact counts; weighted occurrences, memberships repeated across child/window boundaries, hot value, position deletes and foreign-scope rows",
+    "checks": ["exact counts and full physical/live row coverage", "unchanged attempt/output ownership", "failed unit returns no receipt", "read/staging/output rejection", "forged proof rejection", "upload failure and replay", "cancellation", "empty scope output"]
+  },
+  "bucket_control": {
+    "seconds": 0.91,
+    "physical_rows": 65536,
+    "original_units": 4,
+    "window_splits": 1,
+    "nested_row_splits": 2,
+    "completed_leaf_results": 7,
+    "exact_record_memberships": 64,
+    "occurrences_per_record": 1024,
+    "concurrent_hosts": 2,
+    "checks": ["two nested row splits from injected own execution deadlines", "real source-derived split geometry", "atomic rollback after second child collision", "expired/stale attempts rejected", "lost split acknowledgment replay with fresh Admission", "source-use retention", "whole-build readiness and result visibility", "parent cannot be requeued or counted as result"],
+    "fault_scope": "5 ms executor deadline is injected; source planning, child execution, MinIO output verification and PostgreSQL transactions are real. No process-kill test or production publication is claimed.",
+    "single_row_failure": "PASS 0.56 seconds; recursively split an 8192-row window to one row, inject budget failure, assert durable parked reason, no receipt, no reclaim and no readiness"
+  },
+  "components": {
+    "geometry": "PASS; odd 17-row window recursively partitions to exactly 17 unique one-row leaves; wire replay and task envelope stable; gaps/overlap/anchor/bytes/limits/cursors/swap rejected; partial window cannot advance whole-window checkpoint",
+    "prepared_footer": "PASS 0.19 seconds; each child selects exact record IDs at original coordinates across prepared source readers",
+    "native_and_reconstructed_indexes": "PASS 1.14 seconds; Parquet V1/V2 x native/reconstructed index, 32768 rows per case, exact all-column values and positions for both halves of every window",
+    "repairs": "PASS 0.25 seconds; plain/dictionary x whole-group/windowed repair, 2305 rows per case, exact refined positions and values with zero original indivisible-source rereads",
+    "resource_routing_and_receipts": "PASS; parent cancellation, late IO/evidence, own deadlines and all receipt checks retain prior semantics"
+  },
+  "regressions": {
+    "go_packages": "go test ./internal/lakerecords ./internal/countworker ./internal/taskprocess -count=1 -timeout=180s: PASS 83.289 / 1.854 / 0.274 seconds",
+    "stream_repair_seek": "go test ./internal/lakerecords -run '^TestCountSummary(Stream|Task.*Parquet|.*Repair.*|.*Seek.*)' -count=1 -timeout=120s: PASS 15.526 seconds",
+    "vet": "go vet ./internal/lakerecords ./internal/countworker ./internal/taskprocess: PASS",
+    "combined_race": "FAIL timeout at unchanged 60-second bound while TestCountSummaryStreamBytePages/version=1/indexed=true was decoding a Zstd page. No race report was emitted before timeout. Selected suite included RowRefinement, RowGeometry, ResourceDeadline, PreparedSource, BytePages and RepairUnits. This combined timing result is not replaced by focused checks.",
+    "focused_race_components": "go test -race ./internal/lakerecords -run '^TestCountSummaryStream(RowGeometry|ResourceDeadline|PreparedSource|RepairUnits|BytePages)$' -count=1 -v -timeout=60s: PASS 21.704 seconds",
+    "focused_race_execution": "go test -race ./internal/lakerecords -run '^TestCountSummaryStreamRowRefinement$' -count=1 -v -timeout=60s: PASS 45.557 seconds, including all 16 exact leaves and failure/replay checks",
+    "documentation": "183 Markdown files / 3498 local destinations / zero broken paths; evidence JSON parses",
+    "prior_combined_compose_timeout": "previous 90-second combined-suite failure retained in count-summary-stream-split-2026-11-06.json; not rerun or repaired by this focused gate"
+  },
+  "environment": {
+    "worker_image": "sha256:f0cc323954ea069b0f66d376afd565910bad7b685e2045ec2e5be1a660e31cf1",
+    "worker_image_config": "sha256:5b97c70fa69398679b1777a8eef15a928b635b7540dddfb832f6d69243afd54c",
+    "image_source_note": "final source differs from image only by two comment clarifications in count_summary_stream_split.go; executable behavior unchanged",
+    "worker_cpus": 2,
+    "worker_memory_bytes": 536870912,
+    "swap_enabled": false,
+    "normal_engine_memory_mib": 128,
+    "normal_engine_spill_mib": 256,
+    "peak_at_refinement_fixture_checkpoint_bytes": 143695872,
+    "peak_scope": "cgroup peak at fixture checkpoint, not final suite peak or scale-out result",
+    "focused_suite_exit_code": 0,
+    "storage": "isolated local disk-backed MinIO/PostgreSQL/worker volumes; no application or model credentials",
+    "services_after_test": "stopped; volumes preserved"
+  },
+  "reproduce": [
+    "GOCACHE=/tmp/json-storage-go-cache go test ./internal/lakerecords -run '^TestCountSummaryStream(RowRefinement|RowGeometry|PreparedSource|BytePages|RepairUnits)$' -count=1 -v -timeout=60s",
+    "docker --context colima-json-capacity build --network=none -f tests/lakecontract/Dockerfile.count-runtime-test --build-arg COUNT_RUNTIME_IMAGE=count-empty-map:local -t count-stream-control-test:local .",
+    "COUNT_TASK_MINIO_IMAGE=minio/minio:RELEASE.2025-04-22T22-12-26Z COUNT_TASK_POSTGRES_IMAGE=count-capacity-postgres:local docker --context colima-json-capacity compose -f tests/lakecontract/compose.count-summary-stream.yaml up -d --pull never --wait catalog",
+    "docker --context colima-json-capacity compose -f tests/lakecontract/compose.count-summary-stream.yaml run --rm --no-deps --pull never worker -test.run='^TestCountSummaryStream(RowBucketRefinement|RowRefinementControl|BlockedWindow|RowGeometry|PreparedSource|BytePages|RepairUnits|ResourceDeadline|ReceiptVerification)$' -test.v -test.timeout=60s"
+  ],
+  "source_sha256": {
+    "internal/lakerecords/count_summary_stream.go": "be775a6e3153e65b1e33dbb161cfca1a137173ff321736165284444d5f0f19c7",
+    "internal/lakerecords/count_summary_stream_split.go": "bb1ae7ecc772c4a8d038bedb55b382ade7977c20ccb31ed58a93ceb04c504892",
+    "internal/lakerecords/count_summary_stream_host.go": "ee332ba3547b9a92d1d0f94891c4a881f267ccaeb464131506a397a430fe52e5",
+    "internal/lakerecords/count_summary_task_host.go": "b5c1d042a8e72e16b61bd7f2939817a0286c9519cec1c36cfd8c885e24764e4a",
+    "internal/lakerecords/count_summary_stream_executor.go": "0516d8390ddd32405bc4c438165496946600e6f7c17b7b38dd1170b1c1c87e69",
+    "internal/lakerecords/count_summary_stream_source.go": "eb45efb68c7b316659cf95983ff632a21487a7bf7cef0ba2d2afc486fa9e65c7",
+    "internal/lakerecords/count_summary_stream_store.go": "95b2fc3a3c1f28c2d353f839edff7a02293a53413f4a79225397ac77e42f11f5",
+    "internal/lakerecords/count_summary_task_parquet.go": "81c7433422094d5bc055e2c984fa384cec7005e69bf7fcf39cafa32550b125d3",
+    "internal/lakerecords/count_summary_repair_handoff.go": "dedbc472b3e72e6d71d33d92fbb5cffca0441f85322f483e2106dfc3654228fa",
+    "internal/lakerecords/count_summary_stream_refinement_test.go": "c4152a8d2bc0488d42ab70d46eafe74d8c73e513b2b0e52de3c83a09145e99b3",
+    "internal/lakerecords/count_summary_stream_executor_test.go": "ac1eebf78974e05eec695407769868fbcc02bfc339db6e7c174e13dfd02f9ebe",
+    "internal/lakerecords/count_summary_stream_store_test.go": "a273616ba7f352e0c6f0afa7edaecf40d8f45fd9745574b41c085c0d76273c52"
+  },
+  "remaining": ["process-isolated streaming execution", "leaf-aware reduction and complete-generation publication", "comparative 1/2/4-worker and proportional-data/resource ladder with concurrent ingestion and unchanged question accuracy"]
+}

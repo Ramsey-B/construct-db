@@ -1,0 +1,41 @@
+x-spark: &spark
+  image: constructdb-spark-preparation:4.1.2
+  pull_policy: never
+  networks: [lake]
+  environment:
+    SPARK_DAEMON_MEMORY: 256m
+    SPARK_LOCAL_DIRS: /tmp/spark-local
+    AWS_REGION: us-east-1
+
+x-worker: &worker
+  <<: *spark
+  entrypoint: [/opt/spark-4.1.2-bin-hadoop3/bin/spark-class, org.apache.spark.deploy.worker.Worker]
+  command: [-c, "1", -m, 1152m, --work-dir, /tmp/spark-work, "spark://spark-master:7077"]
+  cpus: 1
+  mem_limit: 2g
+  memswap_limit: 2g
+
+services:
+  spark-master:
+    <<: *spark
+    entrypoint: [/opt/spark-4.1.2-bin-hadoop3/bin/spark-class, org.apache.spark.deploy.master.Master]
+    command: [--host, spark-master]
+    cpus: 0.5
+    mem_limit: 512m
+    memswap_limit: 512m
+  worker1:
+    <<: *worker
+  worker2:
+    <<: *worker
+    profiles: [two]
+  driver:
+    <<: *spark
+    entrypoint: [sleep, infinity]
+    cpus: 1
+    mem_limit: 2g
+    memswap_limit: 2g
+
+networks:
+  lake:
+    external: true
+    name: json-storage-count-stream-test_default

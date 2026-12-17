@@ -1,0 +1,44 @@
+{
+  "gate": "P3.S3 physical-volume and paired-resource qualification",
+  "date": "2026-10-16",
+  "protocol": "questions-volume-protocol-2026-10-16.json",
+  "result": "FAIL: first 512-row compound/array count exhausts the fixed engine memory budget. A schema-contract component correction passes its isolated regression but does not fix the complete retained-fixture query. Ladder stopped; no CPU2, 2048-row or live-model run.",
+  "resources": {"application_cpus": 1, "application_memory_bytes": 2147483648, "duckdb_memory_limit": "256MB", "duckdb_threads": 2},
+  "fixture": {
+    "warehouse": "preflight_1792160405150715863",
+    "generated_root_rows": 512,
+    "raw_bytes": 33648099,
+    "parquet_compressed_column_bytes": 25473853,
+    "parquet_byte_scope": "Live root-table column chunks, excluding Parquet footers; not total bucket usage or measured downloads.",
+    "live_files": 8,
+    "sha256": "788dc8e830ce33215d44936ed6fbcce1c921e85f3e0cfa01ce8998ecbacf468d",
+    "native_seed_ms": 12244,
+    "automatic_schema_publication_ms": 1128
+  },
+  "trials": [
+    {"log": "questions-growth-scripted-volume-cpu1-2026-10-16.log", "result": "Fixture setup failure: direct bulk admission omitted EnsureCollection. Corrected to use existing store provisioning. No workload measurements."},
+    {"log": "questions-growth-scripted-volume-cpu1-corrected-2026-10-16.log", "elapsed_seconds": 16.73, "result": "First question HTTP503 unavailable; no accepted answer, workload or recovery phase reached."},
+    {"test": "TestLakeVolumeDiagnostic", "warehouse": "preflight_1792160405150715863", "phase": "before product correction", "execute_ms": 545, "result": "Out of Memory Error: could not allocate block of size 256.0 KiB (244.3 MiB/244.1 MiB used)"},
+    {"test": "TestLakeVolumeDiagnostic", "warehouse": "preflight_1792160405150715863", "phase": "after schema-contract correction", "execute_ms": 654, "result": "Out of Memory Error: could not allocate block of size 256.0 KiB (244.0 MiB/244.1 MiB used)"}
+  ],
+  "component_diagnosis": "Independent local SQL reproduction:512 rows with64KiB unrelated JSON strings at256MB/2threads. Count,root type and single array extraction pass; original generated schema contract fails at235.2/244.1MiB requesting16MiB. In-row lambda validation alone and ordinary per-field narrowing were insufficient and removed. One deduplicated JSON list extraction plus parser-free classification of the already-valid root token fixes the component. It preserves all referenced ancestor and element checks. This does not identify the remaining integrated OOM operator.",
+  "component_correction": "schemaContractGuard materializes referenced subtrees once; subsequent contracts see those values rather than entire original documents. Root token classification handles all four JSON whitespace characters, SQLNULL, JSONnull and non-object roots. Pointer escaping and object-only ancestry remain validated. Raw storage, main query scope/base, predicate expansion, joins, engine limits and public errors are unchanged.",
+  "verification": {
+    "host_race": "go test -race ./internal/lakerecords ./tests/lakecontract -count=1:PASS(7.268s/2.305s); integration tests opt-in and skipped in host run. macOS linker LC_DYSYMTAB warning retained. Initial sandbox attempt denied httptest loopback; permitted rerun passes.",
+    "vet": "go vet ./internal/lakerecords ./tests/lakecontract:PASS",
+    "runner_syntax": "node --check scripts/run-question-growth.mjs:PASS",
+    "bucket_regressions": [
+      {"test": "TestLakeProjectionSchemaFallback", "seconds": 16.55, "result": "PASS"},
+      {"test": "TestLakeQueryFieldCoverage", "seconds": 27.63, "result": "PASS:10 wide/deep plans,15 ambiguity cases,sum/join scope and retained snapshot"},
+      {"test": "TestLakeJoinTree", "seconds": 10.24, "result": "PASS raw/projected:compound and correlated array joins,OR dedup,exact groups/raw,tenant/revocation"},
+      {"test": "TestLakePublishedSchemaNonblocking", "seconds": 16.76, "result": "PASS with inference stopped:current/historical queries,planning-time writes and incompatible type/array rejection"}
+    ]
+  },
+  "corrected_source_sha256": {
+    "internal/lakerecords/query_coverage.go": "06809b9a0606f9e3a21c5d2fb89dd4fb09ee2d4026f003f3d0edfbac2200e879",
+    "internal/lakerecords/query_contract_test.go": "793ad466a765aeb713b2808d9ff6e448fef33ec7b9b3a7bb6a82332553fb797f",
+    "tests/lakecontract/questions_volume_test.go": "234bbbb0e9faa60e70012f56f8dfc67ae5f13247234efdd0f247c6e3dfeac840"
+  },
+  "decision": "Do not repeat the ladder unchanged or spend live inference on an executor OOM. Next isolate remaining raw materialization/array-predicate/join memory on the retained fixture, preserving exactness and independent oracle. Freeze a new operator-specific correction/confirmation before resuming the same dataset/resource ladder. No evidence of resource-add benefit yet; no architectural backend change inferred.",
+  "scope": "This is an actual-data failure, not a catalog-size surrogate. No new inference requests, API key edits, data deletion, backend replacement or schema readiness waits. Larger-volume traffic and resource comparison are implemented in the harness but unexecuted. Diagnostic timings are single observations, not latency distributions. Synthetic control seeding is not HTTP ingestion throughput."
+}

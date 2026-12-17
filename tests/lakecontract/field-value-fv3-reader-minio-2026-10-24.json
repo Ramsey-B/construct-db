@@ -1,0 +1,52 @@
+{
+  "version": "field-value-fv3-reader-evidence-v1",
+  "date": "2026-10-24",
+  "gate": "FV3 protected field-value read port and relationship measurement integration",
+  "status": "partial_pass",
+  "tests": [
+    "TestLakeFieldValueFV3Reader",
+    "TestFieldValueRelationshipEvidencePreferredAndFallback"
+  ],
+  "environment": "Docker Compose PostgreSQL + Lakekeeper + MinIO + DuckDB Iceberg adapter",
+  "physical_result": {
+    "field_statistics_exact": true,
+    "bounded_membership_probe_exact": true,
+    "domain_limit_exceeded_discards_partial_counts": true,
+    "pair_measurement_exact": true,
+    "signed_int64_pair_measurement_exact": true,
+    "incomplete_coverage_failed_closed": true,
+    "left_records": 4,
+    "right_records": 3,
+    "matched_distinct_values": 2,
+    "join_pairs": "3",
+    "max_key_join_pairs": "2",
+    "known_placeholder_distinct_values": 1,
+    "known_placeholder_join_pairs": "1",
+    "raw_values_retained": false
+  },
+  "integration_result": {
+    "compatible_index_preferred": true,
+    "stale_source_falls_back": true,
+    "incomplete_coverage_falls_back": true,
+    "unexpected_adapter_failure_is_not_hidden": true,
+    "production_host_wiring": true,
+    "supported_initial_shapes": "single direct string, boolean, or schema-certified signed-int64 field pair, including element membership arrays",
+    "non_int64_numeric_and_compound_shapes_fall_back_to_authoritative_scan": true
+  },
+  "accuracy": {
+    "coverage_binds_exact_source_and_derived_snapshots": true,
+    "reader_scans_snapshot_from_id_not_latest": true,
+    "durable_read_use_protects_each_physical_scan": true,
+    "digest_key_id_must_match_admission_secret": true,
+    "placeholder_evidence_uses_tenant_keyed_digests": true,
+    "placeholder_classification_is_case_and_ascii_whitespace_normalized": true,
+    "placeholder_policy_has_no_schema_to_storage_dependency": true,
+    "duplicate_key_and_directional_fanout_evidence_preserved": true
+  },
+  "remaining_fv3": [
+    "Exercise the preferred indexed path through the complete bucket-backed relationship validation API against independent raw-record evidence.",
+    "Use complete value postings to nominate differently named candidate fields that retained sketches miss.",
+    "Add exact indexed compound-key measurement without weakening array correlation.",
+    "Prove deceptive sampled candidates are revoked after indexed exact measurement, then run the frozen FV3 fixture and answer/replay oracle."
+  ]
+}

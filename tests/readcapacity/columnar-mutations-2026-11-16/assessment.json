@@ -1,0 +1,79 @@
+{
+  "date": "2026-11-16",
+  "status": "growth_pair_rejected",
+  "active_gate": "P4.V architecture acceptance",
+  "build_receipt": "build-receipt-final.txt",
+  "changes": [
+    "Replace parameterized index-row VALUES batches with bounded temporary Parquet inputs and one insert per table; preserve transactional delete/replacement/empty-record/retry behavior.",
+    "Add value-free stage/open/delete/insert/commit timing. Remove superseded argument encoders."
+  ],
+  "validation": {
+    "root_go_suite": "passed final production source",
+    "component_transaction_oracle": "passed duplicate delivery, arrays, posting aggregation/noise, empty replacement, deletion, scope isolation and forced second-insert rollback",
+    "real_minio_iceberg_mutations": "passed replacement/deletion/array lineage and exact positional deletes; before telemetry-only addition"
+  },
+  "growth": {
+    "small": {
+      "report": "../growth-small-columnarmutations-2026-11-16.json",
+      "SeedRecords": 296,
+      "SeedAdmitted": 296,
+      "SetupSeconds": 51.956963041,
+      "SetupError": "setup derivation did not drain: {AtMS:51892 Schema:0 Fields:0 Typed:0 Counts:1 Membership:0 Error:}",
+      "Pass": false,
+      "accounting_valid": true,
+      "whole_stack_cpu_seconds": 121.49705999999999
+    },
+    "large": {
+      "report": "../growth-large-columnarmutations-2026-11-16.json",
+      "SeedRecords": 4736,
+      "SeedAdmitted": 4736,
+      "SetupSeconds": 402.807832709,
+      "SetupError": "setup derivation did not drain: {AtMS:402782 Schema:0 Fields:1 Typed:0 Counts:0 Membership:1 Error:}",
+      "Pass": false,
+      "accounting_valid": true,
+      "whole_stack_cpu_seconds": 923.031681
+    },
+    "pair": "../growth-pair-columnarmutations-2026-11-16.json"
+  },
+  "diagnostic": {
+    "small_index_delete_occurrences_ms": [
+      8412,
+      6210,
+      5407
+    ],
+    "small_index_delete_postings_ms": [
+      1797,
+      996,
+      1185
+    ],
+    "small_index_insert_occurrences_ms": [
+      187,
+      96,
+      98
+    ],
+    "small_index_insert_postings_ms": [
+      425,
+      521,
+      103
+    ],
+    "absent_identity_same_engine": {
+      "select_ms": 835.151043,
+      "select_gets": 272,
+      "subsequent_rolled_back_delete_ms": 156.928416,
+      "subsequent_delete_gets": 0,
+      "metadata_unchanged": true,
+      "limitation": "One isolated retained-table diagnostic; SELECT precedes DELETE in the same engine, not a cold/warm performance comparison or concurrent acceptance result."
+    }
+  },
+  "fixture_repair": {
+    "candidate_keys_checked": 159,
+    "legacy_null_versions_retired": 30,
+    "remaining_null_versions_among_checked_keys": 0,
+    "payload_verification": "Full streamed SHA-256 equality; current non-null version preserved before exact null-version removal. Publisher paused during repair; no queue reset.",
+    "evidence": "legacy-null-version-retirement.json",
+    "initial_attempts": "Broad read-only listing canceled; same-key COPY metadata restriction corrected; both logs retained."
+  },
+  "decision": "All records admitted in both arms; neither reaches query measurement. Do not claim the insert change resolves indexed update cost. Detailed phases attribute most time to deletes; test per-worker engine reuse with external-commit correctness before another candidate.",
+  "resources_or_thresholds_changed": false,
+  "aws_or_model_resources_used": false
+}

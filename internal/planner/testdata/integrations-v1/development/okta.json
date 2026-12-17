@@ -1,0 +1,144 @@
+{
+  "version": "integration-pack-v1",
+  "id": "okta",
+  "split": "development",
+  "reference_date": "2026-09-08",
+  "source_urls": [
+    "https://developer.okta.com/docs/guides/migrate-to-okta-with-scripts/main/",
+    "https://developer.okta.com/docs/api/openapi/okta-management/management/tags/user"
+  ],
+  "description": "Synthetic selected user response properties with a nested profile and credential-provider label only; no passwords, hashes, tokens, or personal data.",
+  "records": [
+    {
+      "id": "fixture-okta-user-a",
+      "status": "ACTIVE",
+      "profile": {
+        "firstName": "Aria",
+        "login": "aria@example.invalid",
+        "department": "Finance"
+      },
+      "credentials": {
+        "provider": {
+          "type": "OKTA",
+          "name": "OKTA"
+        }
+      }
+    },
+    {
+      "id": "fixture-okta-user-b",
+      "status": "SUSPENDED",
+      "profile": {
+        "firstName": "Blair",
+        "login": "blair@example.invalid",
+        "department": "Finance"
+      },
+      "credentials": {
+        "provider": {
+          "type": "IMPORT",
+          "name": "IMPORT"
+        }
+      }
+    },
+    {
+      "id": "fixture-okta-user-c",
+      "status": "ACTIVE",
+      "profile": {
+        "firstName": "Casey",
+        "login": "casey@example.invalid",
+        "department": "Engineering"
+      },
+      "credentials": {
+        "provider": {
+          "type": "OKTA",
+          "name": "OKTA"
+        }
+      }
+    }
+  ],
+  "cases": [
+    {
+      "id": "active",
+      "family": "user-state",
+      "tier": 1,
+      "question": "How many users have status exactly ACTIVE?",
+      "expected": {
+        "aggregate": {
+          "op": "record_count"
+        },
+        "where": {
+          "field_id": "$[\"status\"]",
+          "op": "eq",
+          "value": "ACTIVE"
+        }
+      },
+      "count": 2
+    },
+    {
+      "id": "active-finance",
+      "family": "profile-filter",
+      "tier": 2,
+      "question": "Count users whose status is ACTIVE and whose profile department is Finance.",
+      "expected": {
+        "aggregate": {
+          "op": "record_count"
+        },
+        "where": {
+          "and": [
+            {
+              "field_id": "$[\"status\"]",
+              "op": "eq",
+              "value": "ACTIVE"
+            },
+            {
+              "field_id": "$[\"profile\"][\"department\"]",
+              "op": "eq",
+              "value": "Finance"
+            }
+          ]
+        }
+      },
+      "count": 1
+    },
+    {
+      "id": "import-provider",
+      "family": "credential-provider",
+      "tier": 2,
+      "question": "Count users whose credentials provider type is IMPORT.",
+      "expected": {
+        "aggregate": {
+          "op": "record_count"
+        },
+        "where": {
+          "field_id": "$[\"credentials\"][\"provider\"][\"type\"]",
+          "op": "eq",
+          "value": "IMPORT"
+        }
+      },
+      "count": 1
+    },
+    {
+      "id": "login",
+      "family": "profile-login",
+      "tier": 2,
+      "question": "How many users have profile login exactly aria@example.invalid?",
+      "expected": {
+        "aggregate": {
+          "op": "record_count"
+        },
+        "where": {
+          "field_id": "$[\"profile\"][\"login\"]",
+          "op": "eq",
+          "value": "aria@example.invalid"
+        }
+      },
+      "count": 1
+    },
+    {
+      "id": "missing-mfa",
+      "family": "missing-evidence",
+      "tier": 4,
+      "question": "How many users have MFA enabled?",
+      "abstention": "insufficient_context"
+    }
+  ]
+}

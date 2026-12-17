@@ -1,0 +1,52 @@
+{
+  "date": "2026-09-09",
+  "kind": "isolated-write-publication-qualification-not-scale-benchmark",
+  "image": "sha256:98a86f677d53841f2e4af2c767fe4112ce8f9c9effdcf882c1acf086dc9bb275",
+  "environment": "Docker Desktop linux/arm64; isolated PostgreSQL and MinIO named volumes",
+  "duckdb_version": "v1.4.5",
+  "extension_versions": {
+    "ducklake": "41255d47",
+    "httpfs": "8f21bb4",
+    "postgres_scanner": "b9fce43"
+  },
+  "pgx_version": "v5.7.6",
+  "single_run_exit_code": 0,
+  "repeat_count": 3,
+  "repeat_exit_code": 0,
+  "single_run_log": "write-publication-slice.log",
+  "passing_tests": [
+    "TestAuthorityLifecycle",
+    "TestAuthorityCapacityAndConcurrency",
+    "TestAuthorityFenceAndIndependentIngest",
+    "TestAuthorityTakeoverAfterCommit",
+    "TestAuthorityRejectsDamagedEvidence",
+    "TestAuthorityAutomaticPublication",
+    "TestAuthorityHeadDoesNotPinOldSnapshot",
+    "TestAuthorityCrashBoundaries",
+    "TestLakeProcessIsolation"
+  ],
+  "signal_kill_boundaries_per_run": [
+    "before_write_commit",
+    "after_write_commit",
+    "after_lake_fence",
+    "before_lake_commit",
+    "after_lake_commit",
+    "before_ack_commit",
+    "after_ack_commit"
+  ],
+  "concurrent_identical_write_requests": 16,
+  "host_checks": [
+    "go test -race ./... -count=1 passed; modified authority/architecture packages rechecked after final edits",
+    "go test -race ./internal/authority ./tests/architecture -count=1 passed",
+    "go vet ./internal/authority ./tests/architecture passed",
+    "docker compose -f tests/architecture/compose.yaml config --quiet passed"
+  ],
+  "limits": [
+    "Host race runs skip external integration; Docker integration binary is not race-instrumented.",
+    "No HTTP cutover, complete legacy contract port, global storage quota, production retention or multi-tenant worker supervisor.",
+    "Pending-byte and batch limits are per tenant, not total database disk limits.",
+    "PostgreSQL and object-store processes remain alive during publisher/writer process-kill tests.",
+    "No host-loss, primary failover, backup restore, sustained-load or 50-TB qualification.",
+    "Extensions are frozen in the tested image; uncached rebuilds can download newer compatible artifacts and require requalification."
+  ]
+}

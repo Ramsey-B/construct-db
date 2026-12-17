@@ -1,0 +1,177 @@
+{
+  "scope": "The existing 3,145,728-record large-collection DuckDB gate. The ordinary API and fixed limits are unchanged. The retained fork contains 775,421,952 raw JSON bytes.",
+  "protocol": "../large-mutation-protocol.json",
+  "instrumentation": "Real MinIO, Iceberg, PostgreSQL and DuckDB in the local Compose fixture. The input is synthetic. Queries use scripted plans.",
+  "rejected_controls": [
+    {
+      "stage": "seed preflight",
+      "outcome": "The earlier OOM was still marked on the running PostgreSQL container. No record copy began. A restart cleared that state without changing limits or deleting data.",
+      "evidence": "control-before-restart.txt"
+    },
+    {
+      "stage": "layout enrollment after the first commit",
+      "outcome": "All 3,145,728 records published, but the first data snapshot used schema 0. The later schema-only change could not authorize typed fields for that pinned data snapshot.",
+      "evidence": "post-restart/snapshot-layout.json"
+    },
+    {
+      "stage": "layout enrollment before the first commit",
+      "outcome": "The first data snapshot carries the typed layout. Whole-file preparation exhausted DuckDB memory on a 49,248-row file. A bounded 8,192-row read still exhausted memory in the combined materialization statement under the production 256 MB engine setting.",
+      "evidence": [
+        "final/initial-snapshot-layout.json",
+        "final/one-file-probe.log",
+        "ranged-stage-probe.log"
+      ]
+    }
+  ],
+  "bounded_preparation": {
+    "outcome": "pass",
+    "source_file_rows": 49248,
+    "range_rows_verified": 8192,
+    "engine_memory_limit_bytes": 256000000,
+    "engine_spill_limit_bytes": 512000000,
+    "process_peak_bytes": 430845952,
+    "seconds": 3.2,
+    "cgroup_oom_events": 0,
+    "swap_bytes": 0,
+    "checks": "Exact changed-unit row count, record identity, typed values and field coverage through the normal artifact builder.",
+    "evidence": [
+      "split-projection-probe.log",
+      "split-projection-cgroup.txt"
+    ]
+  },
+  "disk_floor_stop": {
+    "outcome": "Test infrastructure stopped setup at 468,904 KiB free. Schema had drained and 33 typed ranges covering 253,650 rows were durable. Later stages did not run.",
+    "recovery": "The local VM disk grew from 56 GiB to 64 GiB. Its eight CPUs and 16 GiB RAM and all service limits were preserved. The same fork, build and durable preparation were resumed.",
+    "evidence": [
+      "resumed-split-preparation/disk.log",
+      "resumed-split-preparation/retained-progress.txt",
+      "post-resize-disk.txt",
+      "post-resize-vms.jsonl"
+    ]
+  },
+  "qualification_after_disk_resize": {
+    "outcome": "reject at setup",
+    "setup_seconds": 900.03,
+    "whole_stack_cpu_seconds": 1181.274332,
+    "accounting_valid": true,
+    "publisher_and_reader_oom_events": 0,
+    "publisher_and_reader_swap_bytes": 0,
+    "schema_ready": true,
+    "field_value_records_prepared": 3145728,
+    "typed_ranges_sealed": 299,
+    "typed_rows_sealed": 2252950,
+    "typed_publication_ready": false,
+    "count_summary_ready": false,
+    "membership_ready": false,
+    "baseline_and_concurrent_bursts": "unrun",
+    "evidence": [
+      "resumed-after-disk-resize/api.log",
+      "resumed-after-disk-resize/final-progress.txt",
+      "resumed-after-disk-resize/build-receipt.txt"
+    ]
+  },
+  "retained_read_diagnostic": {
+    "outcome": "All queues drain, but SQL matching fails the initial pinned read deadline before any mutations.",
+    "remaining_setup_seconds": 482.618,
+    "previous_failed_setup_is_still_rejected": true,
+    "typed_ranges": 417,
+    "read_timeout_seconds": 20,
+    "accounting_valid": true,
+    "writer_and_reader_oom_events": 0,
+    "writer_and_reader_swap_bytes": 0,
+    "diagnosis": "The prepared query reaches matching. Its unrestricted exact sum still computes DISTINCT parent IDs and joins them back to the same complete typed source.",
+    "evidence": [
+      "retained-read-diagnostic/api.log",
+      "retained-read-diagnostic/reader.log",
+      "retained-read-diagnostic/capacity-reader1-cgroup.txt"
+    ]
+  },
+  "direct_typed_read_diagnostic": {
+    "outcome": "Pinned reads pass on the fully prepared fork. Current schema readiness still fails the first burst deadline.",
+    "same_initial_snapshot_id": 2510528222229107343,
+    "initial_pinned_sum_seconds": 11.794022,
+    "exact_pinned_replays": 103,
+    "pinned_replay_p95_seconds": 1.24,
+    "pinned_replay_max_seconds": 1.738,
+    "first_three_receipts_visible_seconds": 12.783,
+    "first_current_read_deadline_seconds": 30,
+    "current_query_reached_reader": false,
+    "superseded_schema_job_population_scan_seconds": 11.968,
+    "later_bursts_and_final_drain": "unrun",
+    "accounting_valid": true,
+    "publisher_and_reader_oom_events": 0,
+    "publisher_and_reader_swap_bytes": 0,
+    "schema_followup": "Pin the already verified live population on the refresh job when it captures the source. The local PostgreSQL restart regression passes. The full current-read deadline remains to be requalified with this change.",
+    "evidence": [
+      "direct-typed-read-diagnostic/published-input.txt",
+      "direct-typed-read-diagnostic/api.log",
+      "direct-typed-read-diagnostic/publisher.log",
+      "direct-typed-read-diagnostic/reader.log"
+    ]
+  },
+  "shared_typed_validation": {
+    "outcome": "Pass on the identical retained 8,192-row range in all four runs.",
+    "source_snapshot_id": 2510528222229107343,
+    "source_file_digest": "5418df8878c2d742cfa3f86ae4b42ebc633dec951e9aadf7084323c223f90e21",
+    "run_order": [
+      "control-1",
+      "candidate-1",
+      "candidate-2",
+      "control-2"
+    ],
+    "control_seconds": [
+      3.49,
+      3.04
+    ],
+    "candidate_seconds": [
+      3.26,
+      2.62
+    ],
+    "control_peak_bytes": [
+      336117760,
+      364974080
+    ],
+    "candidate_peak_bytes": [
+      387944448,
+      446091264
+    ],
+    "engine_memory_limit_bytes": 256000000,
+    "container_limit_bytes": 1073741824,
+    "cpu_limit": 1,
+    "all_oom_events_and_swap_bytes": 0,
+    "scope": "Same-file component comparison. Candidate eliminates repeated raw validation when a compact document covers all scalar paths and reuses the validated subtree's base field shape. Cold setup was not rerun.",
+    "evidence": "typed-shared-validation"
+  },
+  "retained_read_during_enrollment": {
+    "outcome": "Pinned reads pass during pending field enrollment. The next write burst was admitted but could not publish within 15 seconds.",
+    "field_enrollment": "The first burst raised the integer cost field from six distinct values to eight. All seven previously indexed fields were still eligible. The new field triggered rebuilding the existing published occurrence and posting data.",
+    "initial_field_rebuild_attempt_seconds": [
+      85.784,
+      74.204
+    ],
+    "initial_diagnostic_stopped_after_seconds": 220.579,
+    "labelled_failure": "DuckDB engine memory exhaustion during field-value unit publication, after local unit preparation.",
+    "labelled_failed_turn_seconds": 60.509,
+    "retained_baseline_total_setup_seconds": 14.929,
+    "retained_baseline_count": 3145728,
+    "retained_baseline_sum": "4722366482869968699394",
+    "pinned_replays_exact": 133,
+    "pinned_replay_p95_seconds": 0.726,
+    "pinned_replay_max_seconds": 0.873,
+    "next_burst_admitted": 3,
+    "next_burst_published_by_deadline": 0,
+    "publication_blocker": "Raw collection maintenance generation 2 was active at attempt 16 with the pending receipts still unclaimed. The publication claim excludes an active maintenance slot for the same collection.",
+    "current_query_and_remaining_bursts_and_final_drain": "unrun",
+    "accounting_valid": true,
+    "cgroup_oom_events_and_swap_bytes": 0,
+    "evidence": [
+      "retained-cut-count/api.log",
+      "retained-cut-count/publisher.log",
+      "retained-cut-count/field-enrollment.txt",
+      "retained-reads-during-enrollment/api.log",
+      "retained-reads-during-enrollment/stage-probe.log",
+      "retained-reads-during-enrollment/retained-receipts.txt",
+      "retained-reads-during-enrollment/retained-maintenance.txt"
+    ]
+  }
+}

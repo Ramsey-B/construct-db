@@ -1,0 +1,60 @@
+{
+  "date": "2026-10-21",
+  "gate": "P3.S4 relationship release-candidate corpus",
+  "test": "TestReleaseRelationshipPairCorpus",
+  "fixture_source": "internal/schemacatalog/relationship_release_corpus_test.go",
+  "fixture_source_sha256": "7fde8cb8bdfef6fba6972d65788eb6ba859f5dd10316f5fe451953291fd0b61a",
+  "policy": {
+    "artifact": "internal/schemacatalog/policies/direct-association-v1.json",
+    "runtime_digest": "123430445d3cd38d9177cafe6f8bab06f6707fd93d3911ee53809dda218397db",
+    "retuned_on_corpus": false,
+    "default_enabled": false
+  },
+  "corpus": {
+    "labeled_pairs": 208,
+    "useful": 96,
+    "unrelated": 112,
+    "explicit_ambiguous_pairs": 12,
+    "domains": 7,
+    "families": 17,
+    "effective_sample_note": "The 220 rows are deterministic variants within 17 authored semantic families. They are not 220 statistically independent observations; family and domain slices are the meaningful unit of interpretation.",
+    "label_isolation": "Labels exist only in the test evaluator. Direct candidate nomination is derived by the production jsonprofile signatures and overlap comparison; labels do not enter feature construction, policy scoring, or runtime selection.",
+    "coverage": [
+      "partial differently shaped string references in identity, cloud and commerce",
+      "same-element arrays and non-ID categorical associations",
+      "one-to-three-value UUID domains",
+      "scoped and unscoped/conflicting integer identifiers",
+      "strict compound identities and constructed transforms",
+      "low overlap, concentrated populations and conflicting source context",
+      "standalone booleans, dates, decimal numbers and known status/noise values",
+      "unbound transforms and statistically indistinguishable copied namespaces"
+    ]
+  },
+  "first_run": {
+    "labeled_candidate": {
+      "true_positive": 96,
+      "false_positive": 74,
+      "true_negative": 38,
+      "false_negative": 0
+    },
+    "labeled_authorization_among_candidates": {
+      "true_positive": 96,
+      "false_positive": 0,
+      "true_negative": 74,
+      "false_negative": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "precision_wilson_95": [0.9615244121423243, 1.0],
+      "recall_wilson_95": [0.9615244121423243, 1.0]
+    },
+    "standalone_bool_date_float_or_known_noise_authorized": 0,
+    "ambiguous_copied_namespaces_authorized": 12,
+    "positive_family_recall_below_95_percent": 0
+  },
+  "interpretation": [
+    "The already-frozen policy clears the numeric pair-level release targets on this new synthetic candidate corpus without retuning.",
+    "All copied namespaces remain usable statistical hypotheses because values alone cannot distinguish them from real references. They are explicitly ambiguous, not counted as either success or failure; question-grounded selection remains a separate gate.",
+    "This is not yet the roadmap's independently adjudicated release evidence. A second reviewer must adjudicate the frozen family definitions and ambiguous cases without changing the corpus or policy; disagreements stay visible.",
+    "This is an offline component gate. It does not replace the integrated MinIO/Iceberg question gate, catalog-growth repetition, concurrent-write accuracy, temporal drift, or authorized estate replay."
+  ]
+}

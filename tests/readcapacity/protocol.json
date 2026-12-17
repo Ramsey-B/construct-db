@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "purpose": "Independent API-reader capacity under same-collection CRUD, not a corpus-size or model-accuracy qualification",
+  "profile": "DuckDB, production collection HTTP API, shared MinIO/Iceberg/PostgreSQL/catalog/background workers",
+  "arms": [1, 2],
+  "reader_cpu": 1,
+  "reader_memory_bytes": 1073741824,
+  "reader_swap_bytes": 0,
+  "publisher_cpu": 1,
+  "publisher_memory_bytes": 2147483648,
+  "clients_per_reader": 2,
+  "measurement_seconds": 60,
+  "fixture": {"items": 256, "owners": 32, "groups": 8},
+  "queries": "Alternating raw records and sums through a three-collection compound-array join, checked by a separate JSON oracle",
+  "mutation_schedule": "At 0,15,30,45 seconds: replace an item, create an item, delete an item, replace an owner, replace a group (20 admitted operations target)",
+  "visibility": "Each completed batch is captured with receipt constraints and validated against the independent ledger before readers use its retained snapshot. Readers continue on the previous verified snapshot while publication is pending. Publication lag and missed schedule are failures, not hidden retries.",
+  "setup_deadline_seconds": 300,
+  "request_timeout_seconds": 20,
+  "batch_visibility_deadline_seconds": 30,
+  "drain_deadline_seconds": 30,
+  "acceptance": {
+    "wrong_answers": 0,
+    "successful_query_fraction_minimum": 0.99,
+    "p95_query_seconds_maximum": 10,
+    "max_scheduled_write_to_verified_snapshot_seconds": 15,
+    "all_mutations_visible": true,
+    "two_to_one_exact_qps_minimum": 1.5
+  },
+  "decision": "Always run both arms after a performance failure. Preserve setup failures and report not_measured; never call them passing or lower the fixture or thresholds. Stop only for safety/infrastructure failure. No query/compiler tuning within this experiment.",
+  "limitations": ["One finite pair is a capacity screen, not a confidence interval", "No LLM inference", "Retained snapshot traffic with explicit refresh, not unrestricted latest-head traffic", "Small CRUD corpus; large-data and out-of-core evidence are separate"]
+}

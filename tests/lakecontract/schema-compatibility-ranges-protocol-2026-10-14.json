@@ -1,0 +1,8 @@
+{
+  "gate":"P3.S3 bounded field-range inference for compatibility layouts",
+  "hypothesis":"The existing durable 16-partition live-record inventory can feed the same bounded field-range worker used by native files. Persisting and checking ordered record-token digests per range/unit retains the fallback's complete membership proof without assembling all fields.",
+  "constraints":"Same 256 fields/range, four raw pages/turn, 16 range steps, 128 records/4MiB per raw page and existing population budget. Native file path unchanged. Full iceberg_scan applies layout/delete semantics; no hand-published snapshots or new engine/bucket format. Partial ranges never become query authority.",
+  "acceptance":"Component cases for complete/missing/extra/reordered/wrong-partition/changed-version pages, forged digest, restart, stale source and malformed inventory. Integrated real unsupported native layout with 512 and 2304-field records, exact current and retained sums, correlated arrays, raw bytes, related joins, replacements/deletes, repository restart and schema shrink. Separate multipage control where a partition exceeds 128 records.",
+  "budget":"One targeted integrated suite plus one correction for an observed defect, focused race/static tests, existing native inference/reuse/inventory safety regressions. No repeated write-read minimum benchmark, no model calls, no 6000-record volume reseed.",
+  "decision":"Do not interpret bounded returned pages as physical I/O pruning. Compatibility inventory and raw filters may scan unrelated row groups; population and wide-write availability remain separately open."
+}

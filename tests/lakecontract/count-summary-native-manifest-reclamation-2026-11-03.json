@@ -1,0 +1,55 @@
+{
+  "date": "2026-11-03",
+  "gate": "P4.V structural correction step 3: native worker-written manifest ownership and exact-version reclamation",
+  "status": "pass_control_minio_and_native_pipeline",
+  "scope": "Local disposable PostgreSQL/MinIO/Lakekeeper and pinned Iceberg-Go registrar. No AWS/model calls, limit increases, bucket listing, prefix sweeping or catalog-written metadata deletion.",
+  "implementation": {
+    "prewrite": "The active generation publisher supplies a private local control channel. The parent commits one exact generated Avro key, pending operation, expected table UUID and upload token before the child may PUT. No PG credentials reach the child.",
+    "upload": "Native FileIO conditionally creates the object with jsonstorage-native-owner metadata. Existing manifest references are not enrolled. A prewrite intent without a matching upload token is not deletion authority.",
+    "replay": "The temporary socket path is excluded from the native page proof. Request admission reserves its frame overhead before persisting a pending page. A child must explicitly acknowledge ownership tracking in its response.",
+    "limits": "One private channel per invocation, 16 requests maximum, 8 KiB request frame and five-second request deadline. Drain handlers before releasing the non-expiring generation use. No whole-directory/history collection.",
+    "cleanup": "Only after both catalog tables retire and active uses/readers drain: select one indexed intent, freeze store identity plus exact version/ETag/length, then delete that version on a later turn. Missing PUTs remain pending; lost DELETE replies retry the frozen binding. Legacy, unversioned, mismatched and unregistered objects remain protected."
+  },
+  "control": {
+    "command": "COUNT_TASK_CONTROL_TEST=1 LAKE_POSTGRES_DSN=<disposable PG> go test -race ./internal/lakerecords -run 'TestCountGenerationNative|TestBucketNativeOwnership' -count=2 -timeout 90s",
+    "result": "PASS",
+    "package_seconds": 90.030,
+    "assertions": ["durable intent replay", "reject external paths, payloads and catalog metadata", "reject stale invocations", "protect live and pinned generations", "lost DELETE reply reuses frozen version", "newer replacement survives", "missing intent survives until late PUT", "unowned conditional-create collision stays protected", "private channel drains and closes"]
+  },
+  "real_bucket": {
+    "command": "COUNT_TASK_MINIO_ENDPOINT=<disposable MinIO> go test -race ./internal/lakerecords -run '^TestCountNativeObjectOwnershipMinIO$' -count=1 -v -timeout 40s",
+    "result": "PASS",
+    "test_seconds": 0.33,
+    "package_seconds": 2.413,
+    "assertions": ["unversioned object rejected", "unmarked object rejected", "wrong upload token rejected", "valid version captured", "exact-version deletion and idempotent retry preserve a newer replacement"]
+  },
+  "native_pipeline": {
+    "command": "go test -race ./internal/lakerecords -run '^TestCountSummaryGenerationRetirementIcebergProcess$' -count=1 -v -timeout 6m",
+    "result": "PASS",
+    "test_seconds": 198.03,
+    "package_seconds": 199.171,
+    "fixture": "Disposable compose count-summary-tasks.yaml --profile inventory; rebuilt pinned registrar in a private-cgroup worker. Existing five-minute fixture deadline and 384-MiB child limits unchanged.",
+    "orphan_injection": "Allow the first native manifest PUT, refuse the next manifest-list prewrite acknowledgment, verify the first object exists and catalog head is unchanged, then replay publication with a new private socket.",
+    "ownership": {"registered_native_versions": 9, "settled_native_versions": 9, "precommit_orphan_deleted": true, "catalog_metadata_preserved": true},
+    "exactness": {"memberships": 125, "values": 59, "parents": 60, "field_measures": [125, 264, 59, 59, 3, 60, 3], "old_current_overlap": 59, "replacement_exact": true, "active_reader_protected": true},
+    "lifecycle": {"catalog_tables_removed": 2, "export_versions_preserved_by_drop_then_reclaimed": 5, "map_output_versions_reclaimed": 20, "registration_calls": 7, "coordinator_recreated_every_turn": true, "lost_registration_and_drop_replies_recovered": true},
+    "resources": {"child_cap_bytes": 402653184, "registrar_retirer_peak_bytes": 24215552, "reduction_peak_bytes": 161067008, "regroup_peak_bytes": 130965504, "export_peak_bytes": 42127360},
+    "work": {"map_tasks": 9, "reduction_turns": 231, "reduction_attempts": 38, "reduction_subdivisions": 6, "regroup_turns": 427, "regroup_attempts": 86, "regroup_subdivisions": 9, "export_parts": 5, "export_attempts": 6},
+    "qualification_note": "The fixture intentionally includes post-upload OOM controls. Cold compilation ran outside the per-child work measurements. This is ownership/recovery/exactness evidence, not the subsequent 1/2/4-worker throughput gate."
+  },
+  "regression": {
+    "maintenance": "go test ./... PASS in the pinned maintenance module; lakemaintenance 3.404 seconds, command package 2.420 seconds",
+    "static": "go vet ./internal/lakerecords PASS",
+    "root": "go test ./... -count=1 PASS. lakerecords 225.413 seconds; records 445.370 seconds under concurrent cold native compilation. Timing is not a performance comparison.",
+    "ownership_channel": "Race-enabled private-channel tests repeated twice PASS, including cancellation/drain; 2.118 seconds.",
+    "format": "Changed Go files gofmt-clean; evidence JSON parses.",
+    "documentation": "183 Markdown files; 3347 local destinations; zero broken paths. Anchors and remote URLs not checked."
+  },
+  "fixture_cleanup": "Removed count-native-objects-qualification and the disposable compose test services/network. Reproducible tmpfs test data was discarded; existing application containers and volumes remain untouched. No AWS/model resources used.",
+  "remaining": [
+    "Catalog-written metadata JSON ownership and failed-catalog-commit orphan reconciliation; a table token or directory does not authorize a sweep.",
+    "Physical retention within a live generation, retained control history, and live-manifest-list growth under fixed limits.",
+    "Inherited source-vector and empty-generation policies before host activation.",
+    "Fixed-per-worker 1/2/4-worker and doubled-data capacity experiment."
+  ]
+}

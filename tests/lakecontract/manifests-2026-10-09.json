@@ -1,0 +1,1213 @@
+{
+  "date": "2026-10-09",
+  "gate": "P1 bounded metadata-only manifest consolidation",
+  "result": "safety_passed_twice; retained_metadata_cost_gate_passed_twice; seven_existing_regression_suites_passed",
+  "previous_report": "compacted-publication-2026-10-09.json",
+  "implementation": {
+    "module": "internal/lakemaintenance",
+    "entry": "lake-compact -kind manifests",
+    "upstream": "github.com/apache/iceberg-go v0.7.0 Transaction.RewriteManifests",
+    "selection": {
+      "scope": "current partition spec; data manifests only",
+      "max_manifests": 32,
+      "max_each_bytes": 262144,
+      "max_selected_bytes": 1048576,
+      "target_bytes": 1048576,
+      "max_verified_live_entries": 10000
+    },
+    "limits": {
+      "deadline_seconds": 30,
+      "file_opens": 256,
+      "consumed_read_bytes": 67108864,
+      "metadata_bytes": 8388608,
+      "written_bytes": 33554432,
+      "catalog_requests": 16,
+      "catalog_response_bytes": 4194304,
+      "go_soft_memory_bytes": 268435456
+    },
+    "safety": [
+      "Only Avro opens/creates are allowed in manifest mode; physical Remove remains disabled.",
+      "Before commit, compare rewritten and new live file maps with effective snapshot/data/file sequences and complete v2 file statistics; reject duplicates or differences.",
+      "Other-spec and delete manifests remain untouched; test independently compares all live data/delete file identities and record counts.",
+      "Existing strict snapshot CAS permits one catalog commit attempt and forbids automatic rebase.",
+      "Pinned upstream RewriteManifests lacks snapshot-property options. A catalog-wire decorator adds only operation/kind summary markers to exactly one expected-parent REPLACE snapshot; all other JSON fields and upstream runtime update objects remain unchanged.",
+      "Fresh catalog lookup verifies success; same job recovers a lost response from retained snapshot markers. Reusing the job ID across data/manifest kinds rejects.",
+      "No expiry, data-file migration, default bucketing or automatic scheduling enabled."
+    ]
+  },
+  "environment": {
+    "compose": "tests/lakecontract/compose.yaml",
+    "docker_context": "colima-json-qualification",
+    "qualified_manifest_list": "sha256:32a3ce23a18e3cad98b29848c5ded9eb9867706f0ccc7501518e7cc44b42798d",
+    "runner_cpu": 2,
+    "runner_memory": "2GiB",
+    "duckdb_threads": 2,
+    "duckdb_memory": "256MB",
+    "catalog_cpu": 1,
+    "catalog_memory": "768MiB",
+    "postgres_cpu": 0.5,
+    "postgres_memory": "512MiB",
+    "minio_cpu": 0.5,
+    "minio_memory": "512MiB",
+    "duckdb": "1.5.5",
+    "iceberg_extension": "45163a28",
+    "iceberg_sha256": "84e53979bccccf99cb0ffb389a5d4396092660750e571d34dea8ed38ba58dc60",
+    "lakekeeper": "0.14.0",
+    "toolchain": "go1.26.8",
+    "race_instrumented": true
+  },
+  "safety": {
+    "baseline": {
+      "reads": [],
+      "jobs": [
+        {
+          "VerifiedManifestFiles": 9,
+          "Kind": "manifests",
+          "PlannedManifests": 10,
+          "SelectedManifests": 9,
+          "RemovedManifests": 9,
+          "AddedManifests": 1,
+          "Operation": "partial",
+          "Before": "6028701064311361026",
+          "After": "7316185431749519288",
+          "Replayed": false,
+          "Noop": false,
+          "PlannedDataFiles": 0,
+          "PlannedDeleteFiles": 0,
+          "RemovedDataFiles": 0,
+          "AddedDataFiles": 0,
+          "RemovedDeleteFiles": 0,
+          "InputBytes": 0,
+          "OutputBytes": 0,
+          "PlanningIO": {
+            "Opens": 1,
+            "ReadBytes": 3047,
+            "MetadataBytes": 3047,
+            "WriteBytes": 0
+          },
+          "TotalIO": {
+            "Opens": 21,
+            "ReadBytes": 124960,
+            "MetadataBytes": 124960,
+            "WriteBytes": 11629
+          }
+        },
+        {
+          "VerifiedManifestFiles": 0,
+          "Kind": "manifests",
+          "PlannedManifests": 0,
+          "SelectedManifests": 0,
+          "RemovedManifests": 0,
+          "AddedManifests": 0,
+          "Operation": "partial",
+          "Before": "0",
+          "After": "7316185431749519288",
+          "Replayed": true,
+          "Noop": false,
+          "PlannedDataFiles": 0,
+          "PlannedDeleteFiles": 0,
+          "RemovedDataFiles": 0,
+          "AddedDataFiles": 0,
+          "RemovedDeleteFiles": 0,
+          "InputBytes": 0,
+          "OutputBytes": 0,
+          "PlanningIO": {
+            "Opens": 0,
+            "ReadBytes": 0,
+            "MetadataBytes": 0,
+            "WriteBytes": 0
+          },
+          "TotalIO": {
+            "Opens": 0,
+            "ReadBytes": 0,
+            "MetadataBytes": 0,
+            "WriteBytes": 0
+          }
+        },
+        {
+          "VerifiedManifestFiles": 0,
+          "Kind": "manifests",
+          "PlannedManifests": 2,
+          "SelectedManifests": 1,
+          "RemovedManifests": 0,
+          "AddedManifests": 0,
+          "Operation": "finish-0",
+          "Before": "7316185431749519288",
+          "After": "7316185431749519288",
+          "Replayed": false,
+          "Noop": true,
+          "PlannedDataFiles": 0,
+          "PlannedDeleteFiles": 0,
+          "RemovedDataFiles": 0,
+          "AddedDataFiles": 0,
+          "RemovedDeleteFiles": 0,
+          "InputBytes": 0,
+          "OutputBytes": 0,
+          "PlanningIO": {
+            "Opens": 1,
+            "ReadBytes": 2263,
+            "MetadataBytes": 2263,
+            "WriteBytes": 0
+          },
+          "TotalIO": {
+            "Opens": 1,
+            "ReadBytes": 2263,
+            "MetadataBytes": 2263,
+            "WriteBytes": 0
+          }
+        },
+        {
+          "VerifiedManifestFiles": 5,
+          "Kind": "manifests",
+          "PlannedManifests": 6,
+          "SelectedManifests": 5,
+          "RemovedManifests": 5,
+          "AddedManifests": 1,
+          "Operation": "replanned",
+          "Before": "734163992153244825",
+          "After": "5946860706018539059",
+          "Replayed": false,
+          "Noop": false,
+          "PlannedDataFiles": 0,
+          "PlannedDeleteFiles": 0,
+          "RemovedDataFiles": 0,
+          "AddedDataFiles": 0,
+          "RemovedDeleteFiles": 0,
+          "InputBytes": 0,
+          "OutputBytes": 0,
+          "PlanningIO": {
+            "Opens": 1,
+            "ReadBytes": 2386,
+            "MetadataBytes": 2386,
+            "WriteBytes": 0
+          },
+          "TotalIO": {
+            "Opens": 13,
+            "ReadBytes": 47756,
+            "MetadataBytes": 47756,
+            "WriteBytes": 7181
+          }
+        },
+        {
+          "VerifiedManifestFiles": 0,
+          "Kind": "manifests",
+          "PlannedManifests": 0,
+          "SelectedManifests": 0,
+          "RemovedManifests": 0,
+          "AddedManifests": 0,
+          "Operation": "frozen",
+          "Before": "0",
+          "After": "5175208771656026297",
+          "Replayed": true,
+          "Noop": false,
+          "PlannedDataFiles": 0,
+          "PlannedDeleteFiles": 0,
+          "RemovedDataFiles": 0,
+          "AddedDataFiles": 0,
+          "RemovedDeleteFiles": 0,
+          "InputBytes": 0,
+          "OutputBytes": 0,
+          "PlanningIO": {
+            "Opens": 0,
+            "ReadBytes": 0,
+            "MetadataBytes": 0,
+            "WriteBytes": 0
+          },
+          "TotalIO": {
+            "Opens": 0,
+            "ReadBytes": 0,
+            "MetadataBytes": 0,
+            "WriteBytes": 0
+          }
+        }
+      ],
+      "results": [
+        "--- PASS: TestLakeManifestRewrite (13.45s)",
+        "--- PASS: TestLakeManifestConflictAndRecovery (9.38s)",
+        "--- PASS: TestLakeManifestConflictAndRecovery/lost=false (5.00s)",
+        "--- PASS: TestLakeManifestConflictAndRecovery/lost=true (4.37s)"
+      ],
+      "failures": [],
+      "warehouses": [
+        "preflight_1791601643088477684",
+        "preflight_1791601648092146832"
+      ],
+      "first_warehouse": "preflight_1791601629642883994"
+    },
+    "confirmation": {
+      "reads": [],
+      "jobs": [
+        {
+          "VerifiedManifestFiles": 9,
+          "Kind": "manifests",
+          "PlannedManifests": 10,
+          "SelectedManifests": 9,
+          "RemovedManifests": 9,
+          "AddedManifests": 1,
+          "Operation": "partial",
+          "Before": "5237001510982536404",
+          "After": "7107736150786072708",
+          "Replayed": false,
+          "Noop": false,
+          "PlannedDataFiles": 0,
+          "PlannedDeleteFiles": 0,
+          "RemovedDataFiles": 0,
+          "AddedDataFiles": 0,
+          "RemovedDeleteFiles": 0,
+          "InputBytes": 0,
+          "OutputBytes": 0,
+          "PlanningIO": {
+            "Opens": 1,
+            "ReadBytes": 3049,
+            "MetadataBytes": 3049,
+            "WriteBytes": 0
+          },
+          "TotalIO": {
+            "Opens": 21,
+            "ReadBytes": 124960,
+            "MetadataBytes": 124960,
+            "WriteBytes": 11626
+          }
+        },
+        {
+          "VerifiedManifestFiles": 0,
+          "Kind": "manifests",
+          "PlannedManifests": 0,
+          "SelectedManifests": 0,
+          "RemovedManifests": 0,
+          "AddedManifests": 0,
+          "Operation": "partial",
+          "Before": "0",
+          "After": "7107736150786072708",
+          "Replayed": true,
+          "Noop": false,
+          "PlannedDataFiles": 0,
+          "PlannedDeleteFiles": 0,
+          "RemovedDataFiles": 0,
+          "AddedDataFiles": 0,
+          "RemovedDeleteFiles": 0,
+          "InputBytes": 0,
+          "OutputBytes": 0,
+          "PlanningIO": {
+            "Opens": 0,
+            "ReadBytes": 0,
+            "MetadataBytes": 0,
+            "WriteBytes": 0
+          },
+          "TotalIO": {
+            "Opens": 0,
+            "ReadBytes": 0,
+            "MetadataBytes": 0,
+            "WriteBytes": 0
+          }
+        },
+        {
+          "VerifiedManifestFiles": 0,
+          "Kind": "manifests",
+          "PlannedManifests": 2,
+          "SelectedManifests": 1,
+          "RemovedManifests": 0,
+          "AddedManifests": 0,
+          "Operation": "finish-0",
+          "Before": "7107736150786072708",
+          "After": "7107736150786072708",
+          "Replayed": false,
+          "Noop": true,
+          "PlannedDataFiles": 0,
+          "PlannedDeleteFiles": 0,
+          "RemovedDataFiles": 0,
+          "AddedDataFiles": 0,
+          "RemovedDeleteFiles": 0,
+          "InputBytes": 0,
+          "OutputBytes": 0,
+          "PlanningIO": {
+            "Opens": 1,
+            "ReadBytes": 2264,
+            "MetadataBytes": 2264,
+            "WriteBytes": 0
+          },
+          "TotalIO": {
+            "Opens": 1,
+            "ReadBytes": 2264,
+            "MetadataBytes": 2264,
+            "WriteBytes": 0
+          }
+        },
+        {
+          "VerifiedManifestFiles": 5,
+          "Kind": "manifests",
+          "PlannedManifests": 6,
+          "SelectedManifests": 5,
+          "RemovedManifests": 5,
+          "AddedManifests": 1,
+          "Operation": "replanned",
+          "Before": "3162766198890381830",
+          "After": "1718667681580009515",
+          "Replayed": false,
+          "Noop": false,
+          "PlannedDataFiles": 0,
+          "PlannedDeleteFiles": 0,
+          "RemovedDataFiles": 0,
+          "AddedDataFiles": 0,
+          "RemovedDeleteFiles": 0,
+          "InputBytes": 0,
+          "OutputBytes": 0,
+          "PlanningIO": {
+            "Opens": 1,
+            "ReadBytes": 2389,
+            "MetadataBytes": 2389,
+            "WriteBytes": 0
+          },
+          "TotalIO": {
+            "Opens": 13,
+            "ReadBytes": 47768,
+            "MetadataBytes": 47768,
+            "WriteBytes": 7186
+          }
+        },
+        {
+          "VerifiedManifestFiles": 0,
+          "Kind": "manifests",
+          "PlannedManifests": 0,
+          "SelectedManifests": 0,
+          "RemovedManifests": 0,
+          "AddedManifests": 0,
+          "Operation": "frozen",
+          "Before": "0",
+          "After": "1396336861315481652",
+          "Replayed": true,
+          "Noop": false,
+          "PlannedDataFiles": 0,
+          "PlannedDeleteFiles": 0,
+          "RemovedDataFiles": 0,
+          "AddedDataFiles": 0,
+          "RemovedDeleteFiles": 0,
+          "InputBytes": 0,
+          "OutputBytes": 0,
+          "PlanningIO": {
+            "Opens": 0,
+            "ReadBytes": 0,
+            "MetadataBytes": 0,
+            "WriteBytes": 0
+          },
+          "TotalIO": {
+            "Opens": 0,
+            "ReadBytes": 0,
+            "MetadataBytes": 0,
+            "WriteBytes": 0
+          }
+        }
+      ],
+      "results": [
+        "--- PASS: TestLakeManifestRewrite (13.28s)",
+        "--- PASS: TestLakeManifestConflictAndRecovery (9.42s)",
+        "--- PASS: TestLakeManifestConflictAndRecovery/lost=false (5.08s)",
+        "--- PASS: TestLakeManifestConflictAndRecovery/lost=true (4.34s)"
+      ],
+      "failures": [],
+      "warehouses": [
+        "preflight_1791601662467844117",
+        "preflight_1791601675745706414",
+        "preflight_1791601680832296020"
+      ]
+    },
+    "assertions": [
+      "Metadata-budget refusal leaves snapshot unchanged.",
+      "Current and held raw/profile/projection/tombstone fingerprints stay exact.",
+      "Effective file sequences and statistics unchanged; live data/delete files preserved.",
+      "Old/new grouped sums, nested filters and compound joins match independent raw-input oracles.",
+      "Subsequent DuckDB replacement, delete and insert retain correct fresh and held results.",
+      "Stable job replay, cross-kind rejection and no-op convergence.",
+      "Reader succeeds while rewrite paused; concurrent replacement/delete rejects stale rewrite, replanning preserves newer data.",
+      "Lost successful commit response returns unknown; same job recovers without another rewrite."
+    ]
+  },
+  "cost": {
+    "workload": "Two retained 2560-record compacted fixture pairs, one baseline and one unchanged confirmation. No reset. Same exact Head and cold no-op Step before/after, with original raw revision 5 and operation receipts checked.",
+    "gates": [
+      "For both Head and no-op Step on bucketed fixtures: at least 50% lower non-Parquet download bytes.",
+      "For both layouts/operations: no increase in requests, total downloads or Parquet bytes.",
+      "All raw/current/held-cut evidence and live data/delete files preserved; zero payload FileIO by maintenance."
+    ],
+    "baseline": {
+      "reads": [
+        {
+          "cost": {
+            "requests": 24,
+            "download_bytes": 165188,
+            "upload_bytes": 0,
+            "parquet_download_bytes": 120811,
+            "parquet_read_objects": 6,
+            "avro_read_objects": 8
+          },
+          "kind": "head",
+          "ms": 159.185213,
+          "stage": "before",
+          "warehouse": "preflight_1791598174056642487"
+        },
+        {
+          "cost": {
+            "requests": 48,
+            "download_bytes": 330376,
+            "upload_bytes": 0,
+            "parquet_download_bytes": 241622,
+            "parquet_read_objects": 6,
+            "avro_read_objects": 8
+          },
+          "kind": "noop_step",
+          "ms": 306.133348,
+          "stage": "before",
+          "warehouse": "preflight_1791598174056642487"
+        },
+        {
+          "cost": {
+            "requests": 21,
+            "download_bytes": 146616,
+            "upload_bytes": 0,
+            "parquet_download_bytes": 120811,
+            "parquet_read_objects": 6,
+            "avro_read_objects": 5
+          },
+          "kind": "head",
+          "ms": 145.933578,
+          "stage": "after",
+          "warehouse": "preflight_1791598174056642487"
+        },
+        {
+          "cost": {
+            "requests": 42,
+            "download_bytes": 293232,
+            "upload_bytes": 0,
+            "parquet_download_bytes": 241622,
+            "parquet_read_objects": 6,
+            "avro_read_objects": 5
+          },
+          "kind": "noop_step",
+          "ms": 299.706368,
+          "stage": "after",
+          "warehouse": "preflight_1791598174056642487"
+        },
+        {
+          "cost": {
+            "requests": 46,
+            "download_bytes": 234536,
+            "upload_bytes": 0,
+            "parquet_download_bytes": 59412,
+            "parquet_read_objects": 18,
+            "avro_read_objects": 21
+          },
+          "kind": "head",
+          "ms": 186.45315,
+          "stage": "before",
+          "warehouse": "preflight_1791598226107492888"
+        },
+        {
+          "cost": {
+            "requests": 92,
+            "download_bytes": 469072,
+            "upload_bytes": 0,
+            "parquet_download_bytes": 118824,
+            "parquet_read_objects": 18,
+            "avro_read_objects": 21
+          },
+          "kind": "noop_step",
+          "ms": 425.951731,
+          "stage": "before",
+          "warehouse": "preflight_1791598226107492888"
+        },
+        {
+          "cost": {
+            "requests": 29,
+            "download_bytes": 104009,
+            "upload_bytes": 0,
+            "parquet_download_bytes": 59412,
+            "parquet_read_objects": 18,
+            "avro_read_objects": 4
+          },
+          "kind": "head",
+          "ms": 211.032115,
+          "stage": "after",
+          "warehouse": "preflight_1791598226107492888"
+        },
+        {
+          "cost": {
+            "requests": 58,
+            "download_bytes": 208018,
+            "upload_bytes": 0,
+            "parquet_download_bytes": 118824,
+            "parquet_read_objects": 18,
+            "avro_read_objects": 4
+          },
+          "kind": "noop_step",
+          "ms": 323.639724,
+          "stage": "after",
+          "warehouse": "preflight_1791598226107492888"
+        }
+      ],
+      "jobs": [
+        {
+          "VerifiedManifestFiles": 3,
+          "Kind": "manifests",
+          "PlannedManifests": 7,
+          "SelectedManifests": 4,
+          "RemovedManifests": 4,
+          "AddedManifests": 1,
+          "Operation": "manifest-cost-v1",
+          "Before": "5353036613930797267",
+          "After": "7643934971407812059",
+          "Replayed": false,
+          "Noop": false,
+          "PlannedDataFiles": 0,
+          "PlannedDeleteFiles": 0,
+          "RemovedDataFiles": 0,
+          "AddedDataFiles": 0,
+          "RemovedDeleteFiles": 0,
+          "InputBytes": 0,
+          "OutputBytes": 0,
+          "PlanningIO": {
+            "Opens": 1,
+            "ReadBytes": 2560,
+            "MetadataBytes": 2560,
+            "WriteBytes": 0
+          },
+          "TotalIO": {
+            "Opens": 11,
+            "ReadBytes": 65828,
+            "MetadataBytes": 65828,
+            "WriteBytes": 10351
+          }
+        },
+        {
+          "VerifiedManifestFiles": 32,
+          "Kind": "manifests",
+          "PlannedManifests": 20,
+          "SelectedManifests": 18,
+          "RemovedManifests": 18,
+          "AddedManifests": 1,
+          "Operation": "manifest-cost-v1",
+          "Before": "3182583636898693654",
+          "After": "5736780428758695794",
+          "Replayed": false,
+          "Noop": false,
+          "PlannedDataFiles": 0,
+          "PlannedDeleteFiles": 0,
+          "RemovedDataFiles": 0,
+          "AddedDataFiles": 0,
+          "RemovedDeleteFiles": 0,
+          "InputBytes": 0,
+          "OutputBytes": 0,
+          "PlanningIO": {
+            "Opens": 1,
+            "ReadBytes": 5071,
+            "MetadataBytes": 5071,
+            "WriteBytes": 0
+          },
+          "TotalIO": {
+            "Opens": 39,
+            "ReadBytes": 334830,
+            "MetadataBytes": 334830,
+            "WriteBytes": 25374
+          }
+        }
+      ],
+      "results": [
+        "--- PASS: TestLakeManifestRetained (8.13s)",
+        "--- PASS: TestLakeManifestRetained/preflight_1791598174056642487 (3.81s)",
+        "--- PASS: TestLakeManifestRetained/preflight_1791598226107492888 (4.32s)"
+      ],
+      "failures": [],
+      "warehouses": []
+    },
+    "confirmation": {
+      "reads": [
+        {
+          "cost": {
+            "requests": 24,
+            "download_bytes": 165160,
+            "upload_bytes": 0,
+            "parquet_download_bytes": 120787,
+            "parquet_read_objects": 6,
+            "avro_read_objects": 8
+          },
+          "kind": "head",
+          "ms": 159.580517,
+          "stage": "before",
+          "warehouse": "preflight_1791598402001679605"
+        },
+        {
+          "cost": {
+            "requests": 48,
+            "download_bytes": 330320,
+            "upload_bytes": 0,
+            "parquet_download_bytes": 241574,
+            "parquet_read_objects": 6,
+            "avro_read_objects": 8
+          },
+          "kind": "noop_step",
+          "ms": 326.127809,
+          "stage": "before",
+          "warehouse": "preflight_1791598402001679605"
+        },
+        {
+          "cost": {
+            "requests": 21,
+            "download_bytes": 146592,
+            "upload_bytes": 0,
+            "parquet_download_bytes": 120787,
+            "parquet_read_objects": 6,
+            "avro_read_objects": 5
+          },
+          "kind": "head",
+          "ms": 188.673667,
+          "stage": "after",
+          "warehouse": "preflight_1791598402001679605"
+        },
+        {
+          "cost": {
+            "requests": 42,
+            "download_bytes": 293184,
+            "upload_bytes": 0,
+            "parquet_download_bytes": 241574,
+            "parquet_read_objects": 6,
+            "avro_read_objects": 5
+          },
+          "kind": "noop_step",
+          "ms": 310.18109,
+          "stage": "after",
+          "warehouse": "preflight_1791598402001679605"
+        },
+        {
+          "cost": {
+            "requests": 46,
+            "download_bytes": 234565,
+            "upload_bytes": 0,
+            "parquet_download_bytes": 59434,
+            "parquet_read_objects": 18,
+            "avro_read_objects": 21
+          },
+          "kind": "head",
+          "ms": 149.155699,
+          "stage": "before",
+          "warehouse": "preflight_1791598453347210148"
+        },
+        {
+          "cost": {
+            "requests": 92,
+            "download_bytes": 469130,
+            "upload_bytes": 0,
+            "parquet_download_bytes": 118868,
+            "parquet_read_objects": 18,
+            "avro_read_objects": 21
+          },
+          "kind": "noop_step",
+          "ms": 380.362207,
+          "stage": "before",
+          "warehouse": "preflight_1791598453347210148"
+        },
+        {
+          "cost": {
+            "requests": 29,
+            "download_bytes": 104041,
+            "upload_bytes": 0,
+            "parquet_download_bytes": 59434,
+            "parquet_read_objects": 18,
+            "avro_read_objects": 4
+          },
+          "kind": "head",
+          "ms": 208.13269,
+          "stage": "after",
+          "warehouse": "preflight_1791598453347210148"
+        },
+        {
+          "cost": {
+            "requests": 58,
+            "download_bytes": 208082,
+            "upload_bytes": 0,
+            "parquet_download_bytes": 118868,
+            "parquet_read_objects": 18,
+            "avro_read_objects": 4
+          },
+          "kind": "noop_step",
+          "ms": 316.246058,
+          "stage": "after",
+          "warehouse": "preflight_1791598453347210148"
+        }
+      ],
+      "jobs": [
+        {
+          "VerifiedManifestFiles": 3,
+          "Kind": "manifests",
+          "PlannedManifests": 7,
+          "SelectedManifests": 4,
+          "RemovedManifests": 4,
+          "AddedManifests": 1,
+          "Operation": "manifest-cost-v1",
+          "Before": "8520867713861044175",
+          "After": "6991396172665574870",
+          "Replayed": false,
+          "Noop": false,
+          "PlannedDataFiles": 0,
+          "PlannedDeleteFiles": 0,
+          "RemovedDataFiles": 0,
+          "AddedDataFiles": 0,
+          "RemovedDeleteFiles": 0,
+          "InputBytes": 0,
+          "OutputBytes": 0,
+          "PlanningIO": {
+            "Opens": 1,
+            "ReadBytes": 2562,
+            "MetadataBytes": 2562,
+            "WriteBytes": 0
+          },
+          "TotalIO": {
+            "Opens": 11,
+            "ReadBytes": 65818,
+            "MetadataBytes": 65818,
+            "WriteBytes": 10352
+          }
+        },
+        {
+          "VerifiedManifestFiles": 32,
+          "Kind": "manifests",
+          "PlannedManifests": 20,
+          "SelectedManifests": 18,
+          "RemovedManifests": 18,
+          "AddedManifests": 1,
+          "Operation": "manifest-cost-v1",
+          "Before": "8937783558710315456",
+          "After": "4988412707297054539",
+          "Replayed": false,
+          "Noop": false,
+          "PlannedDataFiles": 0,
+          "PlannedDeleteFiles": 0,
+          "RemovedDataFiles": 0,
+          "AddedDataFiles": 0,
+          "RemovedDeleteFiles": 0,
+          "InputBytes": 0,
+          "OutputBytes": 0,
+          "PlanningIO": {
+            "Opens": 1,
+            "ReadBytes": 5078,
+            "MetadataBytes": 5078,
+            "WriteBytes": 0
+          },
+          "TotalIO": {
+            "Opens": 39,
+            "ReadBytes": 334837,
+            "MetadataBytes": 334837,
+            "WriteBytes": 25379
+          }
+        }
+      ],
+      "results": [
+        "--- PASS: TestLakeManifestRetained (8.05s)",
+        "--- PASS: TestLakeManifestRetained/preflight_1791598402001679605 (3.82s)",
+        "--- PASS: TestLakeManifestRetained/preflight_1791598453347210148 (4.22s)"
+      ],
+      "failures": [],
+      "warehouses": []
+    },
+    "summary": {
+      "bucketed_data_manifests": "18 -> 1; live payload/delete file sets unchanged",
+      "bucketed_head_download_bytes": [
+        [
+          234536,
+          104009
+        ],
+        [
+          234565,
+          104041
+        ]
+      ],
+      "bucketed_noop_step_download_bytes": [
+        [
+          469072,
+          208018
+        ],
+        [
+          469130,
+          208082
+        ]
+      ],
+      "bucketed_noop_step_requests": [
+        92,
+        58
+      ],
+      "bucketed_non_parquet_reduction_percent": 74.5,
+      "bucketed_total_download_reduction_percent": 55.7,
+      "unpartitioned_data_manifests": "4 -> 1",
+      "unpartitioned_noop_step_download_bytes": [
+        [
+          330376,
+          293232
+        ],
+        [
+          330320,
+          293184
+        ]
+      ],
+      "unpartitioned_noop_step_requests": [
+        48,
+        42
+      ]
+    },
+    "measurement_notes": [
+      "HTTP consumed response-body bytes are engine-originated S3 traffic, not catalog-originated traffic, headers or database I/O. No data publication occurs in the measured no-op Step.",
+      "Maintenance TotalIO counts consumed library FileIO, not SDK prefetch/retry wire bytes; all counted reads in this mode are metadata.",
+      "The runner omitted a separate maintenance wall-clock timer. Per-fixture whole-test durations (3.81/4.32 and 3.82/4.22 seconds) are upper bounds including setup, oracles and before/after reads, NOT job latency. Add explicit job timing in the next publication qualification.",
+      "Head elapsed time regressed in both bucketed trials (186->211 ms and 149->208 ms), despite lower bytes. No-op Step improved (426->324 ms and 380->316 ms). These are two cold samples, not throughput or percentile evidence. No time gate was defined for this metadata-only cost experiment.",
+      "Payload/delete files were deliberately unchanged, so remaining Parquet fan-out is not fixed by this operation.",
+      "Current manifest-list enumeration and catalog snapshot history still have hard budget refusal rather than incremental large-table scheduling."
+    ]
+  },
+  "retained_initial_failure": {
+    "reason": "Test helper required added-data-files on every snapshot. Upstream metadata-only REPLACE correctly omits that optional counter. It was corrected only for action-marked manifest REPLACE snapshots with explicit manifests-created evidence; arbitrary missing/malformed counters still fail.",
+    "runtime_changed_after_failure": false,
+    "warehouses": [
+      "preflight_1791601404239151613",
+      "preflight_1791601411587621606",
+      "preflight_1791601416540257986"
+    ],
+    "evidence": {
+      "reads": [],
+      "jobs": [
+        {
+          "VerifiedManifestFiles": 9,
+          "Kind": "manifests",
+          "PlannedManifests": 10,
+          "SelectedManifests": 9,
+          "RemovedManifests": 9,
+          "AddedManifests": 1,
+          "Operation": "partial",
+          "Before": "5430283682039548661",
+          "After": "5797842898405180943",
+          "Replayed": false,
+          "Noop": false,
+          "PlannedDataFiles": 0,
+          "PlannedDeleteFiles": 0,
+          "RemovedDataFiles": 0,
+          "AddedDataFiles": 0,
+          "RemovedDeleteFiles": 0,
+          "InputBytes": 0,
+          "OutputBytes": 0,
+          "PlanningIO": {
+            "Opens": 1,
+            "ReadBytes": 3047,
+            "MetadataBytes": 3047,
+            "WriteBytes": 0
+          },
+          "TotalIO": {
+            "Opens": 21,
+            "ReadBytes": 124962,
+            "MetadataBytes": 124962,
+            "WriteBytes": 11630
+          }
+        },
+        {
+          "VerifiedManifestFiles": 5,
+          "Kind": "manifests",
+          "PlannedManifests": 6,
+          "SelectedManifests": 5,
+          "RemovedManifests": 5,
+          "AddedManifests": 1,
+          "Operation": "replanned",
+          "Before": "6783955619181315254",
+          "After": "6990402439057296904",
+          "Replayed": false,
+          "Noop": false,
+          "PlannedDataFiles": 0,
+          "PlannedDeleteFiles": 0,
+          "RemovedDataFiles": 0,
+          "AddedDataFiles": 0,
+          "RemovedDeleteFiles": 0,
+          "InputBytes": 0,
+          "OutputBytes": 0,
+          "PlanningIO": {
+            "Opens": 1,
+            "ReadBytes": 2388,
+            "MetadataBytes": 2388,
+            "WriteBytes": 0
+          },
+          "TotalIO": {
+            "Opens": 13,
+            "ReadBytes": 47760,
+            "MetadataBytes": 47760,
+            "WriteBytes": 7181
+          }
+        }
+      ],
+      "results": [
+        "--- FAIL: TestLakeManifestRewrite (7.35s)",
+        "--- FAIL: TestLakeManifestConflictAndRecovery (7.50s)",
+        "--- FAIL: TestLakeManifestConflictAndRecovery/lost=false (4.95s)",
+        "--- FAIL: TestLakeManifestConflictAndRecovery/lost=true (2.55s)"
+      ],
+      "failures": [
+        "compaction_test.go:168: added file evidence: strconv.Atoi: parsing \"\": invalid syntax summary=map[entries-processed:9 iceberg-version:Apache Iceberg Go v0.7.0 jsonstorage.maintenance.kind:manifests jsonstorage.maintenance.operation:partial manifests-created:1 manifests-kept:1 manifests-replaced:9 operation:replace total-data-files:9 total-delete-files:8 total-equality-deletes:0 total-files-size:0 total-position-deletes:8 total-records:72]",
+        "compaction_test.go:326: added file evidence: strconv.Atoi: parsing \"\": invalid syntax summary=map[entries-processed:5 iceberg-version:Apache Iceberg Go v0.7.0 jsonstorage.maintenance.kind:manifests jsonstorage.maintenance.operation:replanned manifests-created:1 manifests-kept:1 manifests-replaced:5 operation:replace total-data-files:5 total-delete-files:2 total-equality-deletes:0 total-files-size:0 total-position-deletes:2 total-records:6]",
+        "compaction_test.go:307: added file evidence: strconv.Atoi: parsing \"\": invalid syntax summary=map[entries-processed:4 iceberg-version:Apache Iceberg Go v0.7.0 jsonstorage.maintenance.kind:manifests jsonstorage.maintenance.operation:frozen manifests-created:1 manifests-kept:0 manifests-replaced:4 operation:replace total-data-files:4 total-delete-files:0 total-equality-deletes:0 total-files-size:0 total-position-deletes:0 total-records:4]",
+        "FAIL"
+      ],
+      "warehouses": [
+        "preflight_1791601411587621606",
+        "preflight_1791601416540257986"
+      ]
+    },
+    "image": "sha256:a8a7e786d11012fa49294270bd27592f0581ea5212a5bf8366d6be6c7bd29152"
+  },
+  "regressions": {
+    "reads": [],
+    "jobs": [
+      {
+        "VerifiedManifestFiles": 0,
+        "Kind": "data",
+        "PlannedManifests": 0,
+        "SelectedManifests": 0,
+        "RemovedManifests": 0,
+        "AddedManifests": 0,
+        "Operation": "partial",
+        "Before": "6911020412386427572",
+        "After": "3603164430499912276",
+        "Replayed": false,
+        "Noop": false,
+        "PlannedDataFiles": 9,
+        "PlannedDeleteFiles": 8,
+        "RemovedDataFiles": 2,
+        "AddedDataFiles": 1,
+        "RemovedDeleteFiles": 0,
+        "InputBytes": 40798,
+        "OutputBytes": 23807,
+        "PlanningIO": {
+          "Opens": 11,
+          "ReadBytes": 65590,
+          "MetadataBytes": 65590,
+          "WriteBytes": 0
+        },
+        "TotalIO": {
+          "Opens": 43,
+          "ReadBytes": 235074,
+          "MetadataBytes": 196770,
+          "WriteBytes": 39568
+        }
+      },
+      {
+        "VerifiedManifestFiles": 0,
+        "Kind": "data",
+        "PlannedManifests": 0,
+        "SelectedManifests": 0,
+        "RemovedManifests": 0,
+        "AddedManifests": 0,
+        "Operation": "partial",
+        "Before": "0",
+        "After": "3603164430499912276",
+        "Replayed": true,
+        "Noop": false,
+        "PlannedDataFiles": 0,
+        "PlannedDeleteFiles": 0,
+        "RemovedDataFiles": 0,
+        "AddedDataFiles": 0,
+        "RemovedDeleteFiles": 0,
+        "InputBytes": 0,
+        "OutputBytes": 0,
+        "PlanningIO": {
+          "Opens": 0,
+          "ReadBytes": 0,
+          "MetadataBytes": 0,
+          "WriteBytes": 0
+        },
+        "TotalIO": {
+          "Opens": 0,
+          "ReadBytes": 0,
+          "MetadataBytes": 0,
+          "WriteBytes": 0
+        }
+      },
+      {
+        "VerifiedManifestFiles": 0,
+        "Kind": "data",
+        "PlannedManifests": 0,
+        "SelectedManifests": 0,
+        "RemovedManifests": 0,
+        "AddedManifests": 0,
+        "Operation": "finish-0",
+        "Before": "3603164430499912276",
+        "After": "849935079882004780",
+        "Replayed": false,
+        "Noop": false,
+        "PlannedDataFiles": 8,
+        "PlannedDeleteFiles": 8,
+        "RemovedDataFiles": 8,
+        "AddedDataFiles": 1,
+        "RemovedDeleteFiles": 8,
+        "InputBytes": 145524,
+        "OutputBytes": 44881,
+        "PlanningIO": {
+          "Opens": 10,
+          "ReadBytes": 59201,
+          "MetadataBytes": 59201,
+          "WriteBytes": 0
+        },
+        "TotalIO": {
+          "Opens": 48,
+          "ReadBytes": 331492,
+          "MetadataBytes": 191251,
+          "WriteBytes": 68838
+        }
+      },
+      {
+        "VerifiedManifestFiles": 0,
+        "Kind": "data",
+        "PlannedManifests": 0,
+        "SelectedManifests": 0,
+        "RemovedManifests": 0,
+        "AddedManifests": 0,
+        "Operation": "finish-1",
+        "Before": "849935079882004780",
+        "After": "849935079882004780",
+        "Replayed": false,
+        "Noop": true,
+        "PlannedDataFiles": 1,
+        "PlannedDeleteFiles": 0,
+        "RemovedDataFiles": 0,
+        "AddedDataFiles": 0,
+        "RemovedDeleteFiles": 0,
+        "InputBytes": 0,
+        "OutputBytes": 0,
+        "PlanningIO": {
+          "Opens": 2,
+          "ReadBytes": 8638,
+          "MetadataBytes": 8638,
+          "WriteBytes": 0
+        },
+        "TotalIO": {
+          "Opens": 2,
+          "ReadBytes": 8638,
+          "MetadataBytes": 8638,
+          "WriteBytes": 0
+        }
+      },
+      {
+        "VerifiedManifestFiles": 0,
+        "Kind": "data",
+        "PlannedManifests": 0,
+        "SelectedManifests": 0,
+        "RemovedManifests": 0,
+        "AddedManifests": 0,
+        "Operation": "replanned",
+        "Before": "1848531778105462439",
+        "After": "3780738275879936772",
+        "Replayed": false,
+        "Noop": false,
+        "PlannedDataFiles": 5,
+        "PlannedDeleteFiles": 2,
+        "RemovedDataFiles": 5,
+        "AddedDataFiles": 1,
+        "RemovedDeleteFiles": 2,
+        "InputBytes": 30352,
+        "OutputBytes": 6674,
+        "PlanningIO": {
+          "Opens": 7,
+          "ReadBytes": 24866,
+          "MetadataBytes": 24866,
+          "WriteBytes": 0
+        },
+        "TotalIO": {
+          "Opens": 28,
+          "ReadBytes": 104922,
+          "MetadataBytes": 74598,
+          "WriteBytes": 22207
+        }
+      },
+      {
+        "VerifiedManifestFiles": 0,
+        "Kind": "data",
+        "PlannedManifests": 0,
+        "SelectedManifests": 0,
+        "RemovedManifests": 0,
+        "AddedManifests": 0,
+        "Operation": "frozen",
+        "Before": "0",
+        "After": "6452626002442785729",
+        "Replayed": true,
+        "Noop": false,
+        "PlannedDataFiles": 0,
+        "PlannedDeleteFiles": 0,
+        "RemovedDataFiles": 0,
+        "AddedDataFiles": 0,
+        "RemovedDeleteFiles": 0,
+        "InputBytes": 0,
+        "OutputBytes": 0,
+        "PlanningIO": {
+          "Opens": 0,
+          "ReadBytes": 0,
+          "MetadataBytes": 0,
+          "WriteBytes": 0
+        },
+        "TotalIO": {
+          "Opens": 0,
+          "ReadBytes": 0,
+          "MetadataBytes": 0,
+          "WriteBytes": 0
+        }
+      }
+    ],
+    "results": [
+      "--- PASS: TestLakeBatchAdapter (2.64s)",
+      "--- PASS: TestLakeBatchConflict (1.33s)",
+      "--- PASS: TestLakeCompaction (14.68s)",
+      "--- PASS: TestLakeCompactionConflictAndRecovery (9.58s)",
+      "--- PASS: TestLakeCompactionConflictAndRecovery/lost=false (5.23s)",
+      "--- PASS: TestLakeCompactionConflictAndRecovery/lost=true (4.34s)",
+      "--- PASS: TestLakeProjectionConflictAndRecovery (1.66s)",
+      "--- PASS: TestLakeQueryShapes (13.09s)",
+      "--- PASS: TestLakeAdmissionNoopRecovery (4.24s)",
+      "--- PASS: TestLakeAdmissionNoopRecovery/mixed=false (1.92s)",
+      "--- PASS: TestLakeAdmissionNoopRecovery/mixed=true (2.33s)"
+    ],
+    "failures": [],
+    "warehouses": [
+      "preflight_1791601801659500657",
+      "preflight_1791601801659500657",
+      "preflight_1791601804302414198",
+      "preflight_1791601805628951030",
+      "preflight_1791601820306650189",
+      "preflight_1791601825541031748",
+      "preflight_1791601829882737506",
+      "preflight_1791601831543658696",
+      "preflight_1791601844636300916",
+      "preflight_1791601846453522591"
+    ]
+  },
+  "validation": {
+    "host_race": "Root lakerecords/lakecontract and separate maintenance module passed.",
+    "vet": "Separate maintenance module and root affected packages passed.",
+    "root_compile": "go test ./... -run '^$' passed.",
+    "documentation": "178 Markdown files, 2297 local destinations, zero broken paths; anchors and remote URLs not checked.",
+    "evidence": "All source hashes, 16 read measurements and string snapshot ID precision verified."
+  },
+  "preservation": {
+    "completed_receipts_per_cost_fixture": 2708,
+    "pending_receipts_per_cost_fixture": 0,
+    "old_pending_queues": {
+      "preflight_1791588692070316003": 95,
+      "preflight_1791589981762797431": 93,
+      "preflight_1791596645494720007": 8
+    },
+    "disk": "Two qualification builds filled local Docker disk. Reclaimed only 1.526GB of old lake-test compile cache and the inspected 2.268GB json-storage-lake-go compiler cache. No volume, snapshot, queue or retained fixture deletion. Restore of build cache requires recompilation.",
+    "scope": "No API/LLM/AWS/provider credentials touched.",
+    "shutdown": "Stopped only isolated catalog/postgres/minio; volumes retained and seven unrelated containers remained healthy."
+  },
+  "decision": "Metadata-only operation is qualified for this bounded contract. Keep default partitioning and automatic scheduling unchanged. Next measure changed-write whole publication with combined data/manifest maintenance, including per-job elapsed time, retained cold/warm distinctions and the existing exactness gates; do not infer changed-write capacity from no-op results.",
+  "source_sha256": {
+    "internal/lakemaintenance/compact.go": "a97bb5b42918904486e4887d33e0080c45428cb9d3e9890c8c2483c46e3eeebe",
+    "internal/lakemaintenance/manifests.go": "fae56ca11b11da746df7a76bea95f1ac08f73596e63363af4f018e1f64948c12",
+    "internal/lakemaintenance/manifests_test.go": "b7efa2fb57389a1cd6564bbb6c46ba1d6afbfbf18b18fc4d62192416612c8f17",
+    "internal/lakemaintenance/budget.go": "f4aec06457b280ee5f762ee9d59ab747f5e00bffbedbfddc4fb783c68ad292da",
+    "internal/lakemaintenance/cmd/lake-compact/main.go": "be03760748746dbd496610d83d03727f15b92c95e4bdb2ffd1e01e1461510ff3",
+    "tests/lakecontract/compaction_test.go": "4fea256aa56ae37d32f9ca035642682d8151999a62423d5319013754ed09c283",
+    "tests/lakecontract/manifests_test.go": "9ab45cd3b70400c050c885e2df5953969c9983fe13882224ae7a0d210e8899ab",
+    "tests/lakecontract/batch_test.go": "777584edb67f51d4282334ba8d3e174858ed55e435ef7fa27c67d2ea71a2e880",
+    "tests/lakecontract/Dockerfile": "da3c08ed6fdf5abd868e4af1ccf0475013982981d169fa7559a5e85c10f2caca",
+    "tests/lakecontract/compose.yaml": "1185f200076c3b0ce511609f3faefac92bfc2b6ab96c4d82615314d548b2d239"
+  }
+}

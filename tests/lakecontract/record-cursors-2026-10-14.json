@@ -1,0 +1,92 @@
+{
+  "date": "2026-10-14",
+  "roadmap_gate": "P3.S3 / durable snapshot-bound raw-record cursor API",
+  "status": "Implemented and local bucket-backed acceptance passes",
+  "scope": "Fresh isolated MinIO/Iceberg/PostgreSQL/DuckDB warehouses; real HTTP ingestion/schema/authority/execution, scripted model proposals. No live-provider call, new service, engine change or corpus migration.",
+  "interfaces": {
+    "port": "collectionapi.RecordPager",
+    "routes": [
+      "POST /v2/collections/{collection}/queries/pages/start",
+      "POST /v2/collections/{collection}/queries/pages/continue",
+      "POST /v2/collections/{collection}/queries/pages/close"
+    ],
+    "questions": "Oversized ungrouped records fall back on ErrBudget to StartRecordPage under the same deadline and metadata/meaning checks, with no extra inference. Small answers/aggregates keep result; paged answers use page. The fallback currently entails a whole-result attempt before page execution.",
+    "wire": "PageComplete/Returned/Bytes/HasMore, no fabricated total; exact raw strings, source vectors, executed_queries; cursor_collection specifies continuation route for legacy right-side queries.",
+    "state": "One control row/query, not per-page state. Per-session random HMAC-SHA256 key authenticates boundaries; durable state fixes tenant, route, validated query/catalog, limits, ordering, source vector including projection layouts, and approved relationship revisions.",
+    "authority": "Tenant authentication on each HTTP request; current relationship state/revision checks before and after every continuation. Saved field bindings belong to the pinned source; no current-schema lookup/rebinding across pages.",
+    "retention": {
+      "fixed_seconds": 300,
+      "per_tenant": 128,
+      "per_namespace": 1024,
+      "max_state_bytes": 262144,
+      "cleanup_batch": 64,
+      "cleanup_interval_seconds": 30,
+      "cleanup_deadline_seconds": 5,
+      "behavior": "Startup and recurring autonomous cleanup retain state/pins if an execution use remains; no timer proves reader exit. Last-page request can replay until fixed expiry/close. Unknown/expired/closed/wrong-scope cursors return 410 cursor_expired; no recapture."
+    }
+  },
+  "evidence": [
+    {
+      "log": "record-cursors-initial-2026-10-14.log",
+      "result": "PASS",
+      "note": "First cursor/API raw/projection-enabled acceptance; one scripted model call per fixture."
+    },
+    {
+      "log": "record-cursors-2026-10-14.log",
+      "result": "PASS",
+      "tests": {
+        "TestLakeRecordPages": 6.7,
+        "TestLakeQueryProtection": 4.96,
+        "TestLakeJoinTree": 6.77,
+        "TestLakeQuestionPolicy": 10.73,
+        "TestLakeQuestionReplay": 3.1,
+        "TestLakeRecordCursor": 9.06,
+        "TestLakeRecordCursorCapacity": 3.74
+      },
+      "seconds_are": "Whole fixture duration, not query latency. Builds excluded."
+    },
+    {
+      "log": "record-cursors-discovery-2026-10-14.log",
+      "result": "PASS",
+      "tests": {
+        "TestLakeQuestionPolicy": 10.24,
+        "TestLakeRecordCursor": 8.42
+      },
+      "note": "Additional explicit right-side legacy route binding and five/eight-node question-only discovery overflow/continuation; no extra model calls on continuation."
+    }
+  ],
+  "oracles": [
+    "Four-collection correlated array/OR joins return a1,a3 without multiplying duplicate elements or targets.",
+    "Between pages: insert a0 before boundary, delete a1, replace a3, delete teams.t1; close/reopen API and reader. Page two remains the original a3 bytes and the identical source vector.",
+    "Concurrent duplicate continuations replay identical data without advancing a shared offset.",
+    "Modified boundary fails signature; wrong tenant/route fails; continuation refuses changed budgets/query fields.",
+    "Revocation on the post-execution authority read discards all data; next HTTP continuation also refuses.",
+    "Byte-prefix traversal covers quoted SQL-like IDs, combining Unicode, accents and original whitespace; oversized leading record errors, empty page and aggregate rejection covered.",
+    "Legacy single-collection and right-output relationship plans canonicalize to inspected tree plans.",
+    "Fixed expiry simulated in fixture control timestamps; real startup cleanup reclaims it without manual endpoint. All changes are scoped to this fresh fixture warehouse.",
+    "128 real tenant sessions admitted; next start 429 while existing continuation/count work. Close then two bounded startup sweeps restore capacity.",
+    "Five/eight-collection count and exact sum 9007199254741000 remain whole-input under rows:1; record questions yield p1 then p2 with unchanged original bytes. Explicit-scope and discovery paging tested.",
+    "Ordinary direct-query, executor paging, full join-tree and protected-retention gates pass including active-release/cancellation and abandoned reader protection."
+  ],
+  "checks": {
+    "race": "ok  \tjsonstorage/internal/collectionapi\t16.938s\nok  \tjsonstorage/internal/lakerecords\t4.455s\nok  \tjsonstorage/internal/collectionhost\t1.154s\nok  \tjsonstorage/internal/queryspec\t1.071s",
+    "vet": "PASS: internal/collectionapi, internal/lakerecords, internal/collectionhost, internal/queryspec and tests/lakecontract.",
+    "host_attempt": "Host go test could not access the sandboxed Go build cache; tests were run in the established local Linux test container instead.",
+    "format": "gofmt",
+    "docs": "OpenAPI YAML, page routes and local Markdown links checked after evidence was written."
+  },
+  "commands": [
+    "go test -race ./internal/collectionapi ./internal/lakerecords ./internal/collectionhost ./internal/queryspec -count=1",
+    "go vet ./internal/collectionapi ./internal/lakerecords ./internal/collectionhost ./internal/queryspec",
+    "cd tests/lakecontract && go vet . && go test -c -o /tmp/record-cursors-test .",
+    "LAKE_INTEGRATION=1 LAKE_QUERY_PROTECTION=1 LAKE_EXTENSION_DIRECTORY=/opt/duckdb/extensions GOMAXPROCS=2 /tmp/record-cursors-test -test.run '^(TestLakeRecordCursor|TestLakeRecordCursorCapacity|TestLakeRecordPages|TestLakeJoinTree|TestLakeQuestionReplay|TestLakeQuestionPolicy|TestLakeQueryProtection)$' -test.count=1 -test.timeout=240s -test.v"
+  ],
+  "limits": [
+    "Grouped-result pages/exports/long-lived streams are not implemented.",
+    "Keysets bound returned rows/bytes and avoid OFFSET, but joins/coverage may rescan each page; page-cost/physical-volume qualification remains open.",
+    "Same durable control and bucket state is required across restart. No automatic TTL renewal or cross-version cursor migration guarantee.",
+    "No new live-model accuracy claim; this changes execution/pagination, not provider transport or model choice.",
+    "Current deployment authorizes by tenant; no new per-user/field ACL system is introduced."
+  ],
+  "next": "Larger-graph capability/resource qualification under ROADMAP, not raising a constant without exact results, budgets and added-resource evidence."
+}

@@ -1,0 +1,35 @@
+{
+  "date": "2026-11-16",
+  "status": "diagnostic_complete_growth_gate_still_rejected",
+  "purpose": "Attribute the failed growth tail without another unchanged-build acceptance retry. Five ordinary owner replacements on the retained 4736-record tenant; no queue resets, resource changes or model/AWS calls.",
+  "build_receipt": "build-receipt.txt",
+  "production_change": "Existing value-free field phase observer now reports worker stages, including changed-record reads, incremental extraction/replacement, source count and coverage completion. No new service, query semantics or scheduling change.",
+  "diagnostic": {
+    "admitted_ms": 28,
+    "raw_visible_ms": 2071,
+    "field_ready_ms": 11791,
+    "count_ready_ms": 22541,
+    "membership_ready_ms": 43060,
+    "all_drained_ms": 43071,
+    "changed_record_read_ms": 5,
+    "incremental_replace_ms": 8393,
+    "source_count_ms": 6,
+    "membership_objects": 1,
+    "membership_rows": 1560,
+    "log": "diagnostic.log",
+    "publisher_trace": "publisher.log"
+  },
+  "interpretation": "The retained source read is cheap. The incremental index replacement consumes 8.39 seconds; membership remains pending for roughly 31 more seconds after field completion. Stage timings do not yet split the membership interval into queue wait/build/publication. Source inspection shows each membership build scans every selected collection in the tenant, including unchanged ones. The prior small-source correction chose one artifact here, so the old sixteen-range builder is not responsible.",
+  "limits": [
+    "Diagnostic has no concurrent query load and is not a replacement for either frozen growth arm.",
+    "The diagnostic 90-second observation limit does not alter the frozen 30-second acceptance drain.",
+    "No claim of large-query or model accuracy.",
+    "The retained test tenant now has five intentional owner replacements; do not reuse its earlier expected data without updating the oracle."
+  ],
+  "next_correction": "Bound membership refresh to changed collection content while reusing unchanged collection evidence/artifacts, retaining exact source identity, pins, replacement/deletion semantics and atomic publication. Measure the source-scan and publication phases separately before selecting the implementation; avoid another whole-tenant rebuild workaround.",
+  "tests": {
+    "focused_field_worker_regressions": "passed",
+    "final_full_root_go_suite": "passed",
+    "retained_five_write_diagnostic": "completed; observation only, not acceptance"
+  }
+}

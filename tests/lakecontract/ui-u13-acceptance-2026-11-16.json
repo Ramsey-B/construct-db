@@ -1,0 +1,72 @@
+{
+  "schema": "constructdb-ui-u13-acceptance-v1",
+  "date": "2026-11-16",
+  "completed_at_utc": "2026-11-16T20:42:59Z",
+  "result": "pass",
+  "gate": "U13 durable thread model and effort overrides, explained Auto selection, zero-token host turns and exact user/tenant usage rollups",
+  "execution": {
+    "profile": "local Docker Compose with the deterministic ui-chat-fixture provider",
+    "ui_image": {
+      "tag": "json-storage-ui:local",
+      "created_at_utc": "2026-11-16T19:54:39.597495509Z",
+      "id": "sha256:8cc7df7b69271c144ef1c24f148d1f4ff4fa56b0135701e891ecb09c1ce03460"
+    },
+    "collections_image": {
+      "tag": "json-storage-collections:local",
+      "created_at_utc": "2026-11-16T19:40:51.266624043Z",
+      "id": "sha256:a93579fea7f26213f34f07ebaa225e89728ad505d0d7c71845f3a503805f59de"
+    },
+    "healthy_services": [
+      "PostgreSQL",
+      "MinIO",
+      "Lakekeeper",
+      "collections",
+      "ui-chat-fixture",
+      "constructdb-ui"
+    ],
+    "fixture_baseline": "U1 live catalog acceptance passed for all 12 frozen collections"
+  },
+  "checks": {
+    "durable_overrides": {
+      "selected_model": "ui-fixture-agent",
+      "selected_effort": "high",
+      "effective_auto_reason": "user selected",
+      "survived_reload": true,
+      "next_turn_used_selection": true,
+      "final_model_override": "auto",
+      "final_effort_override": "auto"
+    },
+    "auto_effort": {
+      "pin_turn_effort": "fast",
+      "pin_turn_reason": "Auto: navigation or screen-context turn",
+      "dashboard_turn_effort": "high",
+      "dashboard_turn_reason": "Auto: multi-widget dashboard planning turn"
+    },
+    "host_only_turn": {
+      "model": "host",
+      "effort": "fast",
+      "provider_called": false,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "reason": "Host-only thread usage summary; no provider call"
+    },
+    "thread_usage": {
+      "events": 4,
+      "provider_calls": 3,
+      "prompt_tokens": 111,
+      "completion_tokens": 39,
+      "user_summary_event_delta_matches": true,
+      "user_summary_token_delta_matches": true
+    }
+  },
+  "controls": [
+    "The explicit model and effort values were persisted through the revision-CAS thread endpoint and re-read before the provider turn.",
+    "Auto reasons and effective effort were read from persisted usage events, not inferred from the streamed text response.",
+    "The host-only turn wrote a real usage event while bypassing the provider, preserving event visibility without fabricating tokens.",
+    "The user usage endpoint increased by exactly the four events and 150 total tokens stored for the acceptance thread."
+  ],
+  "limits": [
+    "This is deterministic local functional qualification, not hosted-model accuracy, production identity or capacity evidence.",
+    "The live gate used the current UI image and the collections image built earlier in the same run. A later clean umbrella target rebuild was independently blocked in the separate core queue by internal/lakemaintenance/bulk_owned.go:22:16 (cannot call pointer method NumFields on iceberg.PartitionSpec); this acceptance does not claim that unrelated core build is green."
+  ]
+}

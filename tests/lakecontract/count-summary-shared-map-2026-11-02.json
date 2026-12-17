@@ -1,0 +1,97 @@
+{
+  "date": "2026-11-02",
+  "gate": "P4.V bounded metadata reduction: shared mixed-collection map decoding",
+  "status": "executor component passed; scheduling and scale acceptance remain open",
+  "hypothesis": "Independently bound collections sharing one physical window can decode its projected data once while preserving separate source, deletion, provenance, membership and attempt semantics.",
+  "implementation": {
+    "port": "CountSummaryTaskBatchExecutor",
+    "executor": "CountSummaryBucketExecutor.ExecuteCountSummaryTaskBatch",
+    "singleton_uses_same_implementation": true,
+    "maximum_recipients_per_batch": 8,
+    "shared_window_versions": ["physical-task-v1", "row-slice-v2", "page-slice-v3"],
+    "header_and_repair_routes": "singleton only; auxiliary proofs remain collection-bound",
+    "staging": "one temporary Parquet sink, removed at return; not a durable format change",
+    "reductions": "sequential, parameterized tenant/namespace/collection filters, separate attempt-scoped artifacts",
+    "failure": "no receipts returned; earlier uploaded artifacts are not publication",
+    "new_services": 0,
+    "production_activation_changed": false
+  },
+  "fixture": {
+    "tests": ["TestCountSummarySharedMap", "TestCountSummarySharedMapBucket"],
+    "input_authority": "explicit trusted task manifests, not automatic captured-Iceberg discovery",
+    "physical_data_rows": 33,
+    "collections_requested": 3,
+    "empty_collections": 1,
+    "unrequested_rows": 1,
+    "delete_positions": [0, 0, 31],
+    "shared_ids_and_values_across_collections": true,
+    "array_field": "nested[].members[].key",
+    "live_rows_per_recipient": [15, 15, 0],
+    "memberships_per_recipient": [6, 6, 0],
+    "occurrence_totals_per_recipient": [15, 30, 0],
+    "oracle": "independent Go enumeration compared with DuckDB reads of verified result artifacts",
+    "physical_window_qualified": "one ordinary V1 group; broader batch range/layout qualification remains open"
+  },
+  "resource_settings": {
+    "read_bytes_data": 8388608,
+    "read_bytes_all_delete_plans_combined": 8388608,
+    "candidate_delete_rows_all_plans_combined": 1000,
+    "expanded_staging_bytes": 8388608,
+    "membership_output_bytes_all_recipients_combined": 8388608,
+    "footer_bytes": 1048576,
+    "duckdb_memory_mib": 128,
+    "duckdb_spill_mib": 256,
+    "duckdb_threads": 1,
+    "normal_caps_raised": false,
+    "linux_batch_process_memory_qualified": false
+  },
+  "final_race_run": {
+    "environment": "macOS Go race build; disposable Docker MinIO; no AWS or hosted models",
+    "component_seconds": 0.58,
+    "bucket_seconds": 1.70,
+    "package_seconds": 4.261,
+    "baseline_data_source_bytes": 12426,
+    "shared_data_source_bytes": 4142,
+    "data_source_byte_reduction_factor": 3,
+    "baseline_execution_ms": 322.96225,
+    "shared_execution_ms": 195.968167,
+    "measurement_scope": "data-object reads only; deletion proofs/reads and local reductions still execute per recipient",
+    "timing_interpretation": "single tiny-fixture observation, not an added-worker or sustained-throughput claim"
+  },
+  "faults_and_guards_passed": [
+    "different tenant, physical range, task limit, snapshot, object, encoding or occurrence table rejected",
+    "invalid task identity rejected",
+    "header/repair versions not admitted to shared decoding",
+    "duplicate scopes and zero/over-eight recipient batches rejected",
+    "validly rebound but incorrect raw-source provenance rejected",
+    "aggregate delete candidate ceiling rejected before data decoding",
+    "aggregate output expansion ceiling rejected",
+    "second-recipient manifest upload failure returns no partial receipts",
+    "fresh-attempt replay returns all exact results",
+    "cancellation after first receipt upload returns no usable receipts"
+  ],
+  "regressions": {
+    "full_repository_go_test": "passed; lakerecords 45.876 seconds",
+    "go_vet_lakerecords": "passed",
+    "ordinary_row_indexed_page_header_worker_crash_race": "passed; five bucket regressions each preserve 45 exact memberships; package 24.937 seconds including shared-map tests",
+    "repair_automatic_handoff_race": "passed; indexed/unindexed each cover 256 original rows, 48 tasks, 32 repaired tasks, four empty tasks and 45 exact memberships; 50.75 seconds",
+    "toolchain_note": "macOS race linker reports the existing malformed LC_DYSYMTAB warning; tests exit successfully"
+  },
+  "initial_fixture_corrections": [
+    "used the existing fieldValueOccurrenceArrowSchema helper",
+    "rewound the shared upload-test file helper after computing its hash so the in-memory object port receives the payload",
+    "used the required .metadata.json snapshot suffix"
+  ],
+  "remaining_acceptance": [
+    "autonomous compatible-task selection without an unbounded search or catalog-sized cohort",
+    "independent source uses, lease renewal, cancellation and completion fencing through shared process exit",
+    "bounded-process batch memory and failed-child receipt rejection",
+    "captured-Iceberg discovery, broader row/page layouts and protected scheduler execution",
+    "safe singleton/smaller-batch fallback when combined budgets do not fit",
+    "durable reuse or scheduling that prevents repeated cohorts from causing arbitrary catalog-sized rescan amplification",
+    "added-worker throughput compared with per-collection baseline",
+    "distributed exact reduction/publication and quiescent artifact reclamation"
+  ],
+  "aws_spend_usd": 0,
+  "hosted_model_spend_usd": 0
+}

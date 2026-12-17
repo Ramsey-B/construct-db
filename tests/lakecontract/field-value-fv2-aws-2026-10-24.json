@@ -1,0 +1,52 @@
+{
+  "version": "field-value-fv2-real-s3-evidence-v1",
+  "date": "2026-10-24",
+  "gate": "FV2 protected lifecycle and exact derived-object reclamation on real S3",
+  "status": "pass",
+  "test": "TestLakeFieldValueFV2AutonomousLifecycle",
+  "raw_log": "field-value-fv2-aws-2026-10-24.log",
+  "environment": {
+    "object_store": "AWS S3 with versioning enabled",
+    "catalog": "Lakekeeper with PostgreSQL",
+    "runner": "disposable AWS Graviton host; test container limited to 2 CPUs and 4 GiB",
+    "public_inbound_access": false,
+    "server_side_encryption": "AES256",
+    "cleanup": "all 11 Terraform-managed resources destroyed after evidence capture"
+  },
+  "result": {
+    "backfill_pages": 2,
+    "restart_reused_same_pin_and_snapshot": true,
+    "concurrent_authoritative_publications": 3,
+    "stale_catalog_cut_refused": true,
+    "successful_generations": 5,
+    "final_live_records": 130,
+    "final_current_occurrences": 517,
+    "expected_current_occurrences": 517,
+    "old_derived_cut_readable_while_pinned": true,
+    "reclamation_generations": 2,
+    "exact_object_versions_deleted_after_release": 8,
+    "current_rows_after_reclamation": 517,
+    "exact": true,
+    "test_seconds": 22.02
+  },
+  "safety": {
+    "published_coverages_rebased_after_equivalent_shared_shard_commit": true,
+    "active_generation_coverages_not_rebased": true,
+    "new_derived_captures_and_writes_fenced_during_expiration": true,
+    "authoritative_json_admission_not_fenced": true,
+    "exact_version_delete_checkpointed_and_replay_safe": true,
+    "bucket_versioning_required": true
+  },
+  "verification": {
+    "full_go_test": "pass",
+    "full_go_vet": "pass",
+    "focused_field_value_race": "pass",
+    "terraform_validate": "pass",
+    "terraform_state_after_run": "empty"
+  },
+  "limits": [
+    "This proves lifecycle and reclamation correctness on real S3, not the real-S3 added-resource capacity shape.",
+    "Hot-shard/skew behavior remains a separate FV2 qualification.",
+    "Versioned object storage is a deployment prerequisite for exact safe physical reclamation."
+  ]
+}

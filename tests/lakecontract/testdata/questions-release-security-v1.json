@@ -1,0 +1,60 @@
+{
+  "version": "questions-release-security-v1",
+  "freeze": "2026-10-21; authored and hash-frozen before any hosted-model run; never use for prompt or threshold tuning",
+  "domain": "security_identity",
+  "records": {
+    "identities": {
+      "u1": " {\"principalKey\":\"u1\",\"displayName\":\"Ada Park\",\"department\":\"Engineering\",\"enabled\":true,\"riskScore\":2,\"region\":\"west\"} ",
+      "u2": "{\"principalKey\":\"u2\",\"displayName\":\"Ben Ortiz\",\"department\":\"Sales\",\"enabled\":false,\"riskScore\":9,\"region\":\"east\"}",
+      "u3": "{\"principalKey\":\"u3\",\"displayName\":\"Cora Li\",\"department\":\"Engineering\",\"enabled\":true,\"riskScore\":5,\"region\":\"west\"}",
+      "u4": "{\"principalKey\":\"u4\",\"displayName\":\"Dev Shah\",\"department\":null,\"enabled\":true,\"riskScore\":0}"
+    },
+    "endpoints": {
+      "e1": "{\"deviceKey\":\"e1\",\"ownerRef\":\"u1\",\"platform\":\"Windows\",\"compliant\":true,\"cost\":10,\"site\":\"west\",\"software\":[{\"title\":\"Notepad++\",\"version\":\"8.6.2\",\"approved\":true},{\"title\":\"Chrome\",\"version\":\"130\",\"approved\":true}]}",
+      "e2": "{\"deviceKey\":\"e2\",\"ownerRef\":\"u2\",\"platform\":\"Windows\",\"compliant\":false,\"cost\":20,\"site\":\"east\",\"software\":[{\"title\":\"Notepad++\",\"version\":\"8.5.0\",\"approved\":false}]}",
+      "e3": "{\"deviceKey\":\"e3\",\"ownerRef\":\"u3\",\"platform\":\"Linux\",\"compliant\":true,\"cost\":30,\"site\":\"west\",\"software\":[{\"title\":\"Notepad++\",\"version\":\"8.6.2\",\"approved\":false},{\"title\":\"Vim\",\"version\":\"9.1\",\"approved\":true}]}",
+      "e4": "{\"deviceKey\":\"e4\",\"ownerRef\":\"u4\",\"platform\":\"Windows\",\"compliant\":true,\"cost\":-5,\"site\":null,\"software\":[]}"
+    },
+    "device_groups": {
+      "g1": "{\"groupKey\":\"g1\",\"groupName\":\"ATP-Devices\",\"active\":true,\"tier\":\"core\",\"members\":[{\"deviceRef\":\"e1\",\"role\":\"primary\"},{\"deviceRef\":\"e3\",\"role\":\"secondary\"}]}",
+      "g2": "{\"groupKey\":\"g2\",\"groupName\":\"Legacy-Devices\",\"active\":false,\"tier\":\"edge\",\"members\":[{\"deviceRef\":\"e2\",\"role\":\"primary\"},{\"deviceRef\":\"e4\",\"role\":\"primary\"}]}"
+    },
+    "alerts": {
+      "a1": "{\"alertKey\":\"a1\",\"endpointRef\":\"e1\",\"severity\":\"high\",\"open\":true,\"score\":7}",
+      "a2": "{\"alertKey\":\"a2\",\"endpointRef\":\"e2\",\"severity\":\"low\",\"open\":true,\"score\":3}",
+      "a3": "{\"alertKey\":\"a3\",\"endpointRef\":\"e3\",\"severity\":\"high\",\"open\":false,\"score\":11}",
+      "a4": "{\"alertKey\":\"a4\",\"endpointRef\":\"e4\",\"severity\":null,\"open\":true,\"score\":-1}"
+    }
+  },
+  "relationships": [
+    {"id":"endpoint-owner","left":"endpoints","right":"identities","pairs":[["ownerRef","principalKey"]]},
+    {"id":"group-endpoint","left":"device_groups","right":"endpoints","mode":"element_tuple_v1","pairs":[["$[\"members\"][][\"deviceRef\"]","deviceKey"]]},
+    {"id":"alert-endpoint","left":"alerts","right":"endpoints","pairs":[["endpointRef","deviceKey"]]}
+  ],
+  "cases": [
+    {"name":"security-all-identities","question":"How many identity records are there?","collection":"identities","mode":"count","ids":["u1","u2","u3","u4"]},
+    {"name":"security-enabled-identities","question":"Return original identities where enabled is true.","collection":"identities","mode":"records","ids":["u1","u3","u4"]},
+    {"name":"security-engineering-identities","question":"Which identities have department exactly Engineering?","collection":"identities","mode":"records","ids":["u1","u3"]},
+    {"name":"security-enabled-risk-sum","question":"Sum riskScore once per identity where enabled is true.","collection":"identities","mode":"sum","sum_field":"riskScore","ids":["u1","u3","u4"]},
+    {"name":"security-department-groups","question":"Count identity records grouped by department, keeping explicit null separate.","collection":"identities","mode":"count","group_field":"department","ids":["u1","u2","u3","u4"]},
+    {"name":"security-windows-endpoints","question":"How many endpoints have platform exactly Windows?","collection":"endpoints","mode":"count","ids":["e1","e2","e4"]},
+    {"name":"security-correlated-software","question":"Return original endpoints containing software whose title is Notepad++ and version is 8.6.2 on the same software element.","collection":"endpoints","mode":"records","ids":["e1","e3"]},
+    {"name":"security-correlated-approved-software","question":"Return original endpoints containing software whose title is Notepad++, version is 8.6.2 and approved is true on the same software element.","collection":"endpoints","mode":"records","ids":["e1"]},
+    {"name":"security-compliant-cost-sum","question":"Sum cost once per endpoint where compliant is true.","collection":"endpoints","mode":"sum","sum_field":"cost","ids":["e1","e3","e4"]},
+    {"name":"security-site-groups","question":"Count endpoints grouped by site, keeping explicit null separate.","collection":"endpoints","mode":"count","group_field":"site","ids":["e1","e2","e3","e4"]},
+    {"name":"security-software-owners","question":"Which identities own endpoints containing software whose title is Notepad++ and version is 8.6.2 on the same element?","collection":"identities","mode":"records","ids":["u1","u3"]},
+    {"name":"security-enabled-owner-endpoints","question":"How many endpoints are owned by an identity where enabled is true?","collection":"endpoints","mode":"count","ids":["e1","e3","e4"]},
+    {"name":"security-enabled-windows-owners","question":"How many enabled identities own an endpoint whose platform is Windows?","collection":"identities","mode":"count","ids":["u1","u4"]},
+    {"name":"security-active-groups-compliant-members","question":"Return original device groups where active is true and a member endpoint is compliant true.","collection":"device_groups","mode":"records","ids":["g1"]},
+    {"name":"security-active-group-endpoints","question":"Return original endpoints that are members of a device group where active is true.","collection":"endpoints","mode":"records","ids":["e1","e3"]},
+    {"name":"security-active-group-owners","question":"How many identities own an endpoint that is a member of a device group where active is true?","collection":"identities","mode":"count","ids":["u1","u3"]},
+    {"name":"security-high-alert-compliant-endpoints","question":"Return original alerts where severity is high and the connected endpoint is compliant true.","collection":"alerts","mode":"records","ids":["a1","a3"]},
+    {"name":"security-high-alert-owners","question":"Which identities own an endpoint connected to an alert where severity is high?","collection":"identities","mode":"records","ids":["u1","u3"]},
+    {"name":"security-active-group-alert-score","question":"Sum alert score for alerts connected to endpoints that are members of a device group where active is true.","collection":"alerts","mode":"sum","sum_field":"score","ids":["a1","a3"]},
+    {"name":"security-windows-or-negative-cost","question":"How many distinct endpoints have platform Windows OR cost less than 0?","collection":"endpoints","mode":"count","ids":["e1","e2","e4"]},
+    {"name":"security-group-tier-or-inactive","question":"Return original device groups where tier is core OR active is false.","collection":"device_groups","mode":"records","ids":["g1","g2"]},
+    {"name":"security-open-high-alert-owners","question":"Which identities own an endpoint connected to an alert where open is true and severity is high?","collection":"identities","mode":"records","ids":["u1"]},
+    {"name":"security-unsupported-average","question":"What is the average riskScore for enabled identities?","refusal":"unsupported_request"},
+    {"name":"security-unsupported-anti-join","question":"Return identities that do not own any endpoint.","refusal":"unsupported_request"}
+  ]
+}

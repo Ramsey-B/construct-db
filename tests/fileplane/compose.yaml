@@ -1,0 +1,49 @@
+name: json-storage-fileplane
+services:
+  qualification: &fileplane-runtime
+    image: json-storage-fileplane:qualification
+    build:
+      context: ../..
+      dockerfile: tests/fileplane/Dockerfile
+    working_dir: /workspace/tests/fileplane
+    environment: &fileplane-environment
+      FILEPLANE_INTEGRATION: "1"
+      FILEPLANE_PG: postgres://distributed:local-distributed-only@postgres:5432/distributed?sslmode=disable
+      FILEPLANE_S3: http://minio:9000
+      FILEPLANE_TRINO: http://coordinator:8080
+      # v0.6.0's metadata-commit writer resolves FileIO from table properties,
+      # not the SQL catalog properties. Keep fixture credentials in process env,
+      # never persist them as Iceberg table properties.
+      AWS_REGION: us-east-1
+      AWS_ACCESS_KEY_ID: distributed-probe
+      AWS_SECRET_ACCESS_KEY: local-distributed-only
+      AWS_S3_ENDPOINT: http://minio:9000
+      GOTOOLCHAIN: local
+      GOMAXPROCS: "2"
+    command: ["/fileplane.test", "-test.v", "-test.timeout=10m"]
+    cpus: 2
+    mem_limit: 3g
+    networks: [qualification]
+  profiler:
+    <<: *fileplane-runtime
+    profiles: [profiler]
+    command: ["/profile-worker"]
+    restart: unless-stopped
+    environment:
+      <<: *fileplane-environment
+      FILEPLANE_NAMESPACE: ${FILEPLANE_NAMESPACE:-}
+      FILEPLANE_INGEST_MAINTENANCE: ${FILEPLANE_INGEST_MAINTENANCE:-1}
+  migration-worker:
+    <<: *fileplane-runtime
+    profiles: [migration]
+    command: ["/migration-worker"]
+    restart: unless-stopped
+    environment:
+      <<: *fileplane-environment
+      FILEPLANE_MIGRATION: ${FILEPLANE_MIGRATION:-}
+      FILEPLANE_MIGRATION_INTERVAL: ${FILEPLANE_MIGRATION_INTERVAL:-5s}
+      FILEPLANE_MIGRATION_ACTIVATE: ${FILEPLANE_MIGRATION_ACTIVATE:-0}
+networks:
+  qualification:
+    external: true
+    name: json-storage-distributed_default

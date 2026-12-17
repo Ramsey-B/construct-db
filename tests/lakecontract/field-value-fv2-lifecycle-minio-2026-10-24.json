@@ -1,0 +1,74 @@
+{
+  "version": "field-value-fv2-lifecycle-evidence-v2",
+  "date": "2026-10-24",
+  "gate": "FV2 partial: protected autonomous lifecycle",
+  "status": "pass",
+  "tests": [
+    "TestFieldValueWorkCoalescesPublishedChanges",
+    "TestLakeFieldValueFV2AutonomousLifecycle",
+    "TestFieldValueWorkerConfiguration"
+  ],
+  "environment": "Docker Compose PostgreSQL + Lakekeeper + MinIO + DuckDB Iceberg adapter",
+  "configuration": {
+    "layout": "Iceberg v2 occurrence table bucketed by field_id hash; this compatibility arm uses one physical scope shard",
+    "field_buckets": 16,
+    "backfill_page_records": 128,
+    "backfill_page_bytes": 67108864,
+    "incremental_keys": 128,
+    "worker_lease": "2m",
+    "worker_turn_deadline": "1m"
+  },
+  "result": {
+    "initial_records": 130,
+    "backfill_pages": 2,
+    "checkpoint_after_records": 128,
+    "restart_reused_same_pin_and_snapshot": true,
+    "concurrent_authoritative_publications": 3,
+    "concurrent_operations": ["replacement", "deletion", "insertion"],
+    "stale_catalog_cut_refused": true,
+    "coverage_advanced_on_stale_cut": false,
+    "successful_generations": 5,
+    "final_live_records": 130,
+    "final_current_occurrences": 517,
+    "expected_current_occurrences": 517,
+    "indefinite_job_pins_after_completion": 0,
+    "exact": true,
+    "old_derived_cut_readable_while_pinned": true,
+    "reclamation_generations": 2,
+    "exact_object_versions_deleted_after_release": 8,
+    "current_rows_after_reclamation": 517
+  },
+  "verification": {
+    "full_go_test": "pass",
+    "full_go_vet": "pass",
+    "focused_race": "pass",
+    "autonomous_host_configuration": "1-16 workers, 1-1024 physical scope shards, 1-1024 field buckets per shard, canonical value retention opt-in"
+  },
+  "compose_host": {
+    "public_api_seed_records": 24,
+    "collections": ["users", "devices", "software"],
+    "complete_coverage_descriptors": 3,
+    "records_per_coverage": 8,
+    "indexed_records_per_coverage": 8,
+    "distinct_default_shards": 3,
+    "ready_status": 204,
+    "manual_derivation_triggered": false,
+    "remote_models_enabled": false
+  },
+  "reclamation": {
+    "protection_set": "current published coverages plus durable derived-cut pins plus current catalog snapshot",
+    "new_captures_and_derived_writes_fenced_during_expiration": true,
+    "authoritative_json_writes_and_reads_continue": true,
+    "metadata_snapshots_per_pass_max": 64,
+    "expired_snapshots_per_pass_max": 16,
+    "manifest_file_entries_per_pass_max": 8192,
+    "exact_object_versions_per_pass_max": 256,
+    "replay_safe": true,
+    "bucket_versioning_required": true
+  },
+  "subsequent_fv2_qualification": {
+    "real_s3_capacity": "field-value-fv2-capacity-aws-2026-10-24.json",
+    "real_s3_skew": "field-value-fv2-skew-aws-2026-10-24.json",
+    "status": "passed"
+  }
+}

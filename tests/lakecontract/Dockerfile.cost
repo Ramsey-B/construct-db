@@ -1,0 +1,9 @@
+# Test-only binary; production entrypoint and engine dependencies are unchanged.
+FROM json-storage-collections:trino-test
+COPY internal/collectionhost/count_cost_test.go /src/internal/collectionhost/count_cost_test.go
+COPY internal/lakerecords/count_summary_projection.go internal/lakerecords/count_summary_publication.go internal/lakerecords/count_summary_partitions.go internal/lakerecords/projection_order.go /src/internal/lakerecords/
+COPY internal/lakemaintenance/bulk_register.go /src/internal/lakemaintenance/bulk_register.go
+RUN --mount=type=cache,id=json-storage-lake-go,target=/root/.cache/go-build \
+    GOPROXY=off go test -c -o /usr/local/bin/count-cost.test ./internal/collectionhost
+RUN --mount=type=cache,id=json-storage-lake-go,target=/root/.cache/go-build \
+    cd /src/internal/lakemaintenance && GOPROXY=off go build -o /usr/local/bin/lake-compact ./cmd/lake-compact

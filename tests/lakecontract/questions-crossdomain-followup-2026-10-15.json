@@ -1,0 +1,52 @@
+{
+  "gate": "P3.S3 cross-domain live follow-up qualification",
+  "protocol": "questions-crossdomain-followup-protocol-2026-10-15.json",
+  "result": "PASS: 18/18 scripted and 18/18 live exact answers, including three live initial grouped questions and fifteen follow-ups. No corrective trial required.",
+  "implementation": "New reusable Go evaluation uses the existing provider port and real HTTP/schema/relationship/bucket execution path. Existing secure runner gains crossdomain-followup profile. No production logic, model, prompt, provider deadline or resource changes.",
+  "environment": {"docker_context":"colima-json-qualification","runner":"lake-maintenance-handoff","cpus":2,"memory_gib":2,"duckdb_memory_mb":256,"gomaxprocs":2,"model":"gpt-5.4-2026-03-05","reasoning_effort":"medium","max_output_tokens":4096,"provider_timeout_seconds":28,"api_timeout_seconds":30},
+  "scripted": {
+    "log": "questions-growth-scripted-crossdomain-followup-first-2026-10-15.log",
+    "answers": 18,
+    "calls": 18,
+    "elapsed_seconds": 8.76,
+    "warehouses": ["preflight_1792093100995576824","preflight_1792093104066248665","preflight_1792093106867563222"]
+  },
+  "live": {
+    "log": "questions-growth-live-crossdomain-followup-first-2026-10-15.log",
+    "answers": 18,
+    "calls": 18,
+    "wrong_answers": 0,
+    "refusals_of_supported_questions": 0,
+    "timeouts": 0,
+    "expiry_failures": 0,
+    "elapsed_seconds": 160.52,
+    "request_latency_ms": {"min":6234,"median":7267.5,"max":16109,"nearest_rank_p95":16109},
+    "latency_boundary": "HTTP question request only, before oracle assertions and direct replay; domain/suite duration includes setup, writes, restart, replay and cleanup.",
+    "case_order": ["initial-group","historical-records","whole-group-count","historical-sum","historical-related","current-count"],
+    "domains": [
+      {"root":"intune_devices","related":["okta_users","entra_groups"],"warehouse":"preflight_1792093124656221305","exact":6,"calls":6,"elapsed_seconds":64.66,"request_ms":[14252,6718,6615,7808,16109,10844]},
+      {"root":"shipments","related":["carriers","depots"],"warehouse":"preflight_1792093197094628551","exact":6,"calls":6,"elapsed_seconds":45.91,"request_ms":[6849,7097,7190,6234,9198,7113]},
+      {"root":"samples","related":["researchers","laboratories"],"warehouse":"preflight_1792093271477492268","exact":6,"calls":6,"elapsed_seconds":49.95,"request_ms":[9837,7345,8688,6363,9157,6282]}
+    ]
+  },
+  "assertions": [
+    "Each live initial question chooses the grouped count and two approved joins; inferred schemas come from actual JSON writes. Initial west=2/east=1 despite duplicate array elements/target keys and same-member/disabled-unit decoys.",
+    "Select west using the actual returned typed group key, not a supplied prior query. Missing group keys clarify without another model call in all three domains.",
+    "Replace a1's group/amount, delete a2, insert a6 and delete related p2; restart API/reader before follow-ups.",
+    "Historical one-row pages return exact original a1 then deleted a2; continuation has zero model calls and unchanged expiry. Follow-up count is the full group, not one displayed row.",
+    "Exact historical sum remains 9007199254741000 and related output contains exact original p1/p2 bytes. Current group count is 1 only when explicitly requested.",
+    "Fifteen whole answers are replayed via their returned executed query; three paged answers are checked against complete independent original-byte membership through continuation. Historical vectors/expiry remain fixed.",
+    "No provider receives expected answers or source documents; model grading is not used. Only ordinary bounded API metadata/context is passed to the configured provider."
+  ],
+  "checks": {"go_test":"PASS focused collectionapi follow-up/group/snapshot tests, 0.238s; host lakecontract compile/skip 0.614s","go_vet":"PASS tests/lakecontract","node_syntax":"PASS scripts/run-question-growth.mjs","gofmt":"clean"},
+  "reproduce": "Copy current test sources to the existing isolated runner; build go test -c -o /tmp/snapshot-test ./tests/lakecontract. Run node scripts/run-question-growth.mjs scripted|live <unique-tag> crossdomain-followup. Runner refuses evidence overwrite, reads the existing configured key without printing it, and preserves the qualification model settings. The Go Live test itself uses modelwire.FromEnv and can be run with other supported provider/model configurations.",
+  "limits": [
+    "Three domain vocabularies share a three-collection array-to-scalar join topology. This is not qualification of arbitrary schemas, all compound relationships or vendor API conformance.",
+    "Known collection scope and approved relationships are supplied. Automatic collection/relationship discovery is not graded here.",
+    "Writes finish before each follow-up; this is not simultaneous writer/read load. Raw layout only in this live suite; existing scripted projected acceptance remains separate.",
+    "One existing model/configuration, not model-agnostic accuracy certification. Dollar cost/token usage not measured; one proposal call per answer is measured.",
+    "No clock anomaly or 410 recurred; the earlier uninstrumented expiry failure remains unattributed."
+  ],
+  "next": "Loaded retrieval with independently scheduled writes and overlapping questions, exact source-ledger oracles, unchanged per-question deadlines and explicit readiness/queue/resource measurements. No unchanged repeat of this idle suite as a substitute.",
+  "method_reference": "https://developers.openai.com/api/docs/guides/evaluation-best-practices"
+}

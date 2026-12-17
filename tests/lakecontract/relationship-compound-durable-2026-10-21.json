@@ -1,0 +1,82 @@
+{
+  "date": "2026-10-21",
+  "gate": "autonomous compound durability, declaration precedence, refresh, bounded fan-out and dense relationship navigation",
+  "environment": {
+    "storage": "MinIO/Iceberg",
+    "metadata_and_queue": "PostgreSQL",
+    "execution": "DuckDB",
+    "test_container_cpus": 2,
+    "test_container_memory_gib": 2,
+    "hosted_model_calls": 0
+  },
+  "fixture": {
+    "records_per_collection": 16,
+    "ambiguous_high_cardinality_domains_per_side": 6,
+    "low_cardinality_scope_domains_per_side": 2,
+    "collections": ["assets", "current_refs", "archive_refs", "declared_assets", "declared_refs"],
+    "copied_namespace": "archive_refs repeats the current reference value domains under a different collection",
+    "relationship_inputs": "raw JSON only; no automatic relationship IDs, value lists, descriptions, tags or model proposals are supplied"
+  },
+  "observed": {
+    "compound_parent_jobs": 72,
+    "compound_child_validation_jobs": 351,
+    "maximum_children_per_parent": 7,
+    "copied_pair_competing_hypotheses": 39,
+    "copied_pair_system_inferred": 33,
+    "copied_pair_internal_only": 6,
+    "post_nomination_declared_pair_hypotheses_retained_internal_only": 39,
+    "pre_nomination_declared_pair_compound_children": 0,
+    "nomination_job_scan_budget_bytes": 0,
+    "child_validation_scan_budget_bytes": 536870912,
+    "dense_question_contexts": 3,
+    "model_visible_relationship_page_size": 8,
+    "relationship_navigation_exhaustive": false,
+    "exact_answer_count": 16,
+    "returned_query_replay_exact": true,
+    "missing_component_old_query_status": 409,
+    "restored_relationship_revision_before": 2,
+    "restored_relationship_revision_after": 4
+  },
+  "faults": [
+    "one independently nominated compound child is interrupted after durable nomination and before exact validation",
+    "a user declaration is created and approved while that child is pending",
+    "the relationship worker and its protected reader are stopped and recreated",
+    "the location component is removed from every copied-reference record and later restored"
+  ],
+  "results": [
+    {
+      "result": "passed",
+      "warehouse": "preflight_1792599981642000563",
+      "elapsed_seconds": 43.62,
+      "observed": "all declaration, restart, bounds, exact selection/replay and refresh checks passed; dense relationship navigation was exercised but its explicit context counter was added afterward"
+    },
+    {
+      "result": "passed_repeat",
+      "warehouse": "preflight_1792600201072379126",
+      "elapsed_seconds": 42.10,
+      "observed": "independent repeat preserved 39/33/6 competing/inferred/rejected hypotheses, 72 parent and 351 child jobs, three explicitly partial dense contexts, exact counts/replays and revision-4 restored evidence"
+    }
+  ],
+  "policy_decision": {
+    "compound_refinement_v1": "frozen unchanged as the structural ambiguity-reduction contract; any semantic or operating-point change requires a new version",
+    "reason": "every published child retained matched parents, reduced ambiguity in both directions, met exact support and refreshed against current sources; no-op competitors remained inspectable internal evidence",
+    "copied_namespace_boundary": "identical copied populations remain statistically indistinguishable without source/user semantics; they stay visible hypotheses and question-grounded selection chooses among them"
+  },
+  "dense_navigation_change": {
+    "failure_found": "39 executable hypotheses adjacent to one scoped collection caused legacy all-at-once question preparation to return metadata_budget before ranking",
+    "fix": "dense explicit-scope preparation reuses bounded peer/question-term relationship paging, retains at most eight relationships per root, and tells the planner that the working set is non-exhaustive",
+    "safety": "omitted hypotheses remain durable; partial metadata never authorizes an invented edge, and execution still revalidates the selected relationship and current schema"
+  },
+  "verification": {
+    "full_go_suite": "passed outside the restricted localhost sandbox",
+    "component_packages": ["internal/collectionapi", "internal/schemapg", "tests/lakecontract"],
+    "test": "TestLakeAutonomousCompoundDurabilityAndBounds"
+  },
+  "claims_not_made": [
+    "hosted-model accuracy for the dense compound questions",
+    "semantic truth of an observationally identical copied namespace",
+    "production calibration or default enablement of frequency-v2",
+    "arbitrary-degree relationship recall",
+    "50-TB physical-volume or Aurora qualification"
+  ]
+}

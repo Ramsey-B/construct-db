@@ -1,0 +1,57 @@
+{
+  "date": "2026-10-11 America/Boise",
+  "gate": "P3.S1 bounded immutable schema-discovery metadata reuse",
+  "scope": "Remove repeated bucket downloads during schema refresh; no storage/maintenance redesign, new service, model claim or changed semantic interface",
+  "implementation": {
+    "cache": "Adapter-only existing control PostgreSQL table lake_admission.schema_metadata_cache; undecorated manifest entries and grouped position-delete targets",
+    "binding": "Namespace, tenant/collection, table UUID, object kind/path, codec version; key-bound SHA256 payload checksum",
+    "authority": "Read current native manifest list on every pass; validate live membership, effective sequence inheritance, spec/partition, applicable deletes and original existing budgets on both hits and misses",
+    "lifecycle": "At most 128 entries and 64 KiB payload per entry per collection. Hits read only; short collection-lock insertion and FIFO eviction after bucket I/O. Oversized entries bypass cache without changing reader support. Damaged/missing entries reconstruct from the same protected source.",
+    "upgrade": "Admission.Init adds the cache table/index in existing control database; no raw rewrite or public API change"
+  },
+  "frozen_acceptance": "Existing two/eight unrelated-file fixture, equal one-row replacements, fresh engines and reconstructed sources; zero rereads of previously fetched immutable Avro objects and zero unrelated data bytes. Exact profile/full-rebuild equality, deletes, restart, same-cut cold/cache comparison, corruption repair and fixed-cap eviction. Baseline plus one unchanged confirmation.",
+  "race_enabled_integration": {
+    "TestLakeSchemaNativeUnits": {
+      "seconds": [10.42, 10.21],
+      "warehouses": ["preflight_1791769963044944686", "preflight_1791769987189805405"],
+      "response_body_bytes": [
+        {"repeat": 1, "unrelated_files": 2, "unrelated_data_bytes": 0, "changed_raw_records": 1, "data_bytes": 8037, "metadata_bytes": 10254, "delete_bytes": 2010},
+        {"repeat": 1, "unrelated_files": 8, "unrelated_data_bytes": 0, "changed_raw_records": 1, "data_bytes": 8036, "metadata_bytes": 12339, "delete_bytes": 2010},
+        {"repeat": 2, "unrelated_files": 2, "unrelated_data_bytes": 0, "changed_raw_records": 1, "data_bytes": 8038, "metadata_bytes": 10247, "delete_bytes": 2010},
+        {"repeat": 2, "unrelated_files": 8, "unrelated_data_bytes": 0, "changed_raw_records": 1, "data_bytes": 8038, "metadata_bytes": 12328, "delete_bytes": 2010}
+      ],
+      "assertions": "Current schemas equal full raw rebuilds; unit reply loss/restart retains progress; fresh source/reader reuse; replacement/deletion; exact inferred count 71; zero legacy inventory rows",
+      "comparison": "Previous same fixture in schema-units-2026-10-11.json read approximately 27200/56750 metadata bytes with two/eight unrelated files. Different newly generated immutable paths make byte counts slightly different; not a paired throughput measurement."
+    },
+    "TestLakeSchemaMetadataCache": {
+      "seconds": [2.32, 2.29],
+      "warehouses": ["preflight_1791769978475906499", "preflight_1791770002365568987"],
+      "same_cut_discovery_bytes": [
+        {"cold": 17295, "cached": 3071, "avoided_objects": 5},
+        {"cold": 17288, "cached": 3064, "avoided_objects": 5}
+      ],
+      "assertions": "Each read reconstructs admission/reader/source; exact native unit descriptors unchanged; cached discovery reads no delete Parquet; damaged checksum triggers object reload and repair; empty-cache recovery restores identical descriptors and cold byte count; 128 prefilled old entries evict automatically with exact descriptors and final 128 entries / 1469 payload bytes"
+    },
+    "TestLakeSchemaNativeBucketUnits": {"seconds": [1.96, 1.90], "result": "pass"},
+    "TestLakeCollectionHTTPWorkflow": {"seconds": [3.53, 3.31], "numeric_subtest_seconds": [0.82, 0.84], "result": "pass"},
+    "TestLakeIncrementalSchema": {"seconds": [2.75, 2.65], "result": "pass; compatibility path/recovery unchanged"},
+    "TestLakeSchemaIndexedCatalog": {"seconds": [0.41, 0.38], "result": "pass; concurrent generation publication/read checks"},
+    "TestLakeAutomaticSchemaQuery": {"seconds": [2.27, 2.35], "result": "pass"},
+    "TestLakeSchemaIncompleteRefuses": {"seconds": [0.82, 0.86], "result": "pass"}
+  },
+  "measurement": "Existing in-process MinIO response-body proxy; separates metadata/data/delete bytes, not NIC or header traffic. Same protected cuts, engine versions and container limits. No physical inference-cost or unbounded scale claim.",
+  "component_checks": {
+    "race": "lakerecords, schemacatalog, schemapg and collectionapi pass",
+    "cache_boundaries": "Key identity binds tenant, collection, table incarnation, object kind/path; snapshot-only changes preserve immutable-object keys. Key/payload checksum and size checks; cache hits perform no loader/write work; oversized entries bypass persistence; failed/canceled reads cannot write cache.",
+    "vet": "lakerecords and lakecontract pass",
+    "root_compile": "go test ./... -run '^$' passes; compile-only, not full root execution",
+    "documentation": "Local Markdown destinations and evidence JSON checked"
+  },
+  "remaining": [
+    "Current metadata JSON and manifest-list reads, entry decoding and per-file evidence loading/reduction still grow with population",
+    "Finite cache can miss/thrash; no claim of eliminating unique-metadata work or the existing 4096-entry / 8-MiB discovery limits",
+    "Large file units, hot changes, remaining schema acceptance, serving, relationships and natural-language integration remain on ROADMAP",
+    "Cache logical payload bound excludes PostgreSQL indexes, WAL and physical bloat"
+  ],
+  "data_safety": "Only this new synthetic test's disposable cache rows are cleared/evicted. Raw bucket records, native snapshots and retained prior fixtures are preserved. Replaced only the generated test executable; no volumes, images or build caches pruned."
+}

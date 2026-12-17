@@ -1,0 +1,86 @@
+{
+  "protocol": "constructdb-field-value-v5-volume-v1",
+  "corpus": {
+    "collections": 29,
+    "source_files": 7424,
+    "records": 33699000,
+    "field_value_generation": "occurrences_v5"
+  },
+  "generation": {
+    "workers": 4,
+    "worker_cpus": 1,
+    "worker_memory_bytes": 2147483648,
+    "posting_row_group_rows": 65536,
+    "stages_succeeded": 274,
+    "stages_failed": 0,
+    "publications_succeeded": 274,
+    "publications_failed": 0,
+    "source_bytes": 63506922329,
+    "derived_bytes": 80829795260,
+    "occurrence_rows": 7592094033,
+    "posting_rows": 3129600982,
+    "output_files": 13152,
+    "complete_collections": 29,
+    "active_leases_after_completion": 0,
+    "result": "complete"
+  },
+  "relationship_qualification": {
+    "target": "aws_vpcs",
+    "relationship_workers": 1,
+    "container_cpus": 1,
+    "container_memory_bytes": 2147483648,
+    "duckdb_memory_bytes": 268435456,
+    "duckdb_temp_bytes": 536870912,
+    "step_deadline_seconds": 120,
+    "model_calls": 0,
+    "source_domain_elapsed_ms": 6653,
+    "posting_cuts_elapsed_ms": 99,
+    "posting_cuts": 14,
+    "probe_values": 131,
+    "posting_scan_elapsed_ms": 113765,
+    "result": "resource_budget_exceeded"
+  },
+  "physical_layout": {
+    "registered_posting_shards": 14,
+    "current_posting_parquet_objects": 8832,
+    "post_consolidation_parquet_objects_approximate": 500,
+    "post_consolidation_runs": [
+      {
+        "posting_scan_elapsed_ms": 114881,
+        "parquet_gets": 14099,
+        "parquet_response_bytes": 5104122109,
+        "result": "resource_budget_exceeded"
+      },
+      {
+        "posting_scan_elapsed_ms": 114676,
+        "parquet_gets": 13554,
+        "unique_parquet_objects": 351,
+        "parquet_response_bytes": 5188270265,
+        "result": "resource_budget_exceeded"
+      }
+    ],
+    "bucket_local_query_result": "rejected; 5.188 GB transferred before timeout",
+    "finding": "Larger row groups and ordinary file consolidation did not create non-overlapping digest ranges. Coarse hash partitions plus unsorted row groups still force multi-GB reads."
+  },
+  "sorted_layout_candidate": {
+    "layout": "postings-sorted-v1",
+    "component_rows_preserved": 131072,
+    "shuffled_input_rejected": true,
+    "verified_invariant": "monotonic value_digest min/max across every Parquet row group",
+    "input_bytes_per_turn": 268435456,
+    "duckdb_memory_bytes": 536870912,
+    "local_spill_bytes": 8589934592,
+    "write_bytes_per_turn": 805306368,
+    "migrated_posting_shards": 1,
+    "legacy_files_replaced_on_first_shard": 45,
+    "terminal_noop": true,
+    "historical_objects_reclaimed": 45,
+    "full_qualifier_result": "pending"
+  },
+  "decision": {
+    "generation_memory_fix": "accepted",
+    "v5_query_layout": "rejected",
+    "deadline_or_memory_increase_allowed": false,
+    "next_gate": "Migrate the remaining 13 non-empty posting shards to verified digest-sorted runs, reclaim unpinned history, then rerun the identical aws_vpcs envelope before enabling all relationship jobs."
+  }
+}

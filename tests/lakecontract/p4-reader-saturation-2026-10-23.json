@@ -1,0 +1,101 @@
+{
+  "version": "p4-reader-saturation-evidence-v1",
+  "date": "2026-10-23",
+  "result": "pass",
+  "protocol": "p4-reader-saturation-protocol-2026-10-23.json",
+  "test": "TestLakeP4ReaderSaturationArm",
+  "reason": "Follow-up diagnostic to the retained 1.417x six-query transient failure; it does not replace that result.",
+  "common": {
+    "records_per_collection": 512,
+    "collections": 4,
+    "logical_raw_bytes": 134434562,
+    "compressed_parquet_bytes_range": [101273891, 101274130],
+    "query_shapes": ["broad_count", "selective_exact_sum", "selective_original_record"],
+    "cold_queries_per_arm": 3,
+    "steady_queries_per_arm": 24,
+    "post_write_current_queries_per_arm": 8,
+    "http_replacements_per_arm": 12,
+    "duckdb_threads_per_reader": 2,
+    "duckdb_memory_bytes_per_reader": 268435456,
+    "minio_cpus": 2,
+    "postgres_cpus": 1
+  },
+  "baseline": {
+    "warehouse": "preflight_1792785558490112757",
+    "application_cpus": 2,
+    "readers": 1,
+    "cold": {
+      "exact": "3/3",
+      "elapsed_ms": 1621,
+      "requests": 123,
+      "download_bytes": 101546900,
+      "parquet_download_bytes": 101404291
+    },
+    "steady": {
+      "exact": "24/24",
+      "elapsed_ms": 12287,
+      "throughput_queries_per_second": 1.953237,
+      "queries_overlapping_writes": 10,
+      "requests": 198,
+      "download_bytes": 22289031,
+      "parquet_download_bytes": 22185715,
+      "cpu_usage_usec": 23859422,
+      "cpu_throttled_usec": 2201596
+    },
+    "post_write_current_exact": "8/8",
+    "writes": "12/12",
+    "memory_peak_bytes": 898658304
+  },
+  "added": {
+    "warehouse": "preflight_1792785617137352191",
+    "application_cpus": 4,
+    "readers": 2,
+    "cold": {
+      "exact": "3/3",
+      "elapsed_ms": 1374,
+      "requests": 227,
+      "download_bytes": 203094300,
+      "parquet_download_bytes": 202809060
+    },
+    "steady": {
+      "exact": "24/24",
+      "elapsed_ms": 7930,
+      "throughput_queries_per_second": 3.026304,
+      "queries_overlapping_writes": 17,
+      "requests": 168,
+      "download_bytes": 15844177,
+      "parquet_download_bytes": 15820321,
+      "cpu_usage_usec": 24286268,
+      "cpu_throttled_usec": 0
+    },
+    "post_write_current_exact": "8/8",
+    "writes": "12/12",
+    "memory_peak_bytes": 1018978304
+  },
+  "comparison": {
+    "required_steady_throughput_ratio": 1.5,
+    "observed_steady_throughput_ratio": 1.549379,
+    "steady_elapsed_reduction_percent": 35.4602,
+    "cold_elapsed_ratio": 1.179767,
+    "cold_download_amplification": 1.999027,
+    "wrong_answers": 0,
+    "timeouts": 0,
+    "source_vector_changes": 0,
+    "result": "pass"
+  },
+  "finding": "Independent reader capacity scales above the frozen threshold once the queue is long enough to separate startup from service rate. Fresh independent readers duplicate the first full Parquet download, so short cold bursts retain a sublinear startup limit. The added arm removes CPU throttling, completes steady work 35.46 percent sooner, and preserves exact historical/current results during schema-compatible writes.",
+  "limits": [
+    "This is local horizontal throughput over a 128-MiB logical fixture, not one-query distributed execution.",
+    "The earlier six-query 1.417x failure remains the cold/transient latency result.",
+    "Two readers duplicate cold bucket downloads; startup/metadata sharing is still an optimization opportunity.",
+    "External-host multi-replica, larger-byte and Aurora qualification remain open."
+  ],
+  "image": {
+    "id": "sha256:c00aed224b652441bd53275403d624fb7f4be77c68946cab2b2b71c1f8a0453d",
+    "created": "2026-10-23T13:59:10.059694111-06:00"
+  },
+  "sha256": {
+    "tests/lakecontract/p4_physical_scale_test.go": "feffd5249df832b1b57df254acd7cead9d13a2c7e6a2b64a2cec11075db0f52e",
+    "tests/lakecontract/p4-reader-saturation-protocol-2026-10-23.json": "a27d5690baaef3a65e8ca403a5df0d3fb6075dddabe241c452be7816abf7d891"
+  }
+}

@@ -1,0 +1,1563 @@
+{
+  "gate": "P4.V step 4: row validation allocation and engine setup",
+  "hypothesis": "Reuse per-invocation scan destinations and bounded digest scratch to remove measured per-row allocations without changing decoding or validation. Measure engine initialization separately before choosing a treatment.",
+  "measurement": "Finite 20-iteration, two-repeat 4,096-row component benchmarks on Darwin and Linux; local sampled allocation profile at 64-byte sample rate. Profile timings are distorted by instrumentation and are NOT benchmark timings. Integrated frozen four-worker count_pipeline_scale_v1 arms retain 11 independent checks and original limits.",
+  "bounds": "9 collections; 13,303 exact memberships; four CPU worker quota; 384-MiB child, 128-MiB engine/256-MiB spill; 4096-row/8-MiB jobs; fresh disposable PostgreSQL/MinIO/Lakekeeper each arm; 12 open/idle fixture pool. Original application containers remain active.",
+  "baseline_profile": "About 63% of sampled allocation objects in driver getBytes/strings.Clone. Application allocations include per-row scan slices/row storage, hex.DecodeString and hash.Sum(nil). No driver/unsafe string decoding changes.",
+  "treatment": "Reuse a fixed scan-destination array and row struct per invocation; successful Scan overwrites every field, errors abort before callbacks. Callback receives row by value. Decode hex into stack-backed [32]byte; hash final output into its existing [32]byte. All byte charging, ownership, digest encoding, null/noise/measure checks, ordered verification and containment remain unchanged.",
+  "component_before": "goos: darwin\ngoarch: arm64\npkg: jsonstorage/internal/lakerecords\ncpu: Apple M1 Max\nBenchmarkCountSummaryValidation/membership-10         \t      20\t   4661083 ns/op\t 2221089 B/op\t   82049 allocs/op\nBenchmarkCountSummaryValidation/membership-10         \t      20\t   4618371 ns/op\t 2220679 B/op\t   82047 allocs/op\nBenchmarkCountSummaryValidation/regroup-10            \t      20\t   7135315 ns/op\t 4663168 B/op\t  102582 allocs/op\nBenchmarkCountSummaryValidation/regroup-10            \t      20\t   7014002 ns/op\t 4663188 B/op\t  102582 allocs/op\nBenchmarkCountSummaryEngineSetup-10                   \t      20\t   7179444 ns/op\t    5394 B/op\t     139 allocs/op\nBenchmarkCountSummaryEngineSetup-10                   \t      20\t   7217381 ns/op\t    5236 B/op\t     138 allocs/op\nPASS\nok  \tjsonstorage/internal/lakerecords\t1.722s\n",
+  "component_after": "goos: darwin\ngoarch: arm64\npkg: jsonstorage/internal/lakerecords\ncpu: Apple M1 Max\nBenchmarkCountSummaryValidation/membership-10         \t      20\t   4452481 ns/op\t 1368993 B/op\t   69759 allocs/op\nBenchmarkCountSummaryValidation/membership-10         \t      20\t   4596067 ns/op\t 1368615 B/op\t   69759 allocs/op\nBenchmarkCountSummaryValidation/regroup-10            \t      20\t   6010462 ns/op\t 1648606 B/op\t   69812 allocs/op\nBenchmarkCountSummaryValidation/regroup-10            \t      20\t   5890171 ns/op\t 1648640 B/op\t   69812 allocs/op\nPASS\nok  \tjsonstorage/internal/lakerecords\t1.380s\n",
+  "linux_before": {
+    "membership": [
+      {
+        "ns": 7450760,
+        "bytes": 2219918,
+        "allocs": 82046
+      },
+      {
+        "ns": 7332740,
+        "bytes": 2219955,
+        "allocs": 82047
+      }
+    ],
+    "regroup": [
+      {
+        "ns": 10030614,
+        "bytes": 4663071,
+        "allocs": 102577
+      },
+      {
+        "ns": 12110004,
+        "bytes": 4663039,
+        "allocs": 102576
+      }
+    ]
+  },
+  "engine_diagnostic": "goos: darwin\ngoarch: arm64\npkg: jsonstorage/internal/lakerecords\ncpu: Apple M1 Max\nBenchmarkCountSummaryEngineSetup/default_open-10         \t      20\t   7646688 ns/op\t    5994 B/op\t     143 allocs/op\nBenchmarkCountSummaryEngineSetup/default_open-10         \t      20\t   7590794 ns/op\t    5354 B/op\t     139 allocs/op\nBenchmarkCountSummaryEngineSetup/bounded_open-10         \t      20\t   7246212 ns/op\t    5780 B/op\t     144 allocs/op\nBenchmarkCountSummaryEngineSetup/bounded_open-10         \t      20\t   7190552 ns/op\t    6060 B/op\t     146 allocs/op\nPASS\nok  \tjsonstorage/internal/lakerecords\t1.513s\n",
+  "engine_decision": "Default versus ?threads=1 open shows only a small local improvement (~5%). Production open/configuration is unchanged; no pool or cross-job reuse introduced.",
+  "status": "Implemented; allocation benchmarks, 33/33 exact checks, focused race tests, affected packages and native recovery/publication pass. Capacity gate remains open.",
+  "results": [
+    {
+      "key": "row-before",
+      "result": {
+        "arm": "pipeline-four",
+        "child_cpu_seconds": 1.096508,
+        "child_processes": 8,
+        "collections": 9,
+        "conflicts": 0,
+        "exact_memberships": 13303,
+        "inventory_seconds": 2.620082084,
+        "metrics": {
+          "ChildSeconds": 0,
+          "ReductionPhases": null,
+          "HTTP": {
+            "delete/GET": {
+              "Requests": 45,
+              "ReadBytes": 9405,
+              "WriteBytes": 0
+            },
+            "file/GET": {
+              "Requests": 136,
+              "ReadBytes": 1676784,
+              "WriteBytes": 0
+            },
+            "other/GET": {
+              "Requests": 193,
+              "ReadBytes": 631640,
+              "WriteBytes": 0
+            },
+            "other/HEAD": {
+              "Requests": 117,
+              "ReadBytes": 0,
+              "WriteBytes": 0
+            },
+            "other/PUT": {
+              "Requests": 72,
+              "ReadBytes": 0,
+              "WriteBytes": 594380
+            }
+          },
+          "OriginalRows": 53248,
+          "SortRows": 0,
+          "CandidateRows": 0,
+          "ColdMaps": 0,
+          "WarmMaps": 0
+        },
+        "oracle_digest": "37ba57330263fa4b4e9574c9d2424fbe49f63708e9a4fb4265507ca638dce8a4",
+        "peak_active_process_calls": 4,
+        "peak_child_bytes": 60084224,
+        "pipeline": {
+          "attempts": 129,
+          "budget_subdivisions": 5,
+          "child_cpu_seconds": 7.350394,
+          "control_pool_idle_closes": 0,
+          "control_pool_idle_setting": "12",
+          "control_pool_max_open": 12,
+          "control_pool_wait_count": 0,
+          "control_pool_wait_seconds": 0,
+          "coordinator_turns": 600,
+          "dispatch_trace": {
+            "sql_totals": {
+              "export": {
+                "calls": 1152,
+                "worked": 0,
+                "seconds": 0.4285468060000002
+              },
+              "reduce": {
+                "calls": 3538,
+                "worked": 0,
+                "seconds": 1.2677260979999994
+              },
+              "regroup": {
+                "calls": 5283,
+                "worked": 0,
+                "seconds": 1.2027722399999998
+              },
+              "worker": {
+                "calls": 4237,
+                "worked": 0,
+                "seconds": 1.8313515879999998
+              }
+            },
+            "stages": {
+              "executor/export": {
+                "calls": 19,
+                "worked": 19,
+                "seconds": 2.0526001209999998
+              },
+              "executor/finalize": {
+                "calls": 21,
+                "worked": 21,
+                "seconds": 2.3236440139999996
+              },
+              "executor/merge": {
+                "calls": 55,
+                "worked": 55,
+                "seconds": 8.462981142000002
+              },
+              "executor/project": {
+                "calls": 22,
+                "worked": 22,
+                "seconds": 3.256851262
+              },
+              "executor/split": {
+                "calls": 12,
+                "worked": 12,
+                "seconds": 3.008831772
+              },
+              "export": {
+                "calls": 601,
+                "worked": 18,
+                "seconds": 0.4374095170000003
+              },
+              "reduce": {
+                "calls": 601,
+                "worked": 55,
+                "seconds": 1.3392197040000002
+              },
+              "regroup": {
+                "calls": 601,
+                "worked": 132,
+                "seconds": 1.3369821420000003
+              },
+              "worker": {
+                "calls": 523,
+                "worked": 129,
+                "seconds": 21.096373073999995
+              }
+            },
+            "top_sql": [
+              {
+                "stage": "reduce",
+                "sql": "SELECT b.id FROM lake_admission.count_summary_task_builds b LEFT JOIN lake_admission.count_reduction_frontiers f ON f.namespace=b.namespace AND f.build=b.id WHERE b.namespace=$1 AND b.id>$2 AND b.state='ready' AND (f.build IS NULL OR f.state='running' AND EXISTS(SELECT 1 FROM lake_admission.count_reduction_nodes n WHERE n.namespace=b.namespace AND n.build=b.id AND n.runnable)) ORDER BY b.id LIMIT 1",
+                "calls": 1168,
+                "seconds": 0.6680596379999996
+              },
+              {
+                "stage": "worker",
+                "sql": "SELECT b.id FROM lake_admission.count_summary_task_builds b WHERE b.namespace=$1 AND b.id>$2 AND b.state='ready' AND NOT EXISTS(SELECT 1 FROM lake_admission.count_reduction_frontiers f WHERE f.namespace=b.namespace AND f.build=b.id AND f.state='blocked') AND NOT EXISTS(SELECT 1 FROM lake_admission.count_regroup_stages s WHERE s.namespace=b.namespace AND s.build=b.id AND s.state='blocked') AND NOT EXISTS(SELECT 1 FROM lake_admission.count_summary_exports e WHERE e.namespace=b.namespace AND e.build=b.id AND e.state='blocked') AND EXISTS(SELECT 1 FROM lake_admission.count_reduction_jobs j WHERE j.namespace=b.namespace AND j.build=b.id AND j.state!='complete' AND j.ready_at<=clock_timestamp() AND j.lease_until<=clock_timestamp()) ORDER BY b.id LIMIT 1",
+                "calls": 944,
+                "seconds": 0.510074501
+              },
+              {
+                "stage": "regroup",
+                "sql": "SELECT b.id FROM lake_admission.count_summary_task_builds b\nJOIN lake_admission.count_reduction_frontiers m ON m.namespace=b.namespace AND m.build=b.id\nWHERE b.namespace=$1 AND b.id>$2 AND b.state='ready' AND m.state='ready'\nAND NOT EXISTS(SELECT 1 FROM lake_admission.count_regroup_stages s WHERE s.namespace=b.namespace AND s.build=b.id AND (s.state='blocked' OR s.stage='field' AND s.state='ready'))\nAND (EXISTS(SELECT 1 FROM lake_admission.count_regroup_nodes n WHERE n.namespace=b.namespace AND n.build=b.id AND n.runnable)\n OR EXISTS(SELECT 1 FROM lake_admission.count_regroup_stages s WHERE s.namespace=b.namespace AND s.build=b.id AND s.state='seeding')\n OR (SELECT count(*) FROM lake_admission.count_regroup_stages s WHERE s.namespace=b.namespace AND s.build=b.id)<2\n OR ((SELECT count(*) FROM lake_admission.count_regroup_stages s WHERE s.namespace=b.namespace AND s.build=b.id AND s.state='ready')=2\n     AND NOT EXISTS(SELECT 1 FROM lake_admission.count_regroup_stages s WHERE s.namespace=b.namespace AND s.build=b.id AND s.stage='field')))\nORDER BY b.id LIMIT 1",
+                "calls": 1110,
+                "seconds": 0.45611941999999994
+              },
+              {
+                "stage": "export",
+                "sql": "SELECT b.id FROM lake_admission.count_summary_task_builds b JOIN lake_admission.count_regroup_stages s ON s.namespace=b.namespace AND s.build=b.id AND s.stage='field' LEFT JOIN lake_admission.count_summary_exports e ON e.namespace=b.namespace AND e.build=b.id WHERE b.namespace=$1 AND b.id>$2 AND b.state='ready' AND s.state='ready' AND (e.build IS NULL OR e.state='seeding' OR e.state='running' AND e.pending=0) ORDER BY b.id LIMIT 1",
+                "calls": 951,
+                "seconds": 0.3836652640000002
+              },
+              {
+                "stage": "worker",
+                "sql": "SELECT definition,checksum,state,revision,files,last_file,file_root\nFROM lake_admission.count_summary_task_builds WHERE namespace=$1 AND id=$2 FOR SHARE",
+                "calls": 396,
+                "seconds": 0.17047558699999985
+              },
+              {
+                "stage": "worker",
+                "sql": "UPDATE lake_admission.count_reduction_jobs SET state='complete',receipt=$6,receipt_checksum=$7,lease_until='-infinity' WHERE namespace=$1 AND build=$2 AND id=$3 AND attempt=$4 AND owner=$5 AND state='leased' AND lease_until>clock_timestamp()",
+                "calls": 124,
+                "seconds": 0.161203629
+              },
+              {
+                "stage": "worker",
+                "sql": "INSERT INTO lake_admission.count_reduction_objects(namespace,uri,build,job,attempt,source_token,exported) VALUES($1,$2,$3,$4,$5,$6,$7) ON CONFLICT DO NOTHING",
+                "calls": 270,
+                "seconds": 0.13806189699999993
+              },
+              {
+                "stage": "worker",
+                "sql": "SELECT state,owner,attempt,checksum,receipt FROM lake_admission.count_reduction_jobs WHERE namespace=$1 AND build=$2 AND id=$3 FOR UPDATE",
+                "calls": 124,
+                "seconds": 0.13150698199999997
+              },
+              {
+                "stage": "reduce",
+                "sql": "SELECT prefix,first_task,tasks,state,mode,job,output,ref FROM lake_admission.count_reduction_nodes WHERE namespace=$1 AND build=$2 AND id=$3",
+                "calls": 478,
+                "seconds": 0.12337298499999998
+              },
+              {
+                "stage": "worker",
+                "sql": "begin",
+                "calls": 396,
+                "seconds": 0.11907295700000012
+              },
+              {
+                "stage": "worker",
+                "sql": "SELECT build=$3 AND job=$4 AND attempt=$5 AND source_token=$6 AND exported=$7 AND state='pending' FROM lake_admission.count_reduction_objects WHERE namespace=$1 AND uri=$2",
+                "calls": 270,
+                "seconds": 0.10861912299999993
+              },
+              {
+                "stage": "worker",
+                "sql": "commit",
+                "calls": 382,
+                "seconds": 0.09193979599999992
+              }
+            ]
+          },
+          "empty": false,
+          "exact_checks": 11,
+          "metrics": {
+            "ChildSeconds": 15.081998604999995,
+            "ReductionPhases": {
+              "cleanup": {
+                "calls": 253,
+                "seconds": 0.24966433700000004
+              },
+              "engine": {
+                "calls": 124,
+                "seconds": 3.048757858
+              },
+              "input": {
+                "calls": 129,
+                "seconds": 1.5452149349999997
+              },
+              "kernel": {
+                "calls": 124,
+                "seconds": 8.165756787000001
+              },
+              "kernel/membership/merge/artifact_inspection": {
+                "calls": 87,
+                "seconds": 0.8352813330000001
+              },
+              "kernel/membership/merge/file_budget": {
+                "calls": 87,
+                "seconds": 0.08944639800000001
+              },
+              "kernel/membership/merge/row_validation": {
+                "calls": 58,
+                "seconds": 0.420256046
+              },
+              "kernel/membership/merge/sql_check": {
+                "calls": 29,
+                "seconds": 0.27855338900000004
+              },
+              "kernel/membership/merge/sql_output": {
+                "calls": 29,
+                "seconds": 0.42933706200000005
+              },
+              "kernel/membership/split/artifact_inspection": {
+                "calls": 12,
+                "seconds": 0.14053363600000002
+              },
+              "kernel/membership/split/file_budget": {
+                "calls": 12,
+                "seconds": 0.028248234999999997
+              },
+              "kernel/membership/split/row_validation": {
+                "calls": 4,
+                "seconds": 0.602669168
+              },
+              "kernel/regroup/field/export/artifact_inspection": {
+                "calls": 18,
+                "seconds": 0.117606849
+              },
+              "kernel/regroup/field/export/file_budget": {
+                "calls": 18,
+                "seconds": 0.00874544
+              },
+              "kernel/regroup/field/export/row_validation": {
+                "calls": 9,
+                "seconds": 0.02677463
+              },
+              "kernel/regroup/field/export/sql_check": {
+                "calls": 9,
+                "seconds": 0.027366314
+              },
+              "kernel/regroup/field/export/sql_output": {
+                "calls": 9,
+                "seconds": 0.063343732
+              },
+              "kernel/regroup/field/finalize/artifact_inspection": {
+                "calls": 42,
+                "seconds": 0.25518996899999996
+              },
+              "kernel/regroup/field/finalize/file_budget": {
+                "calls": 42,
+                "seconds": 0.04643634
+              },
+              "kernel/regroup/field/finalize/row_validation": {
+                "calls": 42,
+                "seconds": 0.35509756400000003
+              },
+              "kernel/regroup/field/finalize/sql_check": {
+                "calls": 10,
+                "seconds": 0.022226978
+              },
+              "kernel/regroup/field/finalize/sql_output": {
+                "calls": 21,
+                "seconds": 0.113363441
+              },
+              "kernel/regroup/field/merge/artifact_inspection": {
+                "calls": 36,
+                "seconds": 0.13096919099999998
+              },
+              "kernel/regroup/field/merge/file_budget": {
+                "calls": 36,
+                "seconds": 0.05578883600000001
+              },
+              "kernel/regroup/field/merge/row_validation": {
+                "calls": 36,
+                "seconds": 0.07447752699999999
+              },
+              "kernel/regroup/field/merge/sql_output": {
+                "calls": 12,
+                "seconds": 0.08326391100000001
+              },
+              "kernel/regroup/parent/merge/artifact_inspection": {
+                "calls": 15,
+                "seconds": 0.10051605200000001
+              },
+              "kernel/regroup/parent/merge/file_budget": {
+                "calls": 15,
+                "seconds": 0.015024527
+              },
+              "kernel/regroup/parent/merge/row_validation": {
+                "calls": 15,
+                "seconds": 0.207725138
+              },
+              "kernel/regroup/parent/merge/sql_output": {
+                "calls": 5,
+                "seconds": 0.076875374
+              },
+              "kernel/regroup/parent/project/artifact_inspection": {
+                "calls": 22,
+                "seconds": 0.213273926
+              },
+              "kernel/regroup/parent/project/file_budget": {
+                "calls": 22,
+                "seconds": 0.008745419999999999
+              },
+              "kernel/regroup/parent/project/row_validation": {
+                "calls": 22,
+                "seconds": 0.18664825200000001
+              },
+              "kernel/regroup/parent/project/sql_output": {
+                "calls": 11,
+                "seconds": 0.14301998700000002
+              },
+              "kernel/regroup/parent/split/artifact_inspection": {
+                "calls": 25,
+                "seconds": 0.11084175700000001
+              },
+              "kernel/regroup/parent/split/file_budget": {
+                "calls": 15,
+                "seconds": 0.004811656
+              },
+              "kernel/regroup/parent/split/row_validation": {
+                "calls": 20,
+                "seconds": 0.40834421899999995
+              },
+              "kernel/regroup/value/export/artifact_inspection": {
+                "calls": 20,
+                "seconds": 0.143859247
+              },
+              "kernel/regroup/value/export/file_budget": {
+                "calls": 20,
+                "seconds": 0.013238127
+              },
+              "kernel/regroup/value/export/row_validation": {
+                "calls": 10,
+                "seconds": 0.174542286
+              },
+              "kernel/regroup/value/export/sql_check": {
+                "calls": 10,
+                "seconds": 0.023121953
+              },
+              "kernel/regroup/value/export/sql_output": {
+                "calls": 10,
+                "seconds": 0.085581442
+              },
+              "kernel/regroup/value/merge/artifact_inspection": {
+                "calls": 12,
+                "seconds": 0.10923462
+              },
+              "kernel/regroup/value/merge/file_budget": {
+                "calls": 12,
+                "seconds": 0.039721426000000004
+              },
+              "kernel/regroup/value/merge/row_validation": {
+                "calls": 12,
+                "seconds": 0.200823822
+              },
+              "kernel/regroup/value/merge/sql_output": {
+                "calls": 4,
+                "seconds": 0.08017608200000001
+              },
+              "kernel/regroup/value/project/artifact_inspection": {
+                "calls": 22,
+                "seconds": 0.281334059
+              },
+              "kernel/regroup/value/project/file_budget": {
+                "calls": 22,
+                "seconds": 0.012078736999999999
+              },
+              "kernel/regroup/value/project/row_validation": {
+                "calls": 22,
+                "seconds": 0.235976892
+              },
+              "kernel/regroup/value/project/sql_output": {
+                "calls": 11,
+                "seconds": 0.144253665
+              },
+              "kernel/regroup/value/split/artifact_inspection": {
+                "calls": 15,
+                "seconds": 0.131842433
+              },
+              "kernel/regroup/value/split/file_budget": {
+                "calls": 9,
+                "seconds": 0.012323424
+              },
+              "kernel/regroup/value/split/row_validation": {
+                "calls": 12,
+                "seconds": 0.400327984
+              },
+              "output": {
+                "calls": 124,
+                "seconds": 1.9140292950000002
+              },
+              "validate": {
+                "calls": 129,
+                "seconds": 0.031168628999999996
+              }
+            },
+            "HTTP": {
+              "other/GET": {
+                "Requests": 691,
+                "ReadBytes": 9320529,
+                "WriteBytes": 0
+              },
+              "other/HEAD": {
+                "Requests": 444,
+                "ReadBytes": 0,
+                "WriteBytes": 0
+              },
+              "other/PUT": {
+                "Requests": 260,
+                "ReadBytes": 0,
+                "WriteBytes": 3919116
+              }
+            },
+            "OriginalRows": 0,
+            "SortRows": 0,
+            "CandidateRows": 0,
+            "ColdMaps": 0,
+            "WarmMaps": 0
+          },
+          "peak_child_bytes": 51036160,
+          "processes": 129,
+          "publication_seconds": 1.092418276,
+          "publication_stages": {
+            "ensure": {
+              "calls": 2,
+              "seconds": 0.384811576
+            },
+            "load": {
+              "calls": 4,
+              "seconds": 0.029129696
+            },
+            "prune": {
+              "calls": 2,
+              "seconds": 0.237414762
+            },
+            "register": {
+              "calls": 2,
+              "seconds": 0.397187118
+            }
+          },
+          "query_seconds": 0.120343114,
+          "reduction_export_seconds": 5.835759798,
+          "retries": 0,
+          "source_bindings": 9
+        },
+        "task_retries": 0,
+        "tasks": 36,
+        "tasks_per_second": 41.84779914996286,
+        "windows": 4,
+        "worker_seconds": 0.860260294,
+        "worker_turns": 8,
+        "workers": 4
+      }
+    },
+    {
+      "key": "row-after",
+      "result": {
+        "arm": "pipeline-four",
+        "child_cpu_seconds": 1.044526,
+        "child_processes": 8,
+        "collections": 9,
+        "conflicts": 0,
+        "exact_memberships": 13303,
+        "inventory_seconds": 2.056555214,
+        "metrics": {
+          "ChildSeconds": 0,
+          "ReductionPhases": null,
+          "HTTP": {
+            "delete/GET": {
+              "Requests": 45,
+              "ReadBytes": 9405,
+              "WriteBytes": 0
+            },
+            "file/GET": {
+              "Requests": 136,
+              "ReadBytes": 1676784,
+              "WriteBytes": 0
+            },
+            "other/GET": {
+              "Requests": 193,
+              "ReadBytes": 631640,
+              "WriteBytes": 0
+            },
+            "other/HEAD": {
+              "Requests": 117,
+              "ReadBytes": 0,
+              "WriteBytes": 0
+            },
+            "other/PUT": {
+              "Requests": 72,
+              "ReadBytes": 0,
+              "WriteBytes": 594380
+            }
+          },
+          "OriginalRows": 53248,
+          "SortRows": 0,
+          "CandidateRows": 0,
+          "ColdMaps": 0,
+          "WarmMaps": 0
+        },
+        "oracle_digest": "37ba57330263fa4b4e9574c9d2424fbe49f63708e9a4fb4265507ca638dce8a4",
+        "peak_active_process_calls": 4,
+        "peak_child_bytes": 59805696,
+        "pipeline": {
+          "attempts": 129,
+          "budget_subdivisions": 5,
+          "child_cpu_seconds": 6.062193,
+          "control_pool_idle_closes": 0,
+          "control_pool_idle_setting": "12",
+          "control_pool_max_open": 12,
+          "control_pool_wait_count": 0,
+          "control_pool_wait_seconds": 0,
+          "coordinator_turns": 581,
+          "dispatch_trace": {
+            "sql_totals": {
+              "export": {
+                "calls": 1112,
+                "worked": 0,
+                "seconds": 0.25855737600000006
+              },
+              "reduce": {
+                "calls": 3469,
+                "worked": 0,
+                "seconds": 0.7783544009999995
+              },
+              "regroup": {
+                "calls": 5191,
+                "worked": 0,
+                "seconds": 0.9523023389999995
+              },
+              "worker": {
+                "calls": 4246,
+                "worked": 0,
+                "seconds": 1.239420716
+              }
+            },
+            "stages": {
+              "executor/export": {
+                "calls": 19,
+                "worked": 19,
+                "seconds": 1.63677009
+              },
+              "executor/finalize": {
+                "calls": 21,
+                "worked": 21,
+                "seconds": 2.0522847289999997
+              },
+              "executor/merge": {
+                "calls": 55,
+                "worked": 55,
+                "seconds": 5.872505838000002
+              },
+              "executor/project": {
+                "calls": 22,
+                "worked": 22,
+                "seconds": 2.524752397
+              },
+              "executor/split": {
+                "calls": 12,
+                "worked": 12,
+                "seconds": 2.039244488
+              },
+              "export": {
+                "calls": 582,
+                "worked": 18,
+                "seconds": 0.2669072460000002
+              },
+              "reduce": {
+                "calls": 582,
+                "worked": 53,
+                "seconds": 0.8162014220000007
+              },
+              "regroup": {
+                "calls": 582,
+                "worked": 131,
+                "seconds": 1.0098990889999997
+              },
+              "worker": {
+                "calls": 546,
+                "worked": 129,
+                "seconds": 15.486636064000008
+              }
+            },
+            "top_sql": [
+              {
+                "stage": "reduce",
+                "sql": "SELECT b.id FROM lake_admission.count_summary_task_builds b LEFT JOIN lake_admission.count_reduction_frontiers f ON f.namespace=b.namespace AND f.build=b.id WHERE b.namespace=$1 AND b.id>$2 AND b.state='ready' AND (f.build IS NULL OR f.state='running' AND EXISTS(SELECT 1 FROM lake_admission.count_reduction_nodes n WHERE n.namespace=b.namespace AND n.build=b.id AND n.runnable)) ORDER BY b.id LIMIT 1",
+                "calls": 1131,
+                "seconds": 0.39839198399999964
+              },
+              {
+                "stage": "worker",
+                "sql": "SELECT b.id FROM lake_admission.count_summary_task_builds b WHERE b.namespace=$1 AND b.id>$2 AND b.state='ready' AND NOT EXISTS(SELECT 1 FROM lake_admission.count_reduction_frontiers f WHERE f.namespace=b.namespace AND f.build=b.id AND f.state='blocked') AND NOT EXISTS(SELECT 1 FROM lake_admission.count_regroup_stages s WHERE s.namespace=b.namespace AND s.build=b.id AND s.state='blocked') AND NOT EXISTS(SELECT 1 FROM lake_admission.count_summary_exports e WHERE e.namespace=b.namespace AND e.build=b.id AND e.state='blocked') AND EXISTS(SELECT 1 FROM lake_admission.count_reduction_jobs j WHERE j.namespace=b.namespace AND j.build=b.id AND j.state!='complete' AND j.ready_at<=clock_timestamp() AND j.lease_until<=clock_timestamp()) ORDER BY b.id LIMIT 1",
+                "calls": 978,
+                "seconds": 0.34523244700000005
+              },
+              {
+                "stage": "regroup",
+                "sql": "SELECT b.id FROM lake_admission.count_summary_task_builds b\nJOIN lake_admission.count_reduction_frontiers m ON m.namespace=b.namespace AND m.build=b.id\nWHERE b.namespace=$1 AND b.id>$2 AND b.state='ready' AND m.state='ready'\nAND NOT EXISTS(SELECT 1 FROM lake_admission.count_regroup_stages s WHERE s.namespace=b.namespace AND s.build=b.id AND (s.state='blocked' OR s.stage='field' AND s.state='ready'))\nAND (EXISTS(SELECT 1 FROM lake_admission.count_regroup_nodes n WHERE n.namespace=b.namespace AND n.build=b.id AND n.runnable)\n OR EXISTS(SELECT 1 FROM lake_admission.count_regroup_stages s WHERE s.namespace=b.namespace AND s.build=b.id AND s.state='seeding')\n OR (SELECT count(*) FROM lake_admission.count_regroup_stages s WHERE s.namespace=b.namespace AND s.build=b.id)<2\n OR ((SELECT count(*) FROM lake_admission.count_regroup_stages s WHERE s.namespace=b.namespace AND s.build=b.id AND s.state='ready')=2\n     AND NOT EXISTS(SELECT 1 FROM lake_admission.count_regroup_stages s WHERE s.namespace=b.namespace AND s.build=b.id AND s.stage='field')))\nORDER BY b.id LIMIT 1",
+                "calls": 1046,
+                "seconds": 0.3345704709999994
+              },
+              {
+                "stage": "export",
+                "sql": "SELECT b.id FROM lake_admission.count_summary_task_builds b JOIN lake_admission.count_regroup_stages s ON s.namespace=b.namespace AND s.build=b.id AND s.stage='field' LEFT JOIN lake_admission.count_summary_exports e ON e.namespace=b.namespace AND e.build=b.id WHERE b.namespace=$1 AND b.id>$2 AND b.state='ready' AND s.state='ready' AND (e.build IS NULL OR e.state='seeding' OR e.state='running' AND e.pending=0) ORDER BY b.id LIMIT 1",
+                "calls": 911,
+                "seconds": 0.22701579400000002
+              },
+              {
+                "stage": "worker",
+                "sql": "SELECT definition,checksum,state,revision,files,last_file,file_root\nFROM lake_admission.count_summary_task_builds WHERE namespace=$1 AND id=$2 FOR SHARE",
+                "calls": 391,
+                "seconds": 0.14203637599999985
+              },
+              {
+                "stage": "worker",
+                "sql": "INSERT INTO lake_admission.count_reduction_objects(namespace,uri,build,job,attempt,source_token,exported) VALUES($1,$2,$3,$4,$5,$6,$7) ON CONFLICT DO NOTHING",
+                "calls": 270,
+                "seconds": 0.10772836199999998
+              },
+              {
+                "stage": "worker",
+                "sql": "begin",
+                "calls": 391,
+                "seconds": 0.08495337900000002
+              },
+              {
+                "stage": "worker",
+                "sql": "SELECT build=$3 AND job=$4 AND attempt=$5 AND source_token=$6 AND exported=$7 AND state='pending' FROM lake_admission.count_reduction_objects WHERE namespace=$1 AND uri=$2",
+                "calls": 270,
+                "seconds": 0.077134298
+              },
+              {
+                "stage": "regroup",
+                "sql": "SELECT prefix,first_input,inputs,state,mode,job,output,ref FROM lake_admission.count_regroup_nodes WHERE namespace=$1 AND build=$2 AND stage=$3 AND id=$4",
+                "calls": 653,
+                "seconds": 0.07153650000000003
+              },
+              {
+                "stage": "regroup",
+                "sql": "UPDATE lake_admission.count_regroup_nodes SET state=$5,mode=$6,job=$7,output=$8,ref=$9,runnable=$10 WHERE namespace=$1 AND build=$2 AND stage=$3 AND id=$4",
+                "calls": 256,
+                "seconds": 0.06963442700000001
+              },
+              {
+                "stage": "worker",
+                "sql": "commit",
+                "calls": 382,
+                "seconds": 0.06016392599999997
+              },
+              {
+                "stage": "reduce",
+                "sql": "SELECT prefix,first_task,tasks,state,mode,job,output,ref FROM lake_admission.count_reduction_nodes WHERE namespace=$1 AND build=$2 AND id=$3",
+                "calls": 474,
+                "seconds": 0.05775105099999998
+              }
+            ]
+          },
+          "empty": false,
+          "exact_checks": 11,
+          "metrics": {
+            "ChildSeconds": 11.322029338,
+            "ReductionPhases": {
+              "cleanup": {
+                "calls": 253,
+                "seconds": 0.22457296999999998
+              },
+              "engine": {
+                "calls": 124,
+                "seconds": 2.6224003949999997
+              },
+              "input": {
+                "calls": 129,
+                "seconds": 1.181515107
+              },
+              "kernel": {
+                "calls": 124,
+                "seconds": 5.831406636999999
+              },
+              "kernel/membership/merge/artifact_inspection": {
+                "calls": 87,
+                "seconds": 0.508295757
+              },
+              "kernel/membership/merge/file_budget": {
+                "calls": 87,
+                "seconds": 0.061997619999999996
+              },
+              "kernel/membership/merge/row_validation": {
+                "calls": 58,
+                "seconds": 0.225930635
+              },
+              "kernel/membership/merge/sql_check": {
+                "calls": 29,
+                "seconds": 0.127626773
+              },
+              "kernel/membership/merge/sql_output": {
+                "calls": 29,
+                "seconds": 0.41295192199999997
+              },
+              "kernel/membership/split/artifact_inspection": {
+                "calls": 12,
+                "seconds": 0.085833663
+              },
+              "kernel/membership/split/file_budget": {
+                "calls": 12,
+                "seconds": 0.01007975
+              },
+              "kernel/membership/split/row_validation": {
+                "calls": 4,
+                "seconds": 0.241924047
+              },
+              "kernel/regroup/field/export/artifact_inspection": {
+                "calls": 18,
+                "seconds": 0.057438050000000004
+              },
+              "kernel/regroup/field/export/file_budget": {
+                "calls": 18,
+                "seconds": 0.002347995
+              },
+              "kernel/regroup/field/export/row_validation": {
+                "calls": 9,
+                "seconds": 0.016875798
+              },
+              "kernel/regroup/field/export/sql_check": {
+                "calls": 9,
+                "seconds": 0.006338387
+              },
+              "kernel/regroup/field/export/sql_output": {
+                "calls": 9,
+                "seconds": 0.051165154
+              },
+              "kernel/regroup/field/finalize/artifact_inspection": {
+                "calls": 42,
+                "seconds": 0.20079661399999996
+              },
+              "kernel/regroup/field/finalize/file_budget": {
+                "calls": 42,
+                "seconds": 0.012631462999999999
+              },
+              "kernel/regroup/field/finalize/row_validation": {
+                "calls": 42,
+                "seconds": 0.207413208
+              },
+              "kernel/regroup/field/finalize/sql_check": {
+                "calls": 10,
+                "seconds": 0.018959745000000004
+              },
+              "kernel/regroup/field/finalize/sql_output": {
+                "calls": 21,
+                "seconds": 0.130445579
+              },
+              "kernel/regroup/field/merge/artifact_inspection": {
+                "calls": 36,
+                "seconds": 0.12162102899999998
+              },
+              "kernel/regroup/field/merge/file_budget": {
+                "calls": 36,
+                "seconds": 0.019808939
+              },
+              "kernel/regroup/field/merge/row_validation": {
+                "calls": 36,
+                "seconds": 0.07645996299999999
+              },
+              "kernel/regroup/field/merge/sql_output": {
+                "calls": 12,
+                "seconds": 0.093499209
+              },
+              "kernel/regroup/parent/merge/artifact_inspection": {
+                "calls": 15,
+                "seconds": 0.124295661
+              },
+              "kernel/regroup/parent/merge/file_budget": {
+                "calls": 15,
+                "seconds": 0.020839024
+              },
+              "kernel/regroup/parent/merge/row_validation": {
+                "calls": 15,
+                "seconds": 0.12759811199999999
+              },
+              "kernel/regroup/parent/merge/sql_output": {
+                "calls": 5,
+                "seconds": 0.058780852999999994
+              },
+              "kernel/regroup/parent/project/artifact_inspection": {
+                "calls": 22,
+                "seconds": 0.171927966
+              },
+              "kernel/regroup/parent/project/file_budget": {
+                "calls": 22,
+                "seconds": 0.021142137000000002
+              },
+              "kernel/regroup/parent/project/row_validation": {
+                "calls": 22,
+                "seconds": 0.179469104
+              },
+              "kernel/regroup/parent/project/sql_output": {
+                "calls": 11,
+                "seconds": 0.086435441
+              },
+              "kernel/regroup/parent/split/artifact_inspection": {
+                "calls": 25,
+                "seconds": 0.127473709
+              },
+              "kernel/regroup/parent/split/file_budget": {
+                "calls": 15,
+                "seconds": 0.010420034999999998
+              },
+              "kernel/regroup/parent/split/row_validation": {
+                "calls": 20,
+                "seconds": 0.27598632500000003
+              },
+              "kernel/regroup/value/export/artifact_inspection": {
+                "calls": 20,
+                "seconds": 0.190187737
+              },
+              "kernel/regroup/value/export/file_budget": {
+                "calls": 20,
+                "seconds": 0.014656118999999999
+              },
+              "kernel/regroup/value/export/row_validation": {
+                "calls": 10,
+                "seconds": 0.07808187
+              },
+              "kernel/regroup/value/export/sql_check": {
+                "calls": 10,
+                "seconds": 0.01707142
+              },
+              "kernel/regroup/value/export/sql_output": {
+                "calls": 10,
+                "seconds": 0.092399091
+              },
+              "kernel/regroup/value/merge/artifact_inspection": {
+                "calls": 12,
+                "seconds": 0.12359250899999999
+              },
+              "kernel/regroup/value/merge/file_budget": {
+                "calls": 12,
+                "seconds": 0.013248546
+              },
+              "kernel/regroup/value/merge/row_validation": {
+                "calls": 12,
+                "seconds": 0.16409132199999998
+              },
+              "kernel/regroup/value/merge/sql_output": {
+                "calls": 4,
+                "seconds": 0.08855628500000001
+              },
+              "kernel/regroup/value/project/artifact_inspection": {
+                "calls": 22,
+                "seconds": 0.21376683200000002
+              },
+              "kernel/regroup/value/project/file_budget": {
+                "calls": 22,
+                "seconds": 0.005818696000000001
+              },
+              "kernel/regroup/value/project/row_validation": {
+                "calls": 22,
+                "seconds": 0.19655465700000002
+              },
+              "kernel/regroup/value/project/sql_output": {
+                "calls": 11,
+                "seconds": 0.161662959
+              },
+              "kernel/regroup/value/split/artifact_inspection": {
+                "calls": 15,
+                "seconds": 0.10050821399999998
+              },
+              "kernel/regroup/value/split/file_budget": {
+                "calls": 9,
+                "seconds": 0.008581792
+              },
+              "kernel/regroup/value/split/row_validation": {
+                "calls": 12,
+                "seconds": 0.250606583
+              },
+              "output": {
+                "calls": 124,
+                "seconds": 1.3375934729999994
+              },
+              "validate": {
+                "calls": 129,
+                "seconds": 0.034775456999999975
+              }
+            },
+            "HTTP": {
+              "other/GET": {
+                "Requests": 691,
+                "ReadBytes": 9318290,
+                "WriteBytes": 0
+              },
+              "other/HEAD": {
+                "Requests": 444,
+                "ReadBytes": 0,
+                "WriteBytes": 0
+              },
+              "other/PUT": {
+                "Requests": 260,
+                "ReadBytes": 0,
+                "WriteBytes": 3919322
+              }
+            },
+            "OriginalRows": 0,
+            "SortRows": 0,
+            "CandidateRows": 0,
+            "ColdMaps": 0,
+            "WarmMaps": 0
+          },
+          "peak_child_bytes": 52916224,
+          "processes": 129,
+          "publication_seconds": 1.1036838310000001,
+          "publication_stages": {
+            "ensure": {
+              "calls": 2,
+              "seconds": 0.40026825899999996
+            },
+            "load": {
+              "calls": 4,
+              "seconds": 0.032807985
+            },
+            "prune": {
+              "calls": 2,
+              "seconds": 0.26511108400000005
+            },
+            "register": {
+              "calls": 2,
+              "seconds": 0.367049046
+            }
+          },
+          "query_seconds": 0.1117578,
+          "reduction_export_seconds": 4.450748162,
+          "retries": 0,
+          "source_bindings": 9
+        },
+        "task_retries": 0,
+        "tasks": 36,
+        "tasks_per_second": 45.49670194028496,
+        "windows": 4,
+        "worker_seconds": 0.791266146,
+        "worker_turns": 8,
+        "workers": 4
+      }
+    },
+    {
+      "key": "row-control",
+      "result": {
+        "arm": "pipeline-four",
+        "child_cpu_seconds": 1.024898,
+        "child_processes": 8,
+        "collections": 9,
+        "conflicts": 0,
+        "exact_memberships": 13303,
+        "inventory_seconds": 2.105613973,
+        "metrics": {
+          "ChildSeconds": 0,
+          "ReductionPhases": null,
+          "HTTP": {
+            "delete/GET": {
+              "Requests": 45,
+              "ReadBytes": 9405,
+              "WriteBytes": 0
+            },
+            "file/GET": {
+              "Requests": 136,
+              "ReadBytes": 1676784,
+              "WriteBytes": 0
+            },
+            "other/GET": {
+              "Requests": 193,
+              "ReadBytes": 631604,
+              "WriteBytes": 0
+            },
+            "other/HEAD": {
+              "Requests": 117,
+              "ReadBytes": 0,
+              "WriteBytes": 0
+            },
+            "other/PUT": {
+              "Requests": 72,
+              "ReadBytes": 0,
+              "WriteBytes": 594380
+            }
+          },
+          "OriginalRows": 53248,
+          "SortRows": 0,
+          "CandidateRows": 0,
+          "ColdMaps": 0,
+          "WarmMaps": 0
+        },
+        "oracle_digest": "37ba57330263fa4b4e9574c9d2424fbe49f63708e9a4fb4265507ca638dce8a4",
+        "peak_active_process_calls": 4,
+        "peak_child_bytes": 60010496,
+        "pipeline": {
+          "attempts": 129,
+          "budget_subdivisions": 5,
+          "child_cpu_seconds": 6.594025,
+          "control_pool_idle_closes": 0,
+          "control_pool_idle_setting": "12",
+          "control_pool_max_open": 12,
+          "control_pool_wait_count": 0,
+          "control_pool_wait_seconds": 0,
+          "coordinator_turns": 613,
+          "dispatch_trace": {
+            "sql_totals": {
+              "export": {
+                "calls": 1175,
+                "worked": 0,
+                "seconds": 0.22985189100000009
+              },
+              "reduce": {
+                "calls": 3522,
+                "worked": 0,
+                "seconds": 0.8776678320000002
+              },
+              "regroup": {
+                "calls": 5301,
+                "worked": 0,
+                "seconds": 1.0299089169999998
+              },
+              "worker": {
+                "calls": 4235,
+                "worked": 0,
+                "seconds": 1.3208970439999996
+              }
+            },
+            "stages": {
+              "executor/export": {
+                "calls": 19,
+                "worked": 19,
+                "seconds": 1.852354993
+              },
+              "executor/finalize": {
+                "calls": 21,
+                "worked": 21,
+                "seconds": 2.138500831
+              },
+              "executor/merge": {
+                "calls": 55,
+                "worked": 55,
+                "seconds": 6.472740515
+              },
+              "executor/project": {
+                "calls": 22,
+                "worked": 22,
+                "seconds": 2.5035557730000004
+              },
+              "executor/split": {
+                "calls": 12,
+                "worked": 12,
+                "seconds": 2.413343388
+              },
+              "export": {
+                "calls": 614,
+                "worked": 18,
+                "seconds": 0.2398831419999999
+              },
+              "reduce": {
+                "calls": 614,
+                "worked": 52,
+                "seconds": 0.9227318740000003
+              },
+              "regroup": {
+                "calls": 614,
+                "worked": 132,
+                "seconds": 1.081739692
+              },
+              "worker": {
+                "calls": 520,
+                "worked": 129,
+                "seconds": 16.821860691000012
+              }
+            },
+            "top_sql": [
+              {
+                "stage": "reduce",
+                "sql": "SELECT b.id FROM lake_admission.count_summary_task_builds b LEFT JOIN lake_admission.count_reduction_frontiers f ON f.namespace=b.namespace AND f.build=b.id WHERE b.namespace=$1 AND b.id>$2 AND b.state='ready' AND (f.build IS NULL OR f.state='running' AND EXISTS(SELECT 1 FROM lake_admission.count_reduction_nodes n WHERE n.namespace=b.namespace AND n.build=b.id AND n.runnable)) ORDER BY b.id LIMIT 1",
+                "calls": 1198,
+                "seconds": 0.44456760600000034
+              },
+              {
+                "stage": "regroup",
+                "sql": "SELECT b.id FROM lake_admission.count_summary_task_builds b\nJOIN lake_admission.count_reduction_frontiers m ON m.namespace=b.namespace AND m.build=b.id\nWHERE b.namespace=$1 AND b.id>$2 AND b.state='ready' AND m.state='ready'\nAND NOT EXISTS(SELECT 1 FROM lake_admission.count_regroup_stages s WHERE s.namespace=b.namespace AND s.build=b.id AND (s.state='blocked' OR s.stage='field' AND s.state='ready'))\nAND (EXISTS(SELECT 1 FROM lake_admission.count_regroup_nodes n WHERE n.namespace=b.namespace AND n.build=b.id AND n.runnable)\n OR EXISTS(SELECT 1 FROM lake_admission.count_regroup_stages s WHERE s.namespace=b.namespace AND s.build=b.id AND s.state='seeding')\n OR (SELECT count(*) FROM lake_admission.count_regroup_stages s WHERE s.namespace=b.namespace AND s.build=b.id)<2\n OR ((SELECT count(*) FROM lake_admission.count_regroup_stages s WHERE s.namespace=b.namespace AND s.build=b.id AND s.state='ready')=2\n     AND NOT EXISTS(SELECT 1 FROM lake_admission.count_regroup_stages s WHERE s.namespace=b.namespace AND s.build=b.id AND s.stage='field')))\nORDER BY b.id LIMIT 1",
+                "calls": 1129,
+                "seconds": 0.4087333069999996
+              },
+              {
+                "stage": "worker",
+                "sql": "SELECT b.id FROM lake_admission.count_summary_task_builds b WHERE b.namespace=$1 AND b.id>$2 AND b.state='ready' AND NOT EXISTS(SELECT 1 FROM lake_admission.count_reduction_frontiers f WHERE f.namespace=b.namespace AND f.build=b.id AND f.state='blocked') AND NOT EXISTS(SELECT 1 FROM lake_admission.count_regroup_stages s WHERE s.namespace=b.namespace AND s.build=b.id AND s.state='blocked') AND NOT EXISTS(SELECT 1 FROM lake_admission.count_summary_exports e WHERE e.namespace=b.namespace AND e.build=b.id AND e.state='blocked') AND EXISTS(SELECT 1 FROM lake_admission.count_reduction_jobs j WHERE j.namespace=b.namespace AND j.build=b.id AND j.state!='complete' AND j.ready_at<=clock_timestamp() AND j.lease_until<=clock_timestamp()) ORDER BY b.id LIMIT 1",
+                "calls": 927,
+                "seconds": 0.40798545599999997
+              },
+              {
+                "stage": "export",
+                "sql": "SELECT b.id FROM lake_admission.count_summary_task_builds b JOIN lake_admission.count_regroup_stages s ON s.namespace=b.namespace AND s.build=b.id AND s.stage='field' LEFT JOIN lake_admission.count_summary_exports e ON e.namespace=b.namespace AND e.build=b.id WHERE b.namespace=$1 AND b.id>$2 AND b.state='ready' AND s.state='ready' AND (e.build IS NULL OR e.state='seeding' OR e.state='running' AND e.pending=0) ORDER BY b.id LIMIT 1",
+                "calls": 974,
+                "seconds": 0.19763218600000007
+              },
+              {
+                "stage": "worker",
+                "sql": "SELECT definition,checksum,state,revision,files,last_file,file_root\nFROM lake_admission.count_summary_task_builds WHERE namespace=$1 AND id=$2 FOR SHARE",
+                "calls": 399,
+                "seconds": 0.1468773529999998
+              },
+              {
+                "stage": "worker",
+                "sql": "INSERT INTO lake_admission.count_reduction_objects(namespace,uri,build,job,attempt,source_token,exported) VALUES($1,$2,$3,$4,$5,$6,$7) ON CONFLICT DO NOTHING",
+                "calls": 270,
+                "seconds": 0.11259257599999997
+              },
+              {
+                "stage": "worker",
+                "sql": "SELECT build=$3 AND job=$4 AND attempt=$5 AND source_token=$6 AND exported=$7 AND state='pending' FROM lake_admission.count_reduction_objects WHERE namespace=$1 AND uri=$2",
+                "calls": 270,
+                "seconds": 0.088997928
+              },
+              {
+                "stage": "regroup",
+                "sql": "SELECT prefix,first_input,inputs,state,mode,job,output,ref FROM lake_admission.count_regroup_nodes WHERE namespace=$1 AND build=$2 AND stage=$3 AND id=$4",
+                "calls": 654,
+                "seconds": 0.08218462100000011
+              },
+              {
+                "stage": "worker",
+                "sql": "begin",
+                "calls": 399,
+                "seconds": 0.07610804700000001
+              },
+              {
+                "stage": "worker",
+                "sql": "commit",
+                "calls": 382,
+                "seconds": 0.07066079500000001
+              },
+              {
+                "stage": "regroup",
+                "sql": "UPDATE lake_admission.count_regroup_nodes SET state=$5,mode=$6,job=$7,output=$8,ref=$9,runnable=$10 WHERE namespace=$1 AND build=$2 AND stage=$3 AND id=$4",
+                "calls": 257,
+                "seconds": 0.06865722899999997
+              },
+              {
+                "stage": "reduce",
+                "sql": "SELECT prefix,first_task,tasks,state,mode,job,output,ref FROM lake_admission.count_reduction_nodes WHERE namespace=$1 AND build=$2 AND id=$3",
+                "calls": 473,
+                "seconds": 0.05843661800000002
+              }
+            ]
+          },
+          "empty": false,
+          "exact_checks": 11,
+          "metrics": {
+            "ChildSeconds": 12.109491787999994,
+            "ReductionPhases": {
+              "cleanup": {
+                "calls": 253,
+                "seconds": 0.247304319
+              },
+              "engine": {
+                "calls": 124,
+                "seconds": 2.8194373480000006
+              },
+              "input": {
+                "calls": 129,
+                "seconds": 1.030910103
+              },
+              "kernel": {
+                "calls": 124,
+                "seconds": 6.565409682999999
+              },
+              "kernel/membership/merge/artifact_inspection": {
+                "calls": 87,
+                "seconds": 0.582755764
+              },
+              "kernel/membership/merge/file_budget": {
+                "calls": 87,
+                "seconds": 0.067837472
+              },
+              "kernel/membership/merge/row_validation": {
+                "calls": 58,
+                "seconds": 0.3169771239999999
+              },
+              "kernel/membership/merge/sql_check": {
+                "calls": 29,
+                "seconds": 0.19575643800000003
+              },
+              "kernel/membership/merge/sql_output": {
+                "calls": 29,
+                "seconds": 0.34050191899999993
+              },
+              "kernel/membership/split/artifact_inspection": {
+                "calls": 12,
+                "seconds": 0.119300829
+              },
+              "kernel/membership/split/file_budget": {
+                "calls": 12,
+                "seconds": 0.010024553000000002
+              },
+              "kernel/membership/split/row_validation": {
+                "calls": 4,
+                "seconds": 0.326220675
+              },
+              "kernel/regroup/field/export/artifact_inspection": {
+                "calls": 18,
+                "seconds": 0.11455588700000001
+              },
+              "kernel/regroup/field/export/file_budget": {
+                "calls": 18,
+                "seconds": 0.007834183000000002
+              },
+              "kernel/regroup/field/export/row_validation": {
+                "calls": 9,
+                "seconds": 0.028280634000000002
+              },
+              "kernel/regroup/field/export/sql_check": {
+                "calls": 9,
+                "seconds": 0.021108196000000003
+              },
+              "kernel/regroup/field/export/sql_output": {
+                "calls": 9,
+                "seconds": 0.045014311
+              },
+              "kernel/regroup/field/finalize/artifact_inspection": {
+                "calls": 42,
+                "seconds": 0.267495922
+              },
+              "kernel/regroup/field/finalize/file_budget": {
+                "calls": 42,
+                "seconds": 0.03452884300000001
+              },
+              "kernel/regroup/field/finalize/row_validation": {
+                "calls": 42,
+                "seconds": 0.275514988
+              },
+              "kernel/regroup/field/finalize/sql_check": {
+                "calls": 10,
+                "seconds": 0.023103473
+              },
+              "kernel/regroup/field/finalize/sql_output": {
+                "calls": 21,
+                "seconds": 0.144585031
+              },
+              "kernel/regroup/field/merge/artifact_inspection": {
+                "calls": 36,
+                "seconds": 0.08887873299999999
+              },
+              "kernel/regroup/field/merge/file_budget": {
+                "calls": 36,
+                "seconds": 0.024894933999999997
+              },
+              "kernel/regroup/field/merge/row_validation": {
+                "calls": 36,
+                "seconds": 0.07122428200000001
+              },
+              "kernel/regroup/field/merge/sql_output": {
+                "calls": 12,
+                "seconds": 0.07619322900000002
+              },
+              "kernel/regroup/parent/merge/artifact_inspection": {
+                "calls": 15,
+                "seconds": 0.09138237
+              },
+              "kernel/regroup/parent/merge/file_budget": {
+                "calls": 15,
+                "seconds": 0.025959791
+              },
+              "kernel/regroup/parent/merge/row_validation": {
+                "calls": 15,
+                "seconds": 0.22402835399999999
+              },
+              "kernel/regroup/parent/merge/sql_output": {
+                "calls": 5,
+                "seconds": 0.077111864
+              },
+              "kernel/regroup/parent/project/artifact_inspection": {
+                "calls": 22,
+                "seconds": 0.173818565
+              },
+              "kernel/regroup/parent/project/file_budget": {
+                "calls": 22,
+                "seconds": 0.018802588000000002
+              },
+              "kernel/regroup/parent/project/row_validation": {
+                "calls": 22,
+                "seconds": 0.202663978
+              },
+              "kernel/regroup/parent/project/sql_output": {
+                "calls": 11,
+                "seconds": 0.117204713
+              },
+              "kernel/regroup/parent/split/artifact_inspection": {
+                "calls": 25,
+                "seconds": 0.102736206
+              },
+              "kernel/regroup/parent/split/file_budget": {
+                "calls": 15,
+                "seconds": 0.013528593000000002
+              },
+              "kernel/regroup/parent/split/row_validation": {
+                "calls": 20,
+                "seconds": 0.46388035400000005
+              },
+              "kernel/regroup/value/export/artifact_inspection": {
+                "calls": 20,
+                "seconds": 0.124620576
+              },
+              "kernel/regroup/value/export/file_budget": {
+                "calls": 20,
+                "seconds": 0.009162007
+              },
+              "kernel/regroup/value/export/row_validation": {
+                "calls": 10,
+                "seconds": 0.10568344100000002
+              },
+              "kernel/regroup/value/export/sql_check": {
+                "calls": 10,
+                "seconds": 0.015434647000000001
+              },
+              "kernel/regroup/value/export/sql_output": {
+                "calls": 10,
+                "seconds": 0.083577094
+              },
+              "kernel/regroup/value/merge/artifact_inspection": {
+                "calls": 12,
+                "seconds": 0.119725691
+              },
+              "kernel/regroup/value/merge/file_budget": {
+                "calls": 12,
+                "seconds": 0.00314702
+              },
+              "kernel/regroup/value/merge/row_validation": {
+                "calls": 12,
+                "seconds": 0.15757131800000002
+              },
+              "kernel/regroup/value/merge/sql_output": {
+                "calls": 4,
+                "seconds": 0.091843914
+              },
+              "kernel/regroup/value/project/artifact_inspection": {
+                "calls": 22,
+                "seconds": 0.20616189799999998
+              },
+              "kernel/regroup/value/project/file_budget": {
+                "calls": 22,
+                "seconds": 0.010428758
+              },
+              "kernel/regroup/value/project/row_validation": {
+                "calls": 22,
+                "seconds": 0.19042693200000002
+              },
+              "kernel/regroup/value/project/sql_output": {
+                "calls": 11,
+                "seconds": 0.125581629
+              },
+              "kernel/regroup/value/split/artifact_inspection": {
+                "calls": 15,
+                "seconds": 0.07930197600000001
+              },
+              "kernel/regroup/value/split/file_budget": {
+                "calls": 9,
+                "seconds": 0.007799811
+              },
+              "kernel/regroup/value/split/row_validation": {
+                "calls": 12,
+                "seconds": 0.275116822
+              },
+              "output": {
+                "calls": 124,
+                "seconds": 1.3369108609999998
+              },
+              "validate": {
+                "calls": 129,
+                "seconds": 0.033474787
+              }
+            },
+            "HTTP": {
+              "other/GET": {
+                "Requests": 691,
+                "ReadBytes": 9320233,
+                "WriteBytes": 0
+              },
+              "other/HEAD": {
+                "Requests": 444,
+                "ReadBytes": 0,
+                "WriteBytes": 0
+              },
+              "other/PUT": {
+                "Requests": 260,
+                "ReadBytes": 0,
+                "WriteBytes": 3918968
+              }
+            },
+            "OriginalRows": 0,
+            "SortRows": 0,
+            "CandidateRows": 0,
+            "ColdMaps": 0,
+            "WarmMaps": 0
+          },
+          "peak_child_bytes": 48115712,
+          "processes": 129,
+          "publication_seconds": 1.044279873,
+          "publication_stages": {
+            "ensure": {
+              "calls": 2,
+              "seconds": 0.40103000099999997
+            },
+            "load": {
+              "calls": 4,
+              "seconds": 0.015346817999999998
+            },
+            "prune": {
+              "calls": 2,
+              "seconds": 0.227149259
+            },
+            "register": {
+              "calls": 2,
+              "seconds": 0.352148774
+            }
+          },
+          "query_seconds": 0.143974315,
+          "reduction_export_seconds": 4.750028889,
+          "retries": 0,
+          "source_bindings": 9
+        },
+        "task_retries": 0,
+        "tasks": 36,
+        "tasks_per_second": 43.77114214558041,
+        "windows": 4,
+        "worker_seconds": 0.82245969,
+        "worker_turns": 8,
+        "workers": 4
+      }
+    }
+  ],
+  "linux_after": "goos: linux\ngoarch: arm64\npkg: jsonstorage/internal/lakerecords\nBenchmarkCountSummaryValidation/membership-4         \t      20\t   6968293 ns/op\t 1368024 B/op\t   69759 allocs/op\nBenchmarkCountSummaryValidation/membership-4         \t      20\t   6418202 ns/op\t 1367913 B/op\t   69758 allocs/op\nBenchmarkCountSummaryValidation/regroup-4            \t      20\t   7907769 ns/op\t 1648569 B/op\t   69811 allocs/op\nBenchmarkCountSummaryValidation/regroup-4            \t      20\t   8069247 ns/op\t 1648567 B/op\t   69811 allocs/op\nPASS\n",
+  "summary": [
+    {
+      "key": "row-before",
+      "seconds": 5.835759798,
+      "cpu": 7.350394,
+      "row_validation_seconds": 3.2936635279999997,
+      "exact": 11,
+      "jobs": 129,
+      "retries": 0,
+      "peak": 51036160
+    },
+    {
+      "key": "row-after",
+      "seconds": 4.450748162,
+      "cpu": 6.062193,
+      "row_validation_seconds": 2.0409916240000006,
+      "exact": 11,
+      "jobs": 129,
+      "retries": 0,
+      "peak": 52916224
+    },
+    {
+      "key": "row-control",
+      "seconds": 4.750028889,
+      "cpu": 6.594025,
+      "row_validation_seconds": 2.637588902,
+      "exact": 11,
+      "jobs": 129,
+      "retries": 0,
+      "peak": 48115712
+    }
+  ],
+  "decision": {
+    "membership_allocated_bytes_reduction": 0.38381048264491846,
+    "regroup_allocated_bytes_reduction": 0.6464608166476841,
+    "nearer_control_wall_reduction": 0.06300608564572463,
+    "nearer_control_cpu_reduction": 0.08065362202903392,
+    "conclusion": "Keep the measured allocation reduction. Treatment has lower wall/child CPU than both controls, but initial baseline is slower and three shared-host samples are not a confidence interval or capacity qualification. Child peak RSS is not lower in treatment; allocated bytes are NOT resident memory. Engine setup unchanged.",
+    "host": "Original application MinIO observed at 284.17% CPU on shared four-CPU VM; application containers left untouched. Local component measurement ran while first integrated baseline was active; later control addresses that additional interference. Race/full-package regressions start after timed arms.",
+    "next": "Complete resource accounting and return to fixed-per-worker capacity comparisons with isolated capacity or explicit competing-load accounting. No silent pause of separate UI/application services. Preserve exact-pair to 17-paraphrase answer exit and no service activation."
+  },
+  "tests": {
+    "focused": "PASS 1.069 s: all 256 byte values at all 64 digest positions, length rejection, zero-allocation hex validation, scratch retention/callback isolation, null rejection, exact hash and charge, ownership/expanded budgets/regroup guards.",
+    "race": "# jsonstorage/internal/lakerecords.test\nld: warning: '/private/var/folders/n5/qbg9nh593276mc5wb10gsbf00000gn/T/go-link-1789956717/000042.o' has malformed LC_DYSYMTAB, expected 98 undefined symbols to start at index 1626, found 95 undefined symbols starting at index 1626\nok  \tjsonstorage/internal/lakerecords\t4.935s\n",
+    "packages": "ok  \tjsonstorage/internal/lakerecords\t58.871s\nok  \tjsonstorage/internal/taskprocess\t(cached)\n",
+    "native": {
+      "status": "PASS",
+      "seconds": 39.45,
+      "exact_memberships": 125,
+      "exact_values": 59,
+      "exact_reads_during_cleanup": 40,
+      "old_reader_protected": true,
+      "replacement_exact": true,
+      "output": "    count_summary_task_process_test.go:136: bounded_task mode=oom-after-upload memory_peak=402653184 oom_kills=2 failed=true\n    count_summary_task_process_test.go:136: bounded_task mode=bucket memory_peak=16670720 oom_kills=0 failed=false\n    count_summary_task_process_test.go:136: bounded_task mode=bucket memory_peak=17518592 oom_kills=0 failed=false\n    count_summary_task_process_test.go:136: bounded_task mode=bucket memory_peak=18305024 oom_kills=0 failed=false\n    count_summary_task_process_test.go:136: bounded_task mode=bucket memory_peak=16982016 oom_kills=0 failed=false\n    count_summary_task_process_test.go:136: bounded_task mode=bucket memory_peak=16769024 oom_kills=0 failed=false\n    count_summary_task_process_test.go:136: bounded_task mode=bucket memory_peak=17248256 oom_kills=0 failed=false\n    count_summary_task_process_test.go:136: bounded_task mode=bucket memory_peak=16695296 oom_kills=0 failed=false\n    count_summary_task_process_test.go:136: bounded_task mode=bucket memory_peak=17944576 oom_kills=0 failed=false\n    count_summary_task_process_test.go:136: bounded_task mode=bucket memory_peak=18485248 oom_kills=0 failed=false\n    count_summary_inventory_test.go:673: automatic_inventory=true turns=32 files=3 delete_files=4 links=4 tasks=9 exact_memberships=125 coordinator_recreated_every_turn=true newer_catalog_head_ignored=true\n    count_summary_reduce_process_test.go:179: bounded_reduction memory_peak=402657280 oom_kills=2 rejected=true\n    count_summary_inventory_test.go:675: automatic_iceberg_reduction=true turns=296 map_tasks=9 worker_attempts=90 budget_subdivisions=15 final_ranges=11 exact_memberships=125 healthy_peak=16965632 memory_cap=402653184 retry=1 restarted_every_turn=true\n    count_summary_inventory_test.go:678: durable_regroup=true turns=587 attempts=210 budgets=25 values=59 parents=60 fields=1 field_measures=[125 264 59 59 3 60 3] healthy_peak=24748032 memory_cap=402653184 post_upload_oom=true restarted_every_turn=true\n    count_summary_inventory_test.go:681: bucket_export=true parts=10 attempts=11 values=59 fields=1 exact_field_measures=[125 264 59 59 3 60 3] healthy_peak=13615104 memory_cap=402653184 post_upload_oom=true source_retained=true\n    count_summary_inventory_test.go:684: deterministic_list_turnover=true value_exports=9 registration_page=1\n    count_summary_inventory_test.go:684: native_manifest_consolidations=2\n    count_summary_inventory_test.go:684: native_staging_metadata=true deleted_versions=38 retained_versions=6 control_rows=2 max_control_bytes=1450 exact_reads_during_cleanup=40 lost_delete_recovered=true\n    count_summary_inventory_test.go:684: native_staging_lists=true deleted_list_versions=9 pruned_receipts=9 settled_receipts=0 lost_list_delete_recovered=true retained_lists_present=true\n    count_summary_inventory_test.go:684: attempt_retention=true deleted_orphans=1 fenced_unknowns=1 pruned_receipts=2 review_rows=0\n    count_summary_inventory_test.go:684: native_obsolete_manifests=true deleted_versions=9 pruned_receipts=8 retained_snapshot_reads=6\n    count_summary_inventory_test.go:684: native_manifest_cleanup=true owned=7 reclaimed_versions=7 retained_receipts=0 failed_commit_orphan_reclaimed=true catalog_metadata_preserved=true\n    count_summary_inventory_test.go:684: retired_export_drain=true idle_turns_with_due_work=0\n    count_summary_inventory_test.go:684: task_history_removed=1371 protected_history_remaining=43 counter_bytes=420 bounded_pages=128\n    count_summary_inventory_test.go:684: native_map_cleanup=true owned_keys=20 pruned_receipts=20 retained_receipts=0 pending_unobserved_keys=0 reclaimed_manifests_including_oom=10\n    count_summary_inventory_test.go:684: native_retirement=true tables_removed=2 exports_preserved_by_catalog_drop=10 exports_reclaimed_by_version=10 active_reader_protected=true lost_delete_reply_replayed=true replacement_exact=true resource_peak=24846336\n    count_summary_inventory_test.go:684: generation_publication=true registration_calls=13 exact_values=59 exact_field_measures=[125 264 59] overlap=59 restart_every_turn=true pre_and_post_commit_loss=true old_pinned_read=true source_release_after_publication=true registrar_peak=24846336\n--- PASS: TestCountSummaryGenerationPagedSourcesIcebergProcess (39.45s)\nPASS\n"
+    }
+  },
+  "cleanup": "Remove disposable count-row-profile-20261104 worker and json-storage-count-task-test services with their ephemeral test data, plus this turn's temporary profiling files after recording results. Original seven application containers and data untouched. No AWS/model calls."
+}

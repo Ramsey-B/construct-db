@@ -1,0 +1,16 @@
+{
+  "gate": "P3.S3/S4 initial retained raw-answer pagination",
+  "hypothesis": "Retained record queries can execute a bounded first page on their initially captured cut, returning the existing whole-result shape when it fits and a distinct page otherwise. No count-first workaround, extra inference, new engine or provider-specific contract is needed.",
+  "contract": "StartQuerySnapshot and snapshots/start may return an explicit RecordPage for oversized raw results. Ordinary queries/execute and snapshots/execute retain whole-result semantics. Count/sum and small/empty retained answers remain whole results. The full original selection is retained for subsequent changed-query follow-ups, not just the first page.",
+  "state": "When a first page has more rows, create the snapshot parent and fixed-query child atomically in the existing cursor transaction, charging two state slots and retaining one protected vector. Quota failure creates neither row. Same five-minute lifetime, byte/state limits, authenticated scope, live mapping authority and cleanup rules.",
+  "acceptance": [
+    "Initial retain_snapshot NL raw overflow returns an exact page and previous_snapshot follow-up with one scripted model call.",
+    "Raw and scalar-projection-enabled layouts preserve exact original bytes and complete full-selection counts/sums/related output across writes, deletes and reader restart.",
+    "Direct snapshots/start emits page_complete rather than fabricated count/complete fields on overflow; small/empty/count/sum results retain the old shape.",
+    "Byte-prefix overflow pages; an individually oversized record refuses without retained cursor state. Ordinary whole-result execution still refuses overflow.",
+    "Parent/child share pin and expiry, consume two slots, and are admitted atomically at the 128-state tenant boundary; existing sessions remain usable on failure.",
+    "Post-execution revocation returns no data; existing snapshot/page lifecycle regressions pass."
+  ],
+  "budget": "One raw/projected acceptance and one capacity-boundary test, at most one corrective rerun for a diagnosed failure, then existing focused snapshot/page regressions plus race/vet. Unchanged 2 CPU/2GiB local runner and 256MB DuckDB. No live-provider calls or throughput benchmark retries.",
+  "excluded": "Grouped pages, group/page-specific antecedents, new unpinned sources, sliding expiry, broad live-model qualification and physical scan-cost claims."
+}

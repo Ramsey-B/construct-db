@@ -1,0 +1,82 @@
+{
+  "gate": "P4.V large collection mutation and readiness",
+  "protocol": "../large-mutation-protocol.json",
+  "previous_attempt": "../publisher-memory-2026-12-11/assessment.json",
+  "decision": "REJECT concurrent availability. Fresh preparation and baseline passed. The first current aggregate timed out and pinned replay became unavailable.",
+  "profile": "Local MinIO and REST Iceberg, DuckDB query API, opt-in Spark preparation for typed units and count summaries. One publisher (1 CPU, 2 GiB), one reader (1 CPU, 1 GiB), two Spark workers (1 CPU, 2 GiB each), driver (1 CPU, 2 GiB), master (0.5 CPU, 512 MiB).",
+  "initial_lifecycle": "Attempts 1 and 2 exposed missing session catalog settings and a missing Iceberg FileIO class. Attempt 3 passed after explicit session configuration and packaging the service in the Spark jars directory. See lifecycle-1.log through lifecycle-3.log.",
+  "fresh_run": {
+    "rows": 3145728,
+    "raw_json_bytes": 775421952,
+    "seed_test_seconds": 72.66,
+    "all_five_queues_and_exact_baseline_seconds": 667.343,
+    "baseline_sum": "4722366482869968699392",
+    "spark_full_reduction_and_return_seconds": 148.955,
+    "publisher_count_request_seconds": 153.29,
+    "count_publication_seconds": 5.42,
+    "write_visibility_seconds": [
+      7.33,
+      2.727
+    ],
+    "schema_ready_seconds": [
+      11.273,
+      5.897
+    ],
+    "pinned_exact": 8,
+    "pinned_timeout_read": 9,
+    "current_aggregate_returned": 0,
+    "first_burst_timeout_seconds": 30,
+    "remaining": "Third burst started as the first timed out. Fourth burst, exact current record checks, complete snapshot grading and final drain were not completed. No inference was involved."
+  },
+  "accounting": {
+    "seed": {
+      "valid": true,
+      "elapsed_seconds": 72.591241459,
+      "whole_stack_cpu_seconds": 253.647898,
+      "whole_stack_sampled_peak_bytes_including_cache": 7352655872
+    },
+    "setup": {
+      "valid": true,
+      "elapsed_seconds": 667.21746425,
+      "whole_stack_cpu_seconds": 2772.72397,
+      "whole_stack_sampled_peak_bytes_including_cache": 8601440256
+    },
+    "measurement": {
+      "valid": true,
+      "elapsed_seconds": 31.993589417,
+      "whole_stack_cpu_seconds": 122.258564,
+      "whole_stack_sampled_peak_bytes_including_cache": 8086151168
+    }
+  },
+  "peak_bytes_including_cache": {
+    "spark-master": 191021056,
+    "driver": 625909760,
+    "worker1": 2149502976,
+    "seed": 3384320000,
+    "capacity-reader1": 319488000,
+    "capacity-writer": 1994899456,
+    "worker2": 2147852288
+  },
+  "oom_or_swap": false,
+  "minimum_api_free_kib": 1443644,
+  "reader": "reader.log records cancellation in engine acquisition and execution plus an execution deadline. One serial reusable engine serves both requests. No per-query phase trace was enabled, so query-to-stage attribution and the physical scan remain unresolved.",
+  "follow_up": "The large attempt used one Spark HTTP thread. Typed batches stalled while the count job ran. The later two-slot fair scheduler was tested separately in concurrent-lifecycle. No repeat of the failed large measurement.",
+  "concurrent_lifecycle": {
+    "count_modes": [
+      "full",
+      "delta",
+      "full"
+    ],
+    "typed_batch_completions_during_each_count": [
+      3,
+      9,
+      2
+    ],
+    "exact_value_and_field_multisets": true,
+    "skipped_generation_rebuilt": true,
+    "stale_hidden": true,
+    "historical_exact": true,
+    "typed_reuse_and_reclamation": true
+  },
+  "validation": "go test ./... passed. Lifecycle command and prerequisites are in ../README.md. Original effective application hashes are in build-receipt.txt and worker-builds.sha256. Local stacks restored and temporary Spark volumes removed."
+}

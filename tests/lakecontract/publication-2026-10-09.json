@@ -1,0 +1,507 @@
+{
+  "gate": "P1 publication cost and concurrent lifecycle",
+  "date": "2026-10-09",
+  "result": "publication_startup_fixed_concurrent_capacity_still_fails",
+  "resources": "Unchanged tests/lakecontract/compose.yaml limits; two threads and memory_limit='256MB' per DuckDB instance; Go race instrumentation.",
+  "diagnostic": {
+    "image": "sha256:abeeb4940d4ef0d0a7054f5b9443b1f582081c3a3deca36971e794b6715c3c66",
+    "warehouse": "preflight_1791588692070316003",
+    "command": "LAKE_PUBLICATION_RETAINED=preflight_1791588692070316003 TestLakePublicationCost",
+    "whole_test_seconds": 40.68,
+    "retained_pending_before": 99,
+    "retained_pending_after": 95,
+    "diagnostic_namespace": "publication_cost_1791589336594496855",
+    "bucket_meter_scope": "All engine-originated MinIO requests and request/response body bytes through in-process proxy. Excludes Lakekeeper's own MinIO traffic and HTTP headers. Parent phase values include children; do not sum them.",
+    "retained_singletons": [
+      {
+        "total_ms": 679.662,
+        "prepare_ms": 249.883592,
+        "publish_ms": 417.152822,
+        "finish_ms": 3.539747,
+        "opens_ms": [
+          157.238375,
+          103.303283,
+          92.791877
+        ],
+        "merge_ms": 18.918505,
+        "commit_ms": 49.876514,
+        "head_reads_ms": [
+          87.266624,
+          42.19879,
+          59.615885
+        ],
+        "projection_verify_ms": 35.762476,
+        "bucket_requests": 137,
+        "download_bytes": 1053707,
+        "upload_bytes": 21016
+      },
+      {
+        "total_ms": 610.614,
+        "prepare_ms": 152.676096,
+        "publish_ms": 452.332083,
+        "finish_ms": 2.732708,
+        "opens_ms": [
+          89.885817,
+          142.240548,
+          95.523397
+        ],
+        "merge_ms": 16.48861,
+        "commit_ms": 46.696803,
+        "head_reads_ms": [
+          57.78317,
+          41.39497,
+          64.478857
+        ],
+        "projection_verify_ms": 33.105318,
+        "bucket_requests": 148,
+        "download_bytes": 1114172,
+        "upload_bytes": 26932
+      },
+      {
+        "total_ms": 568.849,
+        "prepare_ms": 161.167267,
+        "publish_ms": 402.332469,
+        "finish_ms": 2.690213,
+        "opens_ms": [
+          88.879749,
+          106.131648,
+          110.446966
+        ],
+        "merge_ms": 15.703053,
+        "commit_ms": 43.843753,
+        "head_reads_ms": [
+          67.218154,
+          40.220325,
+          47.464039
+        ],
+        "projection_verify_ms": 27.026173,
+        "bucket_requests": 148,
+        "download_bytes": 1114068,
+        "upload_bytes": 26936
+      },
+      {
+        "total_ms": 599.999,
+        "prepare_ms": 156.907038,
+        "publish_ms": 437.578244,
+        "finish_ms": 2.532015,
+        "opens_ms": [
+          104.427757,
+          136.580879,
+          89.662726
+        ],
+        "merge_ms": 20.207881,
+        "commit_ms": 23.951929,
+        "head_reads_ms": [
+          47.84807,
+          67.600311,
+          59.654854
+        ],
+        "projection_verify_ms": 27.835995,
+        "bucket_requests": 148,
+        "download_bytes": 1114194,
+        "upload_bytes": 26932
+      }
+    ],
+    "distinct_id_batches": [
+      {
+        "records": 1,
+        "total_ms": 572.965,
+        "prepare_ms": 176.832784,
+        "publish_ms": 391.736358,
+        "finish_ms": 1.918811,
+        "opens_ms": [
+          126.990826,
+          89.547316,
+          114.420675
+        ],
+        "merge_ms": 16.39656,
+        "commit_ms": 25.227476,
+        "bucket_requests": 144,
+        "download_bytes": 1098179,
+        "upload_bytes": 26915
+      },
+      {
+        "records": 16,
+        "total_ms": 675.275,
+        "prepare_ms": 178.266921,
+        "publish_ms": 491.446424,
+        "finish_ms": 2.268451,
+        "opens_ms": [
+          107.330632,
+          126.02251,
+          89.964638
+        ],
+        "merge_ms": 19.992846,
+        "commit_ms": 24.614573,
+        "bucket_requests": 134,
+        "download_bytes": 1433626,
+        "upload_bytes": 37752
+      },
+      {
+        "records": 128,
+        "total_ms": 1210.318,
+        "prepare_ms": 324.016739,
+        "publish_ms": 868.048878,
+        "finish_ms": 5.79585,
+        "opens_ms": [
+          119.810104,
+          91.806613,
+          108.125635
+        ],
+        "merge_ms": 21.723336,
+        "commit_ms": 23.622483,
+        "bucket_requests": 153,
+        "download_bytes": 1590919,
+        "upload_bytes": 91288
+      }
+    ],
+    "interpretation": "Engine initialization is about half of cold singleton elapsed time; MERGE+commit is much smaller. Batching amortizes fixed cost, but repeated per-key mutations cannot simply be merged/coalesced without preserving each revision. Single-record reads also fetch roughly 1.1 MB of bucket bodies; engine reuse is not a layout/pruning claim."
+  },
+  "implementation": {
+    "publication": "Each sequential automatic Run loop lazily owns one writer and one independent reader. Fresh transactions on every attempt; raw/projection verification shares one fresh reader transaction. Drop committed temporary stages; discard both engines after a failed turn and writer after unknown commit even if verification reconciles. Close engines on exit. Queries and one-shot Step/ApplyBatch remain independently opened.",
+    "observations": "Context-scoped phase events omit tokens/values/SQL. Workload reports phase totals; parent times overlap children. No new services, dependencies, locks spanning lake I/O, engine resource increases or acknowledgement weakening.",
+    "hypothesis": "Removing repeated startup should improve automatic publication capacity while preserving fresh visibility and recovery. Original 300s, 10 mutations/s, 2 queries/s and all correctness/latency/pending gates unchanged."
+  },
+  "reuse_regression": {
+    "image": "sha256:924279932c075ad3f233a9bd1303b5d05c2e66b316d7c36038e70cfed1465319",
+    "baseline": {
+      "tests": [
+        {
+          "name": "TestLakeAdmissionRecovery",
+          "seconds": 1.22
+        },
+        {
+          "name": "TestLakeAdmissionProcessCrash",
+          "seconds": 1.5
+        },
+        {
+          "name": "TestLakeAdmissionLateWorker",
+          "seconds": 1.86
+        },
+        {
+          "name": "TestLakeAdmissionConcurrent",
+          "seconds": 1.35
+        },
+        {
+          "name": "TestLakeBatchAdapter",
+          "seconds": 2.79
+        },
+        {
+          "name": "TestLakeBatchConflict",
+          "seconds": 1.46
+        },
+        {
+          "name": "TestLakeProjectionConflictAndRecovery",
+          "seconds": 1.64
+        },
+        {
+          "name": "TestLakePublicationSessions",
+          "seconds": 3.49
+        },
+        {
+          "name": "TestLakePublicationSessionFailure",
+          "seconds": 2.4
+        },
+        {
+          "name": "TestLakeProjectedQueryConcurrent",
+          "seconds": 4.45
+        },
+        {
+          "name": "TestLakeAdmissionNoopRecovery",
+          "seconds": 4.27
+        }
+      ],
+      "warehouses": [
+        "preflight_1791589644621662679",
+        "preflight_1791589645842961713",
+        "preflight_1791589647342996585",
+        "preflight_1791589649203849653",
+        "preflight_1791589650553415109",
+        "preflight_1791589653342176564",
+        "preflight_1791589654799726983",
+        "preflight_1791589656442972620",
+        "preflight_1791589658051179217",
+        "preflight_1791589659832046223",
+        "preflight_1791589662232326777",
+        "preflight_1791589666685266139",
+        "preflight_1791589668552072118"
+      ]
+    },
+    "confirmation": {
+      "tests": [
+        {
+          "name": "TestLakeAdmissionRecovery",
+          "seconds": 1.3
+        },
+        {
+          "name": "TestLakeAdmissionProcessCrash",
+          "seconds": 1.53
+        },
+        {
+          "name": "TestLakeAdmissionLateWorker",
+          "seconds": 1.81
+        },
+        {
+          "name": "TestLakeAdmissionConcurrent",
+          "seconds": 1.31
+        },
+        {
+          "name": "TestLakeBatchAdapter",
+          "seconds": 2.76
+        },
+        {
+          "name": "TestLakeBatchConflict",
+          "seconds": 1.32
+        },
+        {
+          "name": "TestLakeProjectionConflictAndRecovery",
+          "seconds": 1.68
+        },
+        {
+          "name": "TestLakePublicationSessions",
+          "seconds": 3.53
+        },
+        {
+          "name": "TestLakePublicationSessionFailure",
+          "seconds": 2.39
+        },
+        {
+          "name": "TestLakeProjectedQueryConcurrent",
+          "seconds": 4.47
+        },
+        {
+          "name": "TestLakeAdmissionNoopRecovery",
+          "seconds": 4.32
+        }
+      ],
+      "warehouses": [
+        "preflight_1791589680074461848",
+        "preflight_1791589681370455361",
+        "preflight_1791589682900823355",
+        "preflight_1791589684715435166",
+        "preflight_1791589686025920333",
+        "preflight_1791589688683153253",
+        "preflight_1791589690000523341",
+        "preflight_1791589691676407554",
+        "preflight_1791589693431626183",
+        "preflight_1791589695207130042",
+        "preflight_1791589697601077863",
+        "preflight_1791589702068605012",
+        "preflight_1791589703983359214"
+      ]
+    }
+  },
+  "setup_failure": {
+    "image": "sha256:924279932c075ad3f233a9bd1303b5d05c2e66b316d7c36038e70cfed1465319",
+    "warehouse": "preflight_1791589717330503333",
+    "seconds": 59.27,
+    "completed_seed_records": 7512,
+    "pending": 0,
+    "measured_workload_started": false,
+    "error": "invalid operation token: issuance is 73631 microseconds ahead of policy clock",
+    "diagnosis": "IssueOperation and Submit both use PostgreSQL's wall clock; valid sequential issuance appeared 73.631ms ahead at validation. This identifies clock-order rejection, not its hypervisor/NTP root cause."
+  },
+  "clock_recovery": {
+    "image": "sha256:ccbcda3ef383d2184814366a3a6960ca7973597a71477cdf096e47a0a133182c",
+    "change": "At most two same-owned-input retries within one second for authenticated future issuance only, outside rolled-back control transactions. Signature/binding/expiry/floor checks rerun unchanged. No grace acceptance, token reminting or unknown-commit retry. Larger reversal returns an error; cancellation leaves no receipt.",
+    "baseline": {
+      "tests": [
+        {
+          "name": "TestLakeAdmissionClockRollback",
+          "seconds": 0.65
+        },
+        {
+          "name": "TestLakeAdmissionRetention",
+          "seconds": 7.65
+        },
+        {
+          "name": "TestLakeAdmissionExpiredPending",
+          "seconds": 1.79
+        },
+        {
+          "name": "TestLakeAdmissionPolicyAndTokens",
+          "seconds": 0.32
+        }
+      ],
+      "warehouses": [
+        "preflight_1791589908141892453",
+        "preflight_1791589908787744524",
+        "preflight_1791589916436355240",
+        "preflight_1791589918224928675"
+      ]
+    },
+    "confirmation": {
+      "tests": [
+        {
+          "name": "TestLakeAdmissionClockRollback",
+          "seconds": 0.65
+        },
+        {
+          "name": "TestLakeAdmissionRetention",
+          "seconds": 7.57
+        },
+        {
+          "name": "TestLakeAdmissionExpiredPending",
+          "seconds": 1.77
+        },
+        {
+          "name": "TestLakeAdmissionPolicyAndTokens",
+          "seconds": 0.32
+        }
+      ],
+      "warehouses": [
+        "preflight_1791589932562191749",
+        "preflight_1791589933215495422",
+        "preflight_1791589940786532475",
+        "preflight_1791589942557048840"
+      ]
+    }
+  },
+  "preservation": "All prior reports, snapshots and warehouses retained. Four explicitly profiled old pending singleton batches completed through normal recovery; 95 remain there. New diagnostic collection has its own admission namespace. No deletes/resets, provider calls, .env reads/edits, API cutover or AWS changes.",
+  "source_sha256": {
+    "internal/lakerecords/batch.go": "fac1276c539c36f4493e793d68ce8aa3b47efe956903d148a84994605df639d4",
+    "internal/lakerecords/store.go": "b666ee5660f920cfd2413bd0bd18448f86f7f0cb2b81283fa968b9819fb90b67",
+    "internal/lakerecords/publication.go": "87e1a82cbd276648263967f270266b780080d06bf602e09adb03878e46c665dc",
+    "internal/lakerecords/publication_trace.go": "2956d367bb64229f7e062b82ada222858694e2909b1c1e1ab81009919bb9bf3b",
+    "internal/lakerecords/publication_session.go": "daead1cb7a3e3d3d1b9dd01ce5386248d9c488696b7384e830b382c6127ea560",
+    "internal/lakerecords/projection.go": "334e3ec5db47e61a9a186e31915f32d4adab75467ab33e8b3a9c9a34b91dfa86",
+    "internal/lakerecords/recovery.go": "ef2e3dc06e6e3e8889710f922a36f8b3f5ef020728ac2ae4f9898ecbe1855bad",
+    "internal/lakerecords/admission.go": "331fc6cc0abf2b0befd2366f93fe1d5dc2e6dd3c144aef4e9f690c86a4b6bb54",
+    "internal/lakerecords/retention.go": "ec31c87d73e712199f3ac885abec78ca8ebf602ba3d76822f1e98b6d96adb967",
+    "tests/lakecontract/publication_cost_test.go": "be38055a17050c455c3c87e543dea0da112297eb45b0c7386c22c245387784e2",
+    "tests/lakecontract/publication_session_test.go": "5c4aa920a9f0be2176a1c66a3937f5abdf9458cc77327963ccd7ac23c4d2886f",
+    "tests/lakecontract/workload_test.go": "6661843ef2ee7467da724c1d0b904d4e2de93526e843380cf4435671cc1d3365",
+    "tests/lakecontract/admission_clock_test.go": "8be718c1b0a1d01dce5b4327190c28448a2b0fe1c26e6c701c87eb42fe6fc8fb"
+  },
+  "fixed_workload": {
+    "image": "sha256:ccbcda3ef383d2184814366a3a6960ca7973597a71477cdf096e47a0a133182c",
+    "result": "fail_pending_age",
+    "whole_test_seconds": 109.29,
+    "measured": {
+      "completed_mutations": 46,
+      "elapsed_seconds": 14.477547091,
+      "max_pending_seconds": 10.104382,
+      "offered_mutations": 139,
+      "publication_phases": {
+        "batch.cleanup": {
+          "attempts": 42,
+          "records": 48,
+          "total_ms": 172.85131200000004
+        },
+        "batch.commit": {
+          "attempts": 42,
+          "records": 48,
+          "total_ms": 2822.945071
+        },
+        "batch.heads": {
+          "attempts": 43,
+          "records": 50,
+          "total_ms": 5461.746912000001
+        },
+        "batch.layout": {
+          "attempts": 43,
+          "records": 50,
+          "total_ms": 111.943209
+        },
+        "batch.merge": {
+          "attempts": 43,
+          "records": 50,
+          "total_ms": 3900.9660160000003
+        },
+        "batch.open": {
+          "attempts": 43,
+          "records": 50,
+          "total_ms": 1112.264229
+        },
+        "batch.projections": {
+          "attempts": 43,
+          "records": 50,
+          "total_ms": 642.5042620000002
+        },
+        "batch.stage": {
+          "attempts": 43,
+          "records": 50,
+          "total_ms": 172.028032
+        },
+        "claim": {
+          "attempts": 137,
+          "records": 0,
+          "total_ms": 245.80135500000003
+        },
+        "finish": {
+          "attempts": 41,
+          "records": 46,
+          "total_ms": 497.39106499999997
+        },
+        "heads.open": {
+          "attempts": 43,
+          "records": 50,
+          "total_ms": 1262.8936289999997
+        },
+        "heads.read": {
+          "attempts": 43,
+          "records": 50,
+          "total_ms": 5941.948139
+        },
+        "prepare": {
+          "attempts": 43,
+          "records": 50,
+          "total_ms": 7568.649014
+        },
+        "publish": {
+          "attempts": 43,
+          "records": 50,
+          "total_ms": 20207.396488000006
+        },
+        "verify.heads": {
+          "attempts": 41,
+          "records": 46,
+          "total_ms": 3582.2028299999993
+        },
+        "verify.open": {
+          "attempts": 41,
+          "records": 46,
+          "total_ms": 0.07402200000000005
+        },
+        "verify.projections": {
+          "attempts": 41,
+          "records": 46,
+          "total_ms": 2123.067257
+        }
+      },
+      "query_p95_ms": 3053.323,
+      "verified_queries": 22,
+      "warehouse": "preflight_1791589981762797431",
+      "worker_errors": 2,
+      "write_p95_ms": 9200.965
+    },
+    "correctness": "22 verified exact answers, zero observed wrong accepted answers or missed acknowledged revisions before the pending-age stop; no query OOM. Both worker errors are cancellation after the gate stopped the run, not the initial cause.",
+    "pending_receipts_at_observed_stop": 93,
+    "note": "Early-stop diagnostics, not a completed 300-second result. Read-only PostgreSQL checks confirm exactly 93 pending receipts after all workers stopped.",
+    "durable_receipts_after_stop": {
+      "completed_including_seed": 12046,
+      "pending": 93,
+      "planned_pending": 4,
+      "active_batches": 2,
+      "frozen_records_per_active_batch": 2
+    }
+  },
+  "analysis": {
+    "publisher_total_phase_seconds": 28.273436567000005,
+    "head_read_seconds": 14.985897881000001,
+    "engine_open_seconds": 2.3752318799999994,
+    "merge_commit_seconds": 6.723911087,
+    "projection_verification_seconds": 2.123067257,
+    "interpretation": "Head reads now dominate measured worker time, not engine startup. First-open time is included. 46 completed writes versus nine in the preceding early-stop run is useful progress, not a sustained throughput ratio. Unpartitioned per-record read/file fan-out must be addressed before another broad load repeat."
+  },
+  "next_decision": "Qualify selective publication reads/layout before the next unchanged load. Measure distinct manifests/data files and body bytes for all three head-read phases on retained populated tables; compare one and 10x unrelated records. Test common Iceberg bucket partitioning by record identity with explicit bounded identity predicates for heads and conditional MERGE, preserving raw/profile/projection verification and every revision. Require exact same results/cuts and demonstrated pruning; if partition pruning is not pushed through MERGE, fix the maintained-DML predicate or make an explicit writer/layout decision rather than adding workers. Existing unpartitioned files need a separately qualified rewrite, not a metadata-only promise. Protect active cuts and qualify bounded maintained compaction before asserting sustained aged-data capacity. No new engine/service, additional resources, weakened verification, or repeated unchanged load while this remains unresolved.",
+  "host_checks": {
+    "race": "pass internal/lakerecords, internal/jsonprofile, tests/lakecontract (no opt-in integration on host)",
+    "vet": "pass internal/lakerecords and tests/lakecontract",
+    "root_compile_only": "pass",
+    "full_legacy_suites": "not rerun",
+    "docs": "pass: 178 Markdown files, 2285 local destinations, zero broken paths; anchors and remote URLs not checked"
+  },
+  "final_runtime": "Only isolated catalog/postgres/minio services stopped; all qualification volumes retained and seven unrelated pre-existing services left running.",
+  "follow_up_report": "publication-pruning-2026-10-09.json: unchanged pair rejects bucket-only layout due to small-file/manifest amplification; default unchanged, bounded maintained compaction is next."
+}

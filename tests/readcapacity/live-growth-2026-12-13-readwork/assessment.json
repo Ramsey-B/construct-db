@@ -1,0 +1,15 @@
+{
+  "decision": "REJECT",
+  "protocol": "../live-growth-protocol.json",
+  "baseline": "../live-growth-2026-12-13-matches/assessment.json",
+  "diagnostics": "diagnostics/README.md",
+  "profile": "One local run per arm, same fixed HTTP, Gemini and independent 5,767,168-row reader workload. Changed DuckDB cursor adoption of sealed exact-snapshot files and framed inline SHA-256 execution. No added compute or threshold changes.",
+  "axes": {
+    "unrelated_growth": {"decision":"PASS", "evidence":"58.52% throughput retention, 1.602x selective p95, 1.459x mixed bucket traffic per completion. Absolute throughput regressed. Two-unit completions dropped from 1823 to 1379 and growth from 855 to 807. Mean growth sum latency improved from 249 to 183 ms but records rose from 310 to 413 ms."},
+    "relevant_growth": {"decision":"PASS", "evidence":"28/28 independent large queries correct within 20 seconds. The immutable dataset did not grow."},
+    "added_capacity": {"decision":"PASS", "evidence":"677 to 1379 in-window scripted completions, 5 to 10 independent large completions."},
+    "sustained_reads_and_writes": {"decision":"PASS", "evidence":"2873/2873 scripted, 60 writes visible within 9.911 seconds per burst. Short windows only."},
+    "intelligence_and_accuracy": {"decision":"FAIL", "evidence":"13/15 live. Two-unit selective count returned 41 using the right plan but the source check failed after a 15 s transport timeout and retry crossed the next burst. The original report did not retain the answer source IDs, so the mismatch cannot be attributed to a specific snapshot. Growth sum abstained after two 503s. No credit for either."}
+  },
+  "consequence": "Reject the apparent speedup from a slower denominator. The delayed pin replay proved the handoff and exposed three extra index lookups. Evaluate direct scans for small prepared graphs, require absolute improvements on both two-reader arms, retain source witnesses and test budgeted recovery."
+}

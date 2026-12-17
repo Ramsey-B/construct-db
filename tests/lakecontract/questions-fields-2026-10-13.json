@@ -1,0 +1,197 @@
+{
+  "date": "2026-10-13",
+  "gate": "P3.S3",
+  "feature": "Bounded wide-schema field navigation",
+  "classification": "Development regression evidence, not broad held-out retrieval qualification",
+  "fixture": {
+    "collections": 3,
+    "irrelevant_fields_per_collection": 180,
+    "records": 8,
+    "relationships": "Two explicit approved edges; first is compound; duplicate fanout and same-element traps",
+    "schema_source": "Automatically inferred from bucket-backed JSON writes",
+    "oracles": [
+      "Original raw bytes and IDs",
+      "Exact parent counts including zero",
+      "Exact 9007199254740993 sum across two joins",
+      "Missing-field insufficient-context refusal",
+      "Executed-query replay"
+    ]
+  },
+  "implementation": {
+    "services_added": 0,
+    "provider_interface_unchanged": true,
+    "model_defaults_changed": false,
+    "per_page_fields": 16,
+    "max_retrieved_fields": 128,
+    "max_lookups_per_decision": 4,
+    "max_lookups": 20,
+    "explicit_model_calls": 6,
+    "discovery_total_model_calls": 7,
+    "request_deadline_seconds": 30,
+    "per_call_bytes_including_schema_and_instructions": 65536,
+    "explicit_context_json_total": 131072,
+    "discovery_handoff_context_json_total": 65536,
+    "source_and_meaning_fences": true
+  },
+  "provider": {
+    "name": "openai",
+    "model": "gpt-5.4-2026-03-05",
+    "reasoning": "medium",
+    "max_output_tokens": 4096,
+    "provider_timeout_seconds": 28
+  },
+  "final_live": {
+    "log": "questions-fields-final-live-2026-10-13.log",
+    "end_to_end": {
+      "trials": 10,
+      "passed": 10,
+      "supported": 8,
+      "supported_exact_answers": 8,
+      "expected_refusals": 2,
+      "correct_refusals": 2,
+      "incorrect_accepted_answers": 0,
+      "timeouts": 0,
+      "query_replays_passed": 8,
+      "trials_by_case": [
+        {
+          "case": "array",
+          "calls": [
+            2,
+            2
+          ],
+          "elapsed_ms": [
+            8449,
+            11641
+          ],
+          "context_bytes": [
+            3339,
+            3339
+          ]
+        },
+        {
+          "case": "multi-join-sum",
+          "calls": [
+            2,
+            2
+          ],
+          "elapsed_ms": [
+            11925,
+            14310
+          ],
+          "context_bytes": [
+            6354,
+            6354
+          ]
+        },
+        {
+          "case": "zero",
+          "calls": [
+            2,
+            2
+          ],
+          "elapsed_ms": [
+            5120,
+            7764
+          ],
+          "context_bytes": [
+            1200,
+            1200
+          ]
+        },
+        {
+          "case": "unknown",
+          "calls": [
+            3,
+            3
+          ],
+          "elapsed_ms": [
+            15363,
+            15677
+          ],
+          "context_bytes": [
+            1423,
+            1423
+          ]
+        },
+        {
+          "case": "discovered-array",
+          "calls": [
+            3,
+            3
+          ],
+          "elapsed_ms": [
+            21865,
+            20451
+          ],
+          "context_bytes": [
+            4668,
+            4681
+          ]
+        }
+      ],
+      "usage": {
+        "input_tokens": 63566,
+        "output_tokens": 8320
+      }
+    },
+    "separate_forced_page_probe": {
+      "trials": 2,
+      "completed": 1,
+      "timeouts": 1,
+      "elapsed_ms": [
+        30000,
+        16900
+      ],
+      "provider_accepted_quoted_cursor_context_in_both": true,
+      "scripted_first_enumeration": true,
+      "counted_as_nl_accuracy": false,
+      "overall_command_exit": 1,
+      "remaining_issue": "After a forced broad page, unproductive missing-field exploration can consume the 30-second deadline; do not mark the whole command green."
+    }
+  },
+  "retained_failures": [
+    {
+      "log": "questions-fields-live-2026-10-13.log",
+      "trials": 10,
+      "passed": 9,
+      "issue": "Four-call discovery handoff timed out once",
+      "fix": "select_fields combines scope selection and first field lookups"
+    },
+    {
+      "log": "questions-fields-handoff-live-2026-10-13.log",
+      "trials": 10,
+      "passed": 8,
+      "issue": "Two missing-field trials hit provider errors after broad enumeration"
+    },
+    {
+      "log": "questions-fields-diagnostic-2026-10-13.log",
+      "trials": 1,
+      "passed": 1,
+      "issue": "Unforced diagnostic did not reproduce broad-page failure; not proof of fix"
+    },
+    {
+      "log": "questions-fields-page-protocol-2026-10-13.log",
+      "trials": 1,
+      "passed": 0,
+      "issue": "Forced page deterministically reproduced invalid_json_schema: quoted after_path enum rejected",
+      "fix": "Path cursors remain ordinary strings in model data; unchanged issuance/filter checks remain server-side"
+    }
+  ],
+  "verification": {
+    "collection_api": "go test -race ./internal/collectionapi -count=2 passed, including cursor/filter/scope tampering, duplicate actions, field-count limit, stale sources/generations/examples/meaning, post-execution revocation, shared seven-call budget, example audience grants",
+    "adjacent_packages": "Race tests passed for modelwire, collectionhost, queryspec, schemacatalog, schemapg",
+    "bucket_regressions": "Original/expanded discovery, wide fields, original scoped questions and replay passed twice; final cursor-schema wide-field scripted rerun also passed twice",
+    "static_checks": "go vet ./internal/collectionapi ./tests/lakecontract passed",
+    "full_root_suite": "Not rerun; previously retained legacy records-package 120-second race timeouts remain unresolved",
+    "docs": "Markdown local destinations and OpenAPI YAML checked"
+  },
+  "source_sha256": {
+    "internal/collectionapi/question_fields.go": "7f5a927ffbeff0a7c2488d73508702d0094f11adf4abbdaa0bf85d59a0cba041",
+    "internal/collectionapi/question_discovery.go": "eb453e73a7e4829e21e3e21bf6f349713ba0243eb370d0cdb8e32a7989a40478",
+    "internal/collectionapi/question_discovery_schema.go": "71a2c617d0439dcd74e5c27cb34482c487d52c1cbe5020cd5a4993a2237011af",
+    "internal/collectionapi/questions.go": "f64cbfb629d946e16ad2ffe309a659bb9ca762d6b7b0be24a82ba95bf3eefc7e",
+    "internal/collectionapi/question_schema.go": "ad657857dae327dd5edcf6e510b02391e07e1d8f3cae6773627a6a3572ca06a9",
+    "tests/lakecontract/questions_fields_test.go": "68e09dd852c9d0b4c4a2a0c540ce51bbf51c7fc1211b65a54115bc6bc9258cac"
+  },
+  "next": "Bound unproductive broad-field exploration without weakening ambiguity or missing-field checks; then description-guided retrieval and fresh populated-catalog growth oracles."
+}

@@ -1,0 +1,143 @@
+{
+  "version": "p4-external-host-artifact-aws-v1",
+  "status": "passed",
+  "environment": {
+    "provider": "AWS",
+    "region": "us-west-2",
+    "instance_type": "m7g.xlarge",
+    "application_cpus": 4,
+    "application_memory_bytes": 4294967296,
+    "duckdb_memory_bytes": 268435456,
+    "bucket_service": "Amazon S3",
+    "catalog": "Lakekeeper 0.14.0 colocated on the EC2 host",
+    "control": "PostgreSQL 16 colocated on the EC2 host",
+    "credentials": "EC2 instance profile for Lakekeeper and DuckDB; no static S3 key",
+    "network": "No inbound security-group rules; AWS Systems Manager operation"
+  },
+  "fixture": {
+    "published_records": 65536,
+    "records_per_collection": 16384,
+    "collections": 4,
+    "logical_raw_bytes": 4301930605,
+    "live_parquet_compressed_column_bytes": 3256398864,
+    "live_files": 57,
+    "live_files_per_collection": {
+      "asset_groups": 14,
+      "assets": 14,
+      "packages": 14,
+      "principals": 15
+    },
+    "publication_and_maintenance_ms": 1136970,
+    "relationship_ready_ms": 7821
+  },
+  "correction": {
+    "version": "scalar-projection-artifact-v1",
+    "description": "A coalesced background worker writes a narrow snapshot-bound Parquet artifact containing identity, revision proof and bounded scalar projections. Array subtrees and raw JSON remain in authoritative Iceberg tables.",
+    "ready_artifacts": 4,
+    "artifact_objects_observed": 4,
+    "artifact_bytes_observed": 13760606,
+    "artifact_to_live_parquet_ratio": 0.0042257127,
+    "pending_artifact_work_before_queries": 0,
+    "source_guards": [
+      "exact Iceberg table UUID",
+      "exact Iceberg snapshot ID",
+      "scalar projection layout hash",
+      "exact artifact row population",
+      "record identity uniqueness",
+      "revision-bound projection proof for every consumed value"
+    ],
+    "fallback": "A stale, absent or mismatched descriptor compiles against authoritative Iceberg rather than using the artifact. Raw-record output is always read from authoritative Iceberg."
+  },
+  "diagnostic_before_correction": {
+    "status": "completed_outside_product_deadline",
+    "projection_stage_ms": 5984,
+    "source_check_ms": 78,
+    "matching_ms": 20796,
+    "matching_cpu_ms": 40395,
+    "matching_bytes_read": 14478358,
+    "matching_peak_buffer_bytes": 227195124,
+    "spill_bytes": 0,
+    "dominant_operator": "ICEBERG_SCAN",
+    "dominant_operator_cpu_ms": 40158,
+    "files_opened": 42,
+    "rows_scanned": 98304,
+    "join_operator_ms": 8,
+    "interpretation": "Remote fragmented scalar scans, not join expansion or memory pressure, dominated exact matching."
+  },
+  "queries": {
+    "required_executions": 8,
+    "passed_executions": 8,
+    "wrong_answers": 0,
+    "shapes": [
+      {
+        "name": "broad-count",
+        "cold_ms": 8057,
+        "warm_ms": 481,
+        "cold_projection_stage_ms": 7093,
+        "cold_matching_ms": 613,
+        "warm_matching_ms": 259,
+        "result": 16384
+      },
+      {
+        "name": "selective-count",
+        "cold_ms": 13780,
+        "warm_ms": 575,
+        "cold_projection_stage_ms": 12990,
+        "cold_matching_ms": 416,
+        "warm_matching_ms": 216,
+        "result": 4369
+      },
+      {
+        "name": "selective-sum",
+        "cold_ms": 11829,
+        "warm_ms": 644,
+        "cold_projection_stage_ms": 10899,
+        "cold_matching_ms": 564,
+        "warm_matching_ms": 262,
+        "result": "exact expected integer sum above 2^53"
+      },
+      {
+        "name": "selective-raw",
+        "cold_ms": 10593,
+        "warm_ms": 646,
+        "cold_projection_stage_ms": 9350,
+        "cold_matching_ms": 870,
+        "warm_matching_ms": 287,
+        "result": "one exact original JSON record"
+      }
+    ]
+  },
+  "resources": {
+    "memory_current_bytes": 776400896,
+    "memory_peak_bytes": 1738530816,
+    "memory_low_events": 0,
+    "memory_high_events": 0,
+    "memory_max_events": 0,
+    "oom_events": 0,
+    "oom_kill_events": 0,
+    "application_cgroup_limit_bytes": 4294967296
+  },
+  "run": {
+    "test": "TestLakeP4ExternalHostPreCompaction",
+    "elapsed_ms": 1446481,
+    "exit_code": 0,
+    "terraform_resources_destroyed_after_evidence": 10,
+    "terraform_state_resources_after_destroy": 0
+  },
+  "decision": {
+    "frozen_external_query_gate": "passed",
+    "accuracy_gate_changed": false,
+    "reader_deadline_raised": false,
+    "reader_memory_raised": false,
+    "relationship_thresholds_changed": false,
+    "next": "Add asynchronous exact relationship strengthening/veto and false-edge revocation without withdrawing usable statistical edges while work is merely queued. Then resume one-large-query and one-versus-two-reader AWS rungs. Add protected cleanup for superseded projection-artifact objects before production release."
+  },
+  "non_claims": [
+    "This is a bounded 4.30-GB logical, 3.26-GB live-Parquet qualification, not direct 5-TB or 50-TB proof.",
+    "The run proves a single external host and real S3 boundary; Aurora execution and distributed execution of one query remain unqualified.",
+    "Cold latency includes building query-local projected stages from remote artifacts and remains materially higher than warm latency.",
+    "Only scalar projected columns use the artifact; compact array subtrees and raw-record returns continue to use authoritative Iceberg.",
+    "Current descriptors stop stale artifact use, but physical reclamation of superseded artifact objects remains a release gate.",
+    "The temporary AWS warehouse, bucket, host and all ten Terraform-managed resources were destroyed after evidence capture."
+  ]
+}

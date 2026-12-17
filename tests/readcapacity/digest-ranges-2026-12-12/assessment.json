@@ -1,0 +1,87 @@
+{
+  "protocol": "../large-mutation-protocol.json",
+  "profile": "Local MinIO and Iceberg, DuckDB reader, Go publisher, two Spark workers for initial preparation. One fresh run with the same fixed limits.",
+  "decision": "ACCEPT large-collection mutation and readiness for this profile. REJECT broader architecture acceptance until remaining axes are measured.",
+  "axes": {
+    "unrelated_growth": "NOT RUN",
+    "relevant_growth": "NOT RUN",
+    "added_capacity": "NOT RUN",
+    "sustained_reads_and_writes": "PASS for the frozen one-minute workload and final drain",
+    "intelligence_and_accuracy": "NOT RUN"
+  },
+  "measurements": {
+    "records": 3145728,
+    "raw_json_bytes": 775421952,
+    "setup_seconds": 655.238,
+    "setup_limit_seconds": 900,
+    "operations": 12,
+    "visible_ms": [
+      7131,
+      2660,
+      4323,
+      5723
+    ],
+    "visible_limit_ms": 15000,
+    "current_checks_ms": [
+      13830,
+      5255,
+      11030,
+      9420
+    ],
+    "current_limit_ms": 30000,
+    "exact_current_aggregates": 4,
+    "exact_raw_and_delete": 12,
+    "exact_pinned_reads": 8937,
+    "wrong_or_unavailable": 0,
+    "drain_after_60s_ms": 67861,
+    "drain_limit_ms": 90000,
+    "final_pending": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "publisher_oom_kills": 0,
+    "publisher_swap_bytes": 0
+  },
+  "ranges": {
+    "value_counts": {
+      "unchanged": 34,
+      "changed": 30,
+      "retained_bytes": 67467081,
+      "final_bytes": 126961044
+    },
+    "membership": {
+      "unchanged": 50,
+      "changed": 14,
+      "retained_bytes": 98268963,
+      "final_bytes": 125806989
+    }
+  },
+  "range_evidence": "trial/range-{initial,final}.txt contain range ID, count digest, membership digest, rows, count bytes and membership bytes. The comparison covers final Iceberg payloads. It excludes field summaries, auxiliary objects, temporary files and verification reads.",
+  "resource_accounting": {
+    "seed": {
+      "valid": true,
+      "wall_elapsed_seconds": 57.626846,
+      "whole_stack_cpu_seconds": 120.026543,
+      "whole_stack_sampled_peak_bytes_including_cache": 7276113920
+    },
+    "setup": {
+      "valid": true,
+      "wall_elapsed_seconds": 655.179318,
+      "whole_stack_cpu_seconds": 2217.7918310000005,
+      "whole_stack_sampled_peak_bytes_including_cache": 8623394816
+    },
+    "measurement": {
+      "valid": true,
+      "wall_elapsed_seconds": 127.880642,
+      "whole_stack_cpu_seconds": 435.916756,
+      "whole_stack_sampled_peak_bytes_including_cache": 9254879232
+    }
+  },
+  "costs": "Full accounting is in trial/seed.log and trial/api.log. Publisher sampled peak including file cache was 2147483648 bytes during setup and 2147414016 during measurement. Full Spark reduction took 241.516 s. The edit took 38.606 s of range preparation plus 6.318 s of native registration. Infrequent broad updates can touch all ranges.",
+  "controls": "The first two concurrent correctness checks stopped at a typed-test timeout and an expired query cut. MinIO recorded 80.9 million file refaults. Restarting that container retained all data and cleared reclaimable slab pressure. Both checks then passed with the original deadlines. One timed trial followed. During setup 1.907 GB of unused Docker build cache was reclaimed. No queue reset, service restart or cap change occurred during the timed run.",
+  "limits": "One collection, one aggregate shape and 12 sparse writes. Long-running bucket pressure, auxiliary object reclamation, sustained queue stability and model accuracy during growth require separate evidence.",
+  "audit": "PASS. audit.log compares every current raw cost value against occurrences, postings, counts and membership. 3145728 records, 14 distinct values, 6 repeated values, maximum multiplicity 524288."
+}

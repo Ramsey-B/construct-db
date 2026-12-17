@@ -1,0 +1,1149 @@
+openapi: 3.1.0
+info:
+  title: JSON Storage Prototype
+  version: 0.17.0
+  description: |
+    Local record lifecycle milestone. Record identity is (tenant_id, record_id).
+    PUT supplies complete replacement data; there is no patch or import API.
+    Acknowledgment means committed to the local DuckDB volume, with asynchronous
+    raw/Parquet archival to MinIO. No authentication is implemented: bind locally.
+    Current-state catalog discovery and structured queries are implemented.
+    Archive compaction/retention run automatically; default history is 30 days
+    after supersession. Current revisions and tombstones are never expired.
+    Verified published local payload copies are evicted automatically in parquet
+    mode; the catalog volume and archive bucket are both required afterward.
+    LOCAL_PAYLOAD_MAX_BYTES defaults to 256 MiB of resident nontombstone revision
+    payloads, including history and published copies until eviction. Over-budget
+    writes return 429 storage_backpressure with Retry-After 5 and roll back the
+    entire batch. Deletes, unchanged ingestion, and idempotent replays are exempt.
+    This logical limit excludes metadata, duplicate heads, WAL, and temporary files;
+    it is not a physical disk quota. Zero disables the limit, not accounting.
+    A separate LOCAL_DISK_MIN_FREE_BYTES catalog-filesystem watermark defaults to
+    512 MiB. Startup and foreground record/catalog mutations fail closed below it
+    or when measurement fails; exact replays and reads remain available. Unlike
+    the logical payload cap, physical pressure also blocks deletes and no-op writes.
+    This watermark is not a reservation or guarantee against disk exhaustion.
+    The plan-only provider boundary is implemented; the default app has no provider
+    and returns planner_unavailable. Optional llama.cpp/OpenAI HTTP adapters are
+    environment-configured. Real-model evaluation, history, purge, and ask remain pending.
+    Foreground store admission is FIFO, cancellable, and capped at 128 waiters.
+    Background work defers when busy; only active optimizer work is cooperatively
+    interrupted after a 50 ms grace period. Native cleanup may delay handoff.
+servers:
+  - url: http://localhost:8081
+paths:
+  /v1/catalog/scopes:
+    get:
+      operationId: listCatalogScopes
+      summary: List active named selectors within one tenant
+      parameters:
+        - {$ref: '#/components/parameters/CatalogTenant'}
+        - {$ref: '#/components/parameters/CatalogLimit'}
+        - {$ref: '#/components/parameters/CatalogAfter'}
+        - {$ref: '#/components/parameters/CatalogVersion'}
+      responses:
+        '200': {$ref: '#/components/responses/CatalogList'}
+        default: {$ref: '#/components/responses/Error'}
+  /v1/catalog/scopes/{id}:
+    parameters:
+      - {$ref: '#/components/parameters/CatalogID'}
+    put:
+      operationId: replaceCatalogScope
+      summary: Create or completely replace a named collection/cohort selector
+      description: |
+        expected_revision=0 creates a previously unused ID; updates require its
+        current revision, including tombstones. An empty selector is rejected.
+        Collections/cohorts union within lists and intersect between dimensions.
+        Unknown selector values remain valid empty/future subsets, not wildcards.
+        Changes advance the tenant catalog version without mutating raw records.
+        Maximum 128 scope IDs per tenant, including tombstones; encoded entries
+        must fit 64 KiB including escaping and envelope fields. This prototype
+        trusts caller-supplied tenant_id and has no production authentication.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CatalogScopeWrite'}
+      responses:
+        '200': {$ref: '#/components/responses/CatalogMutation'}
+        default: {$ref: '#/components/responses/Error'}
+    delete:
+      operationId: deleteCatalogScope
+      summary: Tombstone an unused scope; reject active description dependencies
+      description: Returns 409 catalog_dependency while an active description references this scope. Requires a JSON body.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CatalogMutationRequest'}
+      responses:
+        '200': {$ref: '#/components/responses/CatalogMutation'}
+        default: {$ref: '#/components/responses/Error'}
+  /v1/catalog/descriptions:
+    get:
+      operationId: listCatalogDescriptions
+      summary: List active descriptions within one tenant
+      parameters:
+        - {$ref: '#/components/parameters/CatalogTenant'}
+        - {$ref: '#/components/parameters/CatalogLimit'}
+        - {$ref: '#/components/parameters/CatalogAfter'}
+        - {$ref: '#/components/parameters/CatalogVersion'}
+      responses:
+        '200': {$ref: '#/components/responses/CatalogList'}
+        default: {$ref: '#/components/responses/Error'}
+  /v1/catalog/descriptions/{id}:
+    parameters:
+      - {$ref: '#/components/parameters/CatalogID'}
+    put:
+      operationId: replaceCatalogDescription
+      summary: Create or completely replace tenant-wide, subset, or scoped-field text
+      description: |
+        Exactly one of tenant_wide=true or an active same-tenant scope_id is required.
+        Text is nonblank and bounded to 4096 UTF-8 bytes. Field targets are optional
+        structural segment arrays; [] denotes the root. No prose interpretation,
+        precedence, author authentication, or automatic relationship creation occurs.
+        Ordinary field-search BM25 is unchanged. The v2 planner may send relevant
+        descriptions to its configured provider as untrusted contextual claims.
+        Do not put secrets into descriptions; automatic redaction is not provided.
+        Maximum 128
+        description IDs per tenant including tombstones; encoded entries fit 64 KiB.
+        Writes version the catalog;
+        old bound query plans then fail stale_snapshot even if records did not change.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CatalogDescriptionWrite'}
+      responses:
+        '200': {$ref: '#/components/responses/CatalogMutation'}
+        default: {$ref: '#/components/responses/Error'}
+    delete:
+      operationId: deleteCatalogDescription
+      summary: Tombstone a description and invalidate version-bound context
+      description: Requires a JSON body. No record payload is changed or deleted.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CatalogMutationRequest'}
+      responses:
+        '200': {$ref: '#/components/responses/CatalogMutation'}
+        default: {$ref: '#/components/responses/Error'}
+  /v1/catalog/descriptions/resolve:
+    post:
+      operationId: resolveCatalogDescriptions
+      summary: Resolve scoped descriptions and field evidence against current records
+      description: |
+        Retains each selector and scope revision; never merges prose or chooses a
+        winner. Broad context remains alongside relevant field descriptions.
+        matching_records counts records in both request and annotation scopes;
+        field_records counts those with an observed target path (including null).
+        all_current_records is an observation at this snapshot, not a proof that
+        the annotation covers every future record. Unknown selector values match
+        nothing. Empty request scope means all data in this tenant.
+        Overlaps indicate shared current records and compatible field targets,
+        not detected semantic contradictions or approved overrides. With empty
+        data they cannot establish absence of future conflicts. coverage_complete
+        reports profiling coverage, not semantic confidence. No payload values
+        are returned. Exact maintained summaries are bounded per tenant to 2048
+        collection/cohort cells, 65536 combined field-presence/array-cost entries,
+        and 16 MiB encoded field/cost maps plus collection labels.
+        Summary overflow does not block ingestion; it persistently selects the
+        exact fallback, capped at 10000 profiles/16 MiB profile bytes
+        after a metadata preflight, and 256 KiB output; narrow scope on overflow.
+        The preflight itself is not a hard bound on database I/O. Only current
+        snapshots are supported. No model calls, automatic joins, or overrides.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [tenant_id]
+              properties:
+                tenant_id: {$ref: '#/components/schemas/ID'}
+                scope: {$ref: '#/components/schemas/CatalogSelector'}
+                field: {$ref: '#/components/schemas/DescriptionFieldTarget'}
+                snapshot_id: {type: string, maxLength: 128}
+                catalog_version: {type: string, maxLength: 128}
+      responses:
+        '200':
+          description: Current scoped context, without semantic interpretation.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/DescriptionResolution'}
+        default: {$ref: '#/components/responses/Error'}
+  /v1/queries/plan:
+    post:
+      operationId: planQuery
+      summary: Obtain a validated proposal or an explicit abstention without executing it
+      description: |
+        Provider-neutral boundary; default Compose app has no provider and returns 503.
+        Caller owns tenant, scope, and limits. Provider references are restricted to
+        supplied cards; paths shared across unresolved cohorts require explicit cohort
+        scope. Input context is at most 64 cards/64 KiB; proposals at most 32 KiB.
+        One active planning request per service, no queue; provider deadline 20 seconds
+        or caller deadline. Inference does not hold the database gate. Providers must
+        honor cancellation. Validation performs budget preflights, not result execution.
+        In Parquet mode, array-cost fallback may read and verify unpruned archives.
+        Concurrent writes return stale_snapshot; no automatic retry or snapshot advance.
+        Planned does not prove semantic correctness. Execute validation.plan separately.
+        The v2 planner includes at most 16 descriptions / 8 KiB inside the existing
+        64-KiB input cap. Descriptions must cover the entire declared request scope,
+        not merely today's records. Relevant partial scopes or differing text for
+        one field path produce ambiguous_request before inference. Unresolved fields
+        or description budgets produce insufficient_context. These conservative checks
+        do not establish semantic consistency of arbitrary prose. Selected fields
+        seed retrieval with structural ancestry (at most 32 seeds); ordinary field
+        search remains unchanged. Description resolution has its own profile budgets.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PlannerRequest'}
+      responses:
+        '200':
+          description: Validated plan or abstention; never an answer.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PlannerResult'}
+        '503':
+          $ref: '#/components/responses/Error'
+        default: {$ref: '#/components/responses/Error'}
+  /v1/catalog/fields/search:
+    post:
+      operationId: searchFields
+      summary: Discover current field cards and related array fields
+      description: |
+        Automatic structural cohorts and exact current counts; no supplied schema
+        is required. Tenant-local lexical ranking uses current path segments and
+        observed types, with case/camel/acronym/digit-aware tokens. Exact ID/path/key
+        matches precede BM25 matches, then substring-only fallback. Scores, coverage,
+        paths, and IDs break ties in that order within each tier. Empty queries browse.
+        Limit caps primary matches; array ancestors/siblings are added as context.
+        The complete response is bounded by 200 cards and 256 KiB; required array
+        ancestry is admitted atomically with its child. has_more signals omitted
+        hits/context, independently of coverage_complete. Scores are not semantic
+        confidence; lexical matching does not infer synonyms or business meanings.
+        No row samples or values are returned. Cohort assignments are descriptive;
+        query restrictions to a cohort are explicit in scope.schema_cohort_ids.
+        Catalog record_count and coverage_complete use exact transactionally
+        maintained cohort totals, independently of optional description-summary
+        overflow. This lookup does not scan per-record profiles; query validation
+        and execution retain their separate preflight checks.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [tenant_id]
+              properties:
+                tenant_id: {$ref: '#/components/schemas/ID'}
+                query: {type: string, maxLength: 2048}
+                limit: {type: integer, minimum: 0, maximum: 200, default: 50, description: Primary-hit limit before bounded structural expansion; zero uses the default.}
+      responses:
+        '200':
+          description: Current catalog with exact record/type occurrence counts.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  snapshot_id: {type: string}
+                  catalog_version: {type: string}
+                  record_count: {type: integer}
+                  coverage_complete: {type: boolean}
+                  has_more: {type: boolean}
+                  retrieval_version: {type: string, enum: [lexical-bm25-v1]}
+                  matches:
+                    type: array
+                    maxItems: 200
+                    description: Ordered primary hits whose cards were admitted; omitted when empty. Additional fields are structural context.
+                    items:
+                      type: object
+                      required: [field_id, kind, score]
+                      properties:
+                        field_id: {type: string}
+                        kind: {type: string, enum: [exact_id, exact_path, exact_key, bm25, substring, browse]}
+                        score: {type: number, minimum: 0, description: Lexical score within its match tier; not confidence or cross-query comparable.}
+                  fields:
+                    type: array
+                    maxItems: 200
+                    items: {$ref: '#/components/schemas/Field'}
+        default: {$ref: '#/components/responses/Error'}
+  /v1/queries/validate:
+    post:
+      operationId: validateQuery
+      summary: Validate a structured plan and bind its current snapshot
+      description: |
+        Checks scan and array-expansion budgets without executing the result query.
+        Exact current/profile byte and array-length totals use transactional
+        collection/cohort summaries when complete. Summary overflow falls back
+        to per-record scans; incomplete profiles force raw array-length preflight.
+        Array costs count every access before record/element filters. These are
+        logical estimates, not hard physical I/O or native-memory bounds.
+        Distinct group count and final response bytes are checked during execution.
+        Parquet mode resolves catalog pointers and whole-file estimates here;
+        ordinary archive availability and row integrity are checked at execution.
+        Exception: incomplete/overflowed array-cost summaries require verified
+        archive reads during validation too, across the full explicit scope before
+        predicates/pruning. Missing/corrupt inputs fail rather than use local copies.
+        The fallback caps its independent file set at 128 and adds three whole-file
+        logical passes to estimated_scan_bytes, reported as estimated_preflight_bytes.
+        preflight_parquet_files reports those files independently of result pruning.
+        Whole-file estimates read persisted canonical payload/metadata byte totals
+        bound to each selected batch, including retained history and the existing
+        per-row allowance. Missing/stale/invalid size metadata fails archive_mismatch;
+        it never becomes a zero estimate. These are not compressed object sizes.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Plan'}
+      responses:
+        '200':
+          description: Pass the returned plan directly to execute.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Validation'}
+        default: {$ref: '#/components/responses/Error'}
+  /v1/queries/execute:
+    post:
+      operationId: executeQuery
+      summary: Revalidate and execute an exact structured query
+      description: |
+        Always checks tenant field ownership, current snapshot, predicate scope,
+        supported value types, and budgets. Returns 409 if a concrete snapshot or
+        catalog version became stale. Omitting aggregate returns full records in
+        record_id order, with truncation reported. Input scan cost is estimated
+        from stored payload sizes plus envelope allowance, not measured physical I/O.
+        Grouping returns all groups or fails (429 budget_exceeded); it never silently
+        returns a top-K subset. Groups sort by count descending, then type and
+        canonical value text ascending, not numeric magnitude. Empty groups/records
+        arrays are omitted. The full serialized response is limited to 4 MiB (413).
+        Default operator mode reads current revisions from published Parquet plus
+        unflushed/staged local rows. Required archive failures return 503 without
+        fallback. Explicit QUERY_READ_MODE=heads selects the local reference route.
+        Query plans cannot set the route or supply physical file paths.
+        Automatic field/file summaries can prune proven-negative files for supported
+        string/boolean equality and exact numeric eq/ne/gt/gte/lt/lte predicates
+        at root scope or within one positive array_any. Numeric bounds retain
+        DECIMAL(38,18) validation requirements. Whole-file summaries cannot prove same-element matching;
+        the exact executor still checks every condition. Negation, array_none,
+        null/missing predicates, and missing or incomplete summaries remain conservative.
+        Only retained candidate files receive archive integrity checks.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Plan'}
+      responses:
+        '200':
+          description: Exact count, complete bounded groups, or bounded records with provenance.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - {$ref: '#/components/schemas/Validation'}
+                  - type: object
+                    properties:
+                      exact: {type: boolean, const: true}
+                      count: {type: integer}
+                      groups:
+                        type: array
+                        maxItems: 1000
+                        items: {$ref: '#/components/schemas/QueryGroup'}
+                      records:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            record_id: {type: string}
+                            revision: {type: integer}
+                            data: {}
+                      truncated: {type: boolean}
+                      elapsed_ms: {type: integer}
+        default: {$ref: '#/components/responses/Error'}
+  /healthz:
+    get:
+      operationId: health
+      responses:
+        '200':
+          description: Process is running.
+  /readyz:
+    get:
+      operationId: readiness
+      responses:
+        '200':
+          description: Local database is reachable. Write acknowledgment is local-volume durable; readiness does not establish archive availability for cold reads.
+        default:
+          $ref: '#/components/responses/Error'
+  /v1/records:
+    put:
+      operationId: putRecord
+      summary: Create or completely replace a record
+      description: |
+        Properties absent from data are removed. Omitted metadata becomes {}.
+        JSON null, arrays, objects, and scalars are accepted as data.
+        Equal canonical data and metadata retain the current revision and snapshot
+        while refreshing last_seen_at and source_observed_at. Observation-only
+        changes do not create revisions. Metadata-only changes create a revision.
+        expected_revision=0 means no prior record or tombstone.
+        Without expected_revision, accepted server order wins. Idempotency replay
+        returns the original response even after a later write or deletion.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PutRequest'
+      responses:
+        '200':
+          description: Replaced or unchanged (or replayed original response).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WriteResult'
+        '201':
+          description: Created or resurrected (or replayed creation).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WriteResult'
+        default:
+          $ref: '#/components/responses/Error'
+  /v1/records/batch:
+    post:
+      operationId: putRecords
+      summary: Atomically apply 1–1000 complete replacements
+      description: |
+        All items commit or none do. Duplicate record IDs are rejected.
+        Each result has the same final tenant snapshot. The entire request body
+        is limited to 8 MiB. The idempotency key applies to the whole batch.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PutBatch'
+      responses:
+        '200':
+          $ref: '#/components/responses/Batch'
+        default:
+          $ref: '#/components/responses/Error'
+  /v1/records/delete:
+    post:
+      operationId: deleteRecord
+      summary: Append a logical tombstone
+      description: |
+        Deleting an unknown ID creates revision 1 as a tombstone. Repeated deletes
+        preserve the tombstone revision. Later PUT resurrects the same identity at
+        the next revision. expected_revision is checked even for repeated deletes.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeleteRequest'
+      responses:
+        '200':
+          description: Record is deleted.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WriteResult'
+        default:
+          $ref: '#/components/responses/Error'
+  /v1/records/delete-batch:
+    post:
+      operationId: deleteRecords
+      summary: Atomically delete 1–1000 identities
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeleteBatch'
+      responses:
+        '200':
+          $ref: '#/components/responses/Batch'
+        default:
+          $ref: '#/components/responses/Error'
+  /v1/records/get:
+    post:
+      operationId: getRecord
+      summary: Retrieve the current non-deleted record
+      description: |
+        Uses operator QUERY_READ_MODE, never a caller-supplied path or read mode.
+        In parquet mode, published payloads come from the exact current archive;
+        pending/staged payloads use the durable local overlay. Verifies identity,
+        uniqueness, actual payload hash, stored hash, exact metadata, revision
+        snapshot, and non-deleted state. Missing/unreadable published files return
+        503 archive_unavailable; mismatched/missing/duplicate rows or invalid
+        pointers return 503 archive_mismatch, without silent local fallback.
+        Missing/deleted current identities return 404 without archive access.
+        One archive is allowed with at most 256 MiB logical retained-revision
+        bytes including history; larger files return 429 budget_exceeded.
+        Size accounting uses persisted batch totals; missing/stale/invalid size
+        metadata returns 503 archive_mismatch without scanning local JSON as fallback.
+        This is not a physical I/O guarantee. Heads mode reads the local payload;
+        heads-only startup/mode switching rejects nonresident current payloads.
+        Response shape and current observation timestamps are unchanged.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [tenant_id, record_id]
+              properties:
+                tenant_id:
+                  $ref: '#/components/schemas/ID'
+                record_id:
+                  $ref: '#/components/schemas/ID'
+      responses:
+        '200':
+          description: Current record, including complete data and metadata.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Record'
+        default:
+          $ref: '#/components/responses/Error'
+  /v1/storage/status:
+    get:
+      operationId: storageStatus
+      summary: Local operator counters for automatic archival
+      description: |
+        Global counters for the local operator, not a tenant-facing API.
+        Maintenance is scheduled automatically; there is no trigger endpoint.
+        Published batches are active archives. Retired batches disappear from this
+        count after atomic replacement publication. Cleanup follows publication
+        and may remain pending across retries without affecting current queries.
+        Compaction and optimizer builds verify published archive inputs into a
+        private temporary copy; missing/corrupt inputs fail without local-payload
+        fallback, with errors in the existing worker status fields. All revisions,
+        including history/tombstones, are checked before publication. Whole-input
+        staging is capped at 256 MiB logical bytes, not physical I/O or native memory.
+        Automatic eviction verifies both published formats before atomically
+        removing redundant head/revision payload copies. Pending/staged payloads
+        and tombstones remain local. PAYLOAD_EVICTION_ENABLED defaults on only in
+        parquet mode; false pauses removal without rehydration. No trigger endpoint.
+      responses:
+        '200':
+          description: Pending revision and archival batch counts.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [pending_revisions, published_batches, pending_batches, last_published_at]
+                properties:
+                  query_read_mode: {type: string, enum: [heads, parquet]}
+                  scheduler:
+                    type: object
+                    description: Process-local counters reset on restart. Active/queued state is captured before this status request enters admission.
+                    properties:
+                      active: {type: string, enum: [idle, foreground, flush, maintenance, optimizer, eviction]}
+                      queued_foreground: {type: integer, minimum: 0, description: Store waiters; HTTP request admission is capped at 128.}
+                      foreground_admitted: {type: integer, minimum: 0}
+                      foreground_canceled: {type: integer, minimum: 0, description: Canceled/expired callers during admission; no later execution from their queue entry.}
+                      foreground_rejected: {type: integer, minimum: 0}
+                      background_admitted: {type: integer, minimum: 0}
+                      background_deferred: {type: integer, minimum: 0, description: Busy-store deferrals retried on later worker ticks.}
+                      optimizer_interruptions: {type: integer, minimum: 0, description: Cooperative interruption requests after the grace period; completion may race with cancellation.}
+                  optimizer:
+                    type: object
+                    description: Automatic bounded membership and exact numeric min/max summaries; configuration is operator-only, with no manual-trigger endpoint.
+                    properties:
+                      enabled: {type: boolean}
+                      tracked_fields: {type: integer, maximum: 128}
+                      summaries: {type: integer, maximum: 256}
+                      usable_summaries: {type: integer, description: Complete stored summaries; retired entries are removed on the next worker pass.}
+                      array_summaries: {type: integer, maximum: 256, description: 'Stored version-2/4 array summaries, including incomplete markers; overlaps numeric_summaries for numeric arrays.'}
+                      numeric_summaries: {type: integer, maximum: 256, description: 'Stored version-3/4 exact numeric bounds, including incomplete markers.'}
+                      queries: {type: integer, description: Cumulative successfully persisted execution observations while enabled.}
+                      files_considered: {type: integer, description: Cumulative candidates across successful observations.}
+                      files_pruned: {type: integer, description: Cumulative files excluded using absence proofs.}
+                      last_error: {type: string}
+                  pending_revisions: {type: integer}
+                  disk:
+                    type: object
+                    description: Native catalog-filesystem and database/WAL measurements. Not a disk quota, recursive size scan, bucket-capacity check, or atomic snapshot. Null means unavailable; an absent WAL is zero. No filesystem paths are exposed.
+                    properties:
+                      applicable: {type: boolean, description: False for in-memory catalogs.}
+                      enabled: {type: boolean}
+                      min_free_bytes: {type: integer, minimum: 0, description: App default 536870912; zero disables guard.}
+                      available_bytes: {type: [integer, 'null'], minimum: 0}
+                      total_bytes: {type: [integer, 'null'], minimum: 0}
+                      below_minimum: {type: boolean, description: False with null available_bytes means unknown, not safe.}
+                      database_file_bytes: {type: [integer, 'null'], minimum: 0}
+                      database_allocated_bytes: {type: [integer, 'null'], minimum: 0}
+                      wal_file_bytes: {type: [integer, 'null'], minimum: 0}
+                      wal_allocated_bytes: {type: [integer, 'null'], minimum: 0}
+                      sample_error: {type: string}
+                  payload_budget:
+                    type: object
+                    description: Global logical resident nontombstone revision payload admission. Usage persists across restart. Excludes head duplicates, metadata, profiles, tombstones, WAL, and temp files; not physical disk usage. Publication alone does not release bytes; eviction and retention do so transactionally.
+                    properties:
+                      enabled: {type: boolean}
+                      limit_bytes: {type: integer, minimum: 0, description: Zero disables admission limits. App default is 268435456.}
+                      used_bytes: {type: integer, minimum: 0}
+                      remaining_bytes: {type: integer, minimum: 0, description: Clamped to zero above limit; zero when disabled.}
+                      at_capacity: {type: boolean, description: Enabled and usage is at least the limit. False does not guarantee a given batch fits.}
+                  payload_residency:
+                    type: object
+                    description: Current local residency, including tombstones. Archived means local payload absent. Revision bytes exclude metadata/head duplicates/profiles and are not physical disk reclamation. Counts/bytes survive restart; last_error does not. Local column scans, not bucket reads.
+                    properties:
+                      resident_heads: {type: integer, minimum: 0}
+                      archived_heads: {type: integer, minimum: 0}
+                      resident_revisions: {type: integer, minimum: 0}
+                      archived_revisions: {type: integer, minimum: 0}
+                      resident_revision_bytes: {type: integer, minimum: 0}
+                      archived_revision_bytes: {type: integer, minimum: 0}
+                      last_error: {type: string}
+                  published_batches: {type: integer}
+                  pending_batches: {type: integer}
+                  last_published_at: {type: [string, 'null']}
+                  maintenance:
+                    type: object
+                    properties:
+                      pending_jobs: {type: integer}
+                      completed_jobs: {type: integer}
+                      expired_revisions: {type: integer, description: Superseded local revisions removed after verified publication.}
+                      expired_payload_bytes: {type: integer, description: 'Logical JSON payload/metadata bytes expired, not measured disk reclamation.'}
+                      deleted_objects: {type: integer, description: Successful exact-object deletion acknowledgments.}
+                      last_attempt: {type: [string, 'null']}
+                      last_success: {type: [string, 'null'], description: Last successful pass; may have had no eligible work.}
+                      last_error: {type: [string, 'null']}
+                      oversized_batches: {type: integer, description: Whole input batches excluded by byte/row limits at the last candidate scan.}
+        default:
+          $ref: '#/components/responses/Error'
+components:
+  parameters:
+    CatalogID:
+      in: path
+      name: id
+      required: true
+      schema: {$ref: '#/components/schemas/ID'}
+    CatalogTenant:
+      in: query
+      name: tenant_id
+      required: true
+      schema: {$ref: '#/components/schemas/ID'}
+    CatalogLimit:
+      in: query
+      name: limit
+      schema: {type: integer, minimum: 0, maximum: 100, default: 50}
+      description: Zero uses the default; response bytes can shorten a page further.
+    CatalogAfter:
+      in: query
+      name: after
+      schema: {type: string, maxLength: 2048}
+      description: Use next_after from the prior page, together with catalog_version; IDs sort lexically.
+    CatalogVersion:
+      in: query
+      name: catalog_version
+      schema: {type: string, maxLength: 128}
+      description: Required with after. Record or catalog mutations invalidate continuation. Versions are not authorization tokens.
+  responses:
+    CatalogMutation:
+      description: |
+        Committed or idempotently replayed catalog mutation. Identical replacement
+        and repeat deletion at the current expected revision are no-ops. Optional
+        idempotency keys occupy a separate tenant-local catalog ledger, capped at
+        1024 keys in this prototype (429 when full); no expiry or key reclamation
+        is implemented. Replays return the original result/version even if stale.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [entry, catalog_version]
+            properties:
+              entry: {$ref: '#/components/schemas/CatalogEntry'}
+              catalog_version: {type: string}
+    CatalogList:
+      description: Active entries only; maximum 256 KiB. Unknown/repeated query parameters are rejected.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [entries, catalog_version]
+            properties:
+              entries: {type: array, maxItems: 100, items: {$ref: '#/components/schemas/CatalogEntry'}}
+              catalog_version: {type: string}
+              next_after: {type: string, description: Omitted on the last page.}
+    Error:
+      description: |
+        400 invalid request/JSON/plan or unsupported operation/type; 404 missing or
+        deleted record/catalog entry; 409 revision, idempotency, catalog_dependency, or stale-snapshot conflict;
+        413 input/result size limit; 429 query budget/file fanout, server_busy, or storage_backpressure;
+        503 timeout, request_canceled, archive_unavailable, archive_mismatch, planner_unavailable,
+        payload_accounting_invalid, disk_pressure, or disk_space_unavailable;
+        500 internal failure.
+        Unknown properties, duplicate keys, excessive structure depth/nodes, and
+        invalid UTF-8 are rejected. Request deadline is 30 seconds. Queue waits
+        observe cancellation/deadlines; already-running native cleanup can outlast
+        a context deadline. A disconnected caller may not receive an error response.
+        Storage backpressure rolls back the entire write batch, including retry
+        metadata; its index identifies the item that exceeded available capacity.
+        Retry-After is guidance, not a capacity guarantee. A batch larger than the
+        entire configured limit requires a higher limit or a smaller atomic batch.
+        Physical disk pressure is separate from logical payload backpressure and
+        rejects record/catalog mutations including deletes and unchanged observations.
+        Exact idempotent replays remain available. Rejected transactions are rolled
+        back, but rollback is not a filesystem allocation reclamation guarantee.
+      headers:
+        Retry-After:
+          description: Returned as 5 (seconds) for storage_backpressure, disk_pressure, or disk_space_unavailable. Clients should back off with jitter; capacity recovery is not guaranteed.
+          schema: {type: string}
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [version, error]
+            properties:
+              version: {type: integer, const: 1}
+              error:
+                type: object
+                required: [code, message]
+                properties:
+                  code: {type: string}
+                  message: {type: string}
+                  index: {type: integer, minimum: 0, description: Zero-based failing batch item.}
+    Batch:
+      description: Atomic batch committed or idempotently replayed.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [results, snapshot_id]
+            properties:
+              snapshot_id: {type: string}
+              results:
+                type: array
+                items:
+                  $ref: '#/components/schemas/WriteResult'
+  schemas:
+    CatalogSelector:
+      type: object
+      additionalProperties: false
+      description: Named scope writes require at least one nonempty list; an empty resolve scope means all tenant data. No SQL or payload predicates yet.
+      properties:
+        collections: {type: array, maxItems: 32, items: {$ref: '#/components/schemas/ID'}}
+        schema_cohort_ids: {type: array, maxItems: 32, items: {$ref: '#/components/schemas/ID'}}
+    DescriptionFieldTarget:
+      type: object
+      additionalProperties: false
+      required: [segments]
+      properties:
+        segments:
+          type: array
+          maxItems: 64
+          description: Canonical path at most 2048 UTF-8 bytes. Array traversal and literal keys are distinct; an empty list targets the root.
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              key: {type: string, description: Literal key, including empty string; NUL rejected.}
+              array: {type: boolean, description: True denotes array traversal and cannot have a nonempty key.}
+    DescriptionBody:
+      type: object
+      additionalProperties: false
+      required: [text]
+      description: Exactly one of tenant_wide=true or nonempty scope_id. Text is contextual data, not an executable instruction or verified fact.
+      properties:
+        tenant_wide: {type: boolean}
+        scope_id: {$ref: '#/components/schemas/ID'}
+        field: {$ref: '#/components/schemas/DescriptionFieldTarget'}
+        text: {type: string, minLength: 1, maxLength: 4096, description: Nonblank; runtime enforces UTF-8 byte length.}
+    CatalogMutationRequest:
+      type: object
+      additionalProperties: false
+      required: [tenant_id, expected_revision]
+      properties:
+        tenant_id: {$ref: '#/components/schemas/ID'}
+        expected_revision: {type: integer, minimum: 0, description: Zero creates a new ID; current positive revision updates/deletes/resurrects.}
+        idempotency_key: {type: string, maxLength: 128}
+    CatalogScopeWrite:
+      type: object
+      additionalProperties: false
+      required: [tenant_id, expected_revision, selector]
+      properties:
+        tenant_id: {$ref: '#/components/schemas/ID'}
+        expected_revision: {type: integer, minimum: 0}
+        idempotency_key: {type: string, maxLength: 128}
+        selector: {$ref: '#/components/schemas/CatalogSelector'}
+    CatalogDescriptionWrite:
+      type: object
+      additionalProperties: false
+      required: [tenant_id, expected_revision, description]
+      properties:
+        tenant_id: {$ref: '#/components/schemas/ID'}
+        expected_revision: {type: integer, minimum: 0}
+        idempotency_key: {type: string, maxLength: 128}
+        description: {$ref: '#/components/schemas/DescriptionBody'}
+    CatalogEntry:
+      type: object
+      required: [tenant_id, id, kind, revision, deleted, updated_at]
+      properties:
+        tenant_id: {$ref: '#/components/schemas/ID'}
+        id: {$ref: '#/components/schemas/ID'}
+        kind: {type: string, enum: [scope, description]}
+        revision: {type: integer, minimum: 1}
+        deleted: {type: boolean}
+        selector: {$ref: '#/components/schemas/CatalogSelector'}
+        description: {$ref: '#/components/schemas/DescriptionBody'}
+        updated_at: {type: string, format: date-time}
+    DescriptionResolution:
+      type: object
+      required: [snapshot_id, catalog_version, record_count, coverage_complete, descriptions, overlaps]
+      properties:
+        snapshot_id: {type: string}
+        catalog_version: {type: string}
+        record_count: {type: integer, minimum: 0}
+        coverage_complete: {type: boolean}
+        descriptions:
+          type: array
+          maxItems: 128
+          items:
+            type: object
+            required: [entry, selector, applicability, matching_records, field_records, binding_status, field_ids]
+            properties:
+              entry: {$ref: '#/components/schemas/CatalogEntry'}
+              selector: {$ref: '#/components/schemas/CatalogSelector'}
+              scope_revision: {type: integer, minimum: 1}
+              applicability: {type: string, enum: [no_matching_records, partial, all_current_records]}
+              matching_records: {type: integer, minimum: 0}
+              field_records: {type: integer, minimum: 0}
+              binding_status: {type: string, enum: [not_applicable, unresolved, observed, partially_observed, incomplete_catalog]}
+              field_ids: {type: array, items: {type: string}}
+        overlaps:
+          type: array
+          description: Pairs of description IDs whose applicability overlaps; no semantic-conflict inference.
+          items: {type: array, minItems: 2, maxItems: 2, items: {type: string}}
+    PlannerRequest:
+      type: object
+      additionalProperties: false
+      required: [tenant_id, question]
+      properties:
+        tenant_id: {$ref: '#/components/schemas/ID'}
+        question: {type: string, minLength: 1, maxLength: 2048, description: Nonblank; runtime enforces a 2048 UTF-8 byte limit.}
+        scope: {$ref: '#/components/schemas/Plan/properties/scope'}
+        limits: {$ref: '#/components/schemas/Plan/properties/limits'}
+    PlannerContext:
+      type: object
+      required: [version, question, scope, coverage_complete, candidates_truncated, fields, require_aggregate]
+      properties:
+        version: {type: string, const: constrained-planner-v3}
+        question: {type: string}
+        require_aggregate: {type: boolean, description: Server-derived narrow English count cue. Forbids records selection but does not determine parent versus element versus group counts.}
+        scope: {$ref: '#/components/schemas/Plan/properties/scope'}
+        coverage_complete: {type: boolean}
+        candidates_truncated: {type: boolean}
+        fields:
+          type: array
+          maxItems: 64
+          items:
+            type: object
+            required: [field_id, schema_cohort_id, path, array_depth, types, unsupported_numeric_values]
+            properties:
+              field_id: {type: string}
+              schema_cohort_id: {type: string}
+              path: {type: string}
+              parent_array_field_id: {type: string}
+              array_depth: {type: integer}
+              types: {type: array, items: {type: string}}
+              unsupported_numeric_values: {type: boolean}
+        descriptions:
+          type: array
+          maxItems: 16
+          description: Optional untrusted contextual claims covering the whole declared query scope; maximum 8 KiB encoded. References are local to this envelope, not catalog IDs.
+          items:
+            type: object
+            required: [reference, revision, text, field_ids, binding_status, matching_records, field_records]
+            properties:
+              reference: {type: string}
+              revision: {type: integer, minimum: 1}
+              scope_revision: {type: integer, minimum: 1}
+              text: {type: string, maxLength: 4096}
+              field_path: {type: string}
+              field_ids: {type: array, items: {type: string}}
+              binding_status: {type: string, enum: [not_applicable, observed, partially_observed]}
+              matching_records: {type: integer, minimum: 0}
+              field_records: {type: integer, minimum: 0}
+    PlannerResult:
+      type: object
+      required: [planner_version, status, context]
+      description: Planned requires validation; abstained omits validation and supplies a reason.
+      properties:
+        planner_version: {type: string, const: constrained-planner-v3}
+        status: {type: string, enum: [planned, abstained]}
+        reason: {type: string, enum: [ambiguous_request, unsupported_request, insufficient_context, invalid_proposal, unknown_candidate, result_domain_mismatch, ungrounded_number]}
+        clarification: {type: string, maxLength: 512}
+        context: {$ref: '#/components/schemas/PlannerContext'}
+        validation: {$ref: '#/components/schemas/Validation'}
+    QueryGroup:
+      type: object
+      required: [key, count]
+      properties:
+        count: {type: integer, minimum: 1}
+        key:
+          type: object
+          required: [type]
+          description: |
+            Missing has type=missing and no value. Null has type=null and value=null.
+            Other keys have a value matching their declared scalar type. Numeric
+            keys preserve canonical exact JSON tokens (including large exponents);
+            clients should not deserialize them through float64 if precision matters.
+          properties:
+            type: {type: string, enum: [missing, 'null', string, number, boolean]}
+            value: {type: [string, number, boolean, 'null']}
+    Aggregate:
+      type: object
+      additionalProperties: false
+      required: [op]
+      description: |
+        record_count counts parents once. element_count counts matching elements,
+        including duplicates. group_records groups parents by one root-scope scalar;
+        group_array_elements groups one array's matching elements by a scalar child
+        (or the primitive element itself). Plan where selects parents; aggregate
+        where selects elements independently, with all predicates on the same element.
+        Missing and null group keys are distinct; no scalar type coercion occurs.
+        Grouping requires complete catalog coverage and rejects a path with any
+        object/array values, conservatively across the tenant even with a narrow scope.
+        Numeric grouping uses canonical exact text without DECIMAL range restrictions.
+      properties:
+        op: {type: string, enum: [record_count, element_count, group_records, group_array_elements]}
+        array_field_id: {type: string}
+        group_field_id: {type: string}
+        where: {$ref: '#/components/schemas/Predicate'}
+      oneOf:
+        - properties:
+            op: {const: record_count}
+          not:
+            anyOf:
+              - required: [array_field_id]
+              - required: [group_field_id]
+              - required: [where]
+        - properties:
+            op: {const: element_count}
+          required: [array_field_id]
+          not: {required: [group_field_id]}
+        - properties:
+            op: {const: group_records}
+          required: [group_field_id]
+          not:
+            anyOf:
+              - required: [array_field_id]
+              - required: [where]
+        - properties:
+            op: {const: group_array_elements}
+          required: [array_field_id, group_field_id]
+    Field:
+      type: object
+      properties:
+        field_id: {type: string, description: Opaque tenant/cohort/path identifier.}
+        schema_cohort_id: {type: string}
+        path: {type: string, description: 'Escaped logical path, with [*] only for array traversal.'}
+        segments:
+          type: array
+          items:
+            type: object
+            properties:
+              key: {type: string}
+              array: {type: boolean}
+        parent_array_field_id: {type: string}
+        array_depth: {type: integer}
+        record_count: {type: integer, description: Distinct current records containing this field in this cohort.}
+        occurrences: {type: integer, description: Includes repeated array elements.}
+        types:
+          type: object
+          additionalProperties: {type: integer}
+        unsupported_numeric_values: {type: integer}
+    Plan:
+      type: object
+      additionalProperties: false
+      required: [plan_version, tenant_id]
+      properties:
+        plan_version: {type: integer, const: 1}
+        tenant_id: {$ref: '#/components/schemas/ID'}
+        snapshot_id: {type: string, description: Omit or use current to bind now; a concrete stale snapshot is rejected.}
+        catalog_version: {type: string}
+        scope:
+          type: object
+          additionalProperties: false
+          properties:
+            collections: {type: array, maxItems: 32, items: {type: string}}
+            schema_cohort_ids: {type: array, maxItems: 32, items: {type: string}}
+        where: {$ref: '#/components/schemas/Predicate'}
+        aggregate: {$ref: '#/components/schemas/Aggregate'}
+        limits:
+          type: object
+          additionalProperties: false
+          properties:
+            max_rows: {type: integer, minimum: 0, maximum: 1000, default: 100}
+            max_scan_bytes: {type: integer, minimum: 0, maximum: 268435456, default: 67108864}
+            max_groups: {type: integer, minimum: 0, maximum: 1000, default: 100, description: 'Maximum distinct groups; excess fails during execution, not truncation. Independent of max_rows.'}
+            max_array_elements: {type: integer, minimum: 0, maximum: 1000000, default: 100000, description: 'Scoped array lengths summed per quantifier/element aggregate before filters. Zero selects the default.'}
+    Predicate:
+      type: object
+      additionalProperties: false
+      oneOf:
+        - required: [and]
+        - required: [or]
+        - required: [not]
+        - required: [field_id, op]
+        - required: [array_any]
+        - required: [array_none]
+      description: |
+        Exactly one form: and/or/not, field_id+op, array_any, or array_none.
+        Boolean groups have 1..32 nonnull children; at most 128 predicate nodes
+        and 16 nesting levels. Comparisons take a scalar value; presence/null/
+        empty checks take no value. All leaf predicates return false for incompatible
+        types; numeric strings are not coerced. Missing is distinct from null.
+        array_any/array_none require an actual array (false for missing/null);
+        not(array_any) therefore differs from array_none for missing/null arrays.
+        Conditions inside one array quantifier apply to the same element.
+        Nested array quantifiers are unsupported. Exact numeric comparisons require
+        complete catalog coverage and DECIMAL(38,18)-representable numeric values
+        at the path, otherwise the plan is rejected rather than rounded.
+        Numeric array execution pairs payload and exact numeric companion elements
+        by ordinal; absent numeric values never shift or remove payload elements.
+        Independent scopes still count separately against the pre-filter array budget.
+        array_length_eq/ne/gt/gte/lt/lte require a nonnegative integer value fitting
+        int64; all return false for missing/null/nonarrays. Duplicates and null
+        elements contribute to length. Length checks do not unnest array elements.
+      properties:
+        and: {type: array, minItems: 1, maxItems: 32, items: {$ref: '#/components/schemas/Predicate'}}
+        or: {type: array, minItems: 1, maxItems: 32, items: {$ref: '#/components/schemas/Predicate'}}
+        not: {$ref: '#/components/schemas/Predicate'}
+        field_id: {type: string}
+        op: {type: string, enum: [eq, ne, gt, gte, lt, lte, exists, missing, is_null, is_not_null, array_is_empty, array_length_eq, array_length_ne, array_length_gt, array_length_gte, array_length_lt, array_length_lte]}
+        value: {type: [string, number, boolean]}
+        array_any: {$ref: '#/components/schemas/ArrayPredicate'}
+        array_none: {$ref: '#/components/schemas/ArrayPredicate'}
+    ArrayPredicate:
+      type: object
+      additionalProperties: false
+      required: [array_field_id, where]
+      properties:
+        array_field_id: {type: string}
+        where: {$ref: '#/components/schemas/Predicate'}
+    Validation:
+      type: object
+      properties:
+        plan: {$ref: '#/components/schemas/Plan'}
+        execution_route: {type: string, enum: [duckdb-current-heads, duckdb-parquet-overlay]}
+        parquet_files: {type: integer, minimum: 0, maximum: 128, description: Candidate files retained after conservative pruning.}
+        parquet_files_considered: {type: integer, minimum: 0, maximum: 4096, description: Published files referenced by current records in explicit scope before pruning.}
+        parquet_files_pruned: {type: integer, minimum: 0, maximum: 4096, description: Files excluded by complete version-compatible membership summaries.}
+        overlay_records: {type: integer, minimum: 0, description: Unflushed or staged current records in explicit scope in Parquet mode; zero in heads mode.}
+        estimated_archive_bytes: {type: integer, minimum: 0, description: One whole-file logical estimate including retained historical rows; not measured or compressed I/O.}
+        estimated_preflight_bytes: {type: integer, minimum: 0, description: Additional three-pass whole-file logical cost for unpruned archive array preflight; omitted when zero.}
+        preflight_parquet_files: {type: integer, minimum: 0, maximum: 128, description: Unpruned files required by array-cost fallback independently of result pruning; omitted when zero.}
+        estimated_scan_bytes: {type: integer, description: Current payload/profile estimate plus twice estimated_archive_bytes plus estimated_preflight_bytes when present.}
+        estimated_array_elements: {type: integer, description: Conservative expansion estimate before predicates; repeated operations count again.}
+    ID:
+      type: string
+      minLength: 1
+      maxLength: 2048
+      description: Opaque nonblank identifier, at most 2048 UTF-8 bytes, no NUL. Slashes and punctuation are allowed.
+    PutItem:
+      type: object
+      additionalProperties: false
+      required: [record_id, data]
+      properties:
+        record_id:
+          $ref: '#/components/schemas/ID'
+        data:
+          description: Complete arbitrary JSON value, at most 1 MiB before canonicalization. Object keys are unique; nesting at most 64 levels and structure at most 100000 nodes including the request envelope.
+        metadata:
+          type: object
+          description: Optional complete metadata object, at most 16 KiB. Omission clears previous metadata.
+          additionalProperties: true
+        source_observed_at: {type: string, format: date-time}
+        expected_revision: {type: integer, minimum: 0}
+    DeleteItem:
+      type: object
+      additionalProperties: false
+      required: [record_id]
+      properties:
+        record_id:
+          $ref: '#/components/schemas/ID'
+        expected_revision: {type: integer, minimum: 0}
+    PutRequest:
+      # Inline properties keep strict additionalProperties compatible with composition.
+      type: object
+      additionalProperties: false
+      required: [tenant_id, record_id, data]
+      properties:
+        tenant_id: {$ref: '#/components/schemas/ID'}
+        record_id: {$ref: '#/components/schemas/ID'}
+        data: {$ref: '#/components/schemas/PutItem/properties/data'}
+        metadata: {$ref: '#/components/schemas/PutItem/properties/metadata'}
+        source_observed_at: {type: string, format: date-time}
+        expected_revision: {type: integer, minimum: 0}
+        idempotency_key: {type: string, maxLength: 2048}
+    DeleteRequest:
+      type: object
+      additionalProperties: false
+      required: [tenant_id, record_id]
+      properties:
+        tenant_id: {$ref: '#/components/schemas/ID'}
+        record_id: {$ref: '#/components/schemas/ID'}
+        expected_revision: {type: integer, minimum: 0}
+        idempotency_key: {type: string, maxLength: 2048}
+    PutBatch:
+      type: object
+      additionalProperties: false
+      required: [tenant_id, records]
+      properties:
+        tenant_id: {$ref: '#/components/schemas/ID'}
+        records:
+          type: array
+          minItems: 1
+          maxItems: 1000
+          items: {$ref: '#/components/schemas/PutItem'}
+        idempotency_key: {type: string, maxLength: 2048}
+    DeleteBatch:
+      type: object
+      additionalProperties: false
+      required: [tenant_id, records]
+      properties:
+        tenant_id: {$ref: '#/components/schemas/ID'}
+        records:
+          type: array
+          minItems: 1
+          maxItems: 1000
+          items: {$ref: '#/components/schemas/DeleteItem'}
+        idempotency_key: {type: string, maxLength: 2048}
+    WriteResult:
+      type: object
+      required: [tenant_id, record_id, status, revision, snapshot_id]
+      properties:
+        tenant_id: {type: string}
+        record_id: {type: string}
+        status: {type: string, enum: [created, replaced, unchanged, deleted]}
+        revision: {type: integer, minimum: 1}
+        snapshot_id: {type: string, description: 'Tenant-local monotonically increasing decimal sequence, opaque to callers.'}
+        payload_hash: {type: string, description: 'SHA-256 of canonical data, omitted for tombstones.'}
+    Record:
+      type: object
+      required: [tenant_id, record_id, revision, data, metadata, deleted, snapshot_id, first_seen_at, last_seen_at, updated_at]
+      properties:
+        tenant_id: {type: string}
+        record_id: {type: string}
+        revision: {type: integer}
+        payload_hash: {type: string}
+        data: {}
+        metadata: {type: object}
+        deleted: {type: boolean, const: false}
+        snapshot_id: {type: string}
+        first_seen_at: {type: string, format: date-time}
+        last_seen_at: {type: string, format: date-time}
+        updated_at: {type: string, format: date-time}
+        source_observed_at: {type: string, format: date-time}

@@ -1,0 +1,93 @@
+{
+  "date": "2026-11-05",
+  "gate": "P4.V step 5: guarded large-footer MinIO/Iceberg host",
+  "outcome": "PASS ordinary and repair host publication plus existing small-footer deployment-command replay",
+  "production_image": "count-pipeline-deployment:local@sha256:d2e3b284f17cc655284e33888eac5bda4e523b9915aad31027b5c65cb7c96743",
+  "test_image": "count-runtime-test:local@sha256:d3dda5ae7ee94e147776f021035fe3221b7f53b14cfe69b814c0c08cf4745422",
+  "fixture": {
+    "file": "internal/lakerecords/count_summary_large_footer_iceberg_test.go",
+    "source_files": 2,
+    "rows_per_file": 256,
+    "groups_per_file": 32,
+    "footer_bytes": [1116505, 1116511],
+    "source_bytes": [3295061, 3295063],
+    "construction": "Real Arrow Parquet, eight rows per group, genuine string statistics. Register files unchanged through the existing Iceberg bulk registrar; then update and position-delete records. No padded metadata or lowered footer cap.",
+    "oracle": "Independent generated record/value occurrence map, first checked against the pinned DuckDB Iceberg scan, then checked against published value measures and overlap",
+    "guard_against_false_pass": "Assert exactly two durable ready footer indexes after export and before source release"
+  },
+  "ordinary": {
+    "test": "TestCountSummaryLargeFooterEnrolledHost",
+    "elapsed_seconds": 30.36,
+    "exact_values_memberships_occurrences": [59, 503, 1050],
+    "exact_overlap": 59,
+    "peak_children": 2,
+    "peak_child_bytes": 33886208,
+    "peak_registrar_bytes": 22269952,
+    "repair_children": 0,
+    "registration_calls": 7
+  },
+  "repair": {
+    "test": "TestCountSummaryLargeFooterEnrolledRepairHost",
+    "elapsed_seconds": 59.83,
+    "exact_values_memberships_occurrences": [59, 503, 1050],
+    "exact_overlap": 59,
+    "peak_children": 2,
+    "peak_child_bytes": 21647360,
+    "peak_registrar_bytes": 20729856,
+    "repair_children": 65,
+    "registration_calls": 6
+  },
+  "controls_passed_both_arms": [
+    "Automatic source enrollment and durable footer preparation; no seeded physical inventory",
+    "Entire host stopped and recreated during processing",
+    "Foreground Iceberg writes and pinned-source reads continue",
+    "Original row coordinates survive updates and position deletes",
+    "No partially published generation; pre-commit and post-commit lost acknowledgments recover",
+    "Protected old reader survives publication; source retention releases only afterward",
+    "At most two child processes; every measured child below unchanged 384-MiB ceiling"
+  ],
+  "operator_regression": {
+    "test": "TestCountSummaryDeploymentOperator",
+    "elapsed_seconds": 3.39,
+    "exact_values_memberships_occurrences": [59, 125, 264],
+    "same_generation_on_replay": true,
+    "leaked_registrar_uses": 0,
+    "scope": "Existing small-footer supervised command, not an additional large-footer operator arm"
+  },
+  "resource_limits": {
+    "container_cpus": 2,
+    "container_memory_bytes": 2147483648,
+    "container_peak_bytes": 219815936,
+    "memory_max_events": 0,
+    "oom_events": 0,
+    "oom_kills": 0,
+    "child_memory_bytes": 402653184,
+    "footer_selected_view_bytes": 1048576,
+    "page_header_bytes": 65536,
+    "limits_raised": false
+  },
+  "fixture_development_failures": [
+    "First launcher omitted delegated tasks cgroup; stopped immediately and corrected to production entrypoint delegation. No production change.",
+    "Initial eight-group fixture with 64-KiB strings passed ordinary publication but exceeded the separate 64-KiB page-header admission during repair. Preserved that bound; final fixture uses more groups with 16-KiB strings. Oversized-page-header support is not claimed."
+  ],
+  "reproduction": {
+    "context": "colima-json-capacity",
+    "services": "tests/lakecontract/compose.count-summary-tasks.yaml inventory profile, using installed count-capacity-postgres:local and minio/minio:RELEASE.2025-04-22T22-12-26Z images",
+    "production_build": "docker --context colima-json-capacity build --network=none -f tests/lakecontract/Dockerfile.collections -t count-pipeline-deployment:local .",
+    "test_build": "docker --context colima-json-capacity build --network=none -f tests/lakecontract/Dockerfile.count-runtime-test -t count-runtime-test:local .",
+    "runtime": "Private cgroup namespace, privileged disposable container without host mounts, two CPUs, 2-GiB memory and memory+swap; enable cpu/memory/pids on root and tasks after moving test process to supervisor",
+    "test_command": "/tmp/count-runtime.test -test.run='^TestCountSummary(LargeFooterEnrolled(Repair)?Host|DeploymentOperator)$' -test.v -test.timeout=12m",
+    "environment": "COUNT_TASK_CONTROL_TEST=1; fixture PostgreSQL DSN and MinIO/Lakekeeper endpoints; COUNT_TASK_CGROUP_TEST=/sys/fs/cgroup/tasks; worker/registrar/operator paths from production image; LAKE_EXTENSION_DIRECTORY=/opt/duckdb/extensions; GOMAXPROCS=2. Bootstrap the disposable Lakekeeper once, not before every test."
+  },
+  "regression": {
+    "native_footer_selection": "PASS",
+    "vet_three_affected_packages": "PASS",
+    "full_packages": "PASS: lakerecords 57.621s, countworker 0.757s, collectionhost 0.903s; -p 2 -count=1",
+    "all_packages_compile": "PASS: go test -p 2 ./... -run '^$'",
+    "environment_recovery": "Initial full regression hit local disk exhaustion; cleared only disposable /tmp/json-storage-go-cache, recovering 30 GiB. Rerun needed local httptest listener permission and passed. No source or retained corpus deleted."
+  },
+  "remaining": "Resume the same retained AWS readiness/exact-pair request, then the frozen 17-question/oracle/replay exit. Default activation remains gated.",
+  "isolated_local_services_stopped_after_gate": true,
+  "aws_resources_started": false,
+  "model_calls": 0
+}

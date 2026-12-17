@@ -1,0 +1,70 @@
+{
+  "date": "2026-10-13",
+  "gate": "P3.S3/P3.S4 named-target discovery correction",
+  "baseline": "questions-growth-2026-10-13.json",
+  "hypothesis": "Exact published collection identity resolution removes substring-page displacement and enables bounded approved-neighbor preparation, recovering supported availability without weakening ambiguity or execution checks",
+  "changes": [
+    "CollectionSearch exact_collection is case-sensitive, excludes substring filters/cursors, and uses the existing tenant/namespace identity index",
+    "Provider-neutral resolve decision routes through the existing catalog port and records exact lookup in discovery.searches",
+    "Approved relationship endpoints use the same exact identity lookup instead of a limited substring page",
+    "Resolution discovers metadata only; existing readiness/source/generation/meaning fences, selection and exact query validation remain authoritative"
+  ],
+  "protocol": {
+    "source": "questions_growth_test.go",
+    "unchanged_sha256": "78b0b682d6d572e9a2e4cbdcde2c941d332bda5780a7fa3ac38d664476c4d16c",
+    "stages": [10, 100],
+    "records_per_collection": 3,
+    "questions": 7,
+    "supported_questions": 5,
+    "required_refusals": 2,
+    "repetitions_per_stage": 2,
+    "model": "gpt-5.4-2026-03-05",
+    "reasoning": "medium",
+    "output_tokens": 4096,
+    "provider_timeout_seconds": 28,
+    "request_deadline_seconds": 30,
+    "acceptance": "All 28 trials pass: 20 exact supported answers with correct scope/raw bytes/integer aggregate/query replay plus eight correct required refusals; supported refusal, timeout or wrong accepted answer fails",
+    "bounded_attempts": "One corrective live suite with the existing two independent requests per case/stage; no automatic retries. On failure inspect the retained trace and state a new specific hypothesis before another run.",
+    "classification": "Development regression of previously observed questions, not fresh held-out evidence"
+  },
+  "live": {
+    "status": "passed",
+    "log": "questions-growth-live-exact-2026-10-13.log",
+    "exit_code": 0,
+    "duration_seconds": 325.72,
+    "growth_seed_ms": 63183,
+    "passed": 28,
+    "trials": 28,
+    "supported_exact": 20,
+    "supported_trials": 20,
+    "required_refusals_correct": 8,
+    "wrong_accepted_answers": 0,
+    "supported_refusals": 0,
+    "timeouts": 0,
+    "stages": [
+      {"collections": 10, "supported_exact": 10, "supported_trials": 10, "required_refusals_correct": 4, "model_calls": 26, "accepted_latency_ms_range": [6845, 12683], "all_trial_latency_median_ms": 10221.5, "all_trial_latency_p95_ms": 12683, "input_tokens": 80904, "output_tokens": 6962, "max_context_bytes": 9284},
+      {"collections": 100, "supported_exact": 10, "supported_trials": 10, "required_refusals_correct": 4, "model_calls": 26, "accepted_latency_ms_range": [6469, 15219], "all_trial_latency_median_ms": 9734.5, "all_trial_latency_p95_ms": 15219, "input_tokens": 81812, "output_tokens": 7067, "max_context_bytes": 9284}
+    ],
+    "previous_failures": "At 100, both repair-array, museum-compound-sum and named-zero repetitions now answer exactly and replay. Every supported case uses two model calls. Compound sum takes 12035 and 15219 ms instead of timing out at 30 seconds.",
+    "decision": "The reproduced named-target availability failure is fixed on this regression. Extend catalog breadth and fresh semantic scope coverage next; do not generalize exact identity resolution into a guarantee of unnamed-collection recall."
+  },
+  "regressions": {
+    "unit_race": "API, catalog, PostgreSQL adapter, lake record adapter, model transport, host and query packages pass",
+    "catalog_integration": "1004-entry SQL paging/name/path/exact identity/isolation checks and real API navigation pass; catalog-only population is not 1004 populated bucket collections",
+    "safety": "Exact miss cannot select an invented scope; case-sensitive miss can recover through substring search; malformed returned ID/continuation, stale generation and repeated resolution are rejected"
+  },
+  "scripted_growth": {"status": "passed", "passed": 28, "trials": 28, "exit_code": 0, "log": "questions-growth-scripted-exact-2026-10-13.log", "classification": "Preserves ordinary substring cursor navigation and exact bucket execution; not model accuracy"},
+  "additional_regression_findings": {
+    "discovery_and_handoff": "Eight existing scripted cases pass, including exhaustive/ambiguous/missing refusals, branch and true-zero queries",
+    "parallel_startup_failure": {
+      "test": "TestLakeCollectionNavigationHTTP",
+      "result": "ERROR: deadlock detected (SQLSTATE 40P01) during queueFixture initialization, before the API assertions",
+      "time_utc": "2026-10-13 20:22:35.043",
+      "postgres_evidence": "Process 2131 waited for AccessExclusiveLock on relation 22042, blocked by 2117; process 2117 waited for RowExclusiveLock on relation 22053, blocked by 2131. Startup statement: ALTER TABLE lake_admission.collections ADD COLUMN IF NOT EXISTS retention_generation BIGINT; ALTER TABLE lake_admission.query_scopes ADD COLUMN IF NOT EXISTS protect_mutations BOOLEAN NOT NULL DEFAULT false; CREATE TABLE IF NOT EXISTS lake_admission.mutation_uses (...); ALTER TABLE lake_admission.mutation_uses ADD COLUMN IF NOT EXISTS owner TEXT; CREATE INDEX IF NOT EXISTS lake_mutation_owner (...). Concurrent statement: UPDATE lake_admission.query_pins SET until_at='-infinity' WHERE namespace=$1 AND scope=$2 AND token=$3.",
+      "context": "The agent overlapped the supplemental catalog/discovery test process with the scripted growth suite. The live-model suite had already completed successfully. Shared physical DDL locks cross fixture namespaces.",
+      "decision": "Run the affected API test once in isolation after both processes exit. This isolates identity-lookup regression from initialization contention; it does not fix or qualify concurrent startup. Keep migration/startup contention as a release-hardening issue, without diverting this discovery correction into storage work.",
+      "isolated_rerun": "PASS TestLakeCollectionNavigationHTTP (2.48s), exit 0; exact identity, case-sensitive miss, authenticated tenant isolation, ordinary paging, restart and replacement assertions pass. No production code changed for rerun."
+    }
+  },
+  "limits": "Retains baseline fixture limitations: small physical data volume, templated distractors, supplied approved relationships, no concurrent mutation/load/resource-add or local-model qualification. Generic semantic discovery remains separate from exact identity lookup."
+}

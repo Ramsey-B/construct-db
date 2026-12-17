@@ -1,0 +1,36 @@
+{
+  "version": "field-value-fv2-control-evidence-v1",
+  "date": "2026-10-24",
+  "gate": "FV2 partial: durable scheduling and bounded claims",
+  "status": "pass",
+  "tests": [
+    "TestFieldValueWorkCoalescesPublishedChanges",
+    "TestLakeFieldValueFV2PublicationSchedules"
+  ],
+  "environment": "local PostgreSQL control plane in the lake-contract Docker network",
+  "observations": {
+    "publication_and_schedule_share_transaction": true,
+    "actual_admission_publication_schedules_work": true,
+    "initial_backfill_is_explicit": true,
+    "repeated_record_replacements_coalesce_to_latest_revision": true,
+    "noop_after_enrollment_advances_generation": false,
+    "rolled_back_publication_leaks_work": false,
+    "claim_is_lease_fenced": true,
+    "duplicate_claim_during_lease": false,
+    "released_claim_is_reclaimable": true,
+    "incremental_change_page_limit": 128,
+    "bulk_values_in_postgresql": false
+  },
+  "integrated_publication_result": {
+    "admitted_receipts": 3,
+    "changed_physical_revisions": 2,
+    "scheduled_generations": 2,
+    "coalesced_change_rows": 1,
+    "latest_payload_revision": 2,
+    "exact_byte_noop_generations": 0
+  },
+  "limits": [
+    "This proves control scheduling, not protected source-cut extraction or coverage publication.",
+    "The autonomous field-occurrence worker and crash-safe bucket/control handoff remain open FV2 work."
+  ]
+}

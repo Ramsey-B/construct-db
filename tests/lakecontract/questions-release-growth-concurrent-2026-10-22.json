@@ -1,0 +1,125 @@
+{
+  "date": "2026-10-22",
+  "gate": "P3.S4 concurrent-write adversarial catalog-growth relationship readiness",
+  "decision": "model_free_concurrent_catalog_growth_passes_on_declared_shared_capacity_profile",
+  "sources": {
+    "test": "tests/lakecontract/questions_release_holdout_test.go",
+    "test_sha256": "0ae9e1594b196f5b756d538d5b5896aba46ad27380ea01e11a0e44821a617f88",
+    "harness": "tests/lakecontract/questions_inferred_discovery_test.go",
+    "harness_sha256": "a97403f41630fa0a0ec2a49d150ca1b890c4cefcc7219cdb8b3b2c0417f90ea6",
+    "protocol": "tests/lakecontract/questions-release-growth-concurrent-protocol-2026-10-22.json",
+    "protocol_sha256": "feff1b89fc3fc3c7a3038aab2561b97ab66ac2ea726bef98222c938beb1dfcae",
+    "capacity_protocol": "tests/lakecontract/questions-release-growth-concurrent-capacity-protocol-2026-10-22.json",
+    "capacity_protocol_sha256": "6bab155b546e18d1f08a5b1d0b33729d792b271f8edd4a640533d3d4e124c7cb",
+    "compose_overlay": "tests/lakecontract/compose.concurrent-growth.yaml",
+    "compose_overlay_sha256": "097054958810bca81a19c6917d43ab84c11dad14c9d623201ad8561537f1af72",
+    "policy_digest": "bf85203cabd19e7358019da2ced4c03af886b97e0d2b223bd882ecc1fcad6cd4"
+  },
+  "fixed_contract": {
+    "placement": "late-interleaved-v1",
+    "core_positions_at_1000": [750, 875, 937, 999],
+    "relationship_workers": 2,
+    "workers_started": "before the first collection write",
+    "readiness_deadline_after_final_publication_seconds": 60,
+    "per_domain_useful_edges": 3,
+    "per_domain_rejected_noise_edges": 3,
+    "model_calls": 0,
+    "storage": "local MinIO/S3-compatible bucket with Iceberg/Parquet publication"
+  },
+  "diagnostic_100_collection_security": [
+    {
+      "profile": "workers after publication; application 2 CPU, MinIO 0.5 CPU, PostgreSQL 0.5 CPU",
+      "publication_ms": 29803,
+      "ready_ms": 40085,
+      "useful": "3/3",
+      "noise_rejected": "3/3",
+      "role": "unchanged scheduling control"
+    },
+    {
+      "profile": "workers during publication; application 2 CPU, MinIO 0.5 CPU, PostgreSQL 0.5 CPU",
+      "publication_ms": 106139,
+      "ready_ms": 106840,
+      "useful": "3/3",
+      "noise_rejected": "3/3",
+      "result": "correctness pass; efficiency failure at 3.561x control publication time"
+    },
+    {
+      "profile": "workers during publication; application 4 CPU, MinIO 0.5 CPU, PostgreSQL 0.5 CPU",
+      "publication_ms": 96903,
+      "ready_ms": 97281,
+      "useful": "3/3",
+      "noise_rejected": "3/3",
+      "result": "capacity threshold failed; only 8.7% faster than concurrent baseline"
+    },
+    {
+      "profile": "workers during publication; application 4 CPU, MinIO 2 CPU, PostgreSQL 1 CPU",
+      "publication_ms": 45307,
+      "ready_ms": 45525,
+      "useful": "3/3",
+      "noise_rejected": "3/3",
+      "result": "capacity threshold passed; 57.3% faster than concurrent baseline and 53.2% faster than the application-only arm"
+    }
+  ],
+  "growth_1000": [
+    {
+      "domain": "security",
+      "warehouse": "preflight_1792712347195798904",
+      "publication_ms": 427696,
+      "ready_ms": 427905,
+      "first_usable_after_publication_ms": 4,
+      "peak_active_queue_age_ms": 420376,
+      "max_completed_job_age_ms": 17102,
+      "useful": "3/3",
+      "noise_rejected": "3/3"
+    },
+    {
+      "domain": "commerce",
+      "warehouse": "preflight_1792712779261827282",
+      "publication_ms": 494287,
+      "ready_ms": 494523,
+      "first_usable_after_publication_ms": 4,
+      "peak_active_queue_age_ms": 485567,
+      "max_completed_job_age_ms": 20001,
+      "useful": "3/3",
+      "noise_rejected": "3/3"
+    },
+    {
+      "domain": "research",
+      "warehouse": "preflight_1792713276132296701",
+      "publication_ms": 505999,
+      "ready_ms": 506862,
+      "first_usable_after_publication_ms": 3,
+      "peak_active_queue_age_ms": 498023,
+      "max_completed_job_age_ms": 22234,
+      "useful": "3/3",
+      "noise_rejected": "3/3"
+    }
+  ],
+  "aggregate": {
+    "collections_published_while_workers_active": 3000,
+    "useful_edges_executable": "9/9",
+    "noise_edges_rejected": "9/9",
+    "publication_seconds_range": [427.696, 505.999],
+    "new_collections_per_second_range": [1.976, 2.338],
+    "final_readiness_after_publication_ms_range": [209, 863],
+    "test_side_retries": 0
+  },
+  "point_in_time_resource_sample": {
+    "when": "during the 1000-collection security publication",
+    "application_cpu_percent": 82.06,
+    "application_memory": "142.6 MiB / 2 GiB",
+    "postgres_cpu_percent": 102.15,
+    "postgres_memory": "185.3 MiB / 512 MiB",
+    "minio_cpu_percent": 12.59,
+    "minio_memory": "318.2 MiB / 512 MiB",
+    "interpretation": "PostgreSQL was saturated at its one-CPU quota in this sample; application and MinIO CPU were not. This is one attribution sample, not whole-run CPU accounting."
+  },
+  "interpretation": [
+    "Automatic relationship recall and boolean/noise rejection survive real bucket-backed catalog publication with discovery active, including late collection placement, arrays and non-ID associations.",
+    "Added capacity materially improves concurrent publication without changing semantics, demonstrating expandable throughput at the tested rung. Application CPU alone was insufficient; shared MinIO/PostgreSQL capacity was required.",
+    "The 1000-collection runs are approximately linear in collection count on the declared profile, but onboarding throughput remains control-plane bound and is not a production sizing claim.",
+    "Peak active queue age grows with the finite publication interval because early low-signal work remains pending while new work arrives. Required late relationships still become executable by final publication, but sustained low-signal fairness remains open.",
+    "This gate overlaps collection writes and autonomous metadata discovery. It does not yet keep record replacements active while natural-language questions execute; that exact-answer/replay arm is next.",
+    "The fixtures are physically small. Nothing here establishes 50-TB scan throughput."
+  ]
+}

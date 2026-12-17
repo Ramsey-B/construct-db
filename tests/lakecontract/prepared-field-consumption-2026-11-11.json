@@ -1,0 +1,60 @@
+{
+  "date": "2026-11-11",
+  "gate": "architecture acceptance candidate: exact selected-field compatibility consumption",
+  "decision": "Both compilers consume published compatibility evidence for exact selected fields. This discharges type/format validation only; broader audit removal and integrated architecture acceptance remain open.",
+  "implementation": {
+    "admission": "Reload the exact protected artifact owner on every execution, including restored cursors. Verify the publication digest, source/layout/row binding and complete ordered physical field contracts. One bounded indexed root lookup per selected collection, no payload scan.",
+    "capability": "Immutable private queryspec.PreparedFieldContracts, bound to the complete artifact descriptor and physical projection alias. Request/cursor JSON cannot carry authority. Base type, path, array ancestry and format must match, with zero unknown and invalid counts for all selected fields.",
+    "compilers": "DuckDB scalar and compact-array paths and Trino prepared paths omit matching type/format checks. Compatible scalar ancestor evidence also avoids state-1 raw fallback. Routing/raw fallback without a selected exact prepared artifact remains guarded.",
+    "deployment": "Host enables consumption only when separate reader credentials are configured, plus a separate Trino foreground user for that profile. Operators must actually enforce the policies; configuring names alone is not permission verification. Generic/legacy reader configuration remains guarded.",
+    "preserved": ["whole-source integrity and coverage checks", "constructed-key input validity", "snapshot retention and execution-use protection", "unknown/invalid/legacy fallback", "format and source drift rejection", "raw JSON retrieval"],
+    "cost": "Removes corresponding repeated field validation, not all foreground scans. Adds bounded root metadata lookup and field matching. No matched latency or capacity claim, no added daemon, no model calls."
+  },
+  "tests": [
+    {
+      "command": "go test ./internal/lakerecords -run '^TestPreparedField' -count=1 -v -timeout=90s",
+      "result": "PASS 1.197s",
+      "coverage": ["scalar and nested-array valid/invalid format cases", "nonmatching invalid rows retain schema-change error", "DuckDB SQL execution with exact count", "both compilers remove only corresponding contract checks", "same logical field cannot borrow evidence from another physical projection", "format/snapshot drift", "incomplete summary rejection"]
+    },
+    {
+      "command": "go test ./internal/lakerecords ./internal/collectionhost ./internal/execution/trino ./internal/queryspec ./tests/architecture -count=1 -timeout=150s",
+      "result": "PASS",
+      "package_seconds": [54.731, 2.563, 0.450, 2.882, 6.772],
+      "additional_coverage": ["private capability survives neither JSON roundtrip nor caller mutation", "changed source/type/path/format rejected", "Trino scalar/compact constructed joins preserve input-validity and integrity guards"]
+    },
+    {
+      "command": "LAKE_INTEGRATION=1 go test ./internal/lakerecords -run '^TestProjection(FileCoverage|Publication|FilesInterrupted|ArtifactReplacement)' -count=1 -v -timeout=90s",
+      "result": "PASS 1.951s",
+      "backend": "Existing local PostgreSQL with unique fixture namespaces",
+      "coverage": ["130-unit coverage and summary merging", "interrupted reuse", "exact protected contract reload", "altered summary rejected", "historical cursor reconstruction", "legacy has no compatible capability", "reclamation exclusion"]
+    },
+    {
+      "command": "go vet ./internal/lakerecords ./internal/collectionhost ./internal/execution/trino ./internal/queryspec",
+      "result": "PASS"
+    }
+  ],
+  "deployment": {
+    "context": "colima-json-capacity",
+    "project": "json-storage-count-stream-test",
+    "replaced_service": "collections-trino",
+    "image": "sha256:b454b881cea37de2b733453a453a00615b3ab811954acb18d172821208c132dc",
+    "application_sha256": "3142d7c8a46006144b001efb0986e2cea757ec2ba94557934220bf3f910c8d92",
+    "http_fixture_sha256": "8601d26a561c5203d370764c04d916baa2474ed69a2b6923a60c7f27cbc3a6d9",
+    "resources": "Unchanged application 3 CPUs / 6 GiB; Trino coordinator and two workers 1 CPU / 2 GiB each",
+    "preservation": "Existing bucket data, jobs and credentials retained. No AWS or model calls."
+  },
+  "deployed_gate": {
+    "command": "PREPARED_HOST_TEST=1 /usr/local/bin/prepared-host.test -test.run '^TestPrepared(HostHTTP|ReaderIsolation)$' -test.v -test.count=1 -test.timeout=300s",
+    "result": "PASS",
+    "exact_query_results": 24,
+    "api_elapsed_seconds": 64.77,
+    "arms": [
+      {"profile": "duckdb", "elapsed_seconds": 14.47, "tenant": "prepared_host_1794439853801175792", "result": "PASS"},
+      {"profile": "trino", "elapsed_seconds": 50.29, "tenant": "prepared_host_1794439868275480620", "result": "PASS"}
+    ],
+    "checks": ["HTTP create/read/replace/delete", "source-bound summaries from ordinary publication", "exact aggregates and record answers", "concurrent replacement/read", "pinned original raw records after replacement/delete", "autonomous membership/projection drain", "zero unreferenced artifact objects in test scopes"],
+    "permission_regression": "PASS 0.60s: reader storage mutations/multipart, DuckDB remote COPY and Trino DML/DDL/procedure/control-catalog access denied; exact reads succeed",
+    "scope": "The deployed fixture verifies integrated correctness with consumption enabled. Compiler component tests specifically assert contract-statement removal and preserved guards. Whole-arm times include writes/preparation/cleanup and are not per-query latency or a matched performance benchmark."
+  },
+  "next": "Complete constructed-input evidence and writer/reclaimer race boundaries, then remove remaining broad audit scans through the existing native-pruning/ordinary-SQL acceptance gate. Do not start another capacity sweep before that path is complete."
+}

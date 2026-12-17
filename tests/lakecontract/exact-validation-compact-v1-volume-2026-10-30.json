@@ -1,0 +1,52 @@
+{
+  "protocol": "constructdb-exact-validation-compact-v1-volume-v1",
+  "corpus": {
+    "collections": 29,
+    "records": 33699000,
+    "occurrence_rows": "approximately_7.592_billion",
+    "posting_rows": 3129600982,
+    "field_value_generation": "occurrences_v5"
+  },
+  "observed_failure_population": {
+    "retry_jobs_with_temp_limit_error": 12,
+    "temp_limit_bytes_observed": 511914188,
+    "shapes": [
+      "additionalData.diagnosticEvents[].sequence",
+      "additionalData.diagnosticEvents[].state"
+    ],
+    "largest_field_occurrences": 120584573,
+    "cause": "the occurrence reader materialized record/value memberships before reducing low-cardinality array fields"
+  },
+  "compact_posting_measurement": {
+    "selection_rule": "integers always; strings only when a complete exact private domain proves the fixed placeholder vocabulary is absent",
+    "semantics": "same exact_digest_v1 counts and source fences; occurrence fallback otherwise",
+    "component_minio_iceberg_oracle": {
+      "status": "pass",
+      "left_records": 2,
+      "right_records": 2,
+      "matched_distinct_values": 1,
+      "join_pairs": "1",
+      "exact": true
+    },
+    "largest_retained_pair": {
+      "left_collection": "intune_configuration_policies",
+      "right_collection": "intune_devices",
+      "type": "integer",
+      "right_field_occurrences": 120584573,
+      "result": "operator_canceled_after_more_than_360_seconds",
+      "temp_limit_error_before_cancel": false,
+      "accepted": false
+    }
+  },
+  "decision": {
+    "compact_query_only": "rejected_for_full_volume_latency",
+    "next_gate": "source-bound count-bearing field/value summary projection",
+    "constraints": [
+      "same Iceberg/Parquet object-storage layer; no new database",
+      "exact per-field and per-typed-digest counts",
+      "small digest-count joins answer complete-domain and scalar relationships",
+      "record-level membership is consulted only for a partial array match whose parent count cannot be derived",
+      "stale or incomplete summaries fail closed"
+    ]
+  }
+}

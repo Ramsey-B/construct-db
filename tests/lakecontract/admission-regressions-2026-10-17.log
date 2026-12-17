@@ -1,0 +1,45 @@
+=== RUN   TestLakeAdmissionInitWithActiveSchemaWriter
+    admission_init_lock_test.go:16: retained warehouse=preflight_1792266741263821100 id=01a14b6c-260f-7df2-a9ca-be81b405a3bd
+    admission_init_lock_test.go:41: already-provisioned startup succeeds while schema writer retains its table lock
+--- PASS: TestLakeAdmissionInitWithActiveSchemaWriter (0.18s)
+=== RUN   TestLakeAdmissionConcurrent
+    admission_test.go:457: retained warehouse=preflight_1792266741443966790 id=01a14b6c-26c4-78e2-8c6d-7214c3bf3517
+    admission_test.go:509: 16 concurrent identical admissions share one receipt; 8 concurrent successors get unique ordered revisions and exact final bytes
+--- PASS: TestLakeAdmissionConcurrent (1.55s)
+=== RUN   TestLakeCollectionGuardStartupRefusals
+    collection_guard_test.go:30: retained warehouse=preflight_1792266742998117240 id=01a14b6c-2cd6-7253-89d1-a7b94d5cc2bd
+2026/10/17 19:52:23 collection API started; background workers disabled, external worker host required
+=== RUN   TestLakeCollectionGuardStartupRefusals/missing
+=== RUN   TestLakeCollectionGuardStartupRefusals/permissions
+=== RUN   TestLakeCollectionGuardStartupRefusals/domain
+=== RUN   TestLakeCollectionGuardStartupRefusals/forged_owner
+=== NAME  TestLakeCollectionGuardStartupRefusals
+    collection_guard_test.go:66: PASS: missing/private-mode/domain/forged-owner refusals; no fallback, recreation or extra owner
+2026/10/17 19:52:23 collection API stopped
+--- PASS: TestLakeCollectionGuardStartupRefusals (0.24s)
+    --- PASS: TestLakeCollectionGuardStartupRefusals/missing (0.01s)
+    --- PASS: TestLakeCollectionGuardStartupRefusals/permissions (0.01s)
+    --- PASS: TestLakeCollectionGuardStartupRefusals/domain (0.01s)
+    --- PASS: TestLakeCollectionGuardStartupRefusals/forged_owner (0.01s)
+=== RUN   TestLakeCollectionGuardRecovery
+    collection_guard_test.go:77: retained warehouse=preflight_1792266743241418944 id=01a14b6c-2dc9-77a3-bf5f-5220d2dcbbcc
+    collection_guard_test.go:81: warehouse=preflight_1792266743241418944
+2026/10/17 19:52:23 collection API started; schema and publication workers automatic
+2026/10/17 19:52:24 collection API started; background workers disabled, external worker host required
+2026/10/17 19:52:24 collection API started; background workers disabled, external worker host required
+2026/10/17 19:52:27 collection API stopped
+2026/10/17 19:52:27 collection API started; background workers disabled, external worker host required
+    collection_guard_test.go:228: PASS: guarded background schema/publication, registered S3 read, supervisor death retains live child protection, surviving replica exact, child SIGKILL fails request, original-volume automatic retirement, exact restart
+2026/10/17 19:52:27 collection API stopped
+2026/10/17 19:52:27 collection API stopped
+--- PASS: TestLakeCollectionGuardRecovery (4.65s)
+=== RUN   TestLakeAdmissionRetention
+    retention_test.go:61: retained warehouse=preflight_1792266747891247825 id=01a14b6c-3ff3-7983-9eae-e9463170d025
+    retention_test.go:160: bounded + automatic expiry replenishes capacity; retired retry cannot resurrect deletion or reset revisions; durable watermark rejects rollback; namespace=preflight_1792266747891247825
+--- PASS: TestLakeAdmissionRetention (7.69s)
+=== RUN   TestLakeAdmissionPolicyAndTokens
+    retention_test.go:284: retained warehouse=preflight_1792266755584330531 id=01a14b6c-5e00-72c1-ac7d-6e85de76136b
+    retention_test.go:347: durable configurable limits; invalid/cross-key tokens leave no receipt; idempotent initialization preserves token secret
+--- PASS: TestLakeAdmissionPolicyAndTokens (0.29s)
+PASS
+ok  	jsonstorage/tests/lakecontract	14.631s

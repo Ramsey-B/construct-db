@@ -1,0 +1,613 @@
+{
+  "gate": "P3.S3 cold engine reads, above-engine-memory volume and referenced subtrees",
+  "date": "2026-10-16",
+  "protocol": "questions-cold-volume-protocol-2026-10-16.json",
+  "result": "PARTIAL: final run passes all6 cold count/sum/raw checks at128/512MiB and3 at32MiB referenced-array payload.128MiB referenced-array count fails explicitly with DuckDB OOM;sum/raw at that step not attempted.9/10 attempted exact,12 planned. Full gate NOT passed.",
+  "findings": {
+    "cold_volume": "At8192 records,538378172 raw bytes and407567240 compressed Parquet column bytes exceed256MB engine budget. Exact compound-join/correlated-array count,sum and original record pass at6930/7385/7926ms;Parquet download amplification2.868/3.009/3.017x. Sampled whole-runner memory525086720–587821056bytes;not engine allocation alone.",
+    "array_limit": "Moving identical64KiB payloads inside checks[0].payload preserves membership and sum.512rows pass all3;2048rows fail count at1100ms:failed to pin3.0MiB,242.3/244.1MiB used. No lake source-check prefix in error;main matching/array materialization is the leading hypothesis,not an isolated operator attribution yet. No limits or checks weakened.",
+    "clock": "First trial stopped during growth seed with627microsecond future-issuance error. Existing batch retry used first future token,not latest. Deterministic regression verifies max authenticated delay across batch;two retries/one-second budget and TTLs unchanged. Original event lacks full clock trace;not claimed fully reconstructed.",
+    "disk": "Second trial stopped during growth seed with PostgreSQL PANIC53100:VM197GB disk full,5.7MB free. Only two inspected regenerable runner Go build caches removed via go clean -cache(about4.8GB);no volumes/data/evidence removed. Database recovered healthy with5568/5568 exhibition receipts complete. Catalog restarted after DB readiness. Manual disk monitoring final run stayed above4GiB. Runner now requires>=4GiB free before future cold-volume launch."
+  },
+  "scope": "Current bucket-backed public executor port with inferred schemas,approved compound relationships,protected snapshots,three joins,correlated split-witness traps,independent membership/big.Int/raw-byte oracle. Fresh QueryReader/DuckDB before each query;workers paused for attribution only. MinIO/OS caches not flushed.512MiB exceeds engine budget,not total machine RAM. No new live-model/concurrent-write claim and no external calls.",
+  "verification": {
+    "host_race": "go test -race ./internal/lakerecords ./tests/lakecontract -count=1 PASS(8.189s/2.060s);opt-in integrations skipped here. Existing macOS LC_DYSYMTAB warning retained.",
+    "focused_race": "TestOperationBindingAndExpiry,TestBatchTokenClockRecovery,TestPolicyValidation PASS. ColdVolumeOracle/VolumeOracle component and race PASS.",
+    "bucket": "TestLakeAdmissionRetention PASS7.77s after correction;retained namespace preflight_1792165853606222645. Token binding/replay/expiry,capacity replenishment and retirement watermark covered.",
+    "vet": "go vet ./internal/lakerecords ./tests/lakecontract PASS",
+    "runner": "node --check scripts/run-question-growth.mjs PASS"
+  },
+  "trials": [
+    {
+      "log": "questions-growth-scripted-cold-volume-first-2026-10-16.log",
+      "log_sha256": "65209255f4eeb8d4d253d92cebf1180b97f2f7ec09728f90b38cd1862621584c",
+      "warehouses": [
+        "preflight_1792165593305417111"
+      ],
+      "datasets": [
+        {
+          "cpu": "2",
+          "rows": "2048",
+          "raw_bytes": "134593724",
+          "parquet_compressed_column_bytes": "101891232",
+          "live_files": "32",
+          "sha256": "a2ff696a639a27bc3eb1ec92f1cfd33cce4d8dcb367def70f03fbf232326f532",
+          "seed_ms": "36554",
+          "schema_ms": "3473"
+        }
+      ],
+      "queries": [
+        {
+          "compressed_column_bytes": 101891232,
+          "cpu_stat": {
+            "burst_usec": 0,
+            "core_sched.force_idle_usec": 0,
+            "nr_bursts": 0,
+            "nr_periods": 10,
+            "nr_throttled": 1,
+            "system_usec": 171844,
+            "throttled_usec": 3743,
+            "usage_usec": 1638532,
+            "user_usec": 1466689
+          },
+          "elapsed_ms": 933,
+          "error": "<nil>",
+          "exact": true,
+          "io": {
+            "requests": 120,
+            "download_bytes": 102391038,
+            "upload_bytes": 0,
+            "parquet_download_bytes": 102178428,
+            "parquet_read_objects": 35,
+            "avro_read_objects": 39
+          },
+          "memory_peak_sampled": 434704384,
+          "mode": "count",
+          "parquet_amplification": 1.0028186527374603,
+          "rows": 2048,
+          "shape": "unreferenced-padding"
+        },
+        {
+          "compressed_column_bytes": 101891232,
+          "cpu_stat": {
+            "burst_usec": 0,
+            "core_sched.force_idle_usec": 0,
+            "nr_bursts": 0,
+            "nr_periods": 9,
+            "nr_throttled": 1,
+            "system_usec": 178572,
+            "throttled_usec": 129718,
+            "usage_usec": 1640010,
+            "user_usec": 1461437
+          },
+          "elapsed_ms": 941,
+          "error": "<nil>",
+          "exact": true,
+          "io": {
+            "requests": 120,
+            "download_bytes": 102391038,
+            "upload_bytes": 0,
+            "parquet_download_bytes": 102178428,
+            "parquet_read_objects": 35,
+            "avro_read_objects": 39
+          },
+          "memory_peak_sampled": 414720000,
+          "mode": "sum",
+          "parquet_amplification": 1.0028186527374603,
+          "rows": 2048,
+          "shape": "unreferenced-padding"
+        },
+        {
+          "compressed_column_bytes": 101891232,
+          "cpu_stat": {
+            "burst_usec": 0,
+            "core_sched.force_idle_usec": 0,
+            "nr_bursts": 0,
+            "nr_periods": 9,
+            "nr_throttled": 1,
+            "system_usec": 160725,
+            "throttled_usec": 4639,
+            "usage_usec": 1609339,
+            "user_usec": 1448614
+          },
+          "elapsed_ms": 890,
+          "error": "<nil>",
+          "exact": true,
+          "io": {
+            "requests": 120,
+            "download_bytes": 102391038,
+            "upload_bytes": 0,
+            "parquet_download_bytes": 102178428,
+            "parquet_read_objects": 35,
+            "avro_read_objects": 39
+          },
+          "memory_peak_sampled": 439390208,
+          "mode": "records",
+          "parquet_amplification": 1.0028186527374603,
+          "rows": 2048,
+          "shape": "unreferenced-padding"
+        }
+      ],
+      "outcome": [
+        "    questions_volume_test.go:309: invalid operation token: issuance is 627 microseconds ahead of policy clock",
+        "--- FAIL: TestLakeColdVolume (94.62s)",
+        "    --- FAIL: TestLakeColdVolume/unreferenced-padding (94.62s)"
+      ]
+    },
+    {
+      "log": "questions-growth-scripted-cold-volume-clock-corrected-2026-10-16.log",
+      "log_sha256": "baadb95bc55cddb54b9364267683652005a7612d17ae8ebb4596c23b9ebf955d",
+      "warehouses": [
+        "preflight_1792165873985715730"
+      ],
+      "datasets": [
+        {
+          "cpu": "2",
+          "rows": "2048",
+          "raw_bytes": "134593724",
+          "parquet_compressed_column_bytes": "101891246",
+          "live_files": "32",
+          "sha256": "a2ff696a639a27bc3eb1ec92f1cfd33cce4d8dcb367def70f03fbf232326f532",
+          "seed_ms": "37265",
+          "schema_ms": "3501"
+        }
+      ],
+      "queries": [
+        {
+          "compressed_column_bytes": 101891246,
+          "cpu_stat": {
+            "burst_usec": 0,
+            "core_sched.force_idle_usec": 0,
+            "nr_bursts": 0,
+            "nr_periods": 10,
+            "nr_throttled": 1,
+            "system_usec": 201402,
+            "throttled_usec": 160278,
+            "usage_usec": 1665541,
+            "user_usec": 1464140
+          },
+          "elapsed_ms": 944,
+          "error": "<nil>",
+          "exact": true,
+          "io": {
+            "requests": 120,
+            "download_bytes": 102391024,
+            "upload_bytes": 0,
+            "parquet_download_bytes": 102178441,
+            "parquet_read_objects": 35,
+            "avro_read_objects": 39
+          },
+          "memory_peak_sampled": 432963584,
+          "mode": "count",
+          "parquet_amplification": 1.0028186425357877,
+          "rows": 2048,
+          "shape": "unreferenced-padding"
+        },
+        {
+          "compressed_column_bytes": 101891246,
+          "cpu_stat": {
+            "burst_usec": 0,
+            "core_sched.force_idle_usec": 0,
+            "nr_bursts": 0,
+            "nr_periods": 9,
+            "nr_throttled": 1,
+            "system_usec": 180488,
+            "throttled_usec": 86069,
+            "usage_usec": 1685296,
+            "user_usec": 1504808
+          },
+          "elapsed_ms": 955,
+          "error": "<nil>",
+          "exact": true,
+          "io": {
+            "requests": 120,
+            "download_bytes": 102391024,
+            "upload_bytes": 0,
+            "parquet_download_bytes": 102178441,
+            "parquet_read_objects": 35,
+            "avro_read_objects": 39
+          },
+          "memory_peak_sampled": 406220800,
+          "mode": "sum",
+          "parquet_amplification": 1.0028186425357877,
+          "rows": 2048,
+          "shape": "unreferenced-padding"
+        },
+        {
+          "compressed_column_bytes": 101891246,
+          "cpu_stat": {
+            "burst_usec": 0,
+            "core_sched.force_idle_usec": 0,
+            "nr_bursts": 0,
+            "nr_periods": 10,
+            "nr_throttled": 0,
+            "system_usec": 170846,
+            "throttled_usec": 0,
+            "usage_usec": 1712980,
+            "user_usec": 1542134
+          },
+          "elapsed_ms": 966,
+          "error": "<nil>",
+          "exact": true,
+          "io": {
+            "requests": 120,
+            "download_bytes": 102391024,
+            "upload_bytes": 0,
+            "parquet_download_bytes": 102178441,
+            "parquet_read_objects": 35,
+            "avro_read_objects": 39
+          },
+          "memory_peak_sampled": 403881984,
+          "mode": "records",
+          "parquet_amplification": 1.0028186425357877,
+          "rows": 2048,
+          "shape": "unreferenced-padding"
+        }
+      ],
+      "outcome": [
+        "    questions_volume_test.go:309: PANIC: could not write to file \"pg_wal/xlogtemp.1298\": No space left on device (SQLSTATE 53100)",
+        "--- FAIL: TestLakeColdVolume (124.80s)",
+        "    --- FAIL: TestLakeColdVolume/unreferenced-padding (124.80s)"
+      ]
+    },
+    {
+      "log": "questions-growth-scripted-cold-volume-disk-recovered-2026-10-16.log",
+      "log_sha256": "7e4f3571cdd3908c88f0ef668c5c0e9c0c0102ad9caf5bb817eae49e8c0fffc1",
+      "warehouses": [
+        "preflight_1792166185281729964",
+        "preflight_1792166418817136437"
+      ],
+      "datasets": [
+        {
+          "cpu": "2",
+          "rows": "2048",
+          "raw_bytes": "134593724",
+          "parquet_compressed_column_bytes": "101891619",
+          "live_files": "32",
+          "sha256": "a2ff696a639a27bc3eb1ec92f1cfd33cce4d8dcb367def70f03fbf232326f532",
+          "seed_ms": "36903",
+          "schema_ms": "3361"
+        },
+        {
+          "cpu": "2",
+          "rows": "8192",
+          "raw_bytes": "538378172",
+          "parquet_compressed_column_bytes": "407567240",
+          "live_files": "128",
+          "sha256": "826e1a62fcb64a031f6263f7066ff15ba801e5726323483457cda192a28aaf23",
+          "seed_ms": "154311",
+          "schema_ms": "12373"
+        },
+        {
+          "cpu": "2",
+          "rows": "512",
+          "raw_bytes": "33649123",
+          "parquet_compressed_column_bytes": "25475309",
+          "live_files": "8",
+          "sha256": "e325e3bd6f166304cb6b0e64ab53803130c17730a52ff9dd0bd1bbffdb68b3be",
+          "seed_ms": "9877",
+          "schema_ms": "1027"
+        },
+        {
+          "cpu": "2",
+          "rows": "2048",
+          "raw_bytes": "134597820",
+          "parquet_compressed_column_bytes": "101895951",
+          "live_files": "32",
+          "sha256": "9b0f732173e8c0231b5ceeeeb67a34c16988ad28105085da20053c9e21bff67c",
+          "seed_ms": "32297",
+          "schema_ms": "2688"
+        }
+      ],
+      "queries": [
+        {
+          "compressed_column_bytes": 101891619,
+          "cpu_stat": {
+            "burst_usec": 0,
+            "core_sched.force_idle_usec": 0,
+            "nr_bursts": 0,
+            "nr_periods": 10,
+            "nr_throttled": 1,
+            "system_usec": 170793,
+            "throttled_usec": 65821,
+            "usage_usec": 1653517,
+            "user_usec": 1482724
+          },
+          "elapsed_ms": 935,
+          "error": "<nil>",
+          "exact": true,
+          "io": {
+            "requests": 120,
+            "download_bytes": 102391396,
+            "upload_bytes": 0,
+            "parquet_download_bytes": 102178811,
+            "parquet_read_objects": 35,
+            "avro_read_objects": 39
+          },
+          "memory_peak_sampled": 374128640,
+          "mode": "count",
+          "parquet_amplification": 1.0028186027743853,
+          "rows": 2048,
+          "shape": "unreferenced-padding"
+        },
+        {
+          "compressed_column_bytes": 101891619,
+          "cpu_stat": {
+            "burst_usec": 0,
+            "core_sched.force_idle_usec": 0,
+            "nr_bursts": 0,
+            "nr_periods": 9,
+            "nr_throttled": 1,
+            "system_usec": 191960,
+            "throttled_usec": 82415,
+            "usage_usec": 1665434,
+            "user_usec": 1473475
+          },
+          "elapsed_ms": 945,
+          "error": "<nil>",
+          "exact": true,
+          "io": {
+            "requests": 120,
+            "download_bytes": 102391396,
+            "upload_bytes": 0,
+            "parquet_download_bytes": 102178811,
+            "parquet_read_objects": 35,
+            "avro_read_objects": 39
+          },
+          "memory_peak_sampled": 395739136,
+          "mode": "sum",
+          "parquet_amplification": 1.0028186027743853,
+          "rows": 2048,
+          "shape": "unreferenced-padding"
+        },
+        {
+          "compressed_column_bytes": 101891619,
+          "cpu_stat": {
+            "burst_usec": 0,
+            "core_sched.force_idle_usec": 0,
+            "nr_bursts": 0,
+            "nr_periods": 9,
+            "nr_throttled": 1,
+            "system_usec": 185019,
+            "throttled_usec": 11305,
+            "usage_usec": 1625664,
+            "user_usec": 1440645
+          },
+          "elapsed_ms": 896,
+          "error": "<nil>",
+          "exact": true,
+          "io": {
+            "requests": 120,
+            "download_bytes": 102391396,
+            "upload_bytes": 0,
+            "parquet_download_bytes": 102178811,
+            "parquet_read_objects": 35,
+            "avro_read_objects": 39
+          },
+          "memory_peak_sampled": 380485632,
+          "mode": "records",
+          "parquet_amplification": 1.0028186027743853,
+          "rows": 2048,
+          "shape": "unreferenced-padding"
+        },
+        {
+          "compressed_column_bytes": 407567240,
+          "cpu_stat": {
+            "burst_usec": 0,
+            "core_sched.force_idle_usec": 0,
+            "nr_bursts": 0,
+            "nr_periods": 70,
+            "nr_throttled": 1,
+            "system_usec": 1412084,
+            "throttled_usec": 85466,
+            "usage_usec": 7271108,
+            "user_usec": 5859024
+          },
+          "elapsed_ms": 6930,
+          "error": "<nil>",
+          "exact": true,
+          "io": {
+            "requests": 2107,
+            "download_bytes": 1171249977,
+            "upload_bytes": 0,
+            "parquet_download_bytes": 1168919673,
+            "parquet_read_objects": 131,
+            "avro_read_objects": 135
+          },
+          "memory_peak_sampled": 587821056,
+          "mode": "count",
+          "parquet_amplification": 2.8680412905610373,
+          "rows": 8192,
+          "shape": "unreferenced-padding"
+        },
+        {
+          "compressed_column_bytes": 407567240,
+          "cpu_stat": {
+            "burst_usec": 0,
+            "core_sched.force_idle_usec": 0,
+            "nr_bursts": 0,
+            "nr_periods": 74,
+            "nr_throttled": 1,
+            "system_usec": 1561021,
+            "throttled_usec": 42767,
+            "usage_usec": 7488716,
+            "user_usec": 5927695
+          },
+          "elapsed_ms": 7385,
+          "error": "<nil>",
+          "exact": true,
+          "io": {
+            "requests": 2182,
+            "download_bytes": 1228730707,
+            "upload_bytes": 0,
+            "parquet_download_bytes": 1226400403,
+            "parquet_read_objects": 131,
+            "avro_read_objects": 135
+          },
+          "memory_peak_sampled": 538992640,
+          "mode": "sum",
+          "parquet_amplification": 3.009075025264543,
+          "rows": 8192,
+          "shape": "unreferenced-padding"
+        },
+        {
+          "compressed_column_bytes": 407567240,
+          "cpu_stat": {
+            "burst_usec": 0,
+            "core_sched.force_idle_usec": 0,
+            "nr_bursts": 0,
+            "nr_periods": 79,
+            "nr_throttled": 1,
+            "system_usec": 1420774,
+            "throttled_usec": 129031,
+            "usage_usec": 7419155,
+            "user_usec": 5998380
+          },
+          "elapsed_ms": 7926,
+          "error": "<nil>",
+          "exact": true,
+          "io": {
+            "requests": 2197,
+            "download_bytes": 1231912498,
+            "upload_bytes": 0,
+            "parquet_download_bytes": 1229582194,
+            "parquet_read_objects": 131,
+            "avro_read_objects": 135
+          },
+          "memory_peak_sampled": 525086720,
+          "mode": "records",
+          "parquet_amplification": 3.0168818131702637,
+          "rows": 8192,
+          "shape": "unreferenced-padding"
+        },
+        {
+          "compressed_column_bytes": 25475309,
+          "cpu_stat": {
+            "burst_usec": 0,
+            "core_sched.force_idle_usec": 0,
+            "nr_bursts": 0,
+            "nr_periods": 6,
+            "nr_throttled": 1,
+            "system_usec": 130159,
+            "throttled_usec": 59028,
+            "usage_usec": 854730,
+            "user_usec": 724571
+          },
+          "elapsed_ms": 514,
+          "error": "<nil>",
+          "exact": true,
+          "io": {
+            "requests": 50,
+            "download_bytes": 25640609,
+            "upload_bytes": 0,
+            "parquet_download_bytes": 25566307,
+            "parquet_read_objects": 12,
+            "avro_read_objects": 16
+          },
+          "memory_peak_sampled": 520384512,
+          "mode": "count",
+          "parquet_amplification": 1.003572007703616,
+          "rows": 512,
+          "shape": "referenced-array"
+        },
+        {
+          "compressed_column_bytes": 25475309,
+          "cpu_stat": {
+            "burst_usec": 0,
+            "core_sched.force_idle_usec": 0,
+            "nr_bursts": 0,
+            "nr_periods": 5,
+            "nr_throttled": 1,
+            "system_usec": 136877,
+            "throttled_usec": 31090,
+            "usage_usec": 863366,
+            "user_usec": 726489
+          },
+          "elapsed_ms": 524,
+          "error": "<nil>",
+          "exact": true,
+          "io": {
+            "requests": 50,
+            "download_bytes": 25640609,
+            "upload_bytes": 0,
+            "parquet_download_bytes": 25566307,
+            "parquet_read_objects": 12,
+            "avro_read_objects": 16
+          },
+          "memory_peak_sampled": 476651520,
+          "mode": "sum",
+          "parquet_amplification": 1.003572007703616,
+          "rows": 512,
+          "shape": "referenced-array"
+        },
+        {
+          "compressed_column_bytes": 25475309,
+          "cpu_stat": {
+            "burst_usec": 0,
+            "core_sched.force_idle_usec": 0,
+            "nr_bursts": 0,
+            "nr_periods": 4,
+            "nr_throttled": 1,
+            "system_usec": 94382,
+            "throttled_usec": 106596,
+            "usage_usec": 708252,
+            "user_usec": 613871
+          },
+          "elapsed_ms": 404,
+          "error": "<nil>",
+          "exact": true,
+          "io": {
+            "requests": 50,
+            "download_bytes": 25640609,
+            "upload_bytes": 0,
+            "parquet_download_bytes": 25566307,
+            "parquet_read_objects": 12,
+            "avro_read_objects": 16
+          },
+          "memory_peak_sampled": 386547712,
+          "mode": "records",
+          "parquet_amplification": 1.003572007703616,
+          "rows": 512,
+          "shape": "referenced-array"
+        },
+        {
+          "compressed_column_bytes": 101895951,
+          "cpu_stat": {
+            "burst_usec": 0,
+            "core_sched.force_idle_usec": 0,
+            "nr_bursts": 0,
+            "nr_periods": 11,
+            "nr_throttled": 1,
+            "system_usec": 245879,
+            "throttled_usec": 3550,
+            "usage_usec": 1663096,
+            "user_usec": 1417216
+          },
+          "elapsed_ms": 1100,
+          "error": "Out of Memory Error: failed to pin block of size 3.0 MiB (242.3 MiB/244.1 MiB used)\n\nPossible solutions:\n* Reducing the number of threads (SET threads=X)\n* Disabling insertion-order preservation (SET preserve_insertion_order=false)\n* Increasing the memory limit (SET memory_limit='...GB')\n\nSee also https://duckdb.org/docs/stable/guides/performance/how_to_tune_workloads",
+          "exact": false,
+          "io": {
+            "requests": 190,
+            "download_bytes": 153512953,
+            "upload_bytes": 0,
+            "parquet_download_bytes": 153296102,
+            "parquet_read_objects": 36,
+            "avro_read_objects": 40
+          },
+          "memory_peak_sampled": 543731712,
+          "mode": "count",
+          "parquet_amplification": 1.5044376199011087,
+          "rows": 2048,
+          "shape": "referenced-array"
+        }
+      ],
+      "outcome": [
+        "--- FAIL: TestLakeColdVolume (285.43s)",
+        "    --- PASS: TestLakeColdVolume/unreferenced-padding (234.81s)",
+        "    --- FAIL: TestLakeColdVolume/referenced-array (50.62s)"
+      ]
+    }
+  ],
+  "next": "Stop unchanged whole ladders. Isolate referenced-array matching/materialization using retained warehouse preflight_1792166418817136437 and finite component-stage reproduction. Freeze a correction that preserves array positions/same-element witnesses,null/missing and all-population coverage;prove count/sum/raw at unchanged256MB before expanding volume/load. Separately retain~3x cold raw-scan transfer cost for subsequent optimization;do not infer a total-data architecture ceiling from a per-query intermediate.",
+  "cleanup": "Stop only the four qualification containers after inspection;preserve all retained warehouses and compiled test binaries. Go caches are regenerable,not recovered data."
+}

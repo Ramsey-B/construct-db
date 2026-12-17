@@ -1,0 +1,2356 @@
+{
+  "checkpoint": "P1/P2 automatic local query-supervisor-loss recovery",
+  "date": "2026-10-10",
+  "result": "pass",
+  "implementation": {
+    "guard": "Opt-in Linux inherited exclusive flock, shared by supervisor and embedded worker via ExtraFiles. All holder descriptors must close before recovery acquires the original lock.",
+    "identity": [
+      "namespace",
+      "domain",
+      "owner",
+      "boot ID",
+      "directory device/inode",
+      "guard file device/inode"
+    ],
+    "registration": "Guard established before durable owner registration; query registration verifies inherited guard matches persisted owner before payload I/O.",
+    "recovery": "QueryProcessGuard.Run automatically performs bounded indexed owner scans and bounded directory scans; SQL owner/use retirement retains existing advisory/row locking.",
+    "cleanup": "Unknown retirement acknowledgment leaves guard file for bounded reconciliation. No explicit flock unlock; close only.",
+    "deployment": "Component is opt-in. Shared private runtime directory and recovery loop still require normal worker deployment integration."
+  },
+  "boundaries": [
+    "Proves local same-kernel embedded worker recovery, not whole-host/reboot or independent control restore recovery.",
+    "Missing, copied, replaced, malformed or identity-mismatched guard files fail closed.",
+    "Private original guard directory must survive process/container replacement and be on a supported local filesystem.",
+    "No remote-engine or general arbitrary-descendant fencing claim.",
+    "Unguarded and ownerless registrations are not retired automatically by this mechanism.",
+    "No physical bucket expiry or deletion enabled.",
+    "No public worker transport or deployment wiring added in this checkpoint.",
+    "Mixed-workload run uses existing in-process protected readers, not guarded-worker-pool throughput."
+  ],
+  "acceptance": {
+    "cases": [
+      "Supervisor SIGKILL while an orphan child remains alive preserves durable use.",
+      "Fresh recovery process cannot retire a live original guard.",
+      "Missing original file and same-content replacement inode refuse recovery.",
+      "Guarded SQL owner cannot be adopted without inherited descriptor.",
+      "Expired pin still protects live guarded query.",
+      "Independent live owner survives recovery of another owner.",
+      "Actual SQL retirement commit with lost reply is reconciled automatically on later bounded pass.",
+      "Supervisor death after owner commit but before child launch recovers automatically.",
+      "Replacement guarded worker returns exact raw JSON including a >2^53 integer.",
+      "Bounded directory cursor visits all test candidates.",
+      "No protected physical object deletion."
+    ],
+    "standalone": {
+      "exit_code": 0,
+      "log": "=== RUN   TestLakeQuerySupervisorRecovery\n    query_guard_test.go:46: retained warehouse=preflight_1791668416776139224 id=01a127c2-7108-7af3-bb7b-a9968f18cf0e\n    query_guard_test.go:310: QUERY_SUPERVISOR_RECOVERY_RESULT warehouse=preflight_1791668416776139224 directory=/tmp/lake-query-runtime-2927583224 supervisor_kills=2 live_orphan_protected=true independent_owner_preserved=true automatic_fresh_process_recovery=true lost_cleanup_recovered=true exact_replacement=true owners=0 uses=0 physical_deletions=0\n--- PASS: TestLakeQuerySupervisorRecovery (4.31s)\nPASS\n"
+    },
+    "unchanged_regression": {
+      "command": "docker --context colima-json-qualification exec -e LAKE_QUERY_SUPERVISOR_RECOVERY=1 -e LAKE_QUERY_OWNER_RECOVERY=1 -e LAKE_QUERY_PROTECTION=1 -e LAKE_QUERY_REUSE=1 -e GOMAXPROCS=2 lake-maintenance-handoff /usr/local/bin/lake-query-guard-test -test.run '^TestLake(QuerySupervisorRecovery|QueryOwnerRecovery|QueryProtection|Query|ProjectedQuery|QueryConcurrent|ProjectedQueryConcurrent|QueryFailureAndRootArray|QueryShapes)$' -test.v -test.timeout 180s",
+      "exit_code": 0,
+      "log": "=== RUN   TestLakeQuerySupervisorRecovery\n    query_guard_test.go:46: retained warehouse=preflight_1791668468653531204 id=01a127c3-3bad-7db0-9187-a78ea541b996\n    query_guard_test.go:310: QUERY_SUPERVISOR_RECOVERY_RESULT warehouse=preflight_1791668468653531204 directory=/tmp/lake-query-runtime-80097410 supervisor_kills=2 live_orphan_protected=true independent_owner_preserved=true automatic_fresh_process_recovery=true lost_cleanup_recovered=true exact_replacement=true owners=0 uses=0 physical_deletions=0\n--- PASS: TestLakeQuerySupervisorRecovery (4.41s)\n=== RUN   TestLakeQueryOwnerRecovery\n    query_owner_test.go:113: retained warehouse=preflight_1791668473058615452 id=01a127c3-4ce2-7343-8684-ea810c7b1c2c\n=== RUN   TestLakeQueryOwnerRecovery/drain/reuse=false\n=== RUN   TestLakeQueryOwnerRecovery/drain/reuse=true\n=== RUN   TestLakeQueryOwnerRecovery/lost-control-commit/1\n=== RUN   TestLakeQueryOwnerRecovery/lost-control-commit/2\n=== RUN   TestLakeQueryOwnerRecovery/lost-control-commit/3\n=== RUN   TestLakeQueryOwnerRecovery/lost-control-commit/4\n=== RUN   TestLakeQueryOwnerRecovery/lost-control-commit/5\n=== NAME  TestLakeQueryOwnerRecovery\n    query_owner_test.go:402: QUERY_OWNER_RECOVERY_RESULT warehouse=preflight_1791668473058615452 cases=drain_reused_and_fresh,lost_create_use_retire_commits,failed_and_unknown_finish,two_child_isolation,kill_reap,restart,stale_owner_refusal,failed_launch owners=0 uses=0 physical_deletions=0\n--- PASS: TestLakeQueryOwnerRecovery (3.29s)\n    --- PASS: TestLakeQueryOwnerRecovery/drain/reuse=false (0.19s)\n    --- PASS: TestLakeQueryOwnerRecovery/drain/reuse=true (0.16s)\n    --- PASS: TestLakeQueryOwnerRecovery/lost-control-commit/1 (0.02s)\n    --- PASS: TestLakeQueryOwnerRecovery/lost-control-commit/2 (0.01s)\n    --- PASS: TestLakeQueryOwnerRecovery/lost-control-commit/3 (0.14s)\n    --- PASS: TestLakeQueryOwnerRecovery/lost-control-commit/4 (0.12s)\n    --- PASS: TestLakeQueryOwnerRecovery/lost-control-commit/5 (0.17s)\n=== RUN   TestLakeQueryProtection\n    query_protection_test.go:25: retained warehouse=preflight_1791668476353303963 id=01a127c3-59c1-7080-aabe-74ee33f80b9f\n=== RUN   TestLakeQueryProtection/atomic-vector\n=== RUN   TestLakeQueryProtection/capture-intent\n=== RUN   TestLakeQueryProtection/active-release\n=== RUN   TestLakeQueryProtection/active-cancellation\n=== RUN   TestLakeQueryProtection/capacity-and-abandoned-execution\n=== NAME  TestLakeQueryProtection\n    query_protection_test.go:338: QUERY_PROTECTION_RESULT {\"abandoned_execution_retained\":true,\"held_raw_before_after_write\":true,\"max_pins_per_collection\":256,\"physical_deletions\":0,\"protected_capture\":true,\"retention_generation\":6,\"warehouse\":\"preflight_1791668476353303963\"}\n--- PASS: TestLakeQueryProtection (2.72s)\n    --- PASS: TestLakeQueryProtection/atomic-vector (0.38s)\n    --- PASS: TestLakeQueryProtection/capture-intent (0.01s)\n    --- PASS: TestLakeQueryProtection/active-release (0.11s)\n    --- PASS: TestLakeQueryProtection/active-cancellation (0.16s)\n    --- PASS: TestLakeQueryProtection/capacity-and-abandoned-execution (1.24s)\n=== RUN   TestLakeQueryShapes\n    query_shapes_test.go:37: retained warehouse=preflight_1791668479070756534 id=01a127c3-645f-7792-9c24-99561ffc8c86\n    query_shapes_test.go:178: 14 grouped/nested oracle plans: typed/raw, held and fresh cuts; budgets, mismatches, parent/child correlation and nested ambiguity guards; warehouse=preflight_1791668479070756534\n--- PASS: TestLakeQueryShapes (7.44s)\n=== RUN   TestLakeQuery\n    query_test.go:326: retained warehouse=preflight_1791668486515822930 id=01a127c3-8174-7262-a6c1-8a35d165be2f\n    query_test.go:495: 16 independent-oracle cases before/after live replacements and deletes; pinned snapshots, no-op visibility, compound joins, same-element arrays and exact raw; warehouse=preflight_1791668486515822930\n--- PASS: TestLakeQuery (4.63s)\n=== RUN   TestLakeProjectedQuery\n    query_test.go:326: retained warehouse=preflight_1791668491036342285 id=01a127c3-931c-76f0-9d67-7237296402cd\n    query_test.go:495: 16 independent-oracle cases before/after live replacements and deletes; pinned snapshots, no-op visibility, compound joins, same-element arrays and exact raw; warehouse=preflight_1791668491036342285\n--- PASS: TestLakeProjectedQuery (5.08s)\n=== RUN   TestLakeQueryFailureAndRootArray\n    query_test.go:503: retained warehouse=preflight_1791668496115431822 id=01a127c3-a6f3-7790-9d8c-c1964f47fc55\n    query_test.go:545: root arrays keep same-element/parent-distinct semantics; unavailable pinned metadata fails closed; warehouse=preflight_1791668496115431822\n--- PASS: TestLakeQueryFailureAndRootArray (0.92s)\n=== RUN   TestLakeQueryConcurrent\n    query_test.go:562: retained warehouse=preflight_1791668497036608387 id=01a127c3-aa8c-7253-ad58-b33585b4f255\n    query_test.go:681: non-IT compound query reads while publication is paused, remains stable during commit; new cut sees receipt, old empty cut stays empty; warehouse=preflight_1791668497036608387\n--- PASS: TestLakeQueryConcurrent (2.38s)\n=== RUN   TestLakeProjectedQueryConcurrent\n    query_test.go:562: retained warehouse=preflight_1791668499413376524 id=01a127c3-b3d5-7853-934a-8a7974a2ab6e\n    query_test.go:681: non-IT compound query reads while publication is paused, remains stable during commit; new cut sees receipt, old empty cut stays empty; warehouse=preflight_1791668499413376524\n--- PASS: TestLakeProjectedQueryConcurrent (2.52s)\nPASS\n"
+    },
+    "initial_failure": {
+      "log": "=== RUN   TestLakeQuerySupervisorRecovery\n    query_guard_test.go:46: retained warehouse=preflight_1791668347563376118 id=01a127c1-62ab-7ca2-8958-9aa5a9a65351\n    query_guard_test.go:154: live orphan released {0 0 0 0} <nil>\n--- FAIL: TestLakeQuerySupervisorRecovery (1.00s)\nFAIL\n",
+      "exit_code": 1,
+      "reason": "Test assumed each bounded cursor pass visits the sole owner; a wrap pass can legitimately be empty. No owner was retired. Correct assertion covers a bounded complete cursor cycle and checks registrations remain."
+    },
+    "initial_failed_fixture_preserved": {
+      "warehouse": "preflight_1791668347563376118",
+      "owners": 1,
+      "uses": 1
+    }
+  },
+  "mixed_workload": {
+    "command": "docker --context colima-json-qualification exec -e LAKE_QUERY_PROTECTION=1 -e LAKE_QUERY_REUSE=1 -e LAKE_MAINTENANCE_HANDOFF=1 -e LAKE_MAINTENANCE_REUSE=1 -e LAKE_MAINTENANCE_TRAFFIC=1 -e LAKE_SCOPED_COMMIT=1 -e GOMAXPROCS=2 lake-maintenance-handoff /usr/local/bin/lake-query-guard-test -test.run '^TestLakeMaintenanceTraffic$' -test.v -test.timeout 240s",
+    "exit_code": 0,
+    "report": {
+      "admitted_during_maintenance": 124,
+      "completed": 600,
+      "data_commits": 3,
+      "delete_consolidations": 3,
+      "elapsed_seconds": 60.622412237,
+      "exclusive_execution_ms": [
+        980.765407,
+        604.827493,
+        1019.30886,
+        641.299473,
+        1358.779826,
+        855.577443,
+        1411.077761,
+        958.704962,
+        1451.201948,
+        995.325684,
+        1150.225727,
+        1142.39674
+      ],
+      "maintenance_attempts": 12,
+      "maintenance_handoff": true,
+      "maintenance_jobs": 12,
+      "maintenance_reuse": true,
+      "manifest_commits": 6,
+      "max_maintenance_age_seconds": 1.8028244390000001,
+      "max_pending_seconds": 2.093607,
+      "offered": 600,
+      "publication_phases": {
+        "batch.cleanup": {
+          "attempts": 160,
+          "records": 600,
+          "total_ms": 160.01366599999997
+        },
+        "batch.commit": {
+          "attempts": 160,
+          "records": 600,
+          "total_ms": 4277.693229
+        },
+        "batch.heads": {
+          "attempts": 161,
+          "records": 603,
+          "total_ms": 8380.494696999998
+        },
+        "batch.layout": {
+          "attempts": 160,
+          "records": 600,
+          "total_ms": 131.41109800000012
+        },
+        "batch.merge": {
+          "attempts": 160,
+          "records": 600,
+          "total_ms": 7564.213170999999
+        },
+        "batch.open": {
+          "attempts": 161,
+          "records": 603,
+          "total_ms": 271.3849839999999
+        },
+        "batch.projections": {
+          "attempts": 160,
+          "records": 600,
+          "total_ms": 1198.4502769999995
+        },
+        "batch.stage": {
+          "attempts": 160,
+          "records": 600,
+          "total_ms": 585.765211
+        },
+        "claim": {
+          "attempts": 875,
+          "records": 0,
+          "total_ms": 1063.968892999999
+        },
+        "finish": {
+          "attempts": 160,
+          "records": 600,
+          "total_ms": 410.636246
+        },
+        "heads.open": {
+          "attempts": 160,
+          "records": 600,
+          "total_ms": 413.1572239999999
+        },
+        "heads.read": {
+          "attempts": 160,
+          "records": 600,
+          "total_ms": 8338.716386000002
+        },
+        "prepare": {
+          "attempts": 161,
+          "records": 603,
+          "total_ms": 9068.062709000003
+        },
+        "publish": {
+          "attempts": 161,
+          "records": 603,
+          "total_ms": 36088.91552499998
+        },
+        "verify.heads": {
+          "attempts": 160,
+          "records": 600,
+          "total_ms": 7807.076768000002
+        },
+        "verify.open": {
+          "attempts": 160,
+          "records": 600,
+          "total_ms": 0.15838400000000002
+        },
+        "verify.projections": {
+          "attempts": 159,
+          "records": 597,
+          "total_ms": 5532.583912
+        }
+      },
+      "queries": 120,
+      "queries_during_maintenance": 26,
+      "query_p95_ms": 252.810474,
+      "query_phases": [
+        {
+          "capture_setup_ms": 42.381318,
+          "checker_ms": 25.820523,
+          "client": 0,
+          "execute_ms": 499.2548,
+          "held_check_ms": 211.155357,
+          "index": 0,
+          "oracle_ms": 433.649172,
+          "oracle_ok": true,
+          "queue_ms": 0.348018
+        },
+        {
+          "capture_setup_ms": 32.620014,
+          "checker_ms": 29.164345,
+          "client": 1,
+          "execute_ms": 457.863829,
+          "held_check_ms": 42.988028,
+          "index": 0,
+          "oracle_ms": 278.956046,
+          "oracle_ok": true,
+          "queue_ms": 0.575913
+        },
+        {
+          "capture_setup_ms": 25.11501,
+          "checker_ms": 17.938716,
+          "client": 0,
+          "execute_ms": 79.091406,
+          "held_check_ms": 0.001599,
+          "index": 1,
+          "oracle_ms": 30.375256,
+          "oracle_ok": true,
+          "queue_ms": 212.623452
+        },
+        {
+          "capture_setup_ms": 22.591488,
+          "checker_ms": 31.343942,
+          "client": 1,
+          "execute_ms": 75.947035,
+          "held_check_ms": 0.001514,
+          "index": 1,
+          "oracle_ms": 27.769297,
+          "oracle_ok": true,
+          "queue_ms": 0.796067
+        },
+        {
+          "capture_setup_ms": 41.19387,
+          "checker_ms": 17.084085,
+          "client": 0,
+          "execute_ms": 50.8115,
+          "held_check_ms": 0.003277,
+          "index": 2,
+          "oracle_ms": 35.380229,
+          "oracle_ok": true,
+          "queue_ms": 0.056157
+        },
+        {
+          "capture_setup_ms": 23.198691,
+          "checker_ms": 19.85765,
+          "client": 1,
+          "execute_ms": 59.517239,
+          "held_check_ms": 0.001344,
+          "index": 2,
+          "oracle_ms": 38.682817,
+          "oracle_ok": true,
+          "queue_ms": 0.466845
+        },
+        {
+          "capture_setup_ms": 23.425648,
+          "checker_ms": 12.436026,
+          "client": 0,
+          "execute_ms": 47.876763,
+          "held_check_ms": 0.001595,
+          "index": 3,
+          "oracle_ms": 22.564412,
+          "oracle_ok": true,
+          "queue_ms": 0.881263
+        },
+        {
+          "capture_setup_ms": 24.510965,
+          "checker_ms": 12.562786,
+          "client": 1,
+          "execute_ms": 63.051411,
+          "held_check_ms": 0.001595,
+          "index": 3,
+          "oracle_ms": 31.427993,
+          "oracle_ok": true,
+          "queue_ms": 1.056927
+        },
+        {
+          "capture_setup_ms": 41.080261,
+          "checker_ms": 19.895678,
+          "client": 0,
+          "execute_ms": 71.029176,
+          "held_check_ms": 0.002264,
+          "index": 4,
+          "oracle_ms": 42.658095,
+          "oracle_ok": true,
+          "queue_ms": 1.165548
+        },
+        {
+          "capture_setup_ms": 25.337816,
+          "checker_ms": 56.996728,
+          "client": 1,
+          "execute_ms": 109.649484,
+          "held_check_ms": 0.001887,
+          "index": 4,
+          "oracle_ms": 57.594206,
+          "oracle_ok": true,
+          "queue_ms": 1.395779
+        },
+        {
+          "capture_setup_ms": 25.423744,
+          "checker_ms": 18.124348,
+          "client": 0,
+          "execute_ms": 53.182548,
+          "held_check_ms": 0.00197,
+          "index": 5,
+          "oracle_ms": 48.564324,
+          "oracle_ok": true,
+          "queue_ms": 1.004288
+        },
+        {
+          "capture_setup_ms": 25.960083,
+          "checker_ms": 18.214446,
+          "client": 1,
+          "execute_ms": 66.218881,
+          "held_check_ms": 0.001132,
+          "index": 5,
+          "oracle_ms": 41.632558,
+          "oracle_ok": true,
+          "queue_ms": 0.235311
+        },
+        {
+          "capture_setup_ms": 26.989418,
+          "checker_ms": 12.804343,
+          "client": 0,
+          "execute_ms": 87.465758,
+          "held_check_ms": 0.002178,
+          "index": 6,
+          "oracle_ms": 42.909284,
+          "oracle_ok": true,
+          "queue_ms": 1.027823
+        },
+        {
+          "capture_setup_ms": 42.846675,
+          "checker_ms": 12.732731,
+          "client": 1,
+          "execute_ms": 72.091889,
+          "held_check_ms": 0.001927,
+          "index": 6,
+          "oracle_ms": 37.042048,
+          "oracle_ok": true,
+          "queue_ms": 7.637474
+        },
+        {
+          "capture_setup_ms": 45.879189,
+          "checker_ms": 16.429107,
+          "client": 0,
+          "execute_ms": 73.845782,
+          "held_check_ms": 0.001591,
+          "index": 7,
+          "oracle_ms": 41.572159,
+          "oracle_ok": true,
+          "queue_ms": 0.694101
+        },
+        {
+          "capture_setup_ms": 27.548233,
+          "checker_ms": 31.060514,
+          "client": 1,
+          "execute_ms": 113.762008,
+          "held_check_ms": 0.001883,
+          "index": 7,
+          "oracle_ms": 66.4961,
+          "oracle_ok": true,
+          "queue_ms": 0.844115
+        },
+        {
+          "capture_setup_ms": 28.174212,
+          "checker_ms": 16.385721,
+          "client": 0,
+          "execute_ms": 40.387838,
+          "held_check_ms": 0.002971,
+          "index": 8,
+          "oracle_ms": 43.2326,
+          "oracle_ok": true,
+          "queue_ms": 0.491617
+        },
+        {
+          "capture_setup_ms": 29.164236,
+          "checker_ms": 18.946871,
+          "client": 1,
+          "execute_ms": 55.511552,
+          "held_check_ms": 0.001297,
+          "index": 8,
+          "oracle_ms": 49.988107,
+          "oracle_ok": true,
+          "queue_ms": 0.156079
+        },
+        {
+          "capture_setup_ms": 28.237199,
+          "checker_ms": 14.3352,
+          "client": 0,
+          "execute_ms": 87.27576,
+          "held_check_ms": 0.002049,
+          "index": 9,
+          "oracle_ms": 42.533835,
+          "oracle_ok": true,
+          "queue_ms": 0.840402
+        },
+        {
+          "capture_setup_ms": 28.980461,
+          "checker_ms": 13.123176,
+          "client": 1,
+          "execute_ms": 73.65132,
+          "held_check_ms": 0.001255,
+          "index": 9,
+          "oracle_ms": 45.725824,
+          "oracle_ok": true,
+          "queue_ms": 0.678665
+        },
+        {
+          "capture_setup_ms": 28.250947,
+          "checker_ms": 17.041416,
+          "client": 0,
+          "execute_ms": 78.68052,
+          "held_check_ms": 85.572321,
+          "index": 10,
+          "oracle_ms": 49.867209,
+          "oracle_ok": true,
+          "queue_ms": 0.58903
+        },
+        {
+          "capture_setup_ms": 30.245216,
+          "checker_ms": 31.751295,
+          "client": 1,
+          "execute_ms": 136.998067,
+          "held_check_ms": 187.955491,
+          "index": 10,
+          "oracle_ms": 67.402067,
+          "oracle_ok": true,
+          "queue_ms": 1.108205
+        },
+        {
+          "capture_setup_ms": 43.560748,
+          "checker_ms": 18.725596,
+          "client": 0,
+          "execute_ms": 61.453117,
+          "held_check_ms": 0.001881,
+          "index": 11,
+          "oracle_ms": 50.639843,
+          "oracle_ok": true,
+          "queue_ms": 0.666401
+        },
+        {
+          "capture_setup_ms": 30.3052,
+          "checker_ms": 36.661363,
+          "client": 1,
+          "execute_ms": 77.863684,
+          "held_check_ms": 0.001463,
+          "index": 11,
+          "oracle_ms": 48.257848,
+          "oracle_ok": true,
+          "queue_ms": 0.630549
+        },
+        {
+          "capture_setup_ms": 37.822959,
+          "checker_ms": 14.202452,
+          "client": 0,
+          "execute_ms": 91.971026,
+          "held_check_ms": 0.00142,
+          "index": 12,
+          "oracle_ms": 65.620751,
+          "oracle_ok": true,
+          "queue_ms": 0.758864
+        },
+        {
+          "capture_setup_ms": 37.341543,
+          "checker_ms": 12.41936,
+          "client": 1,
+          "execute_ms": 78.767299,
+          "held_check_ms": 0.001127,
+          "index": 12,
+          "oracle_ms": 45.760235,
+          "oracle_ok": true,
+          "queue_ms": 0.075257
+        },
+        {
+          "capture_setup_ms": 29.235231,
+          "checker_ms": 17.216485,
+          "client": 0,
+          "execute_ms": 80.748266,
+          "held_check_ms": 0.001044,
+          "index": 13,
+          "oracle_ms": 30.306538,
+          "oracle_ok": true,
+          "queue_ms": 0.486976
+        },
+        {
+          "capture_setup_ms": 32.220265,
+          "checker_ms": 44.146647,
+          "client": 1,
+          "execute_ms": 173.923721,
+          "held_check_ms": 0.001838,
+          "index": 13,
+          "oracle_ms": 41.264195,
+          "oracle_ok": true,
+          "queue_ms": 1.010473
+        },
+        {
+          "capture_setup_ms": 31.744214,
+          "checker_ms": 16.235469,
+          "client": 0,
+          "execute_ms": 66.492616,
+          "held_check_ms": 0.001921,
+          "index": 14,
+          "oracle_ms": 53.497186,
+          "oracle_ok": true,
+          "queue_ms": 0.669662
+        },
+        {
+          "capture_setup_ms": 33.637979,
+          "checker_ms": 36.019789,
+          "client": 1,
+          "execute_ms": 77.608365,
+          "held_check_ms": 0.001127,
+          "index": 14,
+          "oracle_ms": 46.730687,
+          "oracle_ok": true,
+          "queue_ms": 0.688803
+        },
+        {
+          "capture_setup_ms": 55.998429,
+          "checker_ms": 12.465003,
+          "client": 0,
+          "execute_ms": 138.97992,
+          "held_check_ms": 0.001252,
+          "index": 15,
+          "oracle_ms": 48.428618,
+          "oracle_ok": true,
+          "queue_ms": 0.019933
+        },
+        {
+          "capture_setup_ms": 33.102625,
+          "checker_ms": 10.95659,
+          "client": 1,
+          "execute_ms": 93.213403,
+          "held_check_ms": 0.001753,
+          "index": 15,
+          "oracle_ms": 76.701643,
+          "oracle_ok": true,
+          "queue_ms": 0.730175
+        },
+        {
+          "capture_setup_ms": 33.849192,
+          "checker_ms": 15.159536,
+          "client": 0,
+          "execute_ms": 113.252056,
+          "held_check_ms": 0.003798,
+          "index": 16,
+          "oracle_ms": 81.810465,
+          "oracle_ok": true,
+          "queue_ms": 1.155127
+        },
+        {
+          "capture_setup_ms": 33.506711,
+          "checker_ms": 27.482071,
+          "client": 1,
+          "execute_ms": 206.217962,
+          "held_check_ms": 0.00167,
+          "index": 16,
+          "oracle_ms": 84.924187,
+          "oracle_ok": true,
+          "queue_ms": 0.090843
+        },
+        {
+          "capture_setup_ms": 52.657547,
+          "checker_ms": 15.637291,
+          "client": 0,
+          "execute_ms": 106.197617,
+          "held_check_ms": 0.001795,
+          "index": 17,
+          "oracle_ms": 60.276341,
+          "oracle_ok": true,
+          "queue_ms": 1.003716
+        },
+        {
+          "capture_setup_ms": 37.08035,
+          "checker_ms": 15.125371,
+          "client": 1,
+          "execute_ms": 69.575661,
+          "held_check_ms": 0.001335,
+          "index": 17,
+          "oracle_ms": 46.45341,
+          "oracle_ok": true,
+          "queue_ms": 0.712396
+        },
+        {
+          "capture_setup_ms": 36.049958,
+          "checker_ms": 10.450942,
+          "client": 0,
+          "execute_ms": 114.092775,
+          "held_check_ms": 0.001794,
+          "index": 18,
+          "oracle_ms": 47.689931,
+          "oracle_ok": true,
+          "queue_ms": 0.375897
+        },
+        {
+          "capture_setup_ms": 39.389128,
+          "checker_ms": 9.702378,
+          "client": 1,
+          "execute_ms": 95.466484,
+          "held_check_ms": 0.001961,
+          "index": 18,
+          "oracle_ms": 75.039775,
+          "oracle_ok": true,
+          "queue_ms": 0.237109
+        },
+        {
+          "capture_setup_ms": 31.885627,
+          "checker_ms": 12.516688,
+          "client": 0,
+          "execute_ms": 103.187949,
+          "held_check_ms": 0.001585,
+          "index": 19,
+          "oracle_ms": 85.901784,
+          "oracle_ok": true,
+          "queue_ms": 0.651889
+        },
+        {
+          "capture_setup_ms": 34.269152,
+          "checker_ms": 32.963946,
+          "client": 1,
+          "execute_ms": 183.672827,
+          "held_check_ms": 0.001543,
+          "index": 19,
+          "oracle_ms": 46.797773,
+          "oracle_ok": true,
+          "queue_ms": 0.146881
+        },
+        {
+          "capture_setup_ms": 34.061088,
+          "checker_ms": 12.398159,
+          "client": 0,
+          "execute_ms": 72.315217,
+          "held_check_ms": 56.751141,
+          "index": 20,
+          "oracle_ms": 54.29276,
+          "oracle_ok": true,
+          "queue_ms": 0.483305
+        },
+        {
+          "capture_setup_ms": 33.534604,
+          "checker_ms": 27.313936,
+          "client": 1,
+          "execute_ms": 78.468079,
+          "held_check_ms": 52.765711,
+          "index": 20,
+          "oracle_ms": 60.36187,
+          "oracle_ok": true,
+          "queue_ms": 0.811697
+        },
+        {
+          "capture_setup_ms": 48.070633,
+          "checker_ms": 10.531437,
+          "client": 0,
+          "execute_ms": 128.456883,
+          "held_check_ms": 0.002127,
+          "index": 21,
+          "oracle_ms": 96.396111,
+          "oracle_ok": true,
+          "queue_ms": 0.250777
+        },
+        {
+          "capture_setup_ms": 35.304625,
+          "checker_ms": 10.580742,
+          "client": 1,
+          "execute_ms": 110.918884,
+          "held_check_ms": 0.001794,
+          "index": 21,
+          "oracle_ms": 69.949595,
+          "oracle_ok": true,
+          "queue_ms": 1.122042
+        },
+        {
+          "capture_setup_ms": 52.064147,
+          "checker_ms": 14.232016,
+          "client": 0,
+          "execute_ms": 104.181306,
+          "held_check_ms": 0.001502,
+          "index": 22,
+          "oracle_ms": 72.160996,
+          "oracle_ok": true,
+          "queue_ms": 0.779187
+        },
+        {
+          "capture_setup_ms": 37.436409,
+          "checker_ms": 24.930021,
+          "client": 1,
+          "execute_ms": 190.37203,
+          "held_check_ms": 0.00146,
+          "index": 22,
+          "oracle_ms": 51.414077,
+          "oracle_ok": true,
+          "queue_ms": 0.741008
+        },
+        {
+          "capture_setup_ms": 66.72313,
+          "checker_ms": 18.474641,
+          "client": 0,
+          "execute_ms": 65.563951,
+          "held_check_ms": 0.002127,
+          "index": 23,
+          "oracle_ms": 67.677467,
+          "oracle_ok": true,
+          "queue_ms": 0.667195
+        },
+        {
+          "capture_setup_ms": 43.172752,
+          "checker_ms": 17.52626,
+          "client": 1,
+          "execute_ms": 82.635771,
+          "held_check_ms": 0.000792,
+          "index": 23,
+          "oracle_ms": 64.153498,
+          "oracle_ok": true,
+          "queue_ms": 0.808074
+        },
+        {
+          "capture_setup_ms": 34.355215,
+          "checker_ms": 19.476881,
+          "client": 0,
+          "execute_ms": 164.052878,
+          "held_check_ms": 0.001251,
+          "index": 24,
+          "oracle_ms": 77.666845,
+          "oracle_ok": true,
+          "queue_ms": 1.163448
+        },
+        {
+          "capture_setup_ms": 37.959603,
+          "checker_ms": 12.390864,
+          "client": 1,
+          "execute_ms": 103.133073,
+          "held_check_ms": 0.001919,
+          "index": 24,
+          "oracle_ms": 75.018967,
+          "oracle_ok": true,
+          "queue_ms": 0.504359
+        },
+        {
+          "capture_setup_ms": 41.070779,
+          "checker_ms": 17.050948,
+          "client": 0,
+          "execute_ms": 130.352866,
+          "held_check_ms": 0.001543,
+          "index": 25,
+          "oracle_ms": 66.831695,
+          "oracle_ok": true,
+          "queue_ms": 0.766693
+        },
+        {
+          "capture_setup_ms": 34.423424,
+          "checker_ms": 31.145807,
+          "client": 1,
+          "execute_ms": 206.246167,
+          "held_check_ms": 0.00146,
+          "index": 25,
+          "oracle_ms": 82.26871,
+          "oracle_ok": true,
+          "queue_ms": 0.252307
+        },
+        {
+          "capture_setup_ms": 38.484133,
+          "checker_ms": 16.3956,
+          "client": 0,
+          "execute_ms": 70.514046,
+          "held_check_ms": 0.002168,
+          "index": 26,
+          "oracle_ms": 50.345454,
+          "oracle_ok": true,
+          "queue_ms": 0.678485
+        },
+        {
+          "capture_setup_ms": 36.909105,
+          "checker_ms": 21.082594,
+          "client": 1,
+          "execute_ms": 86.937591,
+          "held_check_ms": 0.001709,
+          "index": 26,
+          "oracle_ms": 68.760661,
+          "oracle_ok": true,
+          "queue_ms": 1.077847
+        },
+        {
+          "capture_setup_ms": 43.848272,
+          "checker_ms": 13.76082,
+          "client": 0,
+          "execute_ms": 160.024512,
+          "held_check_ms": 0.001835,
+          "index": 27,
+          "oracle_ms": 52.76217,
+          "oracle_ok": true,
+          "queue_ms": 0.760346
+        },
+        {
+          "capture_setup_ms": 35.976501,
+          "checker_ms": 12.423905,
+          "client": 1,
+          "execute_ms": 91.9495,
+          "held_check_ms": 0.001919,
+          "index": 27,
+          "oracle_ms": 70.970154,
+          "oracle_ok": true,
+          "queue_ms": 0.299115
+        },
+        {
+          "capture_setup_ms": 36.386445,
+          "checker_ms": 18.170992,
+          "client": 0,
+          "execute_ms": 84.21939,
+          "held_check_ms": 0.001293,
+          "index": 28,
+          "oracle_ms": 45.629212,
+          "oracle_ok": true,
+          "queue_ms": 0.598673
+        },
+        {
+          "capture_setup_ms": 37.191489,
+          "checker_ms": 41.270476,
+          "client": 1,
+          "execute_ms": 192.172435,
+          "held_check_ms": 0.00196,
+          "index": 28,
+          "oracle_ms": 51.41701,
+          "oracle_ok": true,
+          "queue_ms": 0.392465
+        },
+        {
+          "capture_setup_ms": 39.609337,
+          "checker_ms": 16.652364,
+          "client": 0,
+          "execute_ms": 79.579061,
+          "held_check_ms": 0.001251,
+          "index": 29,
+          "oracle_ms": 73.838442,
+          "oracle_ok": true,
+          "queue_ms": 1.069346
+        },
+        {
+          "capture_setup_ms": 42.340113,
+          "checker_ms": 21.359909,
+          "client": 1,
+          "execute_ms": 81.336053,
+          "held_check_ms": 0.001393,
+          "index": 29,
+          "oracle_ms": 51.188381,
+          "oracle_ok": true,
+          "queue_ms": 0.944987
+        },
+        {
+          "capture_setup_ms": 39.742135,
+          "checker_ms": 13.651866,
+          "client": 0,
+          "execute_ms": 155.702686,
+          "held_check_ms": 142.104543,
+          "index": 30,
+          "oracle_ms": 59.284787,
+          "oracle_ok": true,
+          "queue_ms": 0.797895
+        },
+        {
+          "capture_setup_ms": 39.715384,
+          "checker_ms": 14.160513,
+          "client": 1,
+          "execute_ms": 98.601073,
+          "held_check_ms": 86.362932,
+          "index": 30,
+          "oracle_ms": 89.552369,
+          "oracle_ok": true,
+          "queue_ms": 0.666185
+        },
+        {
+          "capture_setup_ms": 65.546415,
+          "checker_ms": 18.240769,
+          "client": 0,
+          "execute_ms": 131.8593,
+          "held_check_ms": 0.001599,
+          "index": 31,
+          "oracle_ms": 60.014663,
+          "oracle_ok": true,
+          "queue_ms": 1.130785
+        },
+        {
+          "capture_setup_ms": 38.839388,
+          "checker_ms": 31.032891,
+          "client": 1,
+          "execute_ms": 207.48783,
+          "held_check_ms": 0.001473,
+          "index": 31,
+          "oracle_ms": 80.340609,
+          "oracle_ok": true,
+          "queue_ms": 0.732339
+        },
+        {
+          "capture_setup_ms": 52.217036,
+          "checker_ms": 18.148662,
+          "client": 0,
+          "execute_ms": 71.249144,
+          "held_check_ms": 0.0032,
+          "index": 32,
+          "oracle_ms": 55.986396,
+          "oracle_ok": true,
+          "queue_ms": 0.677964
+        },
+        {
+          "capture_setup_ms": 39.690646,
+          "checker_ms": 19.748639,
+          "client": 1,
+          "execute_ms": 76.118877,
+          "held_check_ms": 0.001472,
+          "index": 32,
+          "oracle_ms": 52.557529,
+          "oracle_ok": true,
+          "queue_ms": 1.146636
+        },
+        {
+          "capture_setup_ms": 39.087289,
+          "checker_ms": 13.686311,
+          "client": 0,
+          "execute_ms": 220.576198,
+          "held_check_ms": 0.001302,
+          "index": 33,
+          "oracle_ms": 51.837054,
+          "oracle_ok": true,
+          "queue_ms": 1.020201
+        },
+        {
+          "capture_setup_ms": 46.9943,
+          "checker_ms": 12.983718,
+          "client": 1,
+          "execute_ms": 102.486363,
+          "held_check_ms": 0.00189,
+          "index": 33,
+          "oracle_ms": 62.582332,
+          "oracle_ok": true,
+          "queue_ms": 0.439898
+        },
+        {
+          "capture_setup_ms": 39.569117,
+          "checker_ms": 17.394001,
+          "client": 0,
+          "execute_ms": 127.460939,
+          "held_check_ms": 0.000965,
+          "index": 34,
+          "oracle_ms": 86.759427,
+          "oracle_ok": true,
+          "queue_ms": 1.262393
+        },
+        {
+          "capture_setup_ms": 43.912886,
+          "checker_ms": 31.499624,
+          "client": 1,
+          "execute_ms": 200.585868,
+          "held_check_ms": 0.0013,
+          "index": 34,
+          "oracle_ms": 66.13736,
+          "oracle_ok": true,
+          "queue_ms": 1.126043
+        },
+        {
+          "capture_setup_ms": 40.237159,
+          "checker_ms": 35.949671,
+          "client": 0,
+          "execute_ms": 76.065435,
+          "held_check_ms": 0.001763,
+          "index": 35,
+          "oracle_ms": 48.136172,
+          "oracle_ok": true,
+          "queue_ms": 0.942474
+        },
+        {
+          "capture_setup_ms": 58.050262,
+          "checker_ms": 22.328576,
+          "client": 1,
+          "execute_ms": 76.26684,
+          "held_check_ms": 0.009224,
+          "index": 35,
+          "oracle_ms": 51.256539,
+          "oracle_ok": true,
+          "queue_ms": 0.066346
+        },
+        {
+          "capture_setup_ms": 60.791106,
+          "checker_ms": 24.493196,
+          "client": 0,
+          "execute_ms": 150.260496,
+          "held_check_ms": 0.00176,
+          "index": 36,
+          "oracle_ms": 59.791538,
+          "oracle_ok": true,
+          "queue_ms": 0.645422
+        },
+        {
+          "capture_setup_ms": 45.185912,
+          "checker_ms": 13.68251,
+          "client": 1,
+          "execute_ms": 104.727918,
+          "held_check_ms": 0.002514,
+          "index": 36,
+          "oracle_ms": 64.812042,
+          "oracle_ok": true,
+          "queue_ms": 0.32723
+        },
+        {
+          "capture_setup_ms": 62.678496,
+          "checker_ms": 17.751652,
+          "client": 0,
+          "execute_ms": 109.465017,
+          "held_check_ms": 0.001591,
+          "index": 37,
+          "oracle_ms": 62.478983,
+          "oracle_ok": true,
+          "queue_ms": 0.649562
+        },
+        {
+          "capture_setup_ms": 39.815039,
+          "checker_ms": 31.644869,
+          "client": 1,
+          "execute_ms": 215.212791,
+          "held_check_ms": 0.001633,
+          "index": 37,
+          "oracle_ms": 71.390401,
+          "oracle_ok": true,
+          "queue_ms": 1.006409
+        },
+        {
+          "capture_setup_ms": 43.326404,
+          "checker_ms": 17.502937,
+          "client": 0,
+          "execute_ms": 60.440273,
+          "held_check_ms": 0.001466,
+          "index": 38,
+          "oracle_ms": 39.793475,
+          "oracle_ok": true,
+          "queue_ms": 0.768901
+        },
+        {
+          "capture_setup_ms": 57.17936,
+          "checker_ms": 27.720554,
+          "client": 1,
+          "execute_ms": 72.491771,
+          "held_check_ms": 0.00134,
+          "index": 38,
+          "oracle_ms": 50.167093,
+          "oracle_ok": true,
+          "queue_ms": 0.077034
+        },
+        {
+          "capture_setup_ms": 45.084452,
+          "checker_ms": 16.370129,
+          "client": 0,
+          "execute_ms": 156.352048,
+          "held_check_ms": 0.001338,
+          "index": 39,
+          "oracle_ms": 66.552765,
+          "oracle_ok": true,
+          "queue_ms": 0.10141
+        },
+        {
+          "capture_setup_ms": 41.475657,
+          "checker_ms": 11.74707,
+          "client": 1,
+          "execute_ms": 142.835095,
+          "held_check_ms": 0.002175,
+          "index": 39,
+          "oracle_ms": 53.49532,
+          "oracle_ok": true,
+          "queue_ms": 1.115579
+        },
+        {
+          "capture_setup_ms": 40.070104,
+          "checker_ms": 15.618433,
+          "client": 0,
+          "execute_ms": 102.721824,
+          "held_check_ms": 176.657768,
+          "index": 40,
+          "oracle_ms": 70.123463,
+          "oracle_ok": true,
+          "queue_ms": 0.882917
+        },
+        {
+          "capture_setup_ms": 40.508325,
+          "checker_ms": 28.357245,
+          "client": 1,
+          "execute_ms": 199.767448,
+          "held_check_ms": 323.853906,
+          "index": 40,
+          "oracle_ms": 71.503651,
+          "oracle_ok": true,
+          "queue_ms": 0.354986
+        },
+        {
+          "capture_setup_ms": 48.409357,
+          "checker_ms": 17.817424,
+          "client": 0,
+          "execute_ms": 151.831471,
+          "held_check_ms": 0.001797,
+          "index": 41,
+          "oracle_ms": 61.166468,
+          "oracle_ok": true,
+          "queue_ms": 1.383524
+        },
+        {
+          "capture_setup_ms": 41.097566,
+          "checker_ms": 22.11414,
+          "client": 1,
+          "execute_ms": 79.855688,
+          "held_check_ms": 0.001505,
+          "index": 41,
+          "oracle_ms": 76.168514,
+          "oracle_ok": true,
+          "queue_ms": 0.771461
+        },
+        {
+          "capture_setup_ms": 53.87173,
+          "checker_ms": 20.155683,
+          "client": 0,
+          "execute_ms": 169.130499,
+          "held_check_ms": 0.001629,
+          "index": 42,
+          "oracle_ms": 56.216841,
+          "oracle_ok": true,
+          "queue_ms": 0.795292
+        },
+        {
+          "capture_setup_ms": 54.224813,
+          "checker_ms": 10.478779,
+          "client": 1,
+          "execute_ms": 110.083416,
+          "held_check_ms": 0.002089,
+          "index": 42,
+          "oracle_ms": 84.071394,
+          "oracle_ok": true,
+          "queue_ms": 1.228578
+        },
+        {
+          "capture_setup_ms": 41.73324,
+          "checker_ms": 14.877501,
+          "client": 0,
+          "execute_ms": 98.47302,
+          "held_check_ms": 0.00142,
+          "index": 43,
+          "oracle_ms": 109.499534,
+          "oracle_ok": true,
+          "queue_ms": 0.589699
+        },
+        {
+          "capture_setup_ms": 39.569984,
+          "checker_ms": 28.331358,
+          "client": 1,
+          "execute_ms": 184.912136,
+          "held_check_ms": 0.002506,
+          "index": 43,
+          "oracle_ms": 61.716338,
+          "oracle_ok": true,
+          "queue_ms": 0.465683
+        },
+        {
+          "capture_setup_ms": 43.566661,
+          "checker_ms": 35.508231,
+          "client": 0,
+          "execute_ms": 64.199896,
+          "held_check_ms": 0.00188,
+          "index": 44,
+          "oracle_ms": 55.64879,
+          "oracle_ok": true,
+          "queue_ms": 0.571357
+        },
+        {
+          "capture_setup_ms": 45.83206,
+          "checker_ms": 13.608888,
+          "client": 1,
+          "execute_ms": 68.472268,
+          "held_check_ms": 0.001587,
+          "index": 44,
+          "oracle_ms": 51.037152,
+          "oracle_ok": true,
+          "queue_ms": 0.209256
+        },
+        {
+          "capture_setup_ms": 43.847642,
+          "checker_ms": 8.894348,
+          "client": 0,
+          "execute_ms": 147.457447,
+          "held_check_ms": 0.001796,
+          "index": 45,
+          "oracle_ms": 67.159847,
+          "oracle_ok": true,
+          "queue_ms": 1.293338
+        },
+        {
+          "capture_setup_ms": 70.04751,
+          "checker_ms": 8.95952,
+          "client": 1,
+          "execute_ms": 85.974878,
+          "held_check_ms": 0.001921,
+          "index": 45,
+          "oracle_ms": 82.708683,
+          "oracle_ok": true,
+          "queue_ms": 0.009611
+        },
+        {
+          "capture_setup_ms": 41.954591,
+          "checker_ms": 12.624551,
+          "client": 0,
+          "execute_ms": 145.510161,
+          "held_check_ms": 0.001628,
+          "index": 46,
+          "oracle_ms": 59.54185,
+          "oracle_ok": true,
+          "queue_ms": 0.698928
+        },
+        {
+          "capture_setup_ms": 46.783058,
+          "checker_ms": 24.37167,
+          "client": 1,
+          "execute_ms": 203.09879,
+          "held_check_ms": 0.001503,
+          "index": 46,
+          "oracle_ms": 74.549748,
+          "oracle_ok": true,
+          "queue_ms": 0.577912
+        },
+        {
+          "capture_setup_ms": 77.658331,
+          "checker_ms": 13.326767,
+          "client": 0,
+          "execute_ms": 58.799542,
+          "held_check_ms": 0.001836,
+          "index": 47,
+          "oracle_ms": 65.041753,
+          "oracle_ok": true,
+          "queue_ms": 1.137851
+        },
+        {
+          "capture_setup_ms": 57.775049,
+          "checker_ms": 27.946527,
+          "client": 1,
+          "execute_ms": 64.516807,
+          "held_check_ms": 0.001001,
+          "index": 47,
+          "oracle_ms": 50.77791,
+          "oracle_ok": true,
+          "queue_ms": 0.587361
+        },
+        {
+          "capture_setup_ms": 42.029786,
+          "checker_ms": 11.038129,
+          "client": 0,
+          "execute_ms": 101.018472,
+          "held_check_ms": 0.001377,
+          "index": 48,
+          "oracle_ms": 55.159005,
+          "oracle_ok": true,
+          "queue_ms": 0.694417
+        },
+        {
+          "capture_setup_ms": 44.470945,
+          "checker_ms": 10.660252,
+          "client": 1,
+          "execute_ms": 98.317783,
+          "held_check_ms": 0.002003,
+          "index": 48,
+          "oracle_ms": 63.335318,
+          "oracle_ok": true,
+          "queue_ms": 0.550417
+        },
+        {
+          "capture_setup_ms": 42.834531,
+          "checker_ms": 15.009209,
+          "client": 0,
+          "execute_ms": 93.776532,
+          "held_check_ms": 0.001501,
+          "index": 49,
+          "oracle_ms": 47.804432,
+          "oracle_ok": true,
+          "queue_ms": 0.746319
+        },
+        {
+          "capture_setup_ms": 42.434505,
+          "checker_ms": 27.411195,
+          "client": 1,
+          "execute_ms": 153.081977,
+          "held_check_ms": 0.00169,
+          "index": 49,
+          "oracle_ms": 40.121868,
+          "oracle_ok": true,
+          "queue_ms": 1.373047
+        },
+        {
+          "capture_setup_ms": 140.055484,
+          "checker_ms": 15.461547,
+          "client": 0,
+          "execute_ms": 86.244023,
+          "held_check_ms": 54.772927,
+          "index": 50,
+          "oracle_ms": 34.736837,
+          "oracle_ok": true,
+          "queue_ms": 0.832481
+        },
+        {
+          "capture_setup_ms": 56.61563,
+          "checker_ms": 17.964873,
+          "client": 1,
+          "execute_ms": 59.845936,
+          "held_check_ms": 49.695095,
+          "index": 50,
+          "oracle_ms": 33.853826,
+          "oracle_ok": true,
+          "queue_ms": 1.08225
+        },
+        {
+          "capture_setup_ms": 57.663097,
+          "checker_ms": 19.053151,
+          "client": 0,
+          "execute_ms": 123.365447,
+          "held_check_ms": 0.001307,
+          "index": 51,
+          "oracle_ms": 107.206839,
+          "oracle_ok": true,
+          "queue_ms": 0.666777
+        },
+        {
+          "capture_setup_ms": 46.302854,
+          "checker_ms": 12.787591,
+          "client": 1,
+          "execute_ms": 94.400264,
+          "held_check_ms": 0.001726,
+          "index": 51,
+          "oracle_ms": 84.903119,
+          "oracle_ok": true,
+          "queue_ms": 0.870874
+        },
+        {
+          "capture_setup_ms": 45.848627,
+          "checker_ms": 16.15403,
+          "client": 0,
+          "execute_ms": 92.488836,
+          "held_check_ms": 0.001347,
+          "index": 52,
+          "oracle_ms": 66.304453,
+          "oracle_ok": true,
+          "queue_ms": 0.552468
+        },
+        {
+          "capture_setup_ms": 45.260539,
+          "checker_ms": 36.962948,
+          "client": 1,
+          "execute_ms": 181.042453,
+          "held_check_ms": 0.001682,
+          "index": 52,
+          "oracle_ms": 47.634434,
+          "oracle_ok": true,
+          "queue_ms": 1.107953
+        },
+        {
+          "capture_setup_ms": 43.18036,
+          "checker_ms": 18.181284,
+          "client": 0,
+          "execute_ms": 56.120995,
+          "held_check_ms": 0.001514,
+          "index": 53,
+          "oracle_ms": 41.708508,
+          "oracle_ok": true,
+          "queue_ms": 1.237151
+        },
+        {
+          "capture_setup_ms": 53.523754,
+          "checker_ms": 45.570573,
+          "client": 1,
+          "execute_ms": 61.611179,
+          "held_check_ms": 0.001933,
+          "index": 53,
+          "oracle_ms": 36.090166,
+          "oracle_ok": true,
+          "queue_ms": 0.252685
+        },
+        {
+          "capture_setup_ms": 46.559601,
+          "checker_ms": 13.087172,
+          "client": 0,
+          "execute_ms": 128.286078,
+          "held_check_ms": 0.001554,
+          "index": 54,
+          "oracle_ms": 72.27606,
+          "oracle_ok": true,
+          "queue_ms": 0.642959
+        },
+        {
+          "capture_setup_ms": 44.428589,
+          "checker_ms": 12.422504,
+          "client": 1,
+          "execute_ms": 104.903066,
+          "held_check_ms": 0.001931,
+          "index": 54,
+          "oracle_ms": 87.030504,
+          "oracle_ok": true,
+          "queue_ms": 0.770008
+        },
+        {
+          "capture_setup_ms": 51.09033,
+          "checker_ms": 16.737674,
+          "client": 0,
+          "execute_ms": 97.534643,
+          "held_check_ms": 0.001343,
+          "index": 55,
+          "oracle_ms": 75.998452,
+          "oracle_ok": true,
+          "queue_ms": 0.448135
+        },
+        {
+          "capture_setup_ms": 55.185647,
+          "checker_ms": 50.406436,
+          "client": 1,
+          "execute_ms": 237.384769,
+          "held_check_ms": 0.001342,
+          "index": 55,
+          "oracle_ms": 51.760394,
+          "oracle_ok": true,
+          "queue_ms": 0.545385
+        },
+        {
+          "capture_setup_ms": 47.182908,
+          "checker_ms": 28.428213,
+          "client": 0,
+          "execute_ms": 67.214618,
+          "held_check_ms": 0.001299,
+          "index": 56,
+          "oracle_ms": 58.996654,
+          "oracle_ok": true,
+          "queue_ms": 0.434533
+        },
+        {
+          "capture_setup_ms": 44.852129,
+          "checker_ms": 29.795889,
+          "client": 1,
+          "execute_ms": 85.09765,
+          "held_check_ms": 0.001299,
+          "index": 56,
+          "oracle_ms": 51.583801,
+          "oracle_ok": true,
+          "queue_ms": 0.575536
+        },
+        {
+          "capture_setup_ms": 67.116566,
+          "checker_ms": 31.467305,
+          "client": 0,
+          "execute_ms": 150.799309,
+          "held_check_ms": 0.001048,
+          "index": 57,
+          "oracle_ms": 53.571644,
+          "oracle_ok": true,
+          "queue_ms": 0.503226
+        },
+        {
+          "capture_setup_ms": 50.457689,
+          "checker_ms": 13.829506,
+          "client": 1,
+          "execute_ms": 141.827009,
+          "held_check_ms": 0.001298,
+          "index": 57,
+          "oracle_ms": 52.77775,
+          "oracle_ok": true,
+          "queue_ms": 0.821875
+        },
+        {
+          "capture_setup_ms": 54.917046,
+          "checker_ms": 16.079137,
+          "client": 0,
+          "execute_ms": 88.075375,
+          "held_check_ms": 0.001507,
+          "index": 58,
+          "oracle_ms": 62.570566,
+          "oracle_ok": true,
+          "queue_ms": 0.689046
+        },
+        {
+          "capture_setup_ms": 46.17084,
+          "checker_ms": 30.647799,
+          "client": 1,
+          "execute_ms": 206.618894,
+          "held_check_ms": 0.001549,
+          "index": 58,
+          "oracle_ms": 71.519105,
+          "oracle_ok": true,
+          "queue_ms": 0.020656
+        },
+        {
+          "capture_setup_ms": 49.866645,
+          "checker_ms": 28.360786,
+          "client": 0,
+          "execute_ms": 67.655858,
+          "held_check_ms": 0.001674,
+          "index": 59,
+          "oracle_ms": 51.407349,
+          "oracle_ok": true,
+          "queue_ms": 0.569057
+        },
+        {
+          "capture_setup_ms": 47.052761,
+          "checker_ms": 18.867192,
+          "client": 1,
+          "execute_ms": 87.201256,
+          "held_check_ms": 0.001004,
+          "index": 59,
+          "oracle_ms": 62.955198,
+          "oracle_ok": true,
+          "queue_ms": 0.643654
+        }
+      ],
+      "query_protection": true,
+      "query_reuse": true,
+      "resources": [
+        {
+          "elapsed_ms": -498.256601,
+          "fds": 10,
+          "sockets": "sockets: used 8\nTCP: inuse 5 orphan 0 tw 1367 alloc 83 mem 205\nUDP: inuse 1 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 6
+        },
+        {
+          "elapsed_ms": 1.123137,
+          "fds": 10,
+          "sockets": "sockets: used 8\nTCP: inuse 5 orphan 0 tw 1367 alloc 83 mem 205\nUDP: inuse 1 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 6
+        },
+        {
+          "elapsed_ms": 500.850576,
+          "fds": 19,
+          "sockets": "sockets: used 11\nTCP: inuse 8 orphan 0 tw 1456 alloc 89 mem 0\nUDP: inuse 1 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 10
+        },
+        {
+          "elapsed_ms": 1000.994542,
+          "fds": 25,
+          "sockets": "sockets: used 13\nTCP: inuse 10 orphan 0 tw 1639 alloc 93 mem 0\nUDP: inuse 1 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 14
+        },
+        {
+          "elapsed_ms": 1500.665765,
+          "fds": 28,
+          "sockets": "sockets: used 14\nTCP: inuse 11 orphan 0 tw 1769 alloc 93 mem 0\nUDP: inuse 1 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 14
+        },
+        {
+          "elapsed_ms": 2000.584095,
+          "fds": 28,
+          "sockets": "sockets: used 15\nTCP: inuse 11 orphan 0 tw 1870 alloc 91 mem 0\nUDP: inuse 2 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 14
+        },
+        {
+          "elapsed_ms": 2500.772241,
+          "fds": 32,
+          "sockets": "sockets: used 15\nTCP: inuse 12 orphan 0 tw 1921 alloc 91 mem 0\nUDP: inuse 1 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 14
+        },
+        {
+          "elapsed_ms": 3001.054065,
+          "fds": 32,
+          "sockets": "sockets: used 101\nTCP: inuse 98 orphan 0 tw 1971 alloc 263 mem 0\nUDP: inuse 1 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 14
+        },
+        {
+          "elapsed_ms": 3501.450674,
+          "fds": 32,
+          "sockets": "sockets: used 101\nTCP: inuse 98 orphan 0 tw 1795 alloc 265 mem 0\nUDP: inuse 1 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 14
+        },
+        {
+          "elapsed_ms": 4001.261707,
+          "fds": 32,
+          "sockets": "sockets: used 101\nTCP: inuse 98 orphan 0 tw 1886 alloc 267 mem 0\nUDP: inuse 1 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 14
+        },
+        {
+          "elapsed_ms": 4501.271687,
+          "fds": 32,
+          "sockets": "sockets: used 101\nTCP: inuse 98 orphan 0 tw 1985 alloc 271 mem 0\nUDP: inuse 1 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 14
+        },
+        {
+          "elapsed_ms": 5001.332697,
+          "fds": 32,
+          "sockets": "sockets: used 101\nTCP: inuse 98 orphan 0 tw 2077 alloc 271 mem 0\nUDP: inuse 1 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 14
+        },
+        {
+          "elapsed_ms": 5500.476312,
+          "fds": 32,
+          "sockets": "sockets: used 101\nTCP: inuse 98 orphan 0 tw 2174 alloc 271 mem 195\nUDP: inuse 1 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 15
+        },
+        {
+          "elapsed_ms": 6001.590662,
+          "fds": 32,
+          "sockets": "sockets: used 101\nTCP: inuse 98 orphan 0 tw 2259 alloc 271 mem 0\nUDP: inuse 1 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 15
+        },
+        {
+          "elapsed_ms": 6507.607154,
+          "fds": 32,
+          "sockets": "sockets: used 102\nTCP: inuse 98 orphan 0 tw 2346 alloc 269 mem 0\nUDP: inuse 2 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 15
+        },
+        {
+          "elapsed_ms": 7001.064476,
+          "fds": 32,
+          "sockets": "sockets: used 102\nTCP: inuse 98 orphan 0 tw 2430 alloc 267 mem 0\nUDP: inuse 2 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 15
+        },
+        {
+          "elapsed_ms": 7500.753291,
+          "fds": 32,
+          "sockets": "sockets: used 103\nTCP: inuse 100 orphan 0 tw 2244 alloc 269 mem 0\nUDP: inuse 1 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 15
+        },
+        {
+          "elapsed_ms": 8000.754172,
+          "fds": 32,
+          "sockets": "sockets: used 103\nTCP: inuse 100 orphan 0 tw 2305 alloc 269 mem 0\nUDP: inuse 1 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 15
+        },
+        {
+          "elapsed_ms": 8500.683059,
+          "fds": 32,
+          "sockets": "sockets: used 103\nTCP: inuse 100 orphan 0 tw 2386 alloc 271 mem 0\nUDP: inuse 1 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 15
+        },
+        {
+          "elapsed_ms": 9001.186535,
+          "fds": 32,
+          "sockets": "sockets: used 103\nTCP: inuse 100 orphan 0 tw 2474 alloc 273 mem 0\nUDP: inuse 1 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 15
+        },
+        {
+          "elapsed_ms": 9501.079007,
+          "fds": 32,
+          "sockets": "sockets: used 103\nTCP: inuse 100 orphan 0 tw 2569 alloc 275 mem 0\nUDP: inuse 1 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 15
+        },
+        {
+          "elapsed_ms": 10000.802833,
+          "fds": 35,
+          "sockets": "sockets: used 104\nTCP: inuse 101 orphan 0 tw 2662 alloc 277 mem 0\nUDP: inuse 1 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 15
+        },
+        {
+          "elapsed_ms": 10501.101558,
+          "fds": 32,
+          "sockets": "sockets: used 103\nTCP: inuse 100 orphan 0 tw 2756 alloc 275 mem 0\nUDP: inuse 1 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 15
+        },
+        {
+          "elapsed_ms": 11000.922549,
+          "fds": 32,
+          "sockets": "sockets: used 103\nTCP: inuse 100 orphan 0 tw 2841 alloc 275 mem 0\nUDP: inuse 1 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 15
+        },
+        {
+          "elapsed_ms": 11500.96521,
+          "fds": 32,
+          "sockets": "sockets: used 103\nTCP: inuse 100 orphan 0 tw 2732 alloc 273 mem 0\nUDP: inuse 1 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 15
+        },
+        {
+          "elapsed_ms": 12000.742609,
+          "fds": 32,
+          "sockets": "sockets: used 103\nTCP: inuse 100 orphan 0 tw 2814 alloc 271 mem 0\nUDP: inuse 1 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 15
+        },
+        {
+          "elapsed_ms": 12501.048908,
+          "fds": 33,
+          "sockets": "sockets: used 142\nTCP: inuse 138 orphan 0 tw 2884 alloc 345 mem 176\nUDP: inuse 2 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 15
+        },
+        {
+          "elapsed_ms": 13000.719904,
+          "fds": 32,
+          "sockets": "sockets: used 214\nTCP: inuse 211 orphan 0 tw 2943 alloc 491 mem 176\nUDP: inuse 1 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 15
+        },
+        {
+          "elapsed_ms": 13501.005252,
+          "fds": 32,
+          "sockets": "sockets: used 215\nTCP: inuse 211 orphan 0 tw 3004 alloc 493 mem 176\nUDP: inuse 2 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 16
+        },
+        {
+          "elapsed_ms": 14001.128883,
+          "fds": 32,
+          "sockets": "sockets: used 214\nTCP: inuse 211 orphan 0 tw 3074 alloc 495 mem 0\nUDP: inuse 1 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 15
+        },
+        {
+          "elapsed_ms": 14500.90379,
+          "fds": 32,
+          "sockets": "sockets: used 214\nTCP: inuse 211 orphan 0 tw 3153 alloc 497 mem 0\nUDP: inuse 1 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 15
+        },
+        {
+          "elapsed_ms": 15000.429782,
+          "fds": 32,
+          "sockets": "sockets: used 215\nTCP: inuse 211 orphan 0 tw 3231 alloc 497 mem 0\nUDP: inuse 1 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 15
+        },
+        {
+          "elapsed_ms": 15500.717401,
+          "fds": 32,
+          "sockets": "sockets: used 214\nTCP: inuse 211 orphan 0 tw 3193 alloc 497 mem 173\nUDP: inuse 1 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 15
+        },
+        {
+          "elapsed_ms": 16001.149116,
+          "fds": 32,
+          "sockets": "sockets: used 214\nTCP: inuse 211 orphan 0 tw 3278 alloc 497 mem 0\nUDP: inuse 1 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 15
+        },
+        {
+          "elapsed_ms": 16500.314516,
+          "fds": 32,
+          "sockets": "sockets: used 214\nTCP: inuse 211 orphan 0 tw 3358 alloc 495 mem 0\nUDP: inuse 1 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 15
+        },
+        {
+          "elapsed_ms": 17001.377895,
+          "fds": 32,
+          "sockets": "sockets: used 214\nTCP: inuse 211 orphan 0 tw 3429 alloc 493 mem 0\nUDP: inuse 1 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 15
+        },
+        {
+          "elapsed_ms": 17501.350429,
+          "fds": 32,
+          "sockets": "sockets: used 215\nTCP: inuse 212 orphan 0 tw 3487 alloc 493 mem 0\nUDP: inuse 1 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 15
+        },
+        {
+          "elapsed_ms": 18001.443723,
+          "fds": 32,
+          "sockets": "sockets: used 216\nTCP: inuse 213 orphan 0 tw 3513 alloc 495 mem 0\nUDP: inuse 1 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 15
+        },
+        {
+          "elapsed_ms": 18500.583351,
+          "fds": 32,
+          "sockets": "sockets: used 216\nTCP: inuse 213 orphan 0 tw 3580 alloc 497 mem 0\nUDP: inuse 1 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 15
+        },
+        {
+          "elapsed_ms": 19001.088677,
+          "fds": 32,
+          "sockets": "sockets: used 216\nTCP: inuse 213 orphan 0 tw 3643 alloc 499 mem 157\nUDP: inuse 1 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 15
+        },
+        {
+          "elapsed_ms": 19500.656964,
+          "fds": 32,
+          "sockets": "sockets: used 216\nTCP: inuse 213 orphan 0 tw 3714 alloc 501 mem 0\nUDP: inuse 1 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 15
+        },
+        {
+          "elapsed_ms": 20000.882242,
+          "fds": 32,
+          "sockets": "sockets: used 216\nTCP: inuse 213 orphan 0 tw 3778 alloc 501 mem 0\nUDP: inuse 1 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 15
+        },
+        {
+          "elapsed_ms": 20501.517089,
+          "fds": 32,
+          "sockets": "sockets: used 216\nTCP: inuse 213 orphan 0 tw 3851 alloc 501 mem 0\nUDP: inuse 1 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 15
+        },
+        {
+          "elapsed_ms": 21002.604407,
+          "fds": 32,
+          "sockets": "sockets: used 216\nTCP: inuse 213 orphan 0 tw 3922 alloc 501 mem 0\nUDP: inuse 1 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 16
+        },
+        {
+          "elapsed_ms": 21501.17848,
+          "fds": 32,
+          "sockets": "sockets: used 216\nTCP: inuse 213 orphan 0 tw 3987 alloc 499 mem 0\nUDP: inuse 1 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 15
+        },
+        {
+          "elapsed_ms": 22001.257888,
+          "fds": 32,
+          "sockets": "sockets: used 217\nTCP: inuse 213 orphan 0 tw 4056 alloc 497 mem 145\nUDP: inuse 2 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 15
+        },
+        {
+          "elapsed_ms": 22500.731707,
+          "fds": 32,
+          "sockets": "sockets: used 268\nTCP: inuse 265 orphan 0 tw 4108 alloc 599 mem 145\nUDP: inuse 1 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 15
+        },
+        {
+          "elapsed_ms": 23000.659938,
+          "fds": 32,
+          "sockets": "sockets: used 267\nTCP: inuse 264 orphan 0 tw 4192 alloc 597 mem 0\nUDP: inuse 1 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 15
+        },
+        {
+          "elapsed_ms": 23501.04201,
+          "fds": 32,
+          "sockets": "sockets: used 272\nTCP: inuse 269 orphan 0 tw 4197 alloc 609 mem 0\nUDP: inuse 1 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 15
+        },
+        {
+          "elapsed_ms": 24001.712691,
+          "fds": 32,
+          "sockets": "sockets: used 272\nTCP: inuse 269 orphan 0 tw 4329 alloc 611 mem 0\nUDP: inuse 1 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 15
+        },
+        {
+          "elapsed_ms": 24500.849257,
+          "fds": 32,
+          "sockets": "sockets: used 272\nTCP: inuse 269 orphan 0 tw 4427 alloc 613 mem 0\nUDP: inuse 1 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 15
+        },
+        {
+          "elapsed_ms": 25001.035688,
+          "fds": 32,
+          "sockets": "sockets: used 272\nTCP: inuse 269 orphan 0 tw 4513 alloc 613 mem 0\nUDP: inuse 1 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 15
+        },
+        {
+          "elapsed_ms": 25500.766709,
+          "fds": 32,
+          "sockets": "sockets: used 272\nTCP: inuse 269 orphan 0 tw 4581 alloc 613 mem 149\nUDP: inuse 1 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 15
+        },
+        {
+          "elapsed_ms": 26001.077579,
+          "fds": 32,
+          "sockets": "sockets: used 272\nTCP: inuse 269 orphan 0 tw 4652 alloc 613 mem 0\nUDP: inuse 1 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 15
+        },
+        {
+          "elapsed_ms": 26501.280596,
+          "fds": 32,
+          "sockets": "sockets: used 272\nTCP: inuse 269 orphan 0 tw 4725 alloc 611 mem 402\nUDP: inuse 1 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 15
+        },
+        {
+          "elapsed_ms": 27000.973729,
+          "fds": 32,
+          "sockets": "sockets: used 272\nTCP: inuse 269 orphan 0 tw 4800 alloc 609 mem 0\nUDP: inuse 1 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 15
+        },
+        {
+          "elapsed_ms": 27500.513115,
+          "fds": 32,
+          "sockets": "sockets: used 273\nTCP: inuse 270 orphan 0 tw 4851 alloc 609 mem 145\nUDP: inuse 1 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 15
+        },
+        {
+          "elapsed_ms": 28000.863087,
+          "fds": 32,
+          "sockets": "sockets: used 274\nTCP: inuse 271 orphan 0 tw 4876 alloc 611 mem 145\nUDP: inuse 1 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 15
+        },
+        {
+          "elapsed_ms": 28500.688185,
+          "fds": 32,
+          "sockets": "sockets: used 274\nTCP: inuse 271 orphan 0 tw 4924 alloc 613 mem 145\nUDP: inuse 1 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 15
+        },
+        {
+          "elapsed_ms": 29001.591149,
+          "fds": 32,
+          "sockets": "sockets: used 274\nTCP: inuse 271 orphan 0 tw 4979 alloc 615 mem 145\nUDP: inuse 1 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 15
+        },
+        {
+          "elapsed_ms": 29500.863372,
+          "fds": 32,
+          "sockets": "sockets: used 274\nTCP: inuse 271 orphan 0 tw 5038 alloc 617 mem 145\nUDP: inuse 1 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 15
+        },
+        {
+          "elapsed_ms": 30001.20116,
+          "fds": 32,
+          "sockets": "sockets: used 274\nTCP: inuse 271 orphan 0 tw 5101 alloc 617 mem 145\nUDP: inuse 1 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 15
+        },
+        {
+          "elapsed_ms": 30500.556707,
+          "fds": 32,
+          "sockets": "sockets: used 274\nTCP: inuse 271 orphan 0 tw 5166 alloc 617 mem 0\nUDP: inuse 1 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 15
+        },
+        {
+          "elapsed_ms": 31001.386879,
+          "fds": 32,
+          "sockets": "sockets: used 274\nTCP: inuse 271 orphan 0 tw 5235 alloc 617 mem 142\nUDP: inuse 1 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 15
+        },
+        {
+          "elapsed_ms": 31501.057327,
+          "fds": 32,
+          "sockets": "sockets: used 274\nTCP: inuse 271 orphan 0 tw 5294 alloc 615 mem 142\nUDP: inuse 1 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 15
+        },
+        {
+          "elapsed_ms": 32000.846814,
+          "fds": 35,
+          "sockets": "sockets: used 275\nTCP: inuse 272 orphan 0 tw 5366 alloc 615 mem 0\nUDP: inuse 1 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 15
+        },
+        {
+          "elapsed_ms": 32501.393445,
+          "fds": 32,
+          "sockets": "sockets: used 318\nTCP: inuse 315 orphan 0 tw 5406 alloc 699 mem 140\nUDP: inuse 1 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 15
+        },
+        {
+          "elapsed_ms": 33001.307374,
+          "fds": 32,
+          "sockets": "sockets: used 289\nTCP: inuse 286 orphan 2 tw 5493 alloc 641 mem 140\nUDP: inuse 1 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 15
+        },
+        {
+          "elapsed_ms": 33500.772084,
+          "fds": 32,
+          "sockets": "sockets: used 236\nTCP: inuse 233 orphan 0 tw 5496 alloc 537 mem 140\nUDP: inuse 1 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 15
+        },
+        {
+          "elapsed_ms": 34001.417629,
+          "fds": 32,
+          "sockets": "sockets: used 236\nTCP: inuse 233 orphan 0 tw 5599 alloc 539 mem 0\nUDP: inuse 1 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 15
+        },
+        {
+          "elapsed_ms": 34501.119497,
+          "fds": 32,
+          "sockets": "sockets: used 236\nTCP: inuse 233 orphan 0 tw 5698 alloc 541 mem 0\nUDP: inuse 1 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 15
+        },
+        {
+          "elapsed_ms": 35001.397256,
+          "fds": 35,
+          "sockets": "sockets: used 237\nTCP: inuse 234 orphan 0 tw 5763 alloc 543 mem 0\nUDP: inuse 1 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 15
+        },
+        {
+          "elapsed_ms": 35500.427048,
+          "fds": 32,
+          "sockets": "sockets: used 236\nTCP: inuse 233 orphan 0 tw 5824 alloc 541 mem 128\nUDP: inuse 1 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 15
+        },
+        {
+          "elapsed_ms": 36001.069016,
+          "fds": 32,
+          "sockets": "sockets: used 236\nTCP: inuse 233 orphan 0 tw 5896 alloc 541 mem 0\nUDP: inuse 1 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 15
+        },
+        {
+          "elapsed_ms": 36500.993861,
+          "fds": 32,
+          "sockets": "sockets: used 236\nTCP: inuse 233 orphan 0 tw 5962 alloc 539 mem 115\nUDP: inuse 1 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 15
+        },
+        {
+          "elapsed_ms": 37001.236504,
+          "fds": 32,
+          "sockets": "sockets: used 236\nTCP: inuse 233 orphan 0 tw 6036 alloc 537 mem 114\nUDP: inuse 1 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 15
+        },
+        {
+          "elapsed_ms": 37501.044303,
+          "fds": 32,
+          "sockets": "sockets: used 238\nTCP: inuse 235 orphan 0 tw 6070 alloc 539 mem 0\nUDP: inuse 1 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 15
+        },
+        {
+          "elapsed_ms": 38001.127989,
+          "fds": 32,
+          "sockets": "sockets: used 236\nTCP: inuse 233 orphan 0 tw 6095 alloc 535 mem 0\nUDP: inuse 1 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 15
+        },
+        {
+          "elapsed_ms": 38500.673205,
+          "fds": 34,
+          "sockets": "sockets: used 238\nTCP: inuse 233 orphan 0 tw 6134 alloc 537 mem 0\nUDP: inuse 3 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 15
+        },
+        {
+          "elapsed_ms": 39000.969385,
+          "fds": 34,
+          "sockets": "sockets: used 238\nTCP: inuse 233 orphan 0 tw 6196 alloc 539 mem 113\nUDP: inuse 3 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 15
+        },
+        {
+          "elapsed_ms": 39501.1426,
+          "fds": 35,
+          "sockets": "sockets: used 237\nTCP: inuse 234 orphan 0 tw 6269 alloc 543 mem 0\nUDP: inuse 1 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 15
+        },
+        {
+          "elapsed_ms": 40000.868151,
+          "fds": 35,
+          "sockets": "sockets: used 237\nTCP: inuse 234 orphan 0 tw 6332 alloc 542 mem 0\nUDP: inuse 1 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 16
+        },
+        {
+          "elapsed_ms": 40500.581349,
+          "fds": 32,
+          "sockets": "sockets: used 236\nTCP: inuse 233 orphan 0 tw 6396 alloc 541 mem 90\nUDP: inuse 1 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 15
+        },
+        {
+          "elapsed_ms": 41001.761534,
+          "fds": 32,
+          "sockets": "sockets: used 236\nTCP: inuse 233 orphan 0 tw 6454 alloc 541 mem 90\nUDP: inuse 1 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 15
+        },
+        {
+          "elapsed_ms": 41501.055167,
+          "fds": 32,
+          "sockets": "sockets: used 236\nTCP: inuse 233 orphan 0 tw 6513 alloc 539 mem 88\nUDP: inuse 1 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 15
+        },
+        {
+          "elapsed_ms": 42000.940363,
+          "fds": 32,
+          "sockets": "sockets: used 236\nTCP: inuse 233 orphan 0 tw 6576 alloc 537 mem 0\nUDP: inuse 1 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 15
+        },
+        {
+          "elapsed_ms": 42501.366249,
+          "fds": 32,
+          "sockets": "sockets: used 221\nTCP: inuse 218 orphan 0 tw 6635 alloc 505 mem 0\nUDP: inuse 1 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 15
+        },
+        {
+          "elapsed_ms": 43000.895333,
+          "fds": 32,
+          "sockets": "sockets: used 167\nTCP: inuse 164 orphan 0 tw 6707 alloc 397 mem 88\nUDP: inuse 1 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 15
+        },
+        {
+          "elapsed_ms": 43500.70703,
+          "fds": 32,
+          "sockets": "sockets: used 171\nTCP: inuse 168 orphan 0 tw 6752 alloc 407 mem 0\nUDP: inuse 1 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 15
+        },
+        {
+          "elapsed_ms": 44000.377837,
+          "fds": 32,
+          "sockets": "sockets: used 171\nTCP: inuse 168 orphan 0 tw 6815 alloc 409 mem 0\nUDP: inuse 1 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 15
+        },
+        {
+          "elapsed_ms": 44500.703899,
+          "fds": 32,
+          "sockets": "sockets: used 171\nTCP: inuse 168 orphan 0 tw 6886 alloc 411 mem 85\nUDP: inuse 1 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 15
+        },
+        {
+          "elapsed_ms": 45001.163758,
+          "fds": 32,
+          "sockets": "sockets: used 171\nTCP: inuse 168 orphan 0 tw 6948 alloc 411 mem 0\nUDP: inuse 1 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 15
+        },
+        {
+          "elapsed_ms": 45500.323242,
+          "fds": 32,
+          "sockets": "sockets: used 172\nTCP: inuse 168 orphan 0 tw 7033 alloc 411 mem 79\nUDP: inuse 1 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 15
+        },
+        {
+          "elapsed_ms": 46001.306984,
+          "fds": 35,
+          "sockets": "sockets: used 172\nTCP: inuse 169 orphan 0 tw 7112 alloc 413 mem 77\nUDP: inuse 1 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 15
+        },
+        {
+          "elapsed_ms": 46500.571985,
+          "fds": 32,
+          "sockets": "sockets: used 171\nTCP: inuse 168 orphan 0 tw 7190 alloc 409 mem 78\nUDP: inuse 1 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 15
+        },
+        {
+          "elapsed_ms": 47001.28633,
+          "fds": 32,
+          "sockets": "sockets: used 171\nTCP: inuse 168 orphan 0 tw 7262 alloc 407 mem 66\nUDP: inuse 1 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 15
+        },
+        {
+          "elapsed_ms": 47500.92972,
+          "fds": 32,
+          "sockets": "sockets: used 174\nTCP: inuse 170 orphan 0 tw 7299 alloc 409 mem 66\nUDP: inuse 1 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 15
+        },
+        {
+          "elapsed_ms": 48000.883814,
+          "fds": 32,
+          "sockets": "sockets: used 171\nTCP: inuse 168 orphan 0 tw 7325 alloc 405 mem 66\nUDP: inuse 1 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 15
+        },
+        {
+          "elapsed_ms": 48500.844236,
+          "fds": 32,
+          "sockets": "sockets: used 171\nTCP: inuse 168 orphan 0 tw 7190 alloc 407 mem 65\nUDP: inuse 1 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 15
+        },
+        {
+          "elapsed_ms": 49001.127509,
+          "fds": 29,
+          "sockets": "sockets: used 170\nTCP: inuse 167 orphan 0 tw 7256 alloc 407 mem 0\nUDP: inuse 1 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 14
+        },
+        {
+          "elapsed_ms": 49501.625231,
+          "fds": 26,
+          "sockets": "sockets: used 169\nTCP: inuse 166 orphan 0 tw 7301 alloc 407 mem 67\nUDP: inuse 1 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 13
+        },
+        {
+          "elapsed_ms": 50001.004432,
+          "fds": 26,
+          "sockets": "sockets: used 169\nTCP: inuse 166 orphan 0 tw 7325 alloc 407 mem 67\nUDP: inuse 1 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 13
+        },
+        {
+          "elapsed_ms": 50501.389639,
+          "fds": 30,
+          "sockets": "sockets: used 170\nTCP: inuse 167 orphan 0 tw 7457 alloc 409 mem 324\nUDP: inuse 1 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 16
+        },
+        {
+          "elapsed_ms": 51000.938372,
+          "fds": 32,
+          "sockets": "sockets: used 171\nTCP: inuse 168 orphan 0 tw 7663 alloc 411 mem 68\nUDP: inuse 1 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 15
+        },
+        {
+          "elapsed_ms": 51501.41886,
+          "fds": 32,
+          "sockets": "sockets: used 171\nTCP: inuse 168 orphan 0 tw 7726 alloc 409 mem 68\nUDP: inuse 1 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 15
+        },
+        {
+          "elapsed_ms": 52000.831514,
+          "fds": 35,
+          "sockets": "sockets: used 172\nTCP: inuse 169 orphan 0 tw 7822 alloc 409 mem 58\nUDP: inuse 1 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 15
+        },
+        {
+          "elapsed_ms": 52501.263409,
+          "fds": 32,
+          "sockets": "sockets: used 197\nTCP: inuse 194 orphan 0 tw 7613 alloc 457 mem 0\nUDP: inuse 1 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 15
+        },
+        {
+          "elapsed_ms": 53001.350432,
+          "fds": 32,
+          "sockets": "sockets: used 221\nTCP: inuse 218 orphan 0 tw 7700 alloc 505 mem 0\nUDP: inuse 1 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 15
+        },
+        {
+          "elapsed_ms": 53500.629209,
+          "fds": 32,
+          "sockets": "sockets: used 216\nTCP: inuse 213 orphan 0 tw 7759 alloc 497 mem 59\nUDP: inuse 1 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 15
+        },
+        {
+          "elapsed_ms": 54001.132138,
+          "fds": 32,
+          "sockets": "sockets: used 216\nTCP: inuse 213 orphan 0 tw 7859 alloc 499 mem 59\nUDP: inuse 1 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 15
+        },
+        {
+          "elapsed_ms": 54501.187135,
+          "fds": 32,
+          "sockets": "sockets: used 216\nTCP: inuse 213 orphan 0 tw 7931 alloc 501 mem 56\nUDP: inuse 1 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 15
+        },
+        {
+          "elapsed_ms": 55000.698789,
+          "fds": 32,
+          "sockets": "sockets: used 216\nTCP: inuse 213 orphan 0 tw 8018 alloc 501 mem 56\nUDP: inuse 1 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 15
+        },
+        {
+          "elapsed_ms": 55500.939904,
+          "fds": 32,
+          "sockets": "sockets: used 216\nTCP: inuse 213 orphan 0 tw 8080 alloc 501 mem 0\nUDP: inuse 1 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 15
+        },
+        {
+          "elapsed_ms": 56000.797394,
+          "fds": 34,
+          "sockets": "sockets: used 216\nTCP: inuse 213 orphan 0 tw 8134 alloc 501 mem 57\nUDP: inuse 1 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 15
+        },
+        {
+          "elapsed_ms": 56500.559195,
+          "fds": 32,
+          "sockets": "sockets: used 216\nTCP: inuse 213 orphan 0 tw 8139 alloc 499 mem 0\nUDP: inuse 1 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 15
+        },
+        {
+          "elapsed_ms": 57000.498114,
+          "fds": 32,
+          "sockets": "sockets: used 216\nTCP: inuse 213 orphan 0 tw 8201 alloc 497 mem 0\nUDP: inuse 1 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 15
+        },
+        {
+          "elapsed_ms": 57501.279171,
+          "fds": 32,
+          "sockets": "sockets: used 218\nTCP: inuse 215 orphan 0 tw 8242 alloc 499 mem 0\nUDP: inuse 1 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 15
+        },
+        {
+          "elapsed_ms": 58000.865458,
+          "fds": 32,
+          "sockets": "sockets: used 217\nTCP: inuse 214 orphan 0 tw 8265 alloc 497 mem 53\nUDP: inuse 1 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 15
+        },
+        {
+          "elapsed_ms": 58500.417142,
+          "fds": 32,
+          "sockets": "sockets: used 216\nTCP: inuse 213 orphan 0 tw 8290 alloc 497 mem 53\nUDP: inuse 1 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 15
+        },
+        {
+          "elapsed_ms": 59001.047108,
+          "fds": 32,
+          "sockets": "sockets: used 216\nTCP: inuse 213 orphan 0 tw 8344 alloc 499 mem 0\nUDP: inuse 1 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 15
+        },
+        {
+          "elapsed_ms": 59500.990924,
+          "fds": 29,
+          "sockets": "sockets: used 215\nTCP: inuse 212 orphan 0 tw 8402 alloc 499 mem 48\nUDP: inuse 1 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 14
+        },
+        {
+          "elapsed_ms": 60000.379145,
+          "fds": 26,
+          "sockets": "sockets: used 214\nTCP: inuse 211 orphan 0 tw 8456 alloc 497 mem 0\nUDP: inuse 1 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 13
+        },
+        {
+          "elapsed_ms": 60500.804388,
+          "fds": 26,
+          "sockets": "sockets: used 214\nTCP: inuse 211 orphan 0 tw 8333 alloc 497 mem 45\nUDP: inuse 1 mem 0\nUDPLITE: inuse 0\nRAW: inuse 0\nFRAG: inuse 0 memory 0\n",
+          "threads": 13
+        }
+      ],
+      "warehouse": "preflight_1791668533122451600",
+      "worker_errors": 1,
+      "write_overlap_semantics": "receipt completions observed by polling during execution, not simultaneous table commits",
+      "write_p95_ms": 1726.376253,
+      "writes_during_maintenance": 20
+    },
+    "log": "=== RUN   TestLakeMaintenanceTraffic\n    maintenance_traffic_test.go:106: retained warehouse=preflight_1791668533122451600 id=01a127c4-3782-7e52-91d6-6507fd6b588c\n    maintenance_traffic_test.go:109: compaction_result {\"AddedDeleteFiles\":0,\"WorkNS\":632105243,\"VerifiedManifestFiles\":32,\"Kind\":\"bucket-manifests\",\"PlannedManifests\":46,\"SelectedManifests\":32,\"RemovedManifests\":32,\"AddedManifests\":10,\"Operation\":\"traffic-seed-cluster-0\",\"Before\":6240614492078230699,\"After\":6184084041446768444,\"Replayed\":false,\"Noop\":false,\"PlannedDataFiles\":0,\"PlannedDeleteFiles\":0,\"RemovedDataFiles\":0,\"AddedDataFiles\":0,\"RemovedDeleteFiles\":0,\"InputBytes\":0,\"OutputBytes\":0,\"PlanningIO\":{\"MetadataCacheHits\":0,\"Opens\":33,\"ReadBytes\":212919,\"MetadataBytes\":212919,\"WriteBytes\":0,\"ManifestListBytes\":9753},\"TotalIO\":{\"MetadataCacheHits\":0,\"Opens\":118,\"ReadBytes\":778642,\"MetadataBytes\":778642,\"WriteBytes\":77835,\"ManifestListBytes\":19506},\"RewriteIO\":{\"MetadataCacheHits\":0,\"Opens\":85,\"ReadBytes\":565723,\"MetadataBytes\":565723,\"WriteBytes\":77835,\"ManifestListBytes\":9753},\"CommitIO\":{\"MetadataCacheHits\":0,\"Opens\":0,\"ReadBytes\":0,\"MetadataBytes\":0,\"WriteBytes\":0,\"ManifestListBytes\":0},\"Scope\":\"\",\"CommitMode\":\"upstream-global\"}\n    maintenance_traffic_test.go:109: maintenance_job {\"warehouse\":\"preflight_1791668533122451600\",\"job\":\"traffic-seed-cluster-0\",\"cli_wall_ms\":2028.363211,\"result\":{\"AddedDeleteFiles\":0,\"WorkNS\":632105243,\"CommitMode\":\"upstream-global\",\"Kind\":\"bucket-manifests\",\"Scope\":\"\",\"PlannedManifests\":46,\"SelectedManifests\":32,\"RemovedManifests\":32,\"AddedManifests\":10,\"VerifiedManifestFiles\":32,\"PlanningIO\":{\"MetadataCacheHits\":0,\"Opens\":33,\"ReadBytes\":212919,\"MetadataBytes\":212919,\"WriteBytes\":0,\"ManifestListBytes\":9753},\"RewriteIO\":{\"MetadataCacheHits\":0,\"Opens\":85,\"ReadBytes\":565723,\"MetadataBytes\":565723,\"WriteBytes\":77835,\"ManifestListBytes\":9753},\"CommitIO\":{\"MetadataCacheHits\":0,\"Opens\":0,\"ReadBytes\":0,\"MetadataBytes\":0,\"WriteBytes\":0,\"ManifestListBytes\":0},\"TotalIO\":{\"MetadataCacheHits\":0,\"Opens\":118,\"ReadBytes\":778642,\"MetadataBytes\":778642,\"WriteBytes\":77835,\"ManifestListBytes\":19506},\"Operation\":\"traffic-seed-cluster-0\",\"Before\":6240614492078230699,\"After\":6184084041446768444,\"Replayed\":false,\"Noop\":false,\"PlannedDataFiles\":0,\"PlannedDeleteFiles\":0,\"RemovedDataFiles\":0,\"AddedDataFiles\":0,\"RemovedDeleteFiles\":0,\"InputBytes\":0,\"OutputBytes\":0}}\n    maintenance_traffic_test.go:109: compaction_result {\"AddedDeleteFiles\":0,\"WorkNS\":565333837,\"VerifiedManifestFiles\":33,\"Kind\":\"bucket-manifests\",\"PlannedManifests\":24,\"SelectedManifests\":20,\"RemovedManifests\":20,\"AddedManifests\":8,\"Operation\":\"traffic-seed-cluster-1\",\"Before\":6184084041446768444,\"After\":4885785508662022500,\"Replayed\":false,\"Noop\":false,\"PlannedDataFiles\":0,\"PlannedDeleteFiles\":0,\"RemovedDataFiles\":0,\"AddedDataFiles\":0,\"RemovedDeleteFiles\":0,\"InputBytes\":0,\"OutputBytes\":0,\"PlanningIO\":{\"MetadataCacheHits\":0,\"Opens\":21,\"ReadBytes\":137271,\"MetadataBytes\":137271,\"WriteBytes\":0,\"ManifestListBytes\":3016},\"TotalIO\":{\"MetadataCacheHits\":0,\"Opens\":78,\"ReadBytes\":533893,\"MetadataBytes\":533893,\"WriteBytes\":65018,\"ManifestListBytes\":6032},\"RewriteIO\":{\"MetadataCacheHits\":0,\"Opens\":57,\"ReadBytes\":396622,\"MetadataBytes\":396622,\"WriteBytes\":65018,\"ManifestListBytes\":3016},\"CommitIO\":{\"MetadataCacheHits\":0,\"Opens\":0,\"ReadBytes\":0,\"MetadataBytes\":0,\"WriteBytes\":0,\"ManifestListBytes\":0},\"Scope\":\"\",\"CommitMode\":\"upstream-global\"}\n    maintenance_traffic_test.go:109: maintenance_job {\"warehouse\":\"preflight_1791668533122451600\",\"job\":\"traffic-seed-cluster-1\",\"cli_wall_ms\":1947.401878,\"result\":{\"AddedDeleteFiles\":0,\"WorkNS\":565333837,\"CommitMode\":\"upstream-global\",\"Kind\":\"bucket-manifests\",\"Scope\":\"\",\"PlannedManifests\":24,\"SelectedManifests\":20,\"RemovedManifests\":20,\"AddedManifests\":8,\"VerifiedManifestFiles\":33,\"PlanningIO\":{\"MetadataCacheHits\":0,\"Opens\":21,\"ReadBytes\":137271,\"MetadataBytes\":137271,\"WriteBytes\":0,\"ManifestListBytes\":3016},\"RewriteIO\":{\"MetadataCacheHits\":0,\"Opens\":57,\"ReadBytes\":396622,\"MetadataBytes\":396622,\"WriteBytes\":65018,\"ManifestListBytes\":3016},\"CommitIO\":{\"MetadataCacheHits\":0,\"Opens\":0,\"ReadBytes\":0,\"MetadataBytes\":0,\"WriteBytes\":0,\"ManifestListBytes\":0},\"TotalIO\":{\"MetadataCacheHits\":0,\"Opens\":78,\"ReadBytes\":533893,\"MetadataBytes\":533893,\"WriteBytes\":65018,\"ManifestListBytes\":6032},\"Operation\":\"traffic-seed-cluster-1\",\"Before\":6184084041446768444,\"After\":4885785508662022500,\"Replayed\":false,\"Noop\":false,\"PlannedDataFiles\":0,\"PlannedDeleteFiles\":0,\"RemovedDataFiles\":0,\"AddedDataFiles\":0,\"RemovedDeleteFiles\":0,\"InputBytes\":0,\"OutputBytes\":0}}\n    maintenance_traffic_test.go:109: compaction_result {\"AddedDeleteFiles\":0,\"WorkNS\":83047487,\"VerifiedManifestFiles\":0,\"Kind\":\"bucket-manifests\",\"PlannedManifests\":12,\"SelectedManifests\":0,\"RemovedManifests\":0,\"AddedManifests\":0,\"Operation\":\"traffic-seed-cluster-2\",\"Before\":4885785508662022500,\"After\":4885785508662022500,\"Replayed\":false,\"Noop\":true,\"PlannedDataFiles\":0,\"PlannedDeleteFiles\":0,\"RemovedDataFiles\":0,\"AddedDataFiles\":0,\"RemovedDeleteFiles\":0,\"InputBytes\":0,\"OutputBytes\":0,\"PlanningIO\":{\"MetadataCacheHits\":0,\"Opens\":1,\"ReadBytes\":2470,\"MetadataBytes\":2470,\"WriteBytes\":0,\"ManifestListBytes\":2470},\"TotalIO\":{\"MetadataCacheHits\":0,\"Opens\":1,\"ReadBytes\":2470,\"MetadataBytes\":2470,\"WriteBytes\":0,\"ManifestListBytes\":2470},\"RewriteIO\":{\"MetadataCacheHits\":0,\"Opens\":0,\"ReadBytes\":0,\"MetadataBytes\":0,\"WriteBytes\":0,\"ManifestListBytes\":0},\"CommitIO\":{\"MetadataCacheHits\":0,\"Opens\":0,\"ReadBytes\":0,\"MetadataBytes\":0,\"WriteBytes\":0,\"ManifestListBytes\":0},\"Scope\":\"\",\"CommitMode\":\"upstream-global\"}\n    maintenance_traffic_test.go:109: maintenance_job {\"warehouse\":\"preflight_1791668533122451600\",\"job\":\"traffic-seed-cluster-2\",\"cli_wall_ms\":1471.617287,\"result\":{\"AddedDeleteFiles\":0,\"WorkNS\":83047487,\"CommitMode\":\"upstream-global\",\"Kind\":\"bucket-manifests\",\"Scope\":\"\",\"PlannedManifests\":12,\"SelectedManifests\":0,\"RemovedManifests\":0,\"AddedManifests\":0,\"VerifiedManifestFiles\":0,\"PlanningIO\":{\"MetadataCacheHits\":0,\"Opens\":1,\"ReadBytes\":2470,\"MetadataBytes\":2470,\"WriteBytes\":0,\"ManifestListBytes\":2470},\"RewriteIO\":{\"MetadataCacheHits\":0,\"Opens\":0,\"ReadBytes\":0,\"MetadataBytes\":0,\"WriteBytes\":0,\"ManifestListBytes\":0},\"CommitIO\":{\"MetadataCacheHits\":0,\"Opens\":0,\"ReadBytes\":0,\"MetadataBytes\":0,\"WriteBytes\":0,\"ManifestListBytes\":0},\"TotalIO\":{\"MetadataCacheHits\":0,\"Opens\":1,\"ReadBytes\":2470,\"MetadataBytes\":2470,\"WriteBytes\":0,\"ManifestListBytes\":2470},\"Operation\":\"traffic-seed-cluster-2\",\"Before\":4885785508662022500,\"After\":4885785508662022500,\"Replayed\":false,\"Noop\":true,\"PlannedDataFiles\":0,\"PlannedDeleteFiles\":0,\"RemovedDataFiles\":0,\"AddedDataFiles\":0,\"RemovedDeleteFiles\":0,\"InputBytes\":0,\"OutputBytes\":0}}\n    maintenance_traffic_test.go:128: TRAFFIC_FAILED_IO_PROBE {\"AddedDeleteFiles\":0,\"WorkNS\":81822140,\"VerifiedManifestFiles\":0,\"Kind\":\"bucket-manifests\",\"PlannedManifests\":0,\"SelectedManifests\":0,\"RemovedManifests\":0,\"AddedManifests\":0,\"Operation\":\"traffic-budget-refusal\",\"Before\":4885785508662022500,\"After\":0,\"Replayed\":false,\"Noop\":false,\"PlannedDataFiles\":0,\"PlannedDeleteFiles\":0,\"RemovedDataFiles\":0,\"AddedDataFiles\":0,\"RemovedDeleteFiles\":0,\"InputBytes\":0,\"OutputBytes\":0,\"PlanningIO\":{\"MetadataCacheHits\":0,\"Opens\":1,\"ReadBytes\":0,\"MetadataBytes\":0,\"WriteBytes\":0,\"ManifestListBytes\":0},\"TotalIO\":{\"MetadataCacheHits\":0,\"Opens\":1,\"ReadBytes\":0,\"MetadataBytes\":0,\"WriteBytes\":0,\"ManifestListBytes\":0},\"RewriteIO\":{\"MetadataCacheHits\":0,\"Opens\":0,\"ReadBytes\":0,\"MetadataBytes\":0,\"WriteBytes\":0,\"ManifestListBytes\":0},\"CommitIO\":{\"MetadataCacheHits\":0,\"Opens\":0,\"ReadBytes\":0,\"MetadataBytes\":0,\"WriteBytes\":0,\"ManifestListBytes\":0},\"Scope\":\"\",\"CommitMode\":\"upstream-global\"}\n    maintenance_handoff_traffic_test.go:63: TRAFFIC_MAINTENANCE {\"Job\":0,\"Attempt\":0,\"Kind\":\"data\",\"Outcome\":\"success\",\"ScheduledMS\":1066.044405,\"ElapsedMS\":980.765407,\"Result\":{\"AddedDeleteFiles\":0,\"WorkNS\":605741564,\"CommitMode\":\"bucket-exclusive\",\"Kind\":\"data\",\"Scope\":\"snapshot=3183939691046850340;spec=0;bucket=0\",\"PlannedManifests\":0,\"SelectedManifests\":0,\"RemovedManifests\":0,\"AddedManifests\":0,\"VerifiedManifestFiles\":0,\"PlanningIO\":{\"MetadataCacheHits\":0,\"Opens\":17,\"ReadBytes\":99700,\"MetadataBytes\":99700,\"WriteBytes\":0,\"ManifestListBytes\":6128},\"RewriteIO\":{\"MetadataCacheHits\":0,\"Opens\":14,\"ReadBytes\":51903,\"MetadataBytes\":0,\"WriteBytes\":23630,\"ManifestListBytes\":0},\"CommitIO\":{\"MetadataCacheHits\":19,\"Opens\":0,\"ReadBytes\":0,\"MetadataBytes\":0,\"WriteBytes\":24054,\"ManifestListBytes\":0},\"TotalIO\":{\"MetadataCacheHits\":19,\"Opens\":31,\"ReadBytes\":151603,\"MetadataBytes\":99700,\"WriteBytes\":47684,\"ManifestListBytes\":6128},\"Operation\":\"maint_0a2c7343dca5f453f57a3fb1abeec2e8c56020216fcc1e2fd865bcf49d83632c_1\",\"Before\":3183939691046850340,\"After\":457287715968181098,\"Replayed\":false,\"Noop\":false,\"PlannedDataFiles\":12,\"PlannedDeleteFiles\":12,\"RemovedDataFiles\":2,\"AddedDataFiles\":1,\"RemovedDeleteFiles\":0,\"InputBytes\":54315,\"OutputBytes\":23630}}\n    maintenance_handoff_traffic_test.go:63: TRAFFIC_MAINTENANCE {\"Job\":1,\"Attempt\":0,\"Kind\":\"bucket-manifests\",\"Outcome\":\"success\",\"ScheduledMS\":722.697947,\"ElapsedMS\":604.827493,\"Result\":{\"AddedDeleteFiles\":0,\"WorkNS\":603878562,\"CommitMode\":\"upstream-global\",\"Kind\":\"bucket-manifests\",\"Scope\":\"\",\"PlannedManifests\":68,\"SelectedManifests\":30,\"RemovedManifests\":30,\"AddedManifests\":1,\"VerifiedManifestFiles\":31,\"PlanningIO\":{\"MetadataCacheHits\":0,\"Opens\":31,\"ReadBytes\":206643,\"MetadataBytes\":206643,\"WriteBytes\":0,\"ManifestListBytes\":13798},\"RewriteIO\":{\"MetadataCacheHits\":0,\"Opens\":63,\"ReadBytes\":434600,\"MetadataBytes\":434600,\"WriteBytes\":21209,\"ManifestListBytes\":13798},\"CommitIO\":{\"MetadataCacheHits\":0,\"Opens\":0,\"ReadBytes\":0,\"MetadataBytes\":0,\"WriteBytes\":0,\"ManifestListBytes\":0},\"TotalIO\":{\"MetadataCacheHits\":0,\"Opens\":94,\"ReadBytes\":641243,\"MetadataBytes\":641243,\"WriteBytes\":21209,\"ManifestListBytes\":27596},\"Operation\":\"maint_0a2c7343dca5f453f57a3fb1abeec2e8c56020216fcc1e2fd865bcf49d83632c_2\",\"Before\":1820292870006459427,\"After\":6038886855671339618,\"Replayed\":false,\"Noop\":false,\"PlannedDataFiles\":0,\"PlannedDeleteFiles\":0,\"RemovedDataFiles\":0,\"AddedDataFiles\":0,\"RemovedDeleteFiles\":0,\"InputBytes\":0,\"OutputBytes\":0}}\n    maintenance_handoff_traffic_test.go:63: TRAFFIC_MAINTENANCE {\"Job\":2,\"Attempt\":0,\"Kind\":\"data\",\"Outcome\":\"success\",\"ScheduledMS\":1080.088655,\"ElapsedMS\":1019.30886,\"Result\":{\"AddedDeleteFiles\":0,\"WorkNS\":1018394002,\"CommitMode\":\"bucket-exclusive\",\"Kind\":\"data\",\"Scope\":\"snapshot=321304750408025824;spec=0;bucket=0\",\"PlannedManifests\":0,\"SelectedManifests\":0,\"RemovedManifests\":0,\"AddedManifests\":0,\"VerifiedManifestFiles\":0,\"PlanningIO\":{\"MetadataCacheHits\":0,\"Opens\":70,\"ReadBytes\":401631,\"MetadataBytes\":401631,\"WriteBytes\":0,\"ManifestListBytes\":15855},\"RewriteIO\":{\"MetadataCacheHits\":0,\"Opens\":66,\"ReadBytes\":104466,\"MetadataBytes\":0,\"WriteBytes\":0,\"ManifestListBytes\":0},\"CommitIO\":{\"MetadataCacheHits\":45,\"Opens\":0,\"ReadBytes\":0,\"MetadataBytes\":0,\"WriteBytes\":28802,\"ManifestListBytes\":0},\"TotalIO\":{\"MetadataCacheHits\":45,\"Opens\":136,\"ReadBytes\":506097,\"MetadataBytes\":401631,\"WriteBytes\":28802,\"ManifestListBytes\":15855},\"Operation\":\"maint_0a2c7343dca5f453f57a3fb1abeec2e8c56020216fcc1e2fd865bcf49d83632c_3\",\"Before\":321304750408025824,\"After\":667704937306420844,\"Replayed\":false,\"Noop\":false,\"PlannedDataFiles\":51,\"PlannedDeleteFiles\":64,\"RemovedDataFiles\":2,\"AddedDataFiles\":0,\"RemovedDeleteFiles\":0,\"InputBytes\":117229,\"OutputBytes\":0}}\n    maintenance_handoff_traffic_test.go:63: TRAFFIC_MAINTENANCE {\"Job\":3,\"Attempt\":0,\"Kind\":\"bucket-manifests\",\"Outcome\":\"success\",\"ScheduledMS\":958.190075,\"ElapsedMS\":641.299473,\"Result\":{\"AddedDeleteFiles\":0,\"WorkNS\":640219171,\"CommitMode\":\"upstream-global\",\"Kind\":\"bucket-manifests\",\"Scope\":\"\",\"PlannedManifests\":110,\"SelectedManifests\":32,\"RemovedManifests\":32,\"AddedManifests\":1,\"VerifiedManifestFiles\":32,\"PlanningIO\":{\"MetadataCacheHits\":0,\"Opens\":33,\"ReadBytes\":202267,\"MetadataBytes\":202267,\"WriteBytes\":0,\"ManifestListBytes\":21543},\"RewriteIO\":{\"MetadataCacheHits\":0,\"Opens\":67,\"ReadBytes\":410737,\"MetadataBytes\":410737,\"WriteBytes\":19126,\"ManifestListBytes\":21543},\"CommitIO\":{\"MetadataCacheHits\":0,\"Opens\":0,\"ReadBytes\":0,\"MetadataBytes\":0,\"WriteBytes\":0,\"ManifestListBytes\":0},\"TotalIO\":{\"MetadataCacheHits\":0,\"Opens\":100,\"ReadBytes\":613004,\"MetadataBytes\":613004,\"WriteBytes\":19126,\"ManifestListBytes\":43086},\"Operation\":\"maint_0a2c7343dca5f453f57a3fb1abeec2e8c56020216fcc1e2fd865bcf49d83632c_4\",\"Before\":6258112143642742181,\"After\":1250760988467229837,\"Replayed\":false,\"Noop\":false,\"PlannedDataFiles\":0,\"PlannedDeleteFiles\":0,\"RemovedDataFiles\":0,\"AddedDataFiles\":0,\"RemovedDeleteFiles\":0,\"InputBytes\":0,\"OutputBytes\":0}}\n    maintenance_handoff_traffic_test.go:63: TRAFFIC_MAINTENANCE {\"Job\":4,\"Attempt\":0,\"Kind\":\"data\",\"Outcome\":\"success\",\"ScheduledMS\":1466.910554,\"ElapsedMS\":1358.779826,\"Result\":{\"AddedDeleteFiles\":1,\"WorkNS\":1357820914,\"CommitMode\":\"bucket-exclusive\",\"Kind\":\"data\",\"Scope\":\"snapshot=1290320175544483843;spec=0;bucket=0\",\"PlannedManifests\":0,\"SelectedManifests\":0,\"RemovedManifests\":0,\"AddedManifests\":0,\"VerifiedManifestFiles\":0,\"PlanningIO\":{\"MetadataCacheHits\":0,\"Opens\":97,\"ReadBytes\":546138,\"MetadataBytes\":546138,\"WriteBytes\":0,\"ManifestListBytes\":20989},\"RewriteIO\":{\"MetadataCacheHits\":0,\"Opens\":65,\"ReadBytes\":81406,\"MetadataBytes\":0,\"WriteBytes\":8497,\"ManifestListBytes\":0},\"CommitIO\":{\"MetadataCacheHits\":128,\"Opens\":0,\"ReadBytes\":0,\"MetadataBytes\":0,\"WriteBytes\":119748,\"ManifestListBytes\":0},\"TotalIO\":{\"MetadataCacheHits\":128,\"Opens\":162,\"ReadBytes\":627544,\"MetadataBytes\":546138,\"WriteBytes\":128245,\"ManifestListBytes\":20989},\"Operation\":\"maint_0a2c7343dca5f453f57a3fb1abeec2e8c56020216fcc1e2fd865bcf49d83632c_5\",\"Before\":1290320175544483843,\"After\":5365541939685632449,\"Replayed\":false,\"Noop\":false,\"PlannedDataFiles\":78,\"PlannedDeleteFiles\":119,\"RemovedDataFiles\":0,\"AddedDataFiles\":0,\"RemovedDeleteFiles\":64,\"InputBytes\":73263,\"OutputBytes\":8497}}\n    maintenance_handoff_traffic_test.go:63: TRAFFIC_MAINTENANCE {\"Job\":5,\"Attempt\":0,\"Kind\":\"bucket-manifests\",\"Outcome\":\"success\",\"ScheduledMS\":1161.835759,\"ElapsedMS\":855.577443,\"Result\":{\"AddedDeleteFiles\":0,\"WorkNS\":854760870,\"CommitMode\":\"upstream-global\",\"Kind\":\"bucket-manifests\",\"Scope\":\"\",\"PlannedManifests\":101,\"SelectedManifests\":32,\"RemovedManifests\":32,\"AddedManifests\":1,\"VerifiedManifestFiles\":90,\"PlanningIO\":{\"MetadataCacheHits\":0,\"Opens\":33,\"ReadBytes\":233618,\"MetadataBytes\":233618,\"WriteBytes\":0,\"ManifestListBytes\":19929},\"RewriteIO\":{\"MetadataCacheHits\":0,\"Opens\":67,\"ReadBytes\":516569,\"MetadataBytes\":516569,\"WriteBytes\":39073,\"ManifestListBytes\":19929},\"CommitIO\":{\"MetadataCacheHits\":0,\"Opens\":0,\"ReadBytes\":0,\"MetadataBytes\":0,\"WriteBytes\":0,\"ManifestListBytes\":0},\"TotalIO\":{\"MetadataCacheHits\":0,\"Opens\":100,\"ReadBytes\":750187,\"MetadataBytes\":750187,\"WriteBytes\":39073,\"ManifestListBytes\":39858},\"Operation\":\"maint_0a2c7343dca5f453f57a3fb1abeec2e8c56020216fcc1e2fd865bcf49d83632c_6\",\"Before\":1022556525619530562,\"After\":7210067536839773872,\"Replayed\":false,\"Noop\":false,\"PlannedDataFiles\":0,\"PlannedDeleteFiles\":0,\"RemovedDataFiles\":0,\"AddedDataFiles\":0,\"RemovedDeleteFiles\":0,\"InputBytes\":0,\"OutputBytes\":0}}\n    maintenance_handoff_traffic_test.go:63: TRAFFIC_MAINTENANCE {\"Job\":6,\"Attempt\":0,\"Kind\":\"data\",\"Outcome\":\"success\",\"ScheduledMS\":1532.572994,\"ElapsedMS\":1411.077761,\"Result\":{\"AddedDeleteFiles\":1,\"WorkNS\":1410175974,\"CommitMode\":\"bucket-exclusive\",\"Kind\":\"data\",\"Scope\":\"snapshot=6778266410153690245;spec=0;bucket=0\",\"PlannedManifests\":0,\"SelectedManifests\":0,\"RemovedManifests\":0,\"AddedManifests\":0,\"VerifiedManifestFiles\":0,\"PlanningIO\":{\"MetadataCacheHits\":0,\"Opens\":84,\"ReadBytes\":504837,\"MetadataBytes\":504837,\"WriteBytes\":0,\"ManifestListBytes\":18655},\"RewriteIO\":{\"MetadataCacheHits\":0,\"Opens\":65,\"ReadBytes\":94311,\"MetadataBytes\":0,\"WriteBytes\":14153,\"ManifestListBytes\":0},\"CommitIO\":{\"MetadataCacheHits\":119,\"Opens\":1,\"ReadBytes\":8745,\"MetadataBytes\":8745,\"WriteBytes\":95528,\"ManifestListBytes\":0},\"TotalIO\":{\"MetadataCacheHits\":119,\"Opens\":150,\"ReadBytes\":607893,\"MetadataBytes\":513582,\"WriteBytes\":109681,\"ManifestListBytes\":18655},\"Operation\":\"maint_0a2c7343dca5f453f57a3fb1abeec2e8c56020216fcc1e2fd865bcf49d83632c_7\",\"Before\":6778266410153690245,\"After\":4622582205410715943,\"Replayed\":false,\"Noop\":false,\"PlannedDataFiles\":102,\"PlannedDeleteFiles\":105,\"RemovedDataFiles\":0,\"AddedDataFiles\":0,\"RemovedDeleteFiles\":64,\"InputBytes\":80418,\"OutputBytes\":14153}}\n    maintenance_handoff_traffic_test.go:63: TRAFFIC_MAINTENANCE {\"Job\":7,\"Attempt\":0,\"Kind\":\"bucket-manifests\",\"Outcome\":\"success\",\"ScheduledMS\":1054.560312,\"ElapsedMS\":958.704962,\"Result\":{\"AddedDeleteFiles\":0,\"WorkNS\":957765823,\"CommitMode\":\"upstream-global\",\"Kind\":\"bucket-manifests\",\"Scope\":\"\",\"PlannedManifests\":84,\"SelectedManifests\":24,\"RemovedManifests\":24,\"AddedManifests\":1,\"VerifiedManifestFiles\":113,\"PlanningIO\":{\"MetadataCacheHits\":0,\"Opens\":25,\"ReadBytes\":197852,\"MetadataBytes\":197852,\"WriteBytes\":0,\"ManifestListBytes\":16826},\"RewriteIO\":{\"MetadataCacheHits\":0,\"Opens\":51,\"ReadBytes\":465808,\"MetadataBytes\":465808,\"WriteBytes\":47484,\"ManifestListBytes\":16826},\"CommitIO\":{\"MetadataCacheHits\":0,\"Opens\":0,\"ReadBytes\":0,\"MetadataBytes\":0,\"WriteBytes\":0,\"ManifestListBytes\":0},\"TotalIO\":{\"MetadataCacheHits\":0,\"Opens\":76,\"ReadBytes\":663660,\"MetadataBytes\":663660,\"WriteBytes\":47484,\"ManifestListBytes\":33652},\"Operation\":\"maint_0a2c7343dca5f453f57a3fb1abeec2e8c56020216fcc1e2fd865bcf49d83632c_8\",\"Before\":925155032462806981,\"After\":3098014762015386791,\"Replayed\":false,\"Noop\":false,\"PlannedDataFiles\":0,\"PlannedDeleteFiles\":0,\"RemovedDataFiles\":0,\"AddedDataFiles\":0,\"RemovedDeleteFiles\":0,\"InputBytes\":0,\"OutputBytes\":0}}\n    maintenance_handoff_traffic_test.go:63: TRAFFIC_MAINTENANCE {\"Job\":8,\"Attempt\":0,\"Kind\":\"data\",\"Outcome\":\"success\",\"ScheduledMS\":1828.676749,\"ElapsedMS\":1451.201948,\"Result\":{\"AddedDeleteFiles\":1,\"WorkNS\":1450269995,\"CommitMode\":\"bucket-exclusive\",\"Kind\":\"data\",\"Scope\":\"snapshot=3154384081389897931;spec=0;bucket=0\",\"PlannedManifests\":0,\"SelectedManifests\":0,\"RemovedManifests\":0,\"AddedManifests\":0,\"VerifiedManifestFiles\":0,\"PlanningIO\":{\"MetadataCacheHits\":0,\"Opens\":76,\"ReadBytes\":456385,\"MetadataBytes\":456385,\"WriteBytes\":0,\"ManifestListBytes\":17374},\"RewriteIO\":{\"MetadataCacheHits\":0,\"Opens\":65,\"ReadBytes\":82031,\"MetadataBytes\":0,\"WriteBytes\":9039,\"ManifestListBytes\":0},\"CommitIO\":{\"MetadataCacheHits\":111,\"Opens\":2,\"ReadBytes\":17537,\"MetadataBytes\":17537,\"WriteBytes\":71596,\"ManifestListBytes\":0},\"TotalIO\":{\"MetadataCacheHits\":111,\"Opens\":143,\"ReadBytes\":555953,\"MetadataBytes\":473922,\"WriteBytes\":80635,\"ManifestListBytes\":17374},\"Operation\":\"maint_0a2c7343dca5f453f57a3fb1abeec2e8c56020216fcc1e2fd865bcf49d83632c_9\",\"Before\":3154384081389897931,\"After\":2868954378956254126,\"Replayed\":false,\"Noop\":false,\"PlannedDataFiles\":126,\"PlannedDeleteFiles\":87,\"RemovedDataFiles\":0,\"AddedDataFiles\":0,\"RemovedDeleteFiles\":64,\"InputBytes\":73299,\"OutputBytes\":9039}}\n    maintenance_handoff_traffic_test.go:63: TRAFFIC_MAINTENANCE {\"Job\":9,\"Attempt\":0,\"Kind\":\"bucket-manifests\",\"Outcome\":\"success\",\"ScheduledMS\":1102.136884,\"ElapsedMS\":995.325684,\"Result\":{\"AddedDeleteFiles\":0,\"WorkNS\":994420812,\"CommitMode\":\"upstream-global\",\"Kind\":\"bucket-manifests\",\"Scope\":\"\",\"PlannedManifests\":72,\"SelectedManifests\":25,\"RemovedManifests\":25,\"AddedManifests\":1,\"VerifiedManifestFiles\":137,\"PlanningIO\":{\"MetadataCacheHits\":0,\"Opens\":26,\"ReadBytes\":186278,\"MetadataBytes\":186278,\"WriteBytes\":0,\"ManifestListBytes\":14612},\"RewriteIO\":{\"MetadataCacheHits\":0,\"Opens\":53,\"ReadBytes\":454288,\"MetadataBytes\":454288,\"WriteBytes\":51801,\"ManifestListBytes\":14612},\"CommitIO\":{\"MetadataCacheHits\":0,\"Opens\":0,\"ReadBytes\":0,\"MetadataBytes\":0,\"WriteBytes\":0,\"ManifestListBytes\":0},\"TotalIO\":{\"MetadataCacheHits\":0,\"Opens\":79,\"ReadBytes\":640566,\"MetadataBytes\":640566,\"WriteBytes\":51801,\"ManifestListBytes\":29224},\"Operation\":\"maint_0a2c7343dca5f453f57a3fb1abeec2e8c56020216fcc1e2fd865bcf49d83632c_10\",\"Before\":1114367485633249789,\"After\":7337976229622503845,\"Replayed\":false,\"Noop\":false,\"PlannedDataFiles\":0,\"PlannedDeleteFiles\":0,\"RemovedDataFiles\":0,\"AddedDataFiles\":0,\"RemovedDeleteFiles\":0,\"InputBytes\":0,\"OutputBytes\":0}}\n    maintenance_traffic_test.go:205: traffic publisher retry: commit outcome unknown; reconcile before retry: commit=<nil> verification=record evidence inconsistent: committed head match exists=true revision=false operation=false deletion=false raw=false\n    maintenance_handoff_traffic_test.go:63: TRAFFIC_MAINTENANCE {\"Job\":10,\"Attempt\":0,\"Kind\":\"data\",\"Outcome\":\"success\",\"ScheduledMS\":1358.410711,\"ElapsedMS\":1150.225727,\"Result\":{\"AddedDeleteFiles\":0,\"WorkNS\":1149263187,\"CommitMode\":\"bucket-exclusive\",\"Kind\":\"data\",\"Scope\":\"snapshot=605316448851215599;spec=0;bucket=0\",\"PlannedManifests\":0,\"SelectedManifests\":0,\"RemovedManifests\":0,\"AddedManifests\":0,\"VerifiedManifestFiles\":0,\"PlanningIO\":{\"MetadataCacheHits\":0,\"Opens\":50,\"ReadBytes\":334346,\"MetadataBytes\":334346,\"WriteBytes\":0,\"ManifestListBytes\":12780},\"RewriteIO\":{\"MetadataCacheHits\":0,\"Opens\":63,\"ReadBytes\":102040,\"MetadataBytes\":0,\"WriteBytes\":0,\"ManifestListBytes\":0},\"CommitIO\":{\"MetadataCacheHits\":19,\"Opens\":0,\"ReadBytes\":0,\"MetadataBytes\":0,\"WriteBytes\":58567,\"ManifestListBytes\":0},\"TotalIO\":{\"MetadataCacheHits\":19,\"Opens\":113,\"ReadBytes\":436386,\"MetadataBytes\":334346,\"WriteBytes\":58567,\"ManifestListBytes\":12780},\"Operation\":\"maint_0a2c7343dca5f453f57a3fb1abeec2e8c56020216fcc1e2fd865bcf49d83632c_11\",\"Before\":605316448851215599,\"After\":114828678770171663,\"Replayed\":false,\"Noop\":false,\"PlannedDataFiles\":144,\"PlannedDeleteFiles\":64,\"RemovedDataFiles\":2,\"AddedDataFiles\":0,\"RemovedDeleteFiles\":0,\"InputBytes\":116036,\"OutputBytes\":0}}\n    maintenance_handoff_traffic_test.go:63: TRAFFIC_MAINTENANCE {\"Job\":11,\"Attempt\":0,\"Kind\":\"bucket-manifests\",\"Outcome\":\"success\",\"ScheduledMS\":1247.035742,\"ElapsedMS\":1142.39674,\"Result\":{\"AddedDeleteFiles\":0,\"WorkNS\":1138912335,\"CommitMode\":\"upstream-global\",\"Kind\":\"bucket-manifests\",\"Scope\":\"\",\"PlannedManifests\":85,\"SelectedManifests\":20,\"RemovedManifests\":20,\"AddedManifests\":1,\"VerifiedManifestFiles\":153,\"PlanningIO\":{\"MetadataCacheHits\":0,\"Opens\":21,\"ReadBytes\":185977,\"MetadataBytes\":185977,\"WriteBytes\":0,\"ManifestListBytes\":16997},\"RewriteIO\":{\"MetadataCacheHits\":0,\"Opens\":43,\"ReadBytes\":462605,\"MetadataBytes\":462605,\"WriteBytes\":58224,\"ManifestListBytes\":16997},\"CommitIO\":{\"MetadataCacheHits\":0,\"Opens\":0,\"ReadBytes\":0,\"MetadataBytes\":0,\"WriteBytes\":0,\"ManifestListBytes\":0},\"TotalIO\":{\"MetadataCacheHits\":0,\"Opens\":64,\"ReadBytes\":648582,\"MetadataBytes\":648582,\"WriteBytes\":58224,\"ManifestListBytes\":33994},\"Operation\":\"maint_0a2c7343dca5f453f57a3fb1abeec2e8c56020216fcc1e2fd865bcf49d83632c_12\",\"Before\":2572622016511627242,\"After\":4361626292395668400,\"Replayed\":false,\"Noop\":false,\"PlannedDataFiles\":0,\"PlannedDeleteFiles\":0,\"RemovedDataFiles\":0,\"AddedDataFiles\":0,\"RemovedDeleteFiles\":0,\"InputBytes\":0,\"OutputBytes\":0}}\n--- PASS: TestLakeMaintenanceTraffic (75.71s)\nPASS\n",
+    "final_control": {
+      "chunk_id": "d8f777",
+      "wall_time_seconds": 0.000001834,
+      "exit_code": 0,
+      "original_token_count": 6,
+      "output": "828|0\nowners|0\nuses|0\n"
+    },
+    "recovered_publisher_errors": 1,
+    "qualification": "One compatibility run. Not a repeated paired capacity experiment."
+  },
+  "validation": {
+    "doc_links": {"command": "node scripts/check-doc-links.mjs", "exit_code": 0, "markdown_files": 178, "local_destinations": 2331, "broken_paths": 0, "scope": "Anchors and remote URLs not checked"},
+    "linux_guard_race": {
+      "chunk_id": "82d0c3",
+      "wall_time_seconds": 0.000001083,
+      "exit_code": 0,
+      "original_token_count": 56,
+      "output": "=== RUN   TestQueryGuardLocalIdentity\n--- PASS: TestQueryGuardLocalIdentity (0.01s)\n=== RUN   TestQueryGuardDirectoryCursor\n--- PASS: TestQueryGuardDirectoryCursor (0.02s)\nPASS\nok  \tjsonstorage/internal/lakerecords\t1.054s\n"
+    },
+    "linux_vet": {
+      "chunk_id": "b73c3d",
+      "wall_time_seconds": 8.33e-7,
+      "exit_code": 0,
+      "original_token_count": 0,
+      "output": ""
+    },
+    "host_race": {
+      "command": "env GOCACHE=/private/tmp/json-storage-protected-go-cache GOPROXY=off go test -race ./...",
+      "exit_code": 0,
+      "initial_output": "# jsonstorage/internal/api.test\nld: warning: '/private/var/folders/n5/qbg9nh593276mc5wb10gsbf00000gn/T/go-link-80628771/000042.o' has malformed LC_DYSYMTAB, expected 98 undefined symbols to start at index 1626, found 95 undefined symbols starting at index 1626\n# jsonstorage/internal/authority.test\nld: warning: '/private/var/folders/n5/qbg9nh593276mc5wb10gsbf00000gn/T/go-link-1062598745/000042.o' has malformed LC_DYSYMTAB, expected 98 undefined symbols to start at index 1626, found 95 undefined symbols starting at index 1626\nok  \tjsonstorage/cmd/distributed-qualify\t(cached)\n?   \tjsonstorage/cmd/json-query\t[no test files]\n?   \tjsonstorage/cmd/json-reader\t[no test files]\n?   \tjsonstorage/cmd/json-reader-broker\t[no test files]\nok  \tjsonstorage/cmd/runtime-qualify\t(cached)\n# jsonstorage/internal/planner.test\nld: warning: '/private/var/folders/n5/qbg9nh593276mc5wb10gsbf00000gn/T/go-link-3466050694/000042.o' has malformed LC_DYSYMTAB, expected 98 undefined symbols to start at index 1626, found 95 undefined symbols starting at index 1626\nok  \tjsonstorage/internal/api\t(cached)\nok  \tjsonstorage/internal/authority\t(cached)\nok  \tjsonstorage/internal/execution/trino\t(cached)\nok  \tjsonstorage/internal/jsonprofile\t(cached)\n# jsonstorage/tests.test\nld: warning: '/private/var/folders/n5/qbg9nh593276mc5wb10gsbf00000gn/T/go-link-3521444674/000042.o' has malformed LC_DYSYMTAB, expected 98 undefined symbols to start at index 1626, found 95 undefined symbols starting at index 1626\n# jsonstorage/tests/architecture.test\nld: warning: '/private/var/folders/n5/qbg9nh593276mc5wb10gsbf00000gn/T/go-link-4067234622/000042.o' has malformed LC_DYSYMTAB, expected 98 undefined symbols to start at index 1626, found 95 undefined symbols starting at index 1626\n# jsonstorage/internal/records.test\nld: warning: '/private/var/folders/n5/qbg9nh593276mc5wb10gsbf00000gn/T/go-link-3102159497/000042.o' has malformed LC_DYSYMTAB, expected 98 undefined symbols to start at index 1626, found 95 undefined symbols starting at index 1626\n",
+      "completion": "Final session 96812 completed with exit 0; all packages passed. macOS linker LC_DYSYMTAB warnings retained in initial output.",
+      "prior_full_log": "# jsonstorage/internal/api.test\nld: warning: '/private/var/folders/n5/qbg9nh593276mc5wb10gsbf00000gn/T/go-link-80628771/000042.o' has malformed LC_DYSYMTAB, expected 98 undefined symbols to start at index 1626, found 95 undefined symbols starting at index 1626\nok  \tjsonstorage/cmd/distributed-qualify\t(cached)\n# jsonstorage/internal/lakerecords.test\nld: warning: '/private/var/folders/n5/qbg9nh593276mc5wb10gsbf00000gn/T/go-link-2968374645/000042.o' has malformed LC_DYSYMTAB, expected 98 undefined symbols to start at index 1626, found 95 undefined symbols starting at index 1626\n?   \tjsonstorage/cmd/json-query\t[no test files]\n?   \tjsonstorage/cmd/json-reader\t[no test files]\n# jsonstorage/internal/authority.test\nld: warning: '/private/var/folders/n5/qbg9nh593276mc5wb10gsbf00000gn/T/go-link-1062598745/000042.o' has malformed LC_DYSYMTAB, expected 98 undefined symbols to start at index 1626, found 95 undefined symbols starting at index 1626\n?   \tjsonstorage/cmd/json-reader-broker\t[no test files]\n# jsonstorage/internal/planner.test\nld: warning: '/private/var/folders/n5/qbg9nh593276mc5wb10gsbf00000gn/T/go-link-3466050694/000042.o' has malformed LC_DYSYMTAB, expected 98 undefined symbols to start at index 1626, found 95 undefined symbols starting at index 1626\nok  \tjsonstorage/cmd/runtime-qualify\t(cached)\nok  \tjsonstorage/internal/api\t(cached)\n# jsonstorage/tests.test\nld: warning: '/private/var/folders/n5/qbg9nh593276mc5wb10gsbf00000gn/T/go-link-3521444674/000042.o' has malformed LC_DYSYMTAB, expected 98 undefined symbols to start at index 1626, found 95 undefined symbols starting at index 1626\nok  \tjsonstorage/internal/authority\t(cached)\nok  \tjsonstorage/internal/execution/trino\t(cached)\nok  \tjsonstorage/internal/jsonprofile\t(cached)\nok  \tjsonstorage/internal/lakerecords\t(cached)\nok  \tjsonstorage/internal/modelwire\t(cached)\nok  \tjsonstorage/internal/planner\t(cached)\n# jsonstorage/tests/architecture.test\nld: warning: '/private/var/folders/n5/qbg9nh593276mc5wb10gsbf00000gn/T/go-link-4067234622/000042.o' has malformed LC_DYSYMTAB, expected 98 undefined symbols to start at index 1626, found 95 undefined symbols starting at index 1626\n# jsonstorage/internal/records.test\nld: warning: '/private/var/folders/n5/qbg9nh593276mc5wb10gsbf00000gn/T/go-link-3102159497/000042.o' has malformed LC_DYSYMTAB, expected 98 undefined symbols to start at index 1626, found 95 undefined symbols starting at index 1626\nok  \tjsonstorage/internal/records\t(cached)\nok  \tjsonstorage/internal/relationshipsketch\t(cached)\nok  \tjsonstorage/tests\t(cached)\nok  \tjsonstorage/tests/architecture\t(cached)\nok  \tjsonstorage/tests/distributed\t(cached)\n# jsonstorage/tests/lakecontract.test\nld: warning: '/private/var/folders/n5/qbg9nh593276mc5wb10gsbf00000gn/T/go-link-2635963898/000042.o' has malformed LC_DYSYMTAB, expected 98 undefined symbols to start at index 1626, found 95 undefined symbols starting at index 1626\nok  \tjsonstorage/tests/lakecontract\t1.639s\n"
+    },
+    "gofmt": {
+      "exit_code": 0,
+      "output": ""
+    }
+  },
+  "provenance": {
+    "runtime_hashes": {
+      "chunk_id": "94ae51",
+      "wall_time_seconds": 0.083712375,
+      "exit_code": 0,
+      "original_token_count": 299,
+      "output": "f6729a4e466c9558f0e576e619767a863ba05ac8a7735a772d8d80ebe8a344df  /usr/local/bin/lake-query-guard-test\ncc44f69eddda1f4f1b0612dcdcfd2aaada2a926d9793db5372f690b71de86856  /usr/local/bin/lake-compact\nbcef668aaa616a2a9c97e3c84c284f95ccdc036c8f34fa0a3a3de5cf01ff7abc  /src/internal/lakerecords/query_guard.go\n46c1d51eda8c42508b811edcac30d72515e5c2f5eaa1871b97b031cd47f30b00  /src/internal/lakerecords/query_guard_linux.go\nf412c6530fcee39c2992fb96c25a5e8d46b8406a7dbc6bad6824c9055f987d52  /src/internal/lakerecords/query_guard_other.go\n5e92b9f49cd94c1064ec8dd402bb20766145314b1d687e62b1e0b4e7ebb04a8f  /src/internal/lakerecords/query_guard_linux_test.go\nc26d9b3f8bfd09f29cac65a92d287275329e2f07ea9998bd4a1f5b056e71c159  /src/internal/lakerecords/query_process.go\n01c9265c319c115a27fafc4b0e4d851340312a7800f61b32f22132b87f3f4628  /src/internal/lakerecords/query_owner.go\nc79b88f5e28e4b5ad96f6985bd0d1a604801ec3a1e4eb071f1a8f7fe67e19108  /src/internal/lakerecords/query_protection.go\nf6f41af18af221610b56a21e9e4ecc759d87e6280a1f0bd53a19c23bec4d6575  /src/tests/lakecontract/query_guard_test.go\n87e25b28556653d60c6fa2d1da3f7753c5ef598db554cf59923c2ac380a0aba8  /src/tests/lakecontract/query_owner_test.go\n"
+    },
+    "source_after_build": "Only explanatory comments in query_process.go changed after binary qualification; no executable source changes.",
+    "docker_context": "colima-json-qualification",
+    "limits": {
+      "chunk_id": "01049b",
+      "wall_time_seconds": 0.000001875,
+      "exit_code": 0,
+      "original_token_count": 86,
+      "output": "/lake-maintenance-handoff oom=false restarts=0 cpu=2000000000 mem=2147483648\n/json-storage-lake-preflight-postgres-1 oom=false restarts=0 cpu=500000000 mem=536870912\n/json-storage-lake-preflight-minio-1 oom=false restarts=0 cpu=500000000 mem=536870912\n/json-storage-lake-preflight-catalog-1 oom=false restarts=0 cpu=1000000000 mem=805306368\n"
+    },
+    "runner_health_and_disk": {
+      "chunk_id": "14dbdb",
+      "wall_time_seconds": 0.000002042,
+      "exit_code": 0,
+      "original_token_count": 36,
+      "output": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nFilesystem      Size  Used Avail Use% Mounted on\noverlay         197G  186G  2.1G  99% /\n"
+    },
+    "minio_memory_events": {
+      "chunk_id": "35d3d9",
+      "wall_time_seconds": 0.000001958,
+      "exit_code": 0,
+      "original_token_count": 14,
+      "output": "low 0\nhigh 0\nmax 855\noom 0\noom_kill 0\noom_group_kill 0\n"
+    },
+    "retained_control_state": {
+      "chunk_id": "793981",
+      "wall_time_seconds": 0.00000175,
+      "exit_code": 0,
+      "original_token_count": 51,
+      "output": "preflight_1791668347563376118|1\npreflight_1791668347563376118|1\npreflight_1791647511880522392|546|57\npreflight_1791662780226285531|96|4\npreflight_1791665003235140139|3|1\npreflight_1791665276143921452|0|2\n"
+    },
+    "final_runner_processes": {
+      "chunk_id": "ad3d9e",
+      "wall_time_seconds": 0.000001833,
+      "exit_code": 0,
+      "original_token_count": 14,
+      "output": "PID                 COMMAND\n4123833             sleep\n"
+    },
+    "shutdown": {
+      "chunk_id": "7305fc",
+      "wall_time_seconds": 2.387668084,
+      "exit_code": 0,
+      "original_token_count": 35,
+      "output": "lake-maintenance-handoff\njson-storage-lake-preflight-catalog-1\njson-storage-lake-preflight-minio-1\njson-storage-lake-preflight-postgres-1\n"
+    },
+    "shutdown_verified": {
+      "chunk_id": "8ef4e9",
+      "wall_time_seconds": 0.000001958,
+      "exit_code": 0,
+      "original_token_count": 43,
+      "output": "/lake-maintenance-handoff exited\n/json-storage-lake-preflight-catalog-1 exited\n/json-storage-lake-preflight-minio-1 exited\n/json-storage-lake-preflight-postgres-1 exited\n"
+    },
+    "preservation": "Stopped only the four task-owned containers; removed no containers, volumes, bucket objects, failed fixtures or existing queues."
+  },
+  "next": "Integrate guarded workers and periodic recovery with a shared private runtime mount; then finish writer/retry and retained-file proofs before enabling physical expiry."
+}

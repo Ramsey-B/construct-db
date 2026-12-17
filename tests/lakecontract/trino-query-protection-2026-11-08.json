@@ -1,0 +1,70 @@
+{
+  "date": "2026-11-08",
+  "gate": "T2.C durable foreground read lifetime and recovery",
+  "status": "pass_protected_reader_component_application_cutover_pending",
+  "implementation": {
+    "runner": "internal/lakerecords/query_trino.go",
+    "journal": "internal/lakerecords/query_trino_journal.go",
+    "registration_recovery": "internal/execution/trino/query_registration.go",
+    "source_holds": "Existing snapshot pins and query_uses, with NULL local owner for remote reads; atomic admission/use creation.",
+    "source_binding": "Captured physical table/snapshot, catalog/plan binding hash, matching durable pins; table UUID checked before/after while ordinary head changes remain compatible.",
+    "remote_release": "Permanent submission fence, then every known operation must have final task proof with retry_policy NONE; unknown outcomes retain uses.",
+    "unobserved_intents": "Qualified POST cannot dispatch and retirement blocks the observer before continuation.",
+    "registered_undispatched": "Persist original queued capability privately with ID; cancellation listener precedes advancing the same registration; later query-info proof is required. Never a fresh SQL POST.",
+    "automatic_recovery": "RunRecovery immediately and periodically checks bounded fair metadata pages; application startup wiring remains pending.",
+    "database_transactions_across_engine_io": false,
+    "payloads_stored_in_control_journal": false,
+    "schema_catchup_required": false,
+    "engine_fallback": false
+  },
+  "final_gate": {
+    "command": "TRINO_SUMMARY_TEST_CONTROL=<disposable-local-postgres> TRINO_SUMMARY_TEST_ENDPOINT=http://127.0.0.1:18080 TRINO_SUMMARY_TEST_CATALOG=http://127.0.0.1:18181 GOCACHE=/tmp/json-storage-go-cache go test -race ./internal/lakerecords -run '^TestTrinoQuery' -count=1 -timeout=120s",
+    "result": "pass",
+    "elapsed_seconds": 7.243,
+    "native_cases": [
+      "capture original Iceberg snapshot, delete its record, then replace that record while a remote use is active; count/sum/raw still use the original cut",
+      "exact integer sum 9007199254740993 and original JSON whitespace preserved",
+      "type contract drift maps to ErrQuerySchemaChanged; budget maps to ErrQueryBudget",
+      "changed table UUID maps to ErrQueryCut rather than latest/fallback reads",
+      "SIGKILL real child after durable native query registration and before dispatch; source use survives process exit and is released only after fenced native cancellation plus final proof"
+    ],
+    "control_cases": [
+      "local reader Close and ReleaseCut do not remove remote uses",
+      "missing history, RUNNING, nonfinal FINISHED, wrong identity and enabled retries cannot release sources",
+      "final FINISHED and FAILED with retries disabled permit release",
+      "late observer and late statement intent rejected after permanent fence",
+      "fresh controller can complete idempotent recovery without the old reader",
+      "wrong origin, changed captured snapshot and repeated statement intent rejected",
+      "expired request triggers fencing, not release",
+      "periodic recovery releases final operations without a manual trigger",
+      "unqualified clients rejected"
+    ],
+    "resource_caps": {"trino_cpus": 2, "trino_memory_bytes": 2147483648, "trino_pids": 512, "oom_killed": false},
+    "limits_increased": false
+  },
+  "failed_evidence": {
+    "initial_native_crash_run_seconds": 14.622,
+    "retained_schema": "protected_read_1794150685808015000",
+    "failure": "Persisted ID without queued continuation; after SIGKILL the execution query-info route had no record, so recovery correctly retained protection but could not progress.",
+    "correction": "Persist qualified queued capability with ID; cancel and advance the same native registration before requiring later final evidence.",
+    "failed_fixture_and_unresolved_holds_preserved": true
+  },
+  "regressions": [
+    {"command": "TRINO_SUMMARY_TEST_CONTROL=<disposable-local-postgres> go test -race ./internal/execution/trino -run '^Test(QueuedRegistration|RegisteredQuery|SummaryJournal|SummaryRetirement|SummaryUnknownRead|TerminalQuery|RetireTerminal)' -count=1 -timeout=90s", "result": "pass; existing count lifecycle and new registration recovery", "elapsed_seconds": 1.828},
+    {"command": "go test -race ./internal/execution/trino -count=1 -timeout=120s", "result": "pass", "elapsed_seconds": 1.747},
+    {"command": "go test -race ./internal/execution/trino ./internal/queryspec/... ./internal/collectionapi -count=1 -timeout=120s", "result": "pass before registered-capability correction; final client rechecked separately", "collectionapi_elapsed_seconds": 47.060},
+    {"command": "go test ./internal/lakerecords -run 'Test(Shared|TypedPredicate|Query|LakeQuery|DateFormat|JoinTree|ArrayWitness|FieldShared|PredicateLiteral)' -count=1 -timeout=120s", "result": "pass", "elapsed_seconds": 22.705},
+    {"command": "go test ./... -run '^$' -count=1 -timeout=120s", "result": "pass; compile only"},
+    {"command": "go vet ./internal/execution/trino ./internal/lakerecords", "result": "pass"}
+  ],
+  "native_protocol_reference": "https://github.com/trinodb/trino/blob/483/core/trino-main/src/main/java/io/trino/dispatcher/QueuedStatementResource.java",
+  "remaining": [
+    "signed record pagination on the remote adapter",
+    "explicit foreground profile and recovery-loop application wiring",
+    "application raw/projection compatibility and API/replay/page gates",
+    "bounded closed-execution metadata retention before production activation",
+    "T3 distributed capacity and T4 live-model product qualification"
+  ],
+  "application_foreground_engine_changed": false,
+  "aws_or_model_calls": 0
+}

@@ -1,0 +1,1926 @@
+{
+  "date": "2026-10-09",
+  "gate": "P1 bounded snapshot/bucket-scoped commit metadata",
+  "decision": "Corrected candidate passed unchanged planning/commit growth and correctness gates twice. Remains opt-in; next qualify bucket-preserving combined data/manifest maintenance before scheduling.",
+  "previous_report": "scoped-compaction-2026-10-09.json",
+  "environment": {
+    "docker_context": "colima-json-qualification",
+    "compose": "tests/lakecontract/compose.yaml",
+    "base_image": "sha256:32a3ce23a18e3cad98b29848c5ded9eb9867706f0ccc7501518e7cc44b42798d",
+    "test_binary_sha256": "853a704900f464c170819e3ce535ce770a411a3159ffae8d0c39a3465c6af25c",
+    "maintenance_binary_sha256": "020ffbb5977d7e7c755af17040f66f1f5cf30fa27d9b45f3f6501394b12baaf1",
+    "runner_cpu": 2,
+    "runner_memory": "2GiB",
+    "duckdb_threads": 2,
+    "duckdb_memory": "256MB",
+    "catalog_cpu": 1,
+    "catalog_memory": "768MiB",
+    "postgres_cpu": 0.5,
+    "postgres_memory": "512MiB",
+    "minio_cpu": 0.5,
+    "minio_memory": "512MiB",
+    "duckdb": "1.5.5",
+    "lakekeeper": "0.14.0",
+    "iceberg_extension": "45163a28",
+    "iceberg_sha256": "84e53979bccccf99cb0ffb389a5d4396092660750e571d34dea8ed38ba58dc60",
+    "maintenance_upstream": "github.com/apache/iceberg-go v0.7.0 + local hash-locked scoped-commit patch",
+    "toolchain": "go1.26.8",
+    "race_instrumented": true,
+    "build": "Reused pinned runner image; generated local dependency copy with cmd/scoped-module, built with -race -tags scopedcommit -modfile /tmp/scoped-module-v2/go.mod. Shared module cache and checked-in go.mod/go.sum unchanged. Dockerfile supports the equivalent opt-in recipe; a full image rebuild was not run.",
+    "other_deployments": "Seven unrelated healthy distributed/architecture containers left running; no extra CPU/RAM or measurement-time background load was added."
+  },
+  "frozen_experiment": {
+    "command": "LAKE_SCOPED_COMPACTION=1 LAKE_SCOPED_COMMIT=1 lake-test -test.run '^TestLakeScopedCompaction(Faults)?$' -test.v -test.timeout 240s",
+    "target_records": 64,
+    "target_seed_files": 4,
+    "replacement_records": 4,
+    "logical_tombstones": 1,
+    "target_eligible_files": 5,
+    "unrelated_partitions": [
+      1,
+      10
+    ],
+    "unrelated_files": [
+      4,
+      40
+    ],
+    "records_per_unrelated_file": 4,
+    "layout": "Qualification-only bucket[16](record_id), current spec 0; fixture IDs from pinned upstream transform.",
+    "selected_data_files": 2,
+    "scope": "Exact published snapshot/spec/bucket, no arbitrary caller-supplied paths or row filters.",
+    "runs": 2,
+    "planning_gate": {
+      "read_bytes_growth_max": 2,
+      "opens_growth_max": 2
+    },
+    "safety": [
+      "Exact complete current/held-cut fingerprints",
+      "Retain all position-delete files in scoped mode",
+      "Payload guard for qualified .parquet paths outside selected tasks",
+      "Whole-file execution without planning predicate",
+      "Reject stale snapshot and cross-scope/action job reuse",
+      "Replay committed job without duplicate snapshot",
+      "Subsequent ordinary DuckDB replacement",
+      "Concurrent writer replacement/delete wins; stale maintenance conflicts",
+      "Recover lost successful REST response via same job/scope"
+    ],
+    "limits": {
+      "deadline_seconds": 30,
+      "catalog_requests": 16,
+      "catalog_response_bytes": 4194304,
+      "file_opens": 256,
+      "read_bytes": 67108864,
+      "metadata_bytes": 8388608,
+      "write_bytes": 33554432,
+      "data_files_default": 32,
+      "data_files_test": 2,
+      "delete_files": 64,
+      "input_bytes": 8388608,
+      "go_memory_soft_limit_bytes": 268435456
+    },
+    "commit_gate": {
+      "read_bytes_growth_max": 2,
+      "opens_growth_max": 2
+    },
+    "new_validation": "Every removed path must match its ACTUAL stored spec/bucket. Every new path must have successful, closed, job-local atomic create-if-absent provenance. Mixed specs reject, missing bounds include, malformed bounds reject. Preserve native manifest serialization, REST CAS and no-rebase."
+  },
+  "measurement_semantics": "Consumed bounded FileIO, not S3 wire bytes. Catalog HTTP is bounded separately. ManifestListBytes is the subset of ReadBytes consumed from the current snapshot's manifest-list path. Whole CLI time includes process/race-runtime overhead. Phase split applies to data jobs.",
+  "corrected_baseline": {
+    "exit_code": 0,
+    "costs": [
+      {
+        "result": {
+          "CommitMode": "bucket-exclusive",
+          "Kind": "data",
+          "Scope": "snapshot=3836279964437532597;spec=0;bucket=0",
+          "PlannedManifests": 0,
+          "SelectedManifests": 0,
+          "RemovedManifests": 0,
+          "AddedManifests": 0,
+          "VerifiedManifestFiles": 0,
+          "PlanningIO": {
+            "Opens": 7,
+            "ReadBytes": 40968,
+            "MetadataBytes": 40968,
+            "WriteBytes": 0,
+            "ManifestListBytes": 3215
+          },
+          "RewriteIO": {
+            "Opens": 6,
+            "ReadBytes": 43174,
+            "MetadataBytes": 0,
+            "WriteBytes": 31215,
+            "ManifestListBytes": 0
+          },
+          "CommitIO": {
+            "Opens": 13,
+            "ReadBytes": 72267,
+            "MetadataBytes": 72267,
+            "WriteBytes": 16180,
+            "ManifestListBytes": 9645
+          },
+          "TotalIO": {
+            "Opens": 26,
+            "ReadBytes": 156409,
+            "MetadataBytes": 113235,
+            "WriteBytes": 47395,
+            "ManifestListBytes": 12860
+          },
+          "Operation": "scoped-partial",
+          "Before": "3836279964437532597",
+          "After": "2563391566159690635",
+          "Replayed": false,
+          "Noop": false,
+          "PlannedDataFiles": 5,
+          "PlannedDeleteFiles": 4,
+          "RemovedDataFiles": 2,
+          "AddedDataFiles": 1,
+          "RemovedDeleteFiles": 0,
+          "InputBytes": 45132,
+          "OutputBytes": 31215
+        },
+        "unrelated_files": 4,
+        "unrelated_partitions": 1,
+        "warehouse": "preflight_1791606449366115299"
+      },
+      {
+        "result": {
+          "CommitMode": "bucket-exclusive",
+          "Kind": "data",
+          "Scope": "snapshot=8420943892979141463;spec=0;bucket=0",
+          "PlannedManifests": 0,
+          "SelectedManifests": 0,
+          "RemovedManifests": 0,
+          "AddedManifests": 0,
+          "VerifiedManifestFiles": 0,
+          "PlanningIO": {
+            "Opens": 7,
+            "ReadBytes": 47505,
+            "MetadataBytes": 47505,
+            "WriteBytes": 0,
+            "ManifestListBytes": 9752
+          },
+          "RewriteIO": {
+            "Opens": 6,
+            "ReadBytes": 43161,
+            "MetadataBytes": 0,
+            "WriteBytes": 31196,
+            "ManifestListBytes": 0
+          },
+          "CommitIO": {
+            "Opens": 13,
+            "ReadBytes": 91878,
+            "MetadataBytes": 91878,
+            "WriteBytes": 17659,
+            "ManifestListBytes": 29256
+          },
+          "TotalIO": {
+            "Opens": 26,
+            "ReadBytes": 182544,
+            "MetadataBytes": 139383,
+            "WriteBytes": 48855,
+            "ManifestListBytes": 39008
+          },
+          "Operation": "scoped-partial",
+          "Before": "8420943892979141463",
+          "After": "8954683635361449340",
+          "Replayed": false,
+          "Noop": false,
+          "PlannedDataFiles": 5,
+          "PlannedDeleteFiles": 4,
+          "RemovedDataFiles": 2,
+          "AddedDataFiles": 1,
+          "RemovedDeleteFiles": 0,
+          "InputBytes": 45123,
+          "OutputBytes": 31196
+        },
+        "unrelated_files": 40,
+        "unrelated_partitions": 10,
+        "warehouse": "preflight_1791606460287800227"
+      }
+    ],
+    "jobs": [
+      {
+        "warehouse": "preflight_1791606449366115299",
+        "job": "scoped-partial",
+        "cli_wall_ms": 1773.310426,
+        "result": {
+          "CommitMode": "bucket-exclusive",
+          "Kind": "data",
+          "Scope": "snapshot=3836279964437532597;spec=0;bucket=0",
+          "PlannedManifests": 0,
+          "SelectedManifests": 0,
+          "RemovedManifests": 0,
+          "AddedManifests": 0,
+          "VerifiedManifestFiles": 0,
+          "PlanningIO": {
+            "Opens": 7,
+            "ReadBytes": 40968,
+            "MetadataBytes": 40968,
+            "WriteBytes": 0,
+            "ManifestListBytes": 3215
+          },
+          "RewriteIO": {
+            "Opens": 6,
+            "ReadBytes": 43174,
+            "MetadataBytes": 0,
+            "WriteBytes": 31215,
+            "ManifestListBytes": 0
+          },
+          "CommitIO": {
+            "Opens": 13,
+            "ReadBytes": 72267,
+            "MetadataBytes": 72267,
+            "WriteBytes": 16180,
+            "ManifestListBytes": 9645
+          },
+          "TotalIO": {
+            "Opens": 26,
+            "ReadBytes": 156409,
+            "MetadataBytes": 113235,
+            "WriteBytes": 47395,
+            "ManifestListBytes": 12860
+          },
+          "Operation": "scoped-partial",
+          "Before": "3836279964437532597",
+          "After": "2563391566159690635",
+          "Replayed": false,
+          "Noop": false,
+          "PlannedDataFiles": 5,
+          "PlannedDeleteFiles": 4,
+          "RemovedDataFiles": 2,
+          "AddedDataFiles": 1,
+          "RemovedDeleteFiles": 0,
+          "InputBytes": 45132,
+          "OutputBytes": 31215
+        }
+      },
+      {
+        "warehouse": "preflight_1791606449366115299",
+        "job": "scoped-partial",
+        "cli_wall_ms": 1432.526501,
+        "result": {
+          "CommitMode": "bucket-exclusive",
+          "Kind": "data",
+          "Scope": "snapshot=3836279964437532597;spec=0;bucket=0",
+          "PlannedManifests": 0,
+          "SelectedManifests": 0,
+          "RemovedManifests": 0,
+          "AddedManifests": 0,
+          "VerifiedManifestFiles": 0,
+          "PlanningIO": {
+            "Opens": 0,
+            "ReadBytes": 0,
+            "MetadataBytes": 0,
+            "WriteBytes": 0,
+            "ManifestListBytes": 0
+          },
+          "RewriteIO": {
+            "Opens": 0,
+            "ReadBytes": 0,
+            "MetadataBytes": 0,
+            "WriteBytes": 0,
+            "ManifestListBytes": 0
+          },
+          "CommitIO": {
+            "Opens": 0,
+            "ReadBytes": 0,
+            "MetadataBytes": 0,
+            "WriteBytes": 0,
+            "ManifestListBytes": 0
+          },
+          "TotalIO": {
+            "Opens": 0,
+            "ReadBytes": 0,
+            "MetadataBytes": 0,
+            "WriteBytes": 0,
+            "ManifestListBytes": 0
+          },
+          "Operation": "scoped-partial",
+          "Before": "0",
+          "After": "2563391566159690635",
+          "Replayed": true,
+          "Noop": false,
+          "PlannedDataFiles": 0,
+          "PlannedDeleteFiles": 0,
+          "RemovedDataFiles": 0,
+          "AddedDataFiles": 0,
+          "RemovedDeleteFiles": 0,
+          "InputBytes": 0,
+          "OutputBytes": 0
+        }
+      },
+      {
+        "warehouse": "preflight_1791606460287800227",
+        "job": "scoped-partial",
+        "cli_wall_ms": 1810.989225,
+        "result": {
+          "CommitMode": "bucket-exclusive",
+          "Kind": "data",
+          "Scope": "snapshot=8420943892979141463;spec=0;bucket=0",
+          "PlannedManifests": 0,
+          "SelectedManifests": 0,
+          "RemovedManifests": 0,
+          "AddedManifests": 0,
+          "VerifiedManifestFiles": 0,
+          "PlanningIO": {
+            "Opens": 7,
+            "ReadBytes": 47505,
+            "MetadataBytes": 47505,
+            "WriteBytes": 0,
+            "ManifestListBytes": 9752
+          },
+          "RewriteIO": {
+            "Opens": 6,
+            "ReadBytes": 43161,
+            "MetadataBytes": 0,
+            "WriteBytes": 31196,
+            "ManifestListBytes": 0
+          },
+          "CommitIO": {
+            "Opens": 13,
+            "ReadBytes": 91878,
+            "MetadataBytes": 91878,
+            "WriteBytes": 17659,
+            "ManifestListBytes": 29256
+          },
+          "TotalIO": {
+            "Opens": 26,
+            "ReadBytes": 182544,
+            "MetadataBytes": 139383,
+            "WriteBytes": 48855,
+            "ManifestListBytes": 39008
+          },
+          "Operation": "scoped-partial",
+          "Before": "8420943892979141463",
+          "After": "8954683635361449340",
+          "Replayed": false,
+          "Noop": false,
+          "PlannedDataFiles": 5,
+          "PlannedDeleteFiles": 4,
+          "RemovedDataFiles": 2,
+          "AddedDataFiles": 1,
+          "RemovedDeleteFiles": 0,
+          "InputBytes": 45123,
+          "OutputBytes": 31196
+        }
+      },
+      {
+        "warehouse": "preflight_1791606460287800227",
+        "job": "scoped-partial",
+        "cli_wall_ms": 1448.722019,
+        "result": {
+          "CommitMode": "bucket-exclusive",
+          "Kind": "data",
+          "Scope": "snapshot=8420943892979141463;spec=0;bucket=0",
+          "PlannedManifests": 0,
+          "SelectedManifests": 0,
+          "RemovedManifests": 0,
+          "AddedManifests": 0,
+          "VerifiedManifestFiles": 0,
+          "PlanningIO": {
+            "Opens": 0,
+            "ReadBytes": 0,
+            "MetadataBytes": 0,
+            "WriteBytes": 0,
+            "ManifestListBytes": 0
+          },
+          "RewriteIO": {
+            "Opens": 0,
+            "ReadBytes": 0,
+            "MetadataBytes": 0,
+            "WriteBytes": 0,
+            "ManifestListBytes": 0
+          },
+          "CommitIO": {
+            "Opens": 0,
+            "ReadBytes": 0,
+            "MetadataBytes": 0,
+            "WriteBytes": 0,
+            "ManifestListBytes": 0
+          },
+          "TotalIO": {
+            "Opens": 0,
+            "ReadBytes": 0,
+            "MetadataBytes": 0,
+            "WriteBytes": 0,
+            "ManifestListBytes": 0
+          },
+          "Operation": "scoped-partial",
+          "Before": "0",
+          "After": "8954683635361449340",
+          "Replayed": true,
+          "Noop": false,
+          "PlannedDataFiles": 0,
+          "PlannedDeleteFiles": 0,
+          "RemovedDataFiles": 0,
+          "AddedDataFiles": 0,
+          "RemovedDeleteFiles": 0,
+          "InputBytes": 0,
+          "OutputBytes": 0
+        }
+      },
+      {
+        "warehouse": "preflight_1791606497261487253",
+        "job": "fault",
+        "cli_wall_ms": 1420.180466,
+        "result": {
+          "CommitMode": "bucket-exclusive",
+          "Kind": "data",
+          "Scope": "snapshot=4327609226330457719;spec=0;bucket=0",
+          "PlannedManifests": 0,
+          "SelectedManifests": 0,
+          "RemovedManifests": 0,
+          "AddedManifests": 0,
+          "VerifiedManifestFiles": 0,
+          "PlanningIO": {
+            "Opens": 0,
+            "ReadBytes": 0,
+            "MetadataBytes": 0,
+            "WriteBytes": 0,
+            "ManifestListBytes": 0
+          },
+          "RewriteIO": {
+            "Opens": 0,
+            "ReadBytes": 0,
+            "MetadataBytes": 0,
+            "WriteBytes": 0,
+            "ManifestListBytes": 0
+          },
+          "CommitIO": {
+            "Opens": 0,
+            "ReadBytes": 0,
+            "MetadataBytes": 0,
+            "WriteBytes": 0,
+            "ManifestListBytes": 0
+          },
+          "TotalIO": {
+            "Opens": 0,
+            "ReadBytes": 0,
+            "MetadataBytes": 0,
+            "WriteBytes": 0,
+            "ManifestListBytes": 0
+          },
+          "Operation": "fault",
+          "Before": "0",
+          "After": "70482068478886217",
+          "Replayed": true,
+          "Noop": false,
+          "PlannedDataFiles": 0,
+          "PlannedDeleteFiles": 0,
+          "RemovedDataFiles": 0,
+          "AddedDataFiles": 0,
+          "RemovedDeleteFiles": 0,
+          "InputBytes": 0,
+          "OutputBytes": 0
+        }
+      }
+    ],
+    "test_results": [
+      "--- PASS: TestLakeScopedCompaction (41.36s)",
+      "--- PASS: TestLakeScopedCompaction/1 (10.93s)",
+      "--- PASS: TestLakeScopedCompaction/10 (30.43s)",
+      "--- PASS: TestLakeScopedCompactionFaults (13.76s)",
+      "--- PASS: TestLakeScopedCompactionFaults/false (6.54s)",
+      "--- PASS: TestLakeScopedCompactionFaults/true (7.22s)"
+    ],
+    "warehouses": [
+      "preflight_1791606449366115299",
+      "preflight_1791606460287800227",
+      "preflight_1791606490721867969",
+      "preflight_1791606497261487253"
+    ]
+  },
+  "corrected_confirmation": {
+    "exit_code": 0,
+    "costs": [
+      {
+        "result": {
+          "CommitMode": "bucket-exclusive",
+          "Kind": "data",
+          "Scope": "snapshot=1564306636750734623;spec=0;bucket=0",
+          "PlannedManifests": 0,
+          "SelectedManifests": 0,
+          "RemovedManifests": 0,
+          "AddedManifests": 0,
+          "VerifiedManifestFiles": 0,
+          "PlanningIO": {
+            "Opens": 7,
+            "ReadBytes": 40969,
+            "MetadataBytes": 40969,
+            "WriteBytes": 0,
+            "ManifestListBytes": 3216
+          },
+          "RewriteIO": {
+            "Opens": 6,
+            "ReadBytes": 43174,
+            "MetadataBytes": 0,
+            "WriteBytes": 31177,
+            "ManifestListBytes": 0
+          },
+          "CommitIO": {
+            "Opens": 13,
+            "ReadBytes": 72270,
+            "MetadataBytes": 72270,
+            "WriteBytes": 16182,
+            "ManifestListBytes": 9648
+          },
+          "TotalIO": {
+            "Opens": 26,
+            "ReadBytes": 156413,
+            "MetadataBytes": 113239,
+            "WriteBytes": 47359,
+            "ManifestListBytes": 12864
+          },
+          "Operation": "scoped-partial",
+          "Before": "1564306636750734623",
+          "After": "5301688160514851763",
+          "Replayed": false,
+          "Noop": false,
+          "PlannedDataFiles": 5,
+          "PlannedDeleteFiles": 4,
+          "RemovedDataFiles": 2,
+          "AddedDataFiles": 1,
+          "RemovedDeleteFiles": 0,
+          "InputBytes": 45134,
+          "OutputBytes": 31177
+        },
+        "unrelated_files": 4,
+        "unrelated_partitions": 1,
+        "warehouse": "preflight_1791606529716346836"
+      },
+      {
+        "result": {
+          "CommitMode": "bucket-exclusive",
+          "Kind": "data",
+          "Scope": "snapshot=7654332537595710132;spec=0;bucket=0",
+          "PlannedManifests": 0,
+          "SelectedManifests": 0,
+          "RemovedManifests": 0,
+          "AddedManifests": 0,
+          "VerifiedManifestFiles": 0,
+          "PlanningIO": {
+            "Opens": 7,
+            "ReadBytes": 47503,
+            "MetadataBytes": 47503,
+            "WriteBytes": 0,
+            "ManifestListBytes": 9750
+          },
+          "RewriteIO": {
+            "Opens": 6,
+            "ReadBytes": 43163,
+            "MetadataBytes": 0,
+            "WriteBytes": 31216,
+            "ManifestListBytes": 0
+          },
+          "CommitIO": {
+            "Opens": 13,
+            "ReadBytes": 91872,
+            "MetadataBytes": 91872,
+            "WriteBytes": 17648,
+            "ManifestListBytes": 29250
+          },
+          "TotalIO": {
+            "Opens": 26,
+            "ReadBytes": 182538,
+            "MetadataBytes": 139375,
+            "WriteBytes": 48864,
+            "ManifestListBytes": 39000
+          },
+          "Operation": "scoped-partial",
+          "Before": "7654332537595710132",
+          "After": "4291351983618627680",
+          "Replayed": false,
+          "Noop": false,
+          "PlannedDataFiles": 5,
+          "PlannedDeleteFiles": 4,
+          "RemovedDataFiles": 2,
+          "AddedDataFiles": 1,
+          "RemovedDeleteFiles": 0,
+          "InputBytes": 45128,
+          "OutputBytes": 31216
+        },
+        "unrelated_files": 40,
+        "unrelated_partitions": 10,
+        "warehouse": "preflight_1791606540373170772"
+      }
+    ],
+    "jobs": [
+      {
+        "warehouse": "preflight_1791606529716346836",
+        "job": "scoped-partial",
+        "cli_wall_ms": 1718.697061,
+        "result": {
+          "CommitMode": "bucket-exclusive",
+          "Kind": "data",
+          "Scope": "snapshot=1564306636750734623;spec=0;bucket=0",
+          "PlannedManifests": 0,
+          "SelectedManifests": 0,
+          "RemovedManifests": 0,
+          "AddedManifests": 0,
+          "VerifiedManifestFiles": 0,
+          "PlanningIO": {
+            "Opens": 7,
+            "ReadBytes": 40969,
+            "MetadataBytes": 40969,
+            "WriteBytes": 0,
+            "ManifestListBytes": 3216
+          },
+          "RewriteIO": {
+            "Opens": 6,
+            "ReadBytes": 43174,
+            "MetadataBytes": 0,
+            "WriteBytes": 31177,
+            "ManifestListBytes": 0
+          },
+          "CommitIO": {
+            "Opens": 13,
+            "ReadBytes": 72270,
+            "MetadataBytes": 72270,
+            "WriteBytes": 16182,
+            "ManifestListBytes": 9648
+          },
+          "TotalIO": {
+            "Opens": 26,
+            "ReadBytes": 156413,
+            "MetadataBytes": 113239,
+            "WriteBytes": 47359,
+            "ManifestListBytes": 12864
+          },
+          "Operation": "scoped-partial",
+          "Before": "1564306636750734623",
+          "After": "5301688160514851763",
+          "Replayed": false,
+          "Noop": false,
+          "PlannedDataFiles": 5,
+          "PlannedDeleteFiles": 4,
+          "RemovedDataFiles": 2,
+          "AddedDataFiles": 1,
+          "RemovedDeleteFiles": 0,
+          "InputBytes": 45134,
+          "OutputBytes": 31177
+        }
+      },
+      {
+        "warehouse": "preflight_1791606529716346836",
+        "job": "scoped-partial",
+        "cli_wall_ms": 1440.414167,
+        "result": {
+          "CommitMode": "bucket-exclusive",
+          "Kind": "data",
+          "Scope": "snapshot=1564306636750734623;spec=0;bucket=0",
+          "PlannedManifests": 0,
+          "SelectedManifests": 0,
+          "RemovedManifests": 0,
+          "AddedManifests": 0,
+          "VerifiedManifestFiles": 0,
+          "PlanningIO": {
+            "Opens": 0,
+            "ReadBytes": 0,
+            "MetadataBytes": 0,
+            "WriteBytes": 0,
+            "ManifestListBytes": 0
+          },
+          "RewriteIO": {
+            "Opens": 0,
+            "ReadBytes": 0,
+            "MetadataBytes": 0,
+            "WriteBytes": 0,
+            "ManifestListBytes": 0
+          },
+          "CommitIO": {
+            "Opens": 0,
+            "ReadBytes": 0,
+            "MetadataBytes": 0,
+            "WriteBytes": 0,
+            "ManifestListBytes": 0
+          },
+          "TotalIO": {
+            "Opens": 0,
+            "ReadBytes": 0,
+            "MetadataBytes": 0,
+            "WriteBytes": 0,
+            "ManifestListBytes": 0
+          },
+          "Operation": "scoped-partial",
+          "Before": "0",
+          "After": "5301688160514851763",
+          "Replayed": true,
+          "Noop": false,
+          "PlannedDataFiles": 0,
+          "PlannedDeleteFiles": 0,
+          "RemovedDataFiles": 0,
+          "AddedDataFiles": 0,
+          "RemovedDeleteFiles": 0,
+          "InputBytes": 0,
+          "OutputBytes": 0
+        }
+      },
+      {
+        "warehouse": "preflight_1791606540373170772",
+        "job": "scoped-partial",
+        "cli_wall_ms": 1802.442806,
+        "result": {
+          "CommitMode": "bucket-exclusive",
+          "Kind": "data",
+          "Scope": "snapshot=7654332537595710132;spec=0;bucket=0",
+          "PlannedManifests": 0,
+          "SelectedManifests": 0,
+          "RemovedManifests": 0,
+          "AddedManifests": 0,
+          "VerifiedManifestFiles": 0,
+          "PlanningIO": {
+            "Opens": 7,
+            "ReadBytes": 47503,
+            "MetadataBytes": 47503,
+            "WriteBytes": 0,
+            "ManifestListBytes": 9750
+          },
+          "RewriteIO": {
+            "Opens": 6,
+            "ReadBytes": 43163,
+            "MetadataBytes": 0,
+            "WriteBytes": 31216,
+            "ManifestListBytes": 0
+          },
+          "CommitIO": {
+            "Opens": 13,
+            "ReadBytes": 91872,
+            "MetadataBytes": 91872,
+            "WriteBytes": 17648,
+            "ManifestListBytes": 29250
+          },
+          "TotalIO": {
+            "Opens": 26,
+            "ReadBytes": 182538,
+            "MetadataBytes": 139375,
+            "WriteBytes": 48864,
+            "ManifestListBytes": 39000
+          },
+          "Operation": "scoped-partial",
+          "Before": "7654332537595710132",
+          "After": "4291351983618627680",
+          "Replayed": false,
+          "Noop": false,
+          "PlannedDataFiles": 5,
+          "PlannedDeleteFiles": 4,
+          "RemovedDataFiles": 2,
+          "AddedDataFiles": 1,
+          "RemovedDeleteFiles": 0,
+          "InputBytes": 45128,
+          "OutputBytes": 31216
+        }
+      },
+      {
+        "warehouse": "preflight_1791606540373170772",
+        "job": "scoped-partial",
+        "cli_wall_ms": 1442.993187,
+        "result": {
+          "CommitMode": "bucket-exclusive",
+          "Kind": "data",
+          "Scope": "snapshot=7654332537595710132;spec=0;bucket=0",
+          "PlannedManifests": 0,
+          "SelectedManifests": 0,
+          "RemovedManifests": 0,
+          "AddedManifests": 0,
+          "VerifiedManifestFiles": 0,
+          "PlanningIO": {
+            "Opens": 0,
+            "ReadBytes": 0,
+            "MetadataBytes": 0,
+            "WriteBytes": 0,
+            "ManifestListBytes": 0
+          },
+          "RewriteIO": {
+            "Opens": 0,
+            "ReadBytes": 0,
+            "MetadataBytes": 0,
+            "WriteBytes": 0,
+            "ManifestListBytes": 0
+          },
+          "CommitIO": {
+            "Opens": 0,
+            "ReadBytes": 0,
+            "MetadataBytes": 0,
+            "WriteBytes": 0,
+            "ManifestListBytes": 0
+          },
+          "TotalIO": {
+            "Opens": 0,
+            "ReadBytes": 0,
+            "MetadataBytes": 0,
+            "WriteBytes": 0,
+            "ManifestListBytes": 0
+          },
+          "Operation": "scoped-partial",
+          "Before": "0",
+          "After": "4291351983618627680",
+          "Replayed": true,
+          "Noop": false,
+          "PlannedDataFiles": 0,
+          "PlannedDeleteFiles": 0,
+          "RemovedDataFiles": 0,
+          "AddedDataFiles": 0,
+          "RemovedDeleteFiles": 0,
+          "InputBytes": 0,
+          "OutputBytes": 0
+        }
+      },
+      {
+        "warehouse": "preflight_1791606577169335871",
+        "job": "fault",
+        "cli_wall_ms": 1575.308226,
+        "result": {
+          "CommitMode": "bucket-exclusive",
+          "Kind": "data",
+          "Scope": "snapshot=1147249557693416305;spec=0;bucket=0",
+          "PlannedManifests": 0,
+          "SelectedManifests": 0,
+          "RemovedManifests": 0,
+          "AddedManifests": 0,
+          "VerifiedManifestFiles": 0,
+          "PlanningIO": {
+            "Opens": 0,
+            "ReadBytes": 0,
+            "MetadataBytes": 0,
+            "WriteBytes": 0,
+            "ManifestListBytes": 0
+          },
+          "RewriteIO": {
+            "Opens": 0,
+            "ReadBytes": 0,
+            "MetadataBytes": 0,
+            "WriteBytes": 0,
+            "ManifestListBytes": 0
+          },
+          "CommitIO": {
+            "Opens": 0,
+            "ReadBytes": 0,
+            "MetadataBytes": 0,
+            "WriteBytes": 0,
+            "ManifestListBytes": 0
+          },
+          "TotalIO": {
+            "Opens": 0,
+            "ReadBytes": 0,
+            "MetadataBytes": 0,
+            "WriteBytes": 0,
+            "ManifestListBytes": 0
+          },
+          "Operation": "fault",
+          "Before": "0",
+          "After": "2248144991439491096",
+          "Replayed": true,
+          "Noop": false,
+          "PlannedDataFiles": 0,
+          "PlannedDeleteFiles": 0,
+          "RemovedDataFiles": 0,
+          "AddedDataFiles": 0,
+          "RemovedDeleteFiles": 0,
+          "InputBytes": 0,
+          "OutputBytes": 0
+        }
+      }
+    ],
+    "test_results": [
+      "--- PASS: TestLakeScopedCompaction (40.89s)",
+      "--- PASS: TestLakeScopedCompaction/1 (10.66s)",
+      "--- PASS: TestLakeScopedCompaction/10 (30.23s)",
+      "--- PASS: TestLakeScopedCompactionFaults (14.10s)",
+      "--- PASS: TestLakeScopedCompactionFaults/false (6.56s)",
+      "--- PASS: TestLakeScopedCompactionFaults/true (7.53s)"
+    ],
+    "warehouses": [
+      "preflight_1791606529716346836",
+      "preflight_1791606540373170772",
+      "preflight_1791606570603794093",
+      "preflight_1791606577169335871"
+    ]
+  },
+  "ratios": [
+    {
+      "planning_reads": 1.1595635618043352,
+      "planning_opens": 1,
+      "commit_reads": 1.2713686744987338,
+      "commit_opens": 1,
+      "whole_job_reads": 1.1670939651810317,
+      "commit_manifest_list_reads": 3.0332814930015553,
+      "large_commit_reduction": 0.8479379822380813,
+      "large_whole_job_reduction": 0.7373153916223089
+    },
+    {
+      "planning_reads": 1.159486440967561,
+      "planning_opens": 1,
+      "commit_reads": 1.2712328767123289,
+      "commit_opens": 1,
+      "whole_job_reads": 1.1670257587284945,
+      "commit_manifest_list_reads": 3.031716417910448,
+      "large_commit_reduction": 0.8479479124945797,
+      "large_whole_job_reduction": 0.7373240257469598
+    }
+  ],
+  "superseded_candidate": {
+    "reason": "Both growth runs passed, but review added a multi-bucket-manifest forged-removal test that failed. Caller-supplied partition was checked, but a matched actual file entry could belong to another bucket. Corrected by validating the stored entry before marking it for deletion; superseded runs do not count as final qualification.",
+    "maintenance_binary_sha256": "b7be4371750ea3d03b84591d1fc03697ab0cb3991f95dae90c5202f38b906964",
+    "baseline": {
+      "exit_code": 0,
+      "costs": [
+        {
+          "result": {
+            "CommitMode": "bucket-exclusive",
+            "Kind": "data",
+            "Scope": "snapshot=2707828820256967790;spec=0;bucket=0",
+            "PlannedManifests": 0,
+            "SelectedManifests": 0,
+            "RemovedManifests": 0,
+            "AddedManifests": 0,
+            "VerifiedManifestFiles": 0,
+            "PlanningIO": {
+              "Opens": 7,
+              "ReadBytes": 40968,
+              "MetadataBytes": 40968,
+              "WriteBytes": 0,
+              "ManifestListBytes": 3215
+            },
+            "RewriteIO": {
+              "Opens": 6,
+              "ReadBytes": 43182,
+              "MetadataBytes": 0,
+              "WriteBytes": 31223,
+              "ManifestListBytes": 0
+            },
+            "CommitIO": {
+              "Opens": 13,
+              "ReadBytes": 72267,
+              "MetadataBytes": 72267,
+              "WriteBytes": 16190,
+              "ManifestListBytes": 9645
+            },
+            "TotalIO": {
+              "Opens": 26,
+              "ReadBytes": 156417,
+              "MetadataBytes": 113235,
+              "WriteBytes": 47413,
+              "ManifestListBytes": 12860
+            },
+            "Operation": "scoped-partial",
+            "Before": "2707828820256967790",
+            "After": "8012002555305142091",
+            "Replayed": false,
+            "Noop": false,
+            "PlannedDataFiles": 5,
+            "PlannedDeleteFiles": 4,
+            "RemovedDataFiles": 2,
+            "AddedDataFiles": 1,
+            "RemovedDeleteFiles": 0,
+            "InputBytes": 45142,
+            "OutputBytes": 31223
+          },
+          "unrelated_files": 4,
+          "unrelated_partitions": 1,
+          "warehouse": "preflight_1791606012214160033"
+        },
+        {
+          "result": {
+            "CommitMode": "bucket-exclusive",
+            "Kind": "data",
+            "Scope": "snapshot=8055844271456471847;spec=0;bucket=0",
+            "PlannedManifests": 0,
+            "SelectedManifests": 0,
+            "RemovedManifests": 0,
+            "AddedManifests": 0,
+            "VerifiedManifestFiles": 0,
+            "PlanningIO": {
+              "Opens": 7,
+              "ReadBytes": 47510,
+              "MetadataBytes": 47510,
+              "WriteBytes": 0,
+              "ManifestListBytes": 9757
+            },
+            "RewriteIO": {
+              "Opens": 6,
+              "ReadBytes": 43178,
+              "MetadataBytes": 0,
+              "WriteBytes": 31239,
+              "ManifestListBytes": 0
+            },
+            "CommitIO": {
+              "Opens": 13,
+              "ReadBytes": 91893,
+              "MetadataBytes": 91893,
+              "WriteBytes": 17657,
+              "ManifestListBytes": 29271
+            },
+            "TotalIO": {
+              "Opens": 26,
+              "ReadBytes": 182581,
+              "MetadataBytes": 139403,
+              "WriteBytes": 48896,
+              "ManifestListBytes": 39028
+            },
+            "Operation": "scoped-partial",
+            "Before": "8055844271456471847",
+            "After": "7442360375408684382",
+            "Replayed": false,
+            "Noop": false,
+            "PlannedDataFiles": 5,
+            "PlannedDeleteFiles": 4,
+            "RemovedDataFiles": 2,
+            "AddedDataFiles": 1,
+            "RemovedDeleteFiles": 0,
+            "InputBytes": 45136,
+            "OutputBytes": 31239
+          },
+          "unrelated_files": 40,
+          "unrelated_partitions": 10,
+          "warehouse": "preflight_1791606023468975738"
+        }
+      ],
+      "jobs": [
+        {
+          "warehouse": "preflight_1791606012214160033",
+          "job": "scoped-partial",
+          "cli_wall_ms": 1786.282206,
+          "result": {
+            "CommitMode": "bucket-exclusive",
+            "Kind": "data",
+            "Scope": "snapshot=2707828820256967790;spec=0;bucket=0",
+            "PlannedManifests": 0,
+            "SelectedManifests": 0,
+            "RemovedManifests": 0,
+            "AddedManifests": 0,
+            "VerifiedManifestFiles": 0,
+            "PlanningIO": {
+              "Opens": 7,
+              "ReadBytes": 40968,
+              "MetadataBytes": 40968,
+              "WriteBytes": 0,
+              "ManifestListBytes": 3215
+            },
+            "RewriteIO": {
+              "Opens": 6,
+              "ReadBytes": 43182,
+              "MetadataBytes": 0,
+              "WriteBytes": 31223,
+              "ManifestListBytes": 0
+            },
+            "CommitIO": {
+              "Opens": 13,
+              "ReadBytes": 72267,
+              "MetadataBytes": 72267,
+              "WriteBytes": 16190,
+              "ManifestListBytes": 9645
+            },
+            "TotalIO": {
+              "Opens": 26,
+              "ReadBytes": 156417,
+              "MetadataBytes": 113235,
+              "WriteBytes": 47413,
+              "ManifestListBytes": 12860
+            },
+            "Operation": "scoped-partial",
+            "Before": "2707828820256967790",
+            "After": "8012002555305142091",
+            "Replayed": false,
+            "Noop": false,
+            "PlannedDataFiles": 5,
+            "PlannedDeleteFiles": 4,
+            "RemovedDataFiles": 2,
+            "AddedDataFiles": 1,
+            "RemovedDeleteFiles": 0,
+            "InputBytes": 45142,
+            "OutputBytes": 31223
+          }
+        },
+        {
+          "warehouse": "preflight_1791606012214160033",
+          "job": "scoped-partial",
+          "cli_wall_ms": 1426.902636,
+          "result": {
+            "CommitMode": "bucket-exclusive",
+            "Kind": "data",
+            "Scope": "snapshot=2707828820256967790;spec=0;bucket=0",
+            "PlannedManifests": 0,
+            "SelectedManifests": 0,
+            "RemovedManifests": 0,
+            "AddedManifests": 0,
+            "VerifiedManifestFiles": 0,
+            "PlanningIO": {
+              "Opens": 0,
+              "ReadBytes": 0,
+              "MetadataBytes": 0,
+              "WriteBytes": 0,
+              "ManifestListBytes": 0
+            },
+            "RewriteIO": {
+              "Opens": 0,
+              "ReadBytes": 0,
+              "MetadataBytes": 0,
+              "WriteBytes": 0,
+              "ManifestListBytes": 0
+            },
+            "CommitIO": {
+              "Opens": 0,
+              "ReadBytes": 0,
+              "MetadataBytes": 0,
+              "WriteBytes": 0,
+              "ManifestListBytes": 0
+            },
+            "TotalIO": {
+              "Opens": 0,
+              "ReadBytes": 0,
+              "MetadataBytes": 0,
+              "WriteBytes": 0,
+              "ManifestListBytes": 0
+            },
+            "Operation": "scoped-partial",
+            "Before": "0",
+            "After": "8012002555305142091",
+            "Replayed": true,
+            "Noop": false,
+            "PlannedDataFiles": 0,
+            "PlannedDeleteFiles": 0,
+            "RemovedDataFiles": 0,
+            "AddedDataFiles": 0,
+            "RemovedDeleteFiles": 0,
+            "InputBytes": 0,
+            "OutputBytes": 0
+          }
+        },
+        {
+          "warehouse": "preflight_1791606023468975738",
+          "job": "scoped-partial",
+          "cli_wall_ms": 1797.332282,
+          "result": {
+            "CommitMode": "bucket-exclusive",
+            "Kind": "data",
+            "Scope": "snapshot=8055844271456471847;spec=0;bucket=0",
+            "PlannedManifests": 0,
+            "SelectedManifests": 0,
+            "RemovedManifests": 0,
+            "AddedManifests": 0,
+            "VerifiedManifestFiles": 0,
+            "PlanningIO": {
+              "Opens": 7,
+              "ReadBytes": 47510,
+              "MetadataBytes": 47510,
+              "WriteBytes": 0,
+              "ManifestListBytes": 9757
+            },
+            "RewriteIO": {
+              "Opens": 6,
+              "ReadBytes": 43178,
+              "MetadataBytes": 0,
+              "WriteBytes": 31239,
+              "ManifestListBytes": 0
+            },
+            "CommitIO": {
+              "Opens": 13,
+              "ReadBytes": 91893,
+              "MetadataBytes": 91893,
+              "WriteBytes": 17657,
+              "ManifestListBytes": 29271
+            },
+            "TotalIO": {
+              "Opens": 26,
+              "ReadBytes": 182581,
+              "MetadataBytes": 139403,
+              "WriteBytes": 48896,
+              "ManifestListBytes": 39028
+            },
+            "Operation": "scoped-partial",
+            "Before": "8055844271456471847",
+            "After": "7442360375408684382",
+            "Replayed": false,
+            "Noop": false,
+            "PlannedDataFiles": 5,
+            "PlannedDeleteFiles": 4,
+            "RemovedDataFiles": 2,
+            "AddedDataFiles": 1,
+            "RemovedDeleteFiles": 0,
+            "InputBytes": 45136,
+            "OutputBytes": 31239
+          }
+        },
+        {
+          "warehouse": "preflight_1791606023468975738",
+          "job": "scoped-partial",
+          "cli_wall_ms": 1446.92095,
+          "result": {
+            "CommitMode": "bucket-exclusive",
+            "Kind": "data",
+            "Scope": "snapshot=8055844271456471847;spec=0;bucket=0",
+            "PlannedManifests": 0,
+            "SelectedManifests": 0,
+            "RemovedManifests": 0,
+            "AddedManifests": 0,
+            "VerifiedManifestFiles": 0,
+            "PlanningIO": {
+              "Opens": 0,
+              "ReadBytes": 0,
+              "MetadataBytes": 0,
+              "WriteBytes": 0,
+              "ManifestListBytes": 0
+            },
+            "RewriteIO": {
+              "Opens": 0,
+              "ReadBytes": 0,
+              "MetadataBytes": 0,
+              "WriteBytes": 0,
+              "ManifestListBytes": 0
+            },
+            "CommitIO": {
+              "Opens": 0,
+              "ReadBytes": 0,
+              "MetadataBytes": 0,
+              "WriteBytes": 0,
+              "ManifestListBytes": 0
+            },
+            "TotalIO": {
+              "Opens": 0,
+              "ReadBytes": 0,
+              "MetadataBytes": 0,
+              "WriteBytes": 0,
+              "ManifestListBytes": 0
+            },
+            "Operation": "scoped-partial",
+            "Before": "0",
+            "After": "7442360375408684382",
+            "Replayed": true,
+            "Noop": false,
+            "PlannedDataFiles": 0,
+            "PlannedDeleteFiles": 0,
+            "RemovedDataFiles": 0,
+            "AddedDataFiles": 0,
+            "RemovedDeleteFiles": 0,
+            "InputBytes": 0,
+            "OutputBytes": 0
+          }
+        },
+        {
+          "warehouse": "preflight_1791606060970887149",
+          "job": "fault",
+          "cli_wall_ms": 1431.201836,
+          "result": {
+            "CommitMode": "bucket-exclusive",
+            "Kind": "data",
+            "Scope": "snapshot=6007278678485911215;spec=0;bucket=0",
+            "PlannedManifests": 0,
+            "SelectedManifests": 0,
+            "RemovedManifests": 0,
+            "AddedManifests": 0,
+            "VerifiedManifestFiles": 0,
+            "PlanningIO": {
+              "Opens": 0,
+              "ReadBytes": 0,
+              "MetadataBytes": 0,
+              "WriteBytes": 0,
+              "ManifestListBytes": 0
+            },
+            "RewriteIO": {
+              "Opens": 0,
+              "ReadBytes": 0,
+              "MetadataBytes": 0,
+              "WriteBytes": 0,
+              "ManifestListBytes": 0
+            },
+            "CommitIO": {
+              "Opens": 0,
+              "ReadBytes": 0,
+              "MetadataBytes": 0,
+              "WriteBytes": 0,
+              "ManifestListBytes": 0
+            },
+            "TotalIO": {
+              "Opens": 0,
+              "ReadBytes": 0,
+              "MetadataBytes": 0,
+              "WriteBytes": 0,
+              "ManifestListBytes": 0
+            },
+            "Operation": "fault",
+            "Before": "0",
+            "After": "5224692911129641554",
+            "Replayed": true,
+            "Noop": false,
+            "PlannedDataFiles": 0,
+            "PlannedDeleteFiles": 0,
+            "RemovedDataFiles": 0,
+            "AddedDataFiles": 0,
+            "RemovedDeleteFiles": 0,
+            "InputBytes": 0,
+            "OutputBytes": 0
+          }
+        }
+      ],
+      "test_results": [
+        "--- PASS: TestLakeScopedCompaction (41.90s)",
+        "--- PASS: TestLakeScopedCompaction/1 (11.26s)",
+        "--- PASS: TestLakeScopedCompaction/10 (30.64s)",
+        "--- PASS: TestLakeScopedCompactionFaults (14.11s)",
+        "--- PASS: TestLakeScopedCompactionFaults/false (6.86s)",
+        "--- PASS: TestLakeScopedCompactionFaults/true (7.25s)"
+      ],
+      "warehouses": [
+        "preflight_1791606012214160033",
+        "preflight_1791606023468975738",
+        "preflight_1791606054111506759",
+        "preflight_1791606060970887149"
+      ]
+    },
+    "confirmation": {
+      "exit_code": 0,
+      "costs": [
+        {
+          "result": {
+            "CommitMode": "bucket-exclusive",
+            "Kind": "data",
+            "Scope": "snapshot=5310406337241304572;spec=0;bucket=0",
+            "PlannedManifests": 0,
+            "SelectedManifests": 0,
+            "RemovedManifests": 0,
+            "AddedManifests": 0,
+            "VerifiedManifestFiles": 0,
+            "PlanningIO": {
+              "Opens": 7,
+              "ReadBytes": 40968,
+              "MetadataBytes": 40968,
+              "WriteBytes": 0,
+              "ManifestListBytes": 3215
+            },
+            "RewriteIO": {
+              "Opens": 6,
+              "ReadBytes": 43187,
+              "MetadataBytes": 0,
+              "WriteBytes": 31206,
+              "ManifestListBytes": 0
+            },
+            "CommitIO": {
+              "Opens": 13,
+              "ReadBytes": 72267,
+              "MetadataBytes": 72267,
+              "WriteBytes": 16177,
+              "ManifestListBytes": 9645
+            },
+            "TotalIO": {
+              "Opens": 26,
+              "ReadBytes": 156422,
+              "MetadataBytes": 113235,
+              "WriteBytes": 47383,
+              "ManifestListBytes": 12860
+            },
+            "Operation": "scoped-partial",
+            "Before": "5310406337241304572",
+            "After": "2345264179303484038",
+            "Replayed": false,
+            "Noop": false,
+            "PlannedDataFiles": 5,
+            "PlannedDeleteFiles": 4,
+            "RemovedDataFiles": 2,
+            "AddedDataFiles": 1,
+            "RemovedDeleteFiles": 0,
+            "InputBytes": 45145,
+            "OutputBytes": 31206
+          },
+          "unrelated_files": 4,
+          "unrelated_partitions": 1,
+          "warehouse": "preflight_1791606093293435565"
+        },
+        {
+          "result": {
+            "CommitMode": "bucket-exclusive",
+            "Kind": "data",
+            "Scope": "snapshot=8273940265791998693;spec=0;bucket=0",
+            "PlannedManifests": 0,
+            "SelectedManifests": 0,
+            "RemovedManifests": 0,
+            "AddedManifests": 0,
+            "VerifiedManifestFiles": 0,
+            "PlanningIO": {
+              "Opens": 7,
+              "ReadBytes": 47504,
+              "MetadataBytes": 47504,
+              "WriteBytes": 0,
+              "ManifestListBytes": 9751
+            },
+            "RewriteIO": {
+              "Opens": 6,
+              "ReadBytes": 43175,
+              "MetadataBytes": 0,
+              "WriteBytes": 31236,
+              "ManifestListBytes": 0
+            },
+            "CommitIO": {
+              "Opens": 13,
+              "ReadBytes": 91875,
+              "MetadataBytes": 91875,
+              "WriteBytes": 17659,
+              "ManifestListBytes": 29253
+            },
+            "TotalIO": {
+              "Opens": 26,
+              "ReadBytes": 182554,
+              "MetadataBytes": 139379,
+              "WriteBytes": 48895,
+              "ManifestListBytes": 39004
+            },
+            "Operation": "scoped-partial",
+            "Before": "8273940265791998693",
+            "After": "8968669558142965978",
+            "Replayed": false,
+            "Noop": false,
+            "PlannedDataFiles": 5,
+            "PlannedDeleteFiles": 4,
+            "RemovedDataFiles": 2,
+            "AddedDataFiles": 1,
+            "RemovedDeleteFiles": 0,
+            "InputBytes": 45139,
+            "OutputBytes": 31236
+          },
+          "unrelated_files": 40,
+          "unrelated_partitions": 10,
+          "warehouse": "preflight_1791606104377329261"
+        }
+      ],
+      "jobs": [
+        {
+          "warehouse": "preflight_1791606093293435565",
+          "job": "scoped-partial",
+          "cli_wall_ms": 1791.813784,
+          "result": {
+            "CommitMode": "bucket-exclusive",
+            "Kind": "data",
+            "Scope": "snapshot=5310406337241304572;spec=0;bucket=0",
+            "PlannedManifests": 0,
+            "SelectedManifests": 0,
+            "RemovedManifests": 0,
+            "AddedManifests": 0,
+            "VerifiedManifestFiles": 0,
+            "PlanningIO": {
+              "Opens": 7,
+              "ReadBytes": 40968,
+              "MetadataBytes": 40968,
+              "WriteBytes": 0,
+              "ManifestListBytes": 3215
+            },
+            "RewriteIO": {
+              "Opens": 6,
+              "ReadBytes": 43187,
+              "MetadataBytes": 0,
+              "WriteBytes": 31206,
+              "ManifestListBytes": 0
+            },
+            "CommitIO": {
+              "Opens": 13,
+              "ReadBytes": 72267,
+              "MetadataBytes": 72267,
+              "WriteBytes": 16177,
+              "ManifestListBytes": 9645
+            },
+            "TotalIO": {
+              "Opens": 26,
+              "ReadBytes": 156422,
+              "MetadataBytes": 113235,
+              "WriteBytes": 47383,
+              "ManifestListBytes": 12860
+            },
+            "Operation": "scoped-partial",
+            "Before": "5310406337241304572",
+            "After": "2345264179303484038",
+            "Replayed": false,
+            "Noop": false,
+            "PlannedDataFiles": 5,
+            "PlannedDeleteFiles": 4,
+            "RemovedDataFiles": 2,
+            "AddedDataFiles": 1,
+            "RemovedDeleteFiles": 0,
+            "InputBytes": 45145,
+            "OutputBytes": 31206
+          }
+        },
+        {
+          "warehouse": "preflight_1791606093293435565",
+          "job": "scoped-partial",
+          "cli_wall_ms": 1423.606138,
+          "result": {
+            "CommitMode": "bucket-exclusive",
+            "Kind": "data",
+            "Scope": "snapshot=5310406337241304572;spec=0;bucket=0",
+            "PlannedManifests": 0,
+            "SelectedManifests": 0,
+            "RemovedManifests": 0,
+            "AddedManifests": 0,
+            "VerifiedManifestFiles": 0,
+            "PlanningIO": {
+              "Opens": 0,
+              "ReadBytes": 0,
+              "MetadataBytes": 0,
+              "WriteBytes": 0,
+              "ManifestListBytes": 0
+            },
+            "RewriteIO": {
+              "Opens": 0,
+              "ReadBytes": 0,
+              "MetadataBytes": 0,
+              "WriteBytes": 0,
+              "ManifestListBytes": 0
+            },
+            "CommitIO": {
+              "Opens": 0,
+              "ReadBytes": 0,
+              "MetadataBytes": 0,
+              "WriteBytes": 0,
+              "ManifestListBytes": 0
+            },
+            "TotalIO": {
+              "Opens": 0,
+              "ReadBytes": 0,
+              "MetadataBytes": 0,
+              "WriteBytes": 0,
+              "ManifestListBytes": 0
+            },
+            "Operation": "scoped-partial",
+            "Before": "0",
+            "After": "2345264179303484038",
+            "Replayed": true,
+            "Noop": false,
+            "PlannedDataFiles": 0,
+            "PlannedDeleteFiles": 0,
+            "RemovedDataFiles": 0,
+            "AddedDataFiles": 0,
+            "RemovedDeleteFiles": 0,
+            "InputBytes": 0,
+            "OutputBytes": 0
+          }
+        },
+        {
+          "warehouse": "preflight_1791606104377329261",
+          "job": "scoped-partial",
+          "cli_wall_ms": 1855.588301,
+          "result": {
+            "CommitMode": "bucket-exclusive",
+            "Kind": "data",
+            "Scope": "snapshot=8273940265791998693;spec=0;bucket=0",
+            "PlannedManifests": 0,
+            "SelectedManifests": 0,
+            "RemovedManifests": 0,
+            "AddedManifests": 0,
+            "VerifiedManifestFiles": 0,
+            "PlanningIO": {
+              "Opens": 7,
+              "ReadBytes": 47504,
+              "MetadataBytes": 47504,
+              "WriteBytes": 0,
+              "ManifestListBytes": 9751
+            },
+            "RewriteIO": {
+              "Opens": 6,
+              "ReadBytes": 43175,
+              "MetadataBytes": 0,
+              "WriteBytes": 31236,
+              "ManifestListBytes": 0
+            },
+            "CommitIO": {
+              "Opens": 13,
+              "ReadBytes": 91875,
+              "MetadataBytes": 91875,
+              "WriteBytes": 17659,
+              "ManifestListBytes": 29253
+            },
+            "TotalIO": {
+              "Opens": 26,
+              "ReadBytes": 182554,
+              "MetadataBytes": 139379,
+              "WriteBytes": 48895,
+              "ManifestListBytes": 39004
+            },
+            "Operation": "scoped-partial",
+            "Before": "8273940265791998693",
+            "After": "8968669558142965978",
+            "Replayed": false,
+            "Noop": false,
+            "PlannedDataFiles": 5,
+            "PlannedDeleteFiles": 4,
+            "RemovedDataFiles": 2,
+            "AddedDataFiles": 1,
+            "RemovedDeleteFiles": 0,
+            "InputBytes": 45139,
+            "OutputBytes": 31236
+          }
+        },
+        {
+          "warehouse": "preflight_1791606104377329261",
+          "job": "scoped-partial",
+          "cli_wall_ms": 1457.772262,
+          "result": {
+            "CommitMode": "bucket-exclusive",
+            "Kind": "data",
+            "Scope": "snapshot=8273940265791998693;spec=0;bucket=0",
+            "PlannedManifests": 0,
+            "SelectedManifests": 0,
+            "RemovedManifests": 0,
+            "AddedManifests": 0,
+            "VerifiedManifestFiles": 0,
+            "PlanningIO": {
+              "Opens": 0,
+              "ReadBytes": 0,
+              "MetadataBytes": 0,
+              "WriteBytes": 0,
+              "ManifestListBytes": 0
+            },
+            "RewriteIO": {
+              "Opens": 0,
+              "ReadBytes": 0,
+              "MetadataBytes": 0,
+              "WriteBytes": 0,
+              "ManifestListBytes": 0
+            },
+            "CommitIO": {
+              "Opens": 0,
+              "ReadBytes": 0,
+              "MetadataBytes": 0,
+              "WriteBytes": 0,
+              "ManifestListBytes": 0
+            },
+            "TotalIO": {
+              "Opens": 0,
+              "ReadBytes": 0,
+              "MetadataBytes": 0,
+              "WriteBytes": 0,
+              "ManifestListBytes": 0
+            },
+            "Operation": "scoped-partial",
+            "Before": "0",
+            "After": "8968669558142965978",
+            "Replayed": true,
+            "Noop": false,
+            "PlannedDataFiles": 0,
+            "PlannedDeleteFiles": 0,
+            "RemovedDataFiles": 0,
+            "AddedDataFiles": 0,
+            "RemovedDeleteFiles": 0,
+            "InputBytes": 0,
+            "OutputBytes": 0
+          }
+        },
+        {
+          "warehouse": "preflight_1791606142281745563",
+          "job": "fault",
+          "cli_wall_ms": 1430.310622,
+          "result": {
+            "CommitMode": "bucket-exclusive",
+            "Kind": "data",
+            "Scope": "snapshot=604351041152370414;spec=0;bucket=0",
+            "PlannedManifests": 0,
+            "SelectedManifests": 0,
+            "RemovedManifests": 0,
+            "AddedManifests": 0,
+            "VerifiedManifestFiles": 0,
+            "PlanningIO": {
+              "Opens": 0,
+              "ReadBytes": 0,
+              "MetadataBytes": 0,
+              "WriteBytes": 0,
+              "ManifestListBytes": 0
+            },
+            "RewriteIO": {
+              "Opens": 0,
+              "ReadBytes": 0,
+              "MetadataBytes": 0,
+              "WriteBytes": 0,
+              "ManifestListBytes": 0
+            },
+            "CommitIO": {
+              "Opens": 0,
+              "ReadBytes": 0,
+              "MetadataBytes": 0,
+              "WriteBytes": 0,
+              "ManifestListBytes": 0
+            },
+            "TotalIO": {
+              "Opens": 0,
+              "ReadBytes": 0,
+              "MetadataBytes": 0,
+              "WriteBytes": 0,
+              "ManifestListBytes": 0
+            },
+            "Operation": "fault",
+            "Before": "0",
+            "After": "2192748463689147117",
+            "Replayed": true,
+            "Noop": false,
+            "PlannedDataFiles": 0,
+            "PlannedDeleteFiles": 0,
+            "RemovedDataFiles": 0,
+            "AddedDataFiles": 0,
+            "RemovedDeleteFiles": 0,
+            "InputBytes": 0,
+            "OutputBytes": 0
+          }
+        }
+      ],
+      "test_results": [
+        "--- PASS: TestLakeScopedCompaction (42.33s)",
+        "--- PASS: TestLakeScopedCompaction/1 (11.09s)",
+        "--- PASS: TestLakeScopedCompaction/10 (31.24s)",
+        "--- PASS: TestLakeScopedCompactionFaults (14.07s)",
+        "--- PASS: TestLakeScopedCompactionFaults/false (6.66s)",
+        "--- PASS: TestLakeScopedCompactionFaults/true (7.41s)"
+      ],
+      "warehouses": [
+        "preflight_1791606093293435565",
+        "preflight_1791606104377329261",
+        "preflight_1791606135617914288",
+        "preflight_1791606142281745563"
+      ]
+    },
+    "failing_unit_test": {
+      "exit_code": 1,
+      "output": "=== RUN   TestScopedCommitValidation\n=== RUN   TestScopedCommitValidation/forged-wide\n    scoped_commit_test.go:177: unsafe rewrite accepted forged-wide\n--- FAIL: TestScopedCommitValidation (0.02s)\n    --- FAIL: TestScopedCommitValidation/forged-wide (0.02s)\nFAIL\nexit status 1\nFAIL\tjsonstorage/internal/lakemaintenance\t1.222s\n"
+    }
+  },
+  "validation": {
+    "host_module_default_race": "passed",
+    "host_module_default_vet": "passed",
+    "host_module_patched_race": "passed",
+    "host_module_patched_vet": "passed",
+    "linux_patched_module_race": "passed",
+    "host_root_affected_race": "passed: tests/lakecontract and internal/lakerecords",
+    "host_root_affected_vet": "passed",
+    "root_compile_only": "passed",
+    "macos_linker": "Existing LC_DYSYMTAB warning, test exit zero.",
+    "patch_validation_cases": [
+      "valid rewrite preserves unrelated files",
+      "missing partition bounds conservatively included",
+      "malformed partition bounds refused",
+      "non-member removal refused",
+      "forged bucket in a separately prunable manifest refused",
+      "forged bucket in a wide manifest refused (regression)",
+      "existing output path refused",
+      "new file without output provenance refused",
+      "wrong spec refused",
+      "stale snapshot refused",
+      "mixed-spec table refused"
+    ],
+    "output_provenance": "Unclosed, failed, overwritten and unproven output cases pass; conservative write budgets unchanged.",
+    "atomic_minio": {
+      "exit_code": 0,
+      "output": "=== RUN   TestExclusiveOutputMinIO\n=== RUN   TestExclusiveOutputMinIO/8\n    exclusive_test.go:134: retained atomic-create test object s3://lake-preflight/exclusive-provenance/0f799c10-8afc-4e6d-8a6c-579fa15b6532/output.parquet\n=== RUN   TestExclusiveOutputMinIO/17825792\n2026/10/10 04:23:25 failed to complete multipart upload for upload ID 0xc00058cc30: operation error S3: CompleteMultipartUpload, https response error StatusCode: 412, RequestID: 18DD1059E97CED01, HostID: dd9025bab4ad464b049177c95eb6ebf374d3b3fd1af9251148b658df7ac2e3e8, api error PreconditionFailed: At least one of the pre-conditions you specified did not hold\n    exclusive_test.go:134: retained atomic-create test object s3://lake-preflight/exclusive-provenance/d1fa628a-cb83-41a9-afa7-809116fe8f3c/output.parquet\n--- PASS: TestExclusiveOutputMinIO (0.50s)\n    --- PASS: TestExclusiveOutputMinIO/8 (0.02s)\n    --- PASS: TestExclusiveOutputMinIO/17825792 (0.48s)\nPASS\nok  \tjsonstorage/internal/lakemaintenance\t1.904s\n",
+      "scope": "Two writers opened before either closes, original bytes checked; 8-byte single PUT and 17-MiB multipart-size collision. Expected 412 for losing CompleteMultipartUpload, not a qualification failure. Objects retained."
+    },
+    "integration_regressions": {
+      "exit_code": 0,
+      "command": "lake-test -test.run '^TestLake(ManifestRewrite|ManifestConflictAndRecovery|Compaction|CompactionConflictAndRecovery|BatchAdapter|QueryShapes)$' -test.v -test.timeout 300s",
+      "results": [
+        "--- PASS: TestLakeBatchAdapter (2.68s)",
+        "--- PASS: TestLakeCompaction (14.63s)",
+        "--- PASS: TestLakeManifestRewrite (13.09s)",
+        "--- PASS: TestLakeCompactionConflictAndRecovery (9.55s)",
+        "--- PASS: TestLakeManifestConflictAndRecovery (9.31s)",
+        "--- PASS: TestLakeQueryShapes (13.06s)"
+      ]
+    }
+  },
+  "boundaries": [
+    "Opt-in local dependency patch, not an upstream released API. Ordinary build and default layout unchanged; unsupported build rejects -scoped-commit before I/O.",
+    "Exclusive managed writes, immutable complete live objects required. Creation provenance is supplied by trusted internal FileIO, never by an LLM/client. Does not qualify arbitrary imports or pre-existing dangling file references.",
+    "Current single-bucket spec only; mixed specs refused. All position-delete files retained; no expiry or automatic scheduling.",
+    "Manifest list still read three times per commit and grows with table state. Wide/unknown manifest bounds include additional entries. Finite growth pass does not remove those limits.",
+    "Generic manifest consolidation can combine buckets and weaken pruning. Combined bucket-preserving maintenance, traffic interference, wide-update fan-out and existing capacity/adoption failures remain open.",
+    "No public API/model/Aurora integration or provider calls. No new service, engine, index or private publication format."
+  ],
+  "next_gate": "Preserve bucket boundaries using upstream manifest clustering, measure consolidation separately, then verify scoped planning/commit <=2x growth plus exact rows/held queries/conflicts after combined maintenance. Qualify traffic before scheduling; do not repeat the original broad workload unchanged.",
+  "receipts": {
+    "columns": [
+      "namespace",
+      "completed",
+      "pending"
+    ],
+    "rows": [
+      [
+        "preflight_1791588692070316003",
+        12013,
+        95
+      ],
+      [
+        "preflight_1791589981762797431",
+        12046,
+        93
+      ],
+      [
+        "preflight_1791596645494720007",
+        8,
+        8
+      ],
+      [
+        "preflight_1791606012214160033",
+        85,
+        0
+      ],
+      [
+        "preflight_1791606023468975738",
+        229,
+        0
+      ],
+      [
+        "preflight_1791606054111506759",
+        86,
+        0
+      ],
+      [
+        "preflight_1791606060970887149",
+        84,
+        0
+      ],
+      [
+        "preflight_1791606093293435565",
+        85,
+        0
+      ],
+      [
+        "preflight_1791606104377329261",
+        229,
+        0
+      ],
+      [
+        "preflight_1791606135617914288",
+        86,
+        0
+      ],
+      [
+        "preflight_1791606142281745563",
+        84,
+        0
+      ],
+      [
+        "preflight_1791606449366115299",
+        85,
+        0
+      ],
+      [
+        "preflight_1791606460287800227",
+        229,
+        0
+      ],
+      [
+        "preflight_1791606490721867969",
+        86,
+        0
+      ],
+      [
+        "preflight_1791606497261487253",
+        84,
+        0
+      ],
+      [
+        "preflight_1791606529716346836",
+        85,
+        0
+      ],
+      [
+        "preflight_1791606540373170772",
+        229,
+        0
+      ],
+      [
+        "preflight_1791606570603794093",
+        86,
+        0
+      ],
+      [
+        "preflight_1791606577169335871",
+        84,
+        0
+      ]
+    ],
+    "retention": "16 scoped fixtures, including superseded candidate, retained with zero pending. Older failed queues unchanged at 95, 93, 8 pending."
+  },
+  "source_sha256": {
+    "internal/lakemaintenance/budget.go": "5534ce3720a4f9f670755d444e0728bf325f66e0a6d548899ee3536373d05944",
+    "internal/lakemaintenance/budget_test.go": "ed0b6803e32a1a69672c74dd28e54296dfa3d3e03dc8d7f081cc4d3adc517fa8",
+    "internal/lakemaintenance/compact.go": "ecb6b5e3c0d47f199e0ff7ac95b8dc07c3d7ba3c728a0342686719fe13420488",
+    "internal/lakemaintenance/exclusive_test.go": "c356a2d299c9343bdbff4ab8fb1ce1f7b5690ad616aa9c77071bcf99ea515ebd",
+    "internal/lakemaintenance/manifests.go": "fae56ca11b11da746df7a76bea95f1ac08f73596e63363af4f018e1f64948c12",
+    "internal/lakemaintenance/manifests_test.go": "b7efa2fb57389a1cd6564bbb6c46ba1d6afbfbf18b18fc4d62192416612c8f17",
+    "internal/lakemaintenance/scope.go": "3447e2799b281c44673295db81092aa8b49f53e921645195416209c3f50e04ea",
+    "internal/lakemaintenance/scope_test.go": "99456d7d0630f1cb0057f654d2f002335b4825e08e2a16f7988aafe6d192d933",
+    "internal/lakemaintenance/scoped_commit_default.go": "047aca6b6388464ddaade0fadcc40eb504663df2ee2475d48a486bfcc7cada5d",
+    "internal/lakemaintenance/scoped_commit_enabled.go": "1f9afa5329ea504a8c8df405edfb0af223b0fdd2d1fbbc9bce48a225a1437f7e",
+    "internal/lakemaintenance/scoped_commit_test.go": "bf0e0d2c2abf5ea7d771275623c86e3b334e28ae7129481ef3d81c939e551947",
+    "internal/lakemaintenance/cmd/scoped-module/main.go": "0ba0d34f654be566b69c665b8be1da711465d73eb6ccaf8f2ddb49516b7d76a2",
+    "internal/lakemaintenance/cmd/lake-compact/main.go": "53000d51eaa6213bcdf50ca1894d08e2c2277d9690a489ef620f2d21042c9b66",
+    "internal/lakemaintenance/upstream/bucket_rewrite.go.txt": "223d8c352c0d23fca09e291bac3365b0685c141f2af86bb5c547f9f28837d141",
+    "internal/lakemaintenance/go.mod": "5b540998a3a622f119058ef71834c6b6fc86ac71dda8431094988da28eae9830",
+    "internal/lakemaintenance/go.sum": "bf1ae3c4be4f7bdca632689f8cf79d0f04137a913be78e59870b89b12aa94abe",
+    "tests/lakecontract/scoped_compaction_test.go": "4eda2d888d216955587b038ecf98c13b8f1a3b2da7993f7fdedf714f05e31b05",
+    "tests/lakecontract/compaction_test.go": "732f0dfedec077b6be0d59c201e8d18c7aa2c9cb8f0274d1722191a2113ad8d1",
+    "tests/lakecontract/testdata/scoped-ids.json": "1dc99383b99d880310d9689261d7d5dacc4f44a8f31c54ca25544574d715658c",
+    "tests/lakecontract/Dockerfile": "27d92d1b9e4e322221a3fd586b1cc974db39e0cc04ab1df232cd341c192980c0",
+    "tests/lakecontract/compose.yaml": "1185f200076c3b0ce511609f3faefac92bfc2b6ab96c4d82615314d548b2d239"
+  },
+  "cleanup": {
+    "status": "Stopped and removed mount-free lake-scoped-commit runner; stopped only isolated catalog/postgres/minio services. Seven unrelated deployments remain healthy. Generated build artifacts are reproducible; no data volumes were removed.",
+    "cache_pruning": "none this turn",
+    "preserve": "All volumes, snapshots, old failed queues, atomic-create test objects and unrelated deployments."
+  }
+}

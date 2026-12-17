@@ -1,0 +1,74 @@
+{
+  "gate": "P3.S3/S4 explicit selected-group drill-down",
+  "date": "2026-10-15",
+  "protocol": "questions-group-followup-protocol-2026-10-15.json",
+  "result": "group acceptance passes; one intermittent existing first-page expiry regression remains unresolved",
+  "implementation": {
+    "input": "follow_up.group_keys copied from one returned group's keys, in query.plan.group_by order",
+    "resolution": "Provider-neutral Go normalizes typed keys to inherited equality/null/missing predicates before schema navigation or model inference. Existing field/type, selection-preservation, relationship/tenant, snapshot and work-budget guards remain active.",
+    "metadata": "Selected group fields must be scalar and match their declared key types against current or historical schema. No group counts/results or per-group copies of the full query go into model context.",
+    "retention": "Fitting grouped count/sum starts retain ordinary schema/data vectors. Group drill-down can use existing raw pages. Grouped output overflow still refuses; no new interfaces, engine or service.",
+    "clarification": "Missing group keys return ambiguous_request without inference; malformed arity/type/state/scalar/shape rejects. Typed keys never pass through float64.",
+    "strict_envelope": "Request decoding now excludes unexported and json-minus fields from accepted JSON names, protecting request-local group type checks."
+  },
+  "environment": {
+    "docker_context": "colima-json-qualification",
+    "runner": "lake-maintenance-handoff",
+    "runner_cpus": 2,
+    "runner_memory_gib": 2,
+    "duckdb_memory_mb": 256,
+    "gomaxprocs": 2,
+    "path": "Go HTTP API + MinIO/Iceberg/Lakekeeper + DuckDB + PostgreSQL metadata",
+    "model": "scripted final-plan proposals; known collection scope supplied; no live-provider calls"
+  },
+  "attempts": [
+    {
+      "warehouses": ["preflight_1792078944507259173", "preflight_1792078946233686720"],
+      "elapsed_seconds": [1.89, 1.77],
+      "result": "test harness failed at current-policy contrast",
+      "cause": "The final-plan-only script received a discovery request because the current-data test omitted scope. The API correctly refused the unsupported discovery decision. Historical key/state/page/count/sum assertions had passed.",
+      "correction": "Supply the already-known collection set to both policies, keeping this a scoped semantic-contract test. No product check or budget relaxed."
+    },
+    {
+      "warehouses": ["preflight_1792079051635058007", "preflight_1792079055240269147"],
+      "elapsed_seconds": [3.61, 4.93],
+      "result": "raw and projected pass",
+      "scripted_calls_per_layout": 10,
+      "worker_retry": "Projected fixture logged one recoverable DuckDB table-not-reachable-in-transaction schema-worker retry before readiness; preserved, not counted as a query retry."
+    }
+  ],
+  "assertions": [
+    "Four group keys retain exact 9007199254740993 versus adjacent 9007199254740992, boolean, cohort string and explicit null state.",
+    "Missing and empty-string groups return only their expected original record, distinct from the null group.",
+    "Missing group selection clarifies with zero calls. Unit tests reject invalid scalar/type/state/arity, array grouping fields, changed field type, unknown wire keys and predicate-budget overflow.",
+    "After replacing a, deleting b, adding h and restarting the API/reader, retained group pages return original bytes of a/b, count 2 and sum 12; current group count is 1.",
+    "Subsequent follow-up from a group page uses the whole selected group without requiring keys again.",
+    "Four-collection approved joins with same-member array decoys return p1/p2 for the selected region group. Dropping its selected-group predicate is rejected before execution.",
+    "Grouped snapshot creation returns full groups or refuses output overflow; no partial aggregate is accepted."
+  ],
+  "regressions": {
+    "TestLakeQuerySnapshotRetentionBounds": "pass 1.90s",
+    "TestLakeQuestionSnapshot": "pass 3.16s; historical/current scripted answers",
+    "TestLakeSnapshotPages": "pass 3.48s; lifecycle and child cleanup isolation",
+    "TestLakeSnapshotInitialPages_projected": "pass 4.29s",
+    "TestLakeSnapshotInitialPages_raw": {
+      "first_warehouse": "preflight_1792079083873907763",
+      "first_result": "FAIL 2.01s: initial retained question returned HTTP 410 cursor_expired",
+      "read_only_inspection": "No record_cursors state. One historical schema generation (assets, revision 1), no other historical members. Four pins for the failed cut were released to -infinity. No accepted result or exposed token.",
+      "confirmation_warehouse": "preflight_1792079338461062948",
+      "confirmation_result": "PASS 3.50s without code or budget changes",
+      "status": "Unresolved intermittent availability defect; confirmation does not erase failure. Inspect retention-deadline decisions with store-clock diagnostics before attributing cause. A store-clock/window comparison is a hypothesis, not a confirmed diagnosis."
+    },
+    "race": "go test -race ./internal/collectionapi ./internal/lakerecords: pass 15.889s/7.036s",
+    "vet": "go vet ./internal/collectionapi ./internal/lakerecords ./tests/lakecontract: pass",
+    "unit_correction": "Array-field unit fixture initially changed the wrong field index; corrected to locate the selected field by ID. Full focused/race suites then passed.",
+    "openapi": "YAML parse and group key schema presence checked; not full semantic validation"
+  },
+  "reproduce": "Compile go test -c -o /tmp/group-followup.test ./tests/lakecontract in the isolated runner. In /src/tests/lakecontract with LAKE_INTEGRATION=1 LAKE_EXTENSION_DIRECTORY=/opt/duckdb/extensions GOMAXPROCS=2 run /tmp/group-followup.test -test.run '^TestLakeQuestionGroupFollowUp$' -test.v -test.timeout=180s.",
+  "remaining": [
+    "Diagnose the retained first-page intermittent expiry without weakening expiry/visibility or looping unchanged trials.",
+    "Broader cross-domain live follow-up qualification, including group selection, remains next; these scoped scripted tests are not live-language or discovery accuracy evidence.",
+    "Selection of a group from ambiguous prose, ranked/HAVING groups, grouped pagination, page-specific antecedents and new unpinned sources remain separate contracts.",
+    "Clients must preserve integer JSON keys losslessly. Context is caller-supplied selection, not proof a group appeared or authorization."
+  ]
+}

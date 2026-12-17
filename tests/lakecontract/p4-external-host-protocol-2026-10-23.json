@@ -1,0 +1,157 @@
+{
+  "version": "p4-external-host-v2",
+  "frozen_at": "2026-10-23",
+  "purpose": "Test whether the qualified schema, weighted-relationship, metadata-navigation and exact-query contracts survive a larger remote bucket working set and whether independent reader replicas add sustained capacity.",
+  "deployment_boundary": {
+    "application": "One external host or VM; no Docker Desktop filesystem or loopback bucket traffic.",
+    "bucket": "S3-compatible object service on a different host/network boundary from the application.",
+    "catalog_and_control": "PostgreSQL and the Iceberg REST catalog outside the application process; report if colocated with each other.",
+    "durability": "The Iceberg/Parquet bucket remains authoritative; reader disks are disposable cache/spill only.",
+    "required_clock_and_metrics": "Monotonic application timings plus provider/host CPU, memory, disk spill and bucket request/byte counters."
+  },
+  "runner": {
+    "test": "TestLakeP4ExternalHostPreCompaction",
+    "status": "aws_larger_v2_layout_passed_exact_query_deadline_failed",
+    "command": "go test ./tests/lakecontract -run '^TestLakeP4ExternalHostPreCompaction$' -count=1 -v -timeout 45m",
+    "required_environment": [
+      "LAKE_INTEGRATION=1",
+      "LAKE_P4_EXTERNAL=1",
+      "LAKE_P4_EXTERNAL_BOUNDARY=separate-vm or separate-host",
+      "LAKE_TEST_CATALOG_ORIGIN=http(s)://external-catalog-origin",
+      "LAKE_TEST_BUCKET_ORIGIN=http(s)://bucket-origin-reachable-by-runner",
+      "LAKE_TEST_STORAGE_PROFILE_ENDPOINT=http(s)://bucket-origin-reachable-by-catalog",
+      "LAKE_TEST_CONTROL_DSN=postgres://external-control-database",
+      "LAKE_TEST_S3_REGION; a complete LAKE_TEST_S3_ACCESS_KEY/LAKE_TEST_S3_SECRET_KEY pair for static-credential stores, or neither for the AWS provider chain"
+    ],
+    "boundary_guard": "The runner rejects loopback and ordinary Compose service names and requires the frozen 4 CPU / 4 GiB application cgroup. This guard prevents accidental local evidence; the retained report must still name the actual hosts/provider.",
+    "local_compatibility_check": "The ordinary TestLakeRecordAdapter bucket-backed lifecycle passed after endpoint generalization on 2026-10-23. This is regression evidence only, not an external-host run.",
+    "v1_failure": "The first AWS run retained 9,984 completed records in one collection and 499,132,668 S3 bytes before the next 64-record admission exceeded the default 10,000-receipt limit after 937.66 seconds. It also demonstrated less than one CPU of serial publication. V1 remains failed; V2 does not overwrite it.",
+    "v2_correction": "Use 120 records per publication (the largest frozen round number below the unchanged 128-record and 8-MiB limits for the base64-expanded fixture), set the declared per-collection receipt capacity to 32,768, and publish the four independent collections through four bounded workers. Per-collection ordering, exact bytes, deadline, reader memory, relationship policy and answer oracle are unchanged.",
+    "aws_v2_result": "Publication completed for 65,536 records and all four schemas completed at 16,384 records/137 source units each. Bounded KMV nomination found four high-signal string candidates, including all three required edges and no boolean controls. Exact validation nevertheless produced 0/3 executable required edges because repeated projected-column checks across 137 files per collection exceeded the fixed 20-second QueryReader execution timeout. No query was allowed through candidate-only edges. See p4-external-host-aws-2026-10-24.json.",
+    "aws_v3_result": "The opt-in weighted-overlap-sketch-v1 rerun again published 65,536 records and completed all four schemas. It persisted four statistical edges in a 405-ms window, including 3/3 required relationships with 127 matched sketch keys each; 0/3 boolean controls became executable. The first broad three-edge count then returned HTTP 504 at the effective inner 20-second QueryReader deadline. Relationship authority passed; un-compacted query execution remains failed. See p4-external-host-aws-2026-10-24.json.",
+    "local_compaction_result": "The production automatic selector and isolated compactor ran while four local writers published 3,840 records / 252,064,883 logical bytes. Every table reached five live files, 3/3 required statistical edges and 0/3 boolean controls were executable, and all eight exact cold/warm queries passed (319-372 ms cold).",
+    "aws_v4_compaction_result": "Online real-S3 maintenance authenticated through the EC2 role and settled at 37/37/38/37 live files, down from 137 per collection. That is the expected floor of the fixed 28-MiB input/32-MiB write budgets. The deliberately stricter seven-file wait was stopped before query execution; 4,355 immutable objects / 8,143,987,452 bytes existed at stop and all ten resources were destroyed.",
+    "aws_v5_query_result": "At the measured larger-v1 floor (39/37/40/37 files on a fresh run), the first broad exact query spent 7,411 ms staging/probing the compact array subtree, 79 ms in source checks and 12,860 ms matching, then returned 504 just beyond the unchanged 20-second inner deadline. The scalar common path had already been changed to guarded optimistic execution, so this identifies compact-array staging plus matching over the fragmented layout as the remaining query cost.",
+    "aws_v6_compaction_result": "The first larger-v2 run proved its 64-MiB bounded rewrite could not finish over S3 inside the legacy ten-second maintenance-attempt envelope: all four v3 jobs remained incomplete after two or three attempts. It was stopped early and all resources were destroyed. The correction gives only replay identity v3 a 30-second maintenance bound; v1/v2 and all user-query limits remain unchanged.",
+    "aws_v7_result": "The corrected larger-v2 run published all 65,536 records while final version-3 jobs completed 4/4 on one attempt each. It reached 15/14/14/15 live files and all four schemas completed after one bounded cold retry each. The first broad exact query staged its compact array source in 5,674 ms, checked sources in 80 ms, then matching consumed the remaining 14,539 ms before HTTP 504 at the unchanged 20-second deadline. The matching interval is censored by cancellation, not a completed latency. No wrong answer was returned and all ten Terraform resources were destroyed."
+  },
+  "fixture": {
+    "same_generator_and_oracle_as": "p4-physical-extended-v1",
+    "collections": ["principals", "assets", "packages", "asset_groups"],
+    "records_per_collection": 16384,
+    "records_total": 65536,
+    "deterministic_random_payload_bytes_per_record": 49152,
+    "publication_workers": 4,
+    "publication_batch_records": 120,
+    "publication_batch_input_bytes_lte": 8388608,
+    "receipt_capacity_per_collection": 32768,
+    "minimum_logical_raw_bytes": 4294967296,
+    "minimum_live_compressed_parquet_bytes": 3221225472,
+    "required_relationships": ["asset-owner", "package-asset", "group-asset"],
+    "negative_controls": ["boolean-enabled-compliant", "boolean-compliant-active", "boolean-approved-enabled"],
+    "query_shapes": ["broad_count", "three_edge_correlated_selective_count", "three_edge_correlated_exact_sum", "three_edge_selective_original_record"],
+    "layout": {
+      "automatic_compaction_during_publication": true,
+      "maximum_live_files_per_collection_before_queries": 16,
+      "run_exact_queries_after_compaction": true,
+      "target_post_compaction_file_bytes": [67108864, 268435456],
+      "maintenance_profile": {
+        "identity": "larger-v2/version-3",
+        "input_bytes_per_job": 67108864,
+        "read_bytes_per_job": 100663296,
+        "write_bytes_per_job": 83886080,
+        "attempt_deadline_seconds": 30
+      },
+      "rule": "A layout miss is reported separately and cannot be hidden by changing record shape or dropping history."
+    }
+  },
+  "fixed_reader_limits": {
+    "duckdb_threads_per_reader": 2,
+    "duckdb_memory_bytes_per_reader": 268435456,
+    "query_deadline_seconds": 30,
+    "effective_inner_query_deadline_seconds": 20,
+    "output_rows": 1000,
+    "output_bytes": 8388608,
+    "source_validation": "complete",
+    "sampling_allowed_for_answers": false
+  },
+  "phases": [
+    {
+      "name": "publish_discover_and_layout",
+      "application_cpus": 4,
+      "application_memory_bytes": 4294967296,
+      "relationship_workers": 2,
+      "relationship_scan_bytes_per_step": 536870912,
+      "deadline_minutes": 40,
+      "acceptance": {
+        "published_records": "65536/65536",
+        "automatic_relationships": "3/3",
+        "executable_negative_controls": "0/3",
+        "pre_compaction_exact_queries": "8/8",
+        "post_compaction_exact_queries": "8/8",
+        "wrong_answers": 0,
+        "lost_or_changed_original_bytes": 0,
+        "memory_oom_events": 0
+      }
+    },
+    {
+      "name": "single_large_query_envelope",
+      "reader_replicas": 1,
+      "application_cpus": 2,
+      "application_memory_bytes": 2147483648,
+      "runs_per_shape": 3,
+      "acceptance": {
+        "exact_executions": "12/12",
+        "timeouts": 0,
+        "wrong_answers": 0,
+        "peak_reader_memory_bytes_lte": 2147483648,
+        "duckdb_memory_bytes_unchanged": 268435456
+      },
+      "report": ["cold_and_warm_latency_ms", "cpu_seconds", "bucket_requests", "bucket_download_bytes", "spill_bytes", "peak_rss_bytes", "source_vector"]
+    },
+    {
+      "name": "replica_capacity_with_writes",
+      "common": {
+        "steady_queries": 48,
+        "query_mix": {"broad_count": 12, "selective_count": 12, "selective_sum": 12, "selective_raw": 12},
+        "http_replacements": 24,
+        "replacement_interval_ms": 500,
+        "post_write_current_exact_queries": 8
+      },
+      "baseline": {"reader_replicas": 1, "application_cpus": 2, "application_memory_bytes": 2147483648},
+      "added": {"reader_replicas": 2, "application_cpus": 4, "application_memory_bytes": 4294967296},
+      "acceptance": {
+        "historical_exact_queries_per_arm": "48/48",
+        "writes_per_arm": "24/24",
+        "post_write_current_exact_queries_per_arm": "8/8",
+        "minimum_added_to_baseline_throughput_ratio": 1.5,
+        "wrong_answers": 0,
+        "timeouts": 0,
+        "source_vector_changes": 0,
+        "memory_oom_events": 0
+      },
+      "report": ["throughput_queries_per_second", "p50_latency_ms", "p95_latency_ms", "queries_overlapping_writes", "cpu_seconds", "cpu_throttled_seconds", "bucket_requests", "bucket_download_bytes", "spill_bytes", "peak_rss_per_reader_bytes", "publication_backlog_peak", "publication_recovery_seconds"]
+    },
+    {
+      "name": "question_only_accuracy",
+      "questions": 6,
+      "requirements": ["provider_and_model_frozen_before_run", "prompt_and_capability_hash_recorded", "same_bounded_metadata_navigation_as_release", "no_corpus_embedding", "returned_queries_replayed"],
+      "acceptance": {"supported_exact_answers": "6/6", "exact_query_replays": "6/6", "wrong_answers": 0, "silent_empty_answers": 0},
+      "report": ["model_calls", "input_tokens", "output_tokens", "metadata_bytes", "planning_latency_ms", "execution_latency_ms", "selected_relationships"]
+    }
+  ],
+  "decision_rules": [
+    "Freeze concrete host types, regions, service versions, provider/model and credentials-by-reference before starting the first run.",
+    "Retain the first complete or failed result. Do not raise reader memory, query deadlines, worker count, scan budget, relationship thresholds or output limits after observing it.",
+    "A replica-throughput pass is not evidence that one query is distributed. Report the one-large-query phase independently.",
+    "If the one-large-query phase fails while replica throughput passes, characterize network, file-layout, spill and operator costs before proposing an execution adapter behind the existing plan and Iceberg contracts.",
+    "If exactness or relationship/navigation selection changes, stop. Performance tuning cannot waive or sample the independent answer oracle.",
+    "Use this result to choose the next geometric byte rung. Do not extrapolate directly from 4 GiB to 5 or 50 TiB without at least one intermediate remote rung and a stated confidence/error model."
+  ],
+  "explicit_non_claims": [
+    "The AWS run is a retained failed result, not a pass.",
+    "A 4-GiB pass does not prove 5-TB or 50-TB operation.",
+    "Aurora lake execution, whole-host recovery and cross-region behavior require separate qualification.",
+    "No new storage engine, vector database or whole-corpus embedding service is authorized by this protocol."
+  ]
+}

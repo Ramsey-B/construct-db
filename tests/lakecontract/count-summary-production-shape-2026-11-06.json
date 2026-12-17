@@ -1,0 +1,141 @@
+{
+  "gate": "P4.V step 5: finite production-shape execution before retained-volume retry",
+  "date_utc": "2026-11-06",
+  "outcome": "Reproduced and fixed full-map split rejection; exact guarded publication passes twice. Execution amplification and source-weighted completion budget remain open.",
+  "aws_started": false,
+  "model_calls": 0,
+  "production_image": "count-split-input:local@sha256:bc4b635a9966edc39f187fddf28a11d5b8e22b9eca08243dd60d6b3bbe29fcb9",
+  "first_test_image": "count-split-input-test:local@sha256:7b7cffa6484a79a54348dce50ade093fa88d0c7c33d3d8081ff354c82f896308",
+  "final_test_image": "count-split-input-test:local@sha256:60fef7891993b2258f58a60c423d8d35d1b94374d9bb1ae72464925970666368",
+  "limits": {
+    "container_cpus": 2,
+    "container_memory_bytes": 2147483648,
+    "slots": 2,
+    "child_memory_bytes": 402653184,
+    "child_timeout_seconds": 20,
+    "task_rows": 8192,
+    "task_groups": 1,
+    "task_compressed_bytes": 2097152,
+    "task_decoded_bytes": 4194304,
+    "merge_rows": 4096,
+    "reduction_bytes": 8388608,
+    "reduction_batch_rows": 1024,
+    "split_rows": "max(policy.Rows, min(build.Limits.Rows, 8192)); host explicitly allows up to 8192",
+    "split_note": "Single-input streaming partition, not a larger merge. Both outputs together obey the same row bound. Byte/decoded-byte, batch, memory, CPU, timeout, task and concurrency limits unchanged."
+  },
+  "fixture": {
+    "test": "TestCountSummaryProductionShapeHost",
+    "source_occurrence_rows": 65536,
+    "full_source_files": 2,
+    "rows_per_file": 32768,
+    "bytes_per_file": 1373939,
+    "verified_full_groups": 8,
+    "rows_per_full_group": 8192,
+    "full_task_compressed_bytes": [341277, 341055, 340814, 341567],
+    "full_task_decoded_bytes": [987431, 1009454, 1014768, 1014768],
+    "extra_update_rows": 2,
+    "maps": 9,
+    "behavior": [
+      "Independent in-memory oracle; real MinIO objects, Iceberg snapshots, PostgreSQL control and production worker executable",
+      "Duplicate memberships across source files, high-cardinality values and one hot value",
+      "Weighted repeated occurrences, update and delete before capture, changed catalog head after capture",
+      "Host restart during inventory; concurrent foreground Iceberg write and pinned source read",
+      "Real bucket export/registration; pre-commit and post-commit acknowledgment loss; old pinned generation read"
+    ],
+    "limitations": [
+      "Derived-occurrence fixture, not raw-JSON ingestion or real-model qualification",
+      "One logical consumer and field; does not measure retained shared-consumer/selectivity distribution or large-footer binding cost",
+      "Fresh namespace affects membership hashes and reduction-tree shape; runs are not an identical-key latency A/B",
+      "No artificial network latency; local object-store performance is not S3 performance"
+    ]
+  },
+  "reproduced_failure": {
+    "log": ".local/count-production-shape-b-20261106.log",
+    "old_production_image": "count-planning-coalesced64:local@sha256:e6f1de898add6a03ea279fb55432a05dc4d324e055295a0a900b91fe16357dff",
+    "maps_completed": 9,
+    "frontier_state": "blocked",
+    "reason": "one split input exceeds the worker budget",
+    "cause": "A map can emit 8192 distinct memberships; both merge and split erroneously admitted only 4096 input rows. Splitting could never repair the map/merge mismatch.",
+    "stopped_early": true
+  },
+  "exact_results_both_runs": {
+    "values": 30720,
+    "memberships": 32767,
+    "weighted_occurrences": 131077,
+    "overlap": 30720,
+    "registration_calls_including_faults": 8,
+    "peak_children": 2,
+    "oom_events": 0
+  },
+  "runs": [
+    {
+      "log": ".local/count-production-shape-fixed-20261106.log",
+      "test_seconds": 32.34,
+      "export_ready_seconds_including_restart_and_foreground_io": 29.011491,
+      "peak_child_bytes": 93011968,
+      "container_peak_bytes": 311746560,
+      "stages": {
+        "map": {"successes": 9, "seconds": 2.117732},
+        "merge_budget_rejection": {"attempts": 72, "seconds": 1.269777},
+        "split": {"successes": 163, "seconds": 13.967942},
+        "merge": {"successes": 196, "seconds": 13.470599},
+        "project": {"successes": 50, "seconds": 2.613028},
+        "finalize": {"successes": 18, "seconds": 0.922711},
+        "export": {"successes": 9, "seconds": 0.545502}
+      },
+      "reduction_attempts": 508,
+      "reduction_executor_seconds": 32.789559
+    },
+    {
+      "log": ".local/count-production-shape-repeat-20261106.log",
+      "test_seconds": 54.71,
+      "export_ready_seconds_including_restart_and_foreground_io": 51.619642,
+      "peak_child_bytes": 93937664,
+      "container_peak_bytes": 220618752,
+      "stages": {
+        "map": {"successes": 9, "seconds": 2.125895},
+        "merge_budget_rejection": {"attempts": 60, "seconds": 0.915437},
+        "split": {"successes": 146, "seconds": 10.939615},
+        "merge": {"successes": 170, "seconds": 10.233252},
+        "project": {"successes": 32, "seconds": 1.669396},
+        "finalize": {"successes": 20, "seconds": 0.934509},
+        "export": {"successes": 9, "seconds": 0.517744}
+      },
+      "reduction_attempts": 437,
+      "reduction_executor_seconds": 25.209953,
+      "additional_assertion": "No generation execution owner exists after pre-publication fixture stops"
+    }
+  ],
+  "timing_semantics": "Wrapper wall-clock durations include production executor work, process dispatch and object IO. They overlap across two slots and are neither CPU time nor additive pipeline wall time. The slower repeat has fewer attempts/child seconds; coordinator/restart waiting requires attribution, not an invented explanation.",
+  "other_validation": {
+    "TestCountSummarySplitInputBudget": "PASS: merge/project/export unchanged; task-derived split allowance capped at 8192",
+    "TestCountSummarySplitFullMapInput": "PASS: real 8192-row Parquet split, accepted receipt, total-row overflow rejection, host opt-in, unchanged merge rejection and byte-budget enforcement",
+    "TestCountSummaryLargeFooterEnrolledRepairHost": {
+      "result": "PASS",
+      "seconds": 66.74,
+      "exact_values": 59,
+      "exact_memberships": 503,
+      "exact_occurrences": 1050,
+      "container_peak_bytes": 172212224,
+      "oom_events": 0,
+      "log": ".local/count-split-repair-20261106.log"
+    },
+    "go_test": {
+      "command": "go test ./internal/lakerecords ./internal/countworker ./internal/collectionhost -count=1",
+      "result": "PASS",
+      "package_seconds": [75.102, 0.766, 2.463]
+    },
+    "go_vet": "PASS: lakerecords, countworker, collectionhost"
+  },
+  "retained_nonpassing_attempts": [
+    "Initial fixture used nonbuffered writes and accidentally produced 1024-row groups. Its output is not production-shape evidence. Added physical-footer assertions and buffered writing.",
+    "That first fixture also raced source enrollment against its placeholder pre-publication publisher and retained an execution owner after cancellation. The fixture now defers sealing until the real publication phase and asserts no leftover pre-publication owner. No production lifecycle guard was weakened.",
+    "Initial broad Go suite was denied loopback sockets by the sandbox. Rerun with local HTTP test-server permission passed."
+  ],
+  "rollout": "Deploy coordinator and worker together. Existing job IDs, payload schema, attempt ownership and publication semantics remain unchanged. The new interpretation of split-row budgets must be understood by both receipt validator and worker. Previously blocked frontiers are not silently reopened; the retained AWS request has no reductions yet.",
+  "next": [
+    "Attribute and reduce the 437–508 reduction attempts per nine maps, and the repeat's coordinator/restart wall-time gap, without raising merge/memory budgets or weakening exactness.",
+    "Measure retained physical input sharing, consumer selectivity, field/value cardinality shapes and remaining binding work before whole-population costing. Do not multiply this one-consumer fixture by captured rows and call it an AWS forecast.",
+    "Only retry the retained AWS request once a justified completion budget meets the existing readiness/early-stop rules. No paid model calls before readiness and exact-pair success."
+  ]
+}

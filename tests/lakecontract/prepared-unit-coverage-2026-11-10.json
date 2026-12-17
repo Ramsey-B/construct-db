@@ -1,0 +1,93 @@
+{
+  "date": "2026-11-10",
+  "gate": "Changed-source-unit completeness and safe reuse within the existing architecture acceptance candidate",
+  "result": "PASS_UNIT_COVERAGE_CRUD_AND_UNCHANGED_REUSE",
+  "implementation": {
+    "source_accounting": "Compare physical Parquet population with the sealed inventory, then count the exact source after the fully verified position-delete walk. Pass this expectation through projection/backfill into writer-stage validation before COPY and conditional upload.",
+    "scope": "Both scalar and typed writers bind the intended tenant/collection. Native unit builds also require exact expected row count; the whole-snapshot compatibility writer binds scope without asserting independently verified file-unit coverage.",
+    "reuse": "Persist unit_validation_version=source-unit-scope-count-v1 on successfully sealed children. Reuse and manifest assembly require it. Interrupted roots containing older sealed children are retired through the existing lifecycle; their current readable predecessor and pins are retained.",
+    "memory_and_work": "Counting, identity/proof validation and sorting remain engine-owned for the changed unit. No corpus-sized Go record list. Two unit-local count queries add preparation work; unchanged validated sources/outputs are not read or rewritten. Source inventory and root-manifest metadata traversal still grow with file count.",
+    "guards": "No foreground audit removed and no new trusted-read flag. Cross-unit uniqueness and whole-publication/read authority remain separate obligations."
+  },
+  "regression": {
+    "unit_command": "go test ./internal/lakerecords -run 'TestProjectionArtifactWriterValidation|TestSourceUnit' -count=1 -timeout=90s",
+    "unit_seconds": 1.800,
+    "unit_result": "pass",
+    "negative_cases": ["missing projected parent", "unexpected empty stage", "uniformly wrong tenant or collection", "wrong expected count", "physical file/inventory count mismatch", "existing identity/proof corruption"],
+    "positive_cases": ["exact scalar and typed output", "verified empty output", "all positions deleted", "duplicate delete entries/files applied once", "129-file delete fanout with unrelated targets ignored", "stage cleanup after rejection"],
+    "postgres_command": "LAKE_INTEGRATION=1 LAKE_TEST_CONTROL_DSN=<local synthetic control> go test ./internal/lakerecords -run 'TestProjectionFilesInterruptedPublication|TestProjectionManifestReclamationPages|TestProjectionArtifactReclamation' -count=1 -timeout=90s",
+    "postgres_seconds": 2.422,
+    "postgres_result": "pass: current-version reuse, no legacy promotion, legacy partial-build retirement, current descriptor retained, existing lease/pin/reclamation behavior",
+    "affected_packages_command": "go test ./internal/lakerecords ./internal/collectionhost ./internal/collectionapi ./tests/architecture -count=1 -timeout=150s",
+    "affected_packages_seconds": {"lakerecords": 51.972, "collectionhost": 1.732, "collectionapi": 10.956, "architecture": 7.829},
+    "affected_packages_result": "pass",
+    "static_checks": "go vet ./internal/lakerecords ./internal/collectionhost passed"
+  },
+  "deployed_http": {
+    "command": "prepared-host.test -test.run '^TestPreparedHostHTTP$' -test.v -test.count=1 -test.timeout=240s",
+    "environment": {
+      "PREPARED_HOST_TEST": "1",
+      "TRINO_SUMMARY_TEST_ENDPOINT": "http://trino:8080",
+      "LAKE_TEST_CONTROL_DSN": "Existing synthetic local control connection, database lake_control",
+      "TRINO_SUMMARY_TEST_CATALOG": "http://catalog:8181",
+      "TRINO_SUMMARY_TEST_OBJECTS": "http://objects:9000",
+      "TRINO_SUMMARY_TEST_WAREHOUSE": "trino_application",
+      "TRINO_SUMMARY_TEST_BUCKET": "trino-application"
+    },
+    "seconds": 25.98,
+    "exit_code": 0,
+    "profiles": [
+      {"executor": "duckdb", "seconds": 8.76, "tenant": "prepared_host_1794374489579211794", "exact_query_results": 12},
+      {"executor": "trino", "seconds": 17.22, "tenant": "prepared_host_1794374498339643353", "exact_query_results": 12}
+    ],
+    "checks": "Six HTTP mutations, six direct-GET checks, concurrent reads/replacement, exact sum/record/page answers, pinned original JSON after replacement/delete, current zero count, published empty membership and zero unreferenced artifact objects in both scopes.",
+    "observations": "A transient reclamation retry and shutdown cancellation/registration-exit messages occurred. Both scope drain assertions passed; no zero-retry claim.",
+    "timing_scope": "Whole lifecycle tests, not per-query latency or engine comparison."
+  },
+  "unchanged_unit_growth": {
+    "test": "TestLakeProjectionFilesReuseAndReclamation",
+    "command": "lake-test -test.run '^TestLakeProjectionFilesReuseAndReclamation$' -test.v -test.count=1 -test.timeout=150s",
+    "runner": "Disposable local container, 2 CPUs/2 GiB, same application libraries; engine 256 MiB memory, two threads, 512 MiB spill limit. Existing services unchanged.",
+    "environment": {
+      "LAKE_INTEGRATION": "1",
+      "LAKE_TEST_CONTROL_DSN": "Existing synthetic local control connection, database lake_control",
+      "LAKE_TEST_CATALOG_ORIGIN": "http://catalog:8181",
+      "LAKE_TEST_BUCKET_ORIGIN": "http://objects:9000",
+      "LAKE_TEST_STORAGE_PROFILE_ENDPOINT": "http://objects:9000",
+      "LAKE_TEST_BUCKET": "trino-application",
+      "credentials": "Existing synthetic count-task-test / count-task-local-test local credentials"
+    },
+    "warehouse": "preflight_1794374646335573113",
+    "seconds": 18.46,
+    "exit_code": 0,
+    "arms": [
+      {"unchanged_units": 2, "unchanged_source_or_output_requests": 0, "rewritten_units": 0, "total_preparation_bucket_requests": 25, "response_bytes": 24553, "preparation_ms": 296},
+      {"unchanged_units": 30, "unchanged_source_or_output_requests": 0, "rewritten_units": 0, "total_preparation_bucket_requests": 25, "response_bytes": 32406, "preparation_ms": 416}
+    ],
+    "peak_test_process_rss_kib_including_setup": 173964,
+    "sampled_peak_engine_temp_bytes": 0,
+    "sampling_interval_ms": 20,
+    "reclaimed_objects": 5,
+    "maintenance_bucket_requests": 10,
+    "eligible_reclamation_backlog": 0,
+    "exact_current_and_historical_answers": true,
+    "qualification_limit": "Small physical-data regression, not out-of-core or sustained ingestion/scale-out acceptance. Metadata response bytes increase with file count."
+  },
+  "deployment": {
+    "docker_context": "colima-json-capacity",
+    "application_container": "json-storage-count-stream-test-collections-trino-1",
+    "deployed_image_id": "sha256:5cfc46534f270b5fd9aa22fac570993d0cd3fe765131c77eb914579f80104740",
+    "test_runner_image_id": "sha256:ec5e4c22ae54c0e749ad51c19511401e9d0e7a09891b4c309c5cfa167c213724",
+    "application_binary_sha256_both_images": "9618ff263e05e6335d3fdf123efe0015eed250d084117a4fb99673397b3a372e",
+    "http_test_binary_sha256_both_images": "eb490c4d265d0adcb7b906cbab0420a50407c2829243e8a3201687d9294513b7",
+    "lake_test_binary_sha256": "13dfc8b7ac613029cc24616afdbed2856c4f6967502494b7aabd7a9f8ca15470",
+    "health": "healthy",
+    "application_default": "duckdb",
+    "application_cpus": 3,
+    "application_memory_bytes": 6442450944,
+    "changes": "Application container recreated; named data/control/runtime volumes retained. Existing decision Dockerfile additionally builds the shared lake-test oracle from current source, retaining identical app/HTTP test binaries. Disposable runner removed automatically; synthetic data retained as evidence."
+  },
+  "invalid_runner_attempt": "The first disposable runner used a host bind mount not visible in the Colima VM and failed immediately with no Go files. No test executed. Replaced that harness attempt by building the current oracle into the existing test image; no production behavior or acceptance threshold changed.",
+  "remaining": ["whole-publication/cross-unit identity and coverage", "read-only query identities", "publisher/reclaimer race qualification", "native pruning and ordinary compiled SQL", "frozen integrated architecture acceptance"],
+  "cost": {"aws_calls": 0, "model_calls": 0, "new_persistent_services": 0}
+}

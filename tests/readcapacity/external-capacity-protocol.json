@@ -1,0 +1,69 @@
+{
+  "version": 1,
+  "gate": "P4.V added-capacity combined workload",
+  "frozen_before_measurement": true,
+  "arms": [
+    1,
+    2
+  ],
+  "capacity_unit": {
+    "api_reader_cpu": 1,
+    "api_reader_memory_bytes": 1073741824,
+    "large_reader_cpu": 1,
+    "large_reader_memory_bytes": 536870912,
+    "swap_bytes": 0,
+    "large_query_threads": 1,
+    "large_query_buffer_bytes": 134217728,
+    "large_query_spill_bytes": 1073741824
+  },
+  "shared_services": {
+    "publisher_cpu": 1,
+    "publisher_memory_bytes": 2147483648,
+    "minio_cpu": 2,
+    "minio_memory_bytes": 536870912,
+    "minio_soft_memory": "256MiB",
+    "minio_worker_pools": "expiry/replication/large-replication each 1",
+    "control_cpu": 0.5,
+    "catalog_cpu": 0.5,
+    "trino_coordinator_cpu": 1,
+    "trino_workers": 2,
+    "trino_worker_cpu": 1,
+    "note": "All shared settings fixed across both arms. Storage has two CPUs because the prerequisite already consumed 0.8 CPU per large-query stream. This pair is not a like-for-like speed comparison to the earlier one-CPU-storage test. No per-reader or shared memory growth."
+  },
+  "workload": {
+    "seconds": 60,
+    "drain_seconds": 30,
+    "setup_seconds_maximum": 300,
+    "api": "Existing 296-record three-way compound-array fixture, ordinary HTTP admission, two closed-loop clients per API reader alternating sums and fixed raw selection. Four unchanged five-operation CRUD bursts at 0/15/30/45 seconds. All five queues drain. Independent raw JSON oracle.",
+    "large": "One closed-loop client per large reader, alternating sum/groups over retained 5767168-record three-collection source, independent PlanFixture oracle. Fresh protected capture each query, original frozen source proof required. No source republication, result cache or new SQL implementation.",
+    "source_proof": "d1e91c94bd0582905f74a46f6ea4f20a90a512e344999f7f8e8476f4aa534684",
+    "selected_decoded_parquet_bytes": 780323857,
+    "coordination": "All clients share a common future UTC start; large worker must start within 250ms. Count only exact answers completed in the 60s window; trailing completions stay in latency/error reporting. Setup and measured-plus-drain ledgers include actual reader, writer and all shared containers."
+  },
+  "acceptance": {
+    "both_arms_pass": true,
+    "api_wrong_answers": 0,
+    "api_success_fraction_minimum": 0.99,
+    "api_p95_seconds_maximum": 10,
+    "crud_operations_per_burst": 5,
+    "all_four_bursts_visible_within_seconds": 15,
+    "all_derivation_queues_drained": true,
+    "large_wrong_or_incomplete_answers": 0,
+    "large_query_deadline_seconds": 20,
+    "large_both_kinds_each_reader": true,
+    "large_actual_spill_each_reader": true,
+    "large_reader_peak_bytes_maximum": 536870912,
+    "no_oom_or_swap": true,
+    "setup_and_measurement_accounting_valid": true,
+    "api_two_to_one_exact_qps_minimum": 1.5,
+    "large_two_to_one_exact_qps_minimum": 1.5
+  },
+  "decision": "One matched pair, both arms run even after performance failure. Stop for safety/disk/OOM. No compiler or threshold tuning within this experiment; preserve setup failures and incomplete arms, no unchanged retry.",
+  "limitations": [
+    "Large immutable query collection and small API CRUD estate share bucket/control/CPU contention; this does not qualify writes/readiness on the 5.77-million-record collections.",
+    "Scripted plans, no LLM accuracy measurement.",
+    "Concurrent-query capacity, not distributed execution of a single query.",
+    "One pair is a screen, not a statistical confidence interval."
+  ],
+  "disk": "Before each arm require 512 MiB reserve plus 1 GiB spill per active large reader; disposable image/cache cleanup only, no data/volume deletion."
+}

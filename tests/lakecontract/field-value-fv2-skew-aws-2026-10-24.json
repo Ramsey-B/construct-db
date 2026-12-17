@@ -1,0 +1,47 @@
+{
+  "version": "field-value-fv2-skew-real-s3-evidence-v1",
+  "date": "2026-10-24",
+  "gate": "FV2 hot-shard safety and independent-shard progress",
+  "status": "pass",
+  "test": "TestLakeFieldValueFV2HotShard",
+  "raw_log": "field-value-fv2-skew-aws-2026-10-24.log",
+  "environment": {
+    "object_store": "AWS S3 with versioning enabled",
+    "catalog": "Lakekeeper with PostgreSQL",
+    "runner": "disposable AWS Graviton host; test container limited to 4 CPUs and 4 GiB",
+    "public_inbound_access": false,
+    "cleanup": "all 11 Terraform-managed resources destroyed; final Terraform state empty"
+  },
+  "fixture": {
+    "workers": 4,
+    "collections": 12,
+    "hot_collections": 8,
+    "cold_collections": 4,
+    "physical_shards": 5,
+    "records": 384,
+    "expected_occurrences": 768
+  },
+  "result": {
+    "records_exact": 384,
+    "occurrences_exact": 768,
+    "controlled_backpressure_retries": 74,
+    "unexpected_errors": 0,
+    "cold_shards_finished_while_hot_shard_pending": true,
+    "leaked_write_leases": 0,
+    "elapsed_ms": 5160,
+    "test_seconds": 16.31,
+    "exact": true
+  },
+  "control_plane": {
+    "first_publication_registers_physical_shard_before_commit": true,
+    "one_durable_writer_lease_per_physical_shard": true,
+    "simultaneous_first_commit_race_closed": true,
+    "tenant_turn_scheduler_test": "TestFieldValueWorkTenantFairness passes against PostgreSQL: a quiet tenant is served before an eight-collection noisy tenant drains",
+    "tenant_turns_work_conserving": true
+  },
+  "limits": [
+    "One physical shard intentionally serializes Iceberg commits; throughput scales through more shards, not more writers to the same shard.",
+    "The real-S3 fixture qualifies same-tenant physical skew. Tenant scheduling fairness is separately proved against the real PostgreSQL control schema.",
+    "This finite skew gate does not establish sustained 5-TB or 50-TB mixed-load capacity."
+  ]
+}

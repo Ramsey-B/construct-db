@@ -1,0 +1,73 @@
+{
+  "gate": "P4.V remove repeated prefix IO/decoding for indexed row-slice tasks without increasing admission limits",
+  "status": "local_component_and_real_bucket_correctness_pass",
+  "scope": "Count-task execution remains qualification-only. Newly staged Go occurrence files now include standard optional Parquet page indexes. No new storage/queue product, authoritative format, cloud resources, model calls or service activation.",
+  "implementation": {
+    "reader": "internal/lakerecords/count_summary_task_parquet.go",
+    "bucket_opener": "internal/lakerecords/count_summary_task_executor.go",
+    "writer": "newFieldValueOccurrenceSink in fieldvalue_bulk_stage.go, called by bulk/unit/group occurrence staging; posting and membership-output writers unchanged",
+    "seek": "Pinned Arrow v18.5.1 already implements SeekToRow. Fully offset-indexed row slices now seek relative to the assigned physical group. The task-specific bucket opener uses lazy column streams with a 64-KiB initial buffer instead of eagerly loading whole chunks. Original absolute row positions and source/task identities are unchanged.",
+    "fallback": "A footer-only check requires offset indexes on every column/group. Unindexed or mixed-index files retain exact prefix decoding and coalesced reads; whole-group work retains coalesced reads even for indexed files. Missing indexes never mean missing rows. Failed index IO is an error, not a partial success.",
+    "budget": "Full physical group compressed/uncompressed charges remain, as do byte, output, spill, process and deletion limits. A 64-KiB initial buffer is not an RSS or decoded-page bound. Byte-oversized groups still reject.",
+    "compatibility": "Existing Iceberg/Parquet sources are not rewritten. New occurrence files gain optional standard page indexes. Task versions, source pins, original deletion coordinates and fenced receipts are unchanged. AWS/Aurora was not exercised in this local gate."
+  },
+  "local_page_matrix": {
+    "rows_per_case": 32768,
+    "physical_groups": 2,
+    "slices_per_case": 32,
+    "cases": "DataPageV1 and DataPageV2, each indexed/unindexed; nullable strings, dictionary label column and high-entropy plain payload column",
+    "coverage": "Every original position/value checked with an independent deterministic oracle and a new reader per task. Additional 997-row task boundaries intentionally misalign with pages/encoding batches, including the short final slice. Mixed-index fallback and failed offset-index reads also pass.",
+    "indexed_v1_payload_bytes_before": 1152128,
+    "indexed_v1_payload_bytes_after": 135202,
+    "indexed_v2_payload_bytes_before": 1096154,
+    "indexed_v2_payload_bytes_after": 70183,
+    "unindexed": "Payload bytes equal retained baseline exactly: V1 1,157,156; V2 1,101,182. No claimed improvement for missing indexes.",
+    "measurement": "Late slice of group two; payload/index bytes after footer opening, with no data/page cache. Not query latency or whole-corpus throughput."
+  },
+  "minio_measurement": {
+    "baseline": "Retained eager-chunk/prefix-decoding algorithm with the same conditional bucket reader, footer preflight and budgets as the optimized arm. Counts include footer/index/data range reads, exclude HEAD/fixture upload. Cold comparisons have footer cache disabled.",
+    "indexed_cold_baseline_bytes": 1097427,
+    "indexed_cold_baseline_reads": 6,
+    "indexed_cold_seek_bytes": 71456,
+    "indexed_cold_seek_reads": 10,
+    "indexed_warm_footer_seek_bytes": 70183,
+    "indexed_warm_footer_seek_reads": 7,
+    "unindexed_cold_baseline_and_seek_bytes": 1102363,
+    "unindexed_cold_baseline_and_seek_reads": 6,
+    "unindexed_warm_footer_bytes": 1101182,
+    "unindexed_warm_footer_reads": 3,
+    "whole_group": "Indexed and unindexed complete-group tasks each remain within six range reads; do not stream every page when the entire group is needed.",
+    "limits": "Read-budget exhaustion and cancellation reject. Footer cache enabled/disabled/cold/warm arms all retain exact results.",
+    "tradeoff": "15.36x fewer cold indexed bytes, but more requests (6 to 10); this is not a universal latency reduction. Unindexed and mixed files retain the old scan strategy."
+  },
+  "integration": {
+    "indexed_crash": "16 tasks, two empty slices, all 45 expected memberships after real upload-before-checkpoint subprocess termination and fenced retry. Dictionary-encoded occurrence/provenance columns, position deletes and collection filtering remain exact.",
+    "legacy_crash": "Both original eight-task and 16-slice unindexed cases retain all 45 memberships and their original data-range bytes.",
+    "tiny_file_cost": "Indexed crash fixture grows from 78,161 to 82,121 bytes. Replacement-worker source reads rise from 301,588 to 346,624 bytes: one-page groups cannot benefit from skipping pages. This overhead is retained, not hidden by the multi-page result.",
+    "actual_iceberg": "Automatic and shared-snapshot inventories retain 40 memberships per collection; row-slice inventory retains nine tasks / 40 memberships. Captured-head, missing-delete and complete-coverage checks unchanged.",
+    "deletion_regressions": "Range-tree/footer gate retains 16 exact positions and 123,961 total bytes; wide cached arm retains 128 positions and 161,451 bytes. Forty-delete-file handoff retains 1,280 positions."
+  },
+  "experiments": {
+    "rejected_always_streaming": "Initial unindexed experiment read 1,040,469 rather than approximately 1.10M bytes but raised range requests from five (baseline then excluded the separate preflight) to 22. Replaced with capability-gated seeking and whole-group coalescing. Final comparison includes identical preflight in both arms.",
+    "no_threshold_relaxation": true
+  },
+  "validation": {
+    "root_suite": "go test ./... -count=1 -timeout=8m PASS on final production code: lakerecords 43.554s, records 125.236s, architecture 8.100s. Subsequent test-only unaligned-boundary/fair-preflight additions rerun separately.",
+    "combined_race": "PASS in 74.925s: physical/task tests, indexed and legacy crash gates, actual/shared/row-slice Iceberg, bucket seeks, footer cache and deletion-index gates. No integration skips or race reports.",
+    "unaligned_race": "Final unaligned-page/short-tail/mixed-index/failure checks PASS in 20.233s under -race",
+    "fair_bucket_race": "PASS in 6.853s: identical preflight comparison confirms every recorded byte/request measurement; unindexed and whole-group request ceilings, cache cold/warm, read budget and cancellation checks pass",
+    "vet_and_docs": "go vet ./internal/lakerecords PASS; evidence JSON parses; 183 Markdown files / 3166 local destinations / zero broken local paths",
+    "warning": "Existing macOS LC_DYSYMTAB linker warning only"
+  },
+  "repeat": {
+    "services": "tests/lakecontract/compose.count-summary-tasks.yaml --profile inventory; disposable local colima-json-qualification services, cached images",
+    "environment": "COUNT_TASK_CONTROL_TEST=1; COUNT_TASK_MINIO_ENDPOINT=http://127.0.0.1:<objects>; COUNT_TASK_CATALOG_ENDPOINT=http://127.0.0.1:<catalog>; LAKE_POSTGRES_DSN=postgres://lake:count-task-local-test@127.0.0.1:<control>/lake_control?sslmode=disable; LAKE_EXTENSION_DIRECTORY=<signed DuckDB 1.5.5 extensions>; bootstrap only once per fresh catalog",
+    "command": "go test -race ./internal/lakerecords -run '^Test(CountSummary(Physical.*|BucketPageSeeking|IndexedRowSliceBucketCrashRecovery|RowSliceIcebergInventory|RowSliceBucketCrashRecovery|AutomaticIcebergInventory|SharedIcebergInventory|BucketExecutionAndCrashRecovery|DeleteIndexBucket|FooterCache.*)|FieldValueOccurrenceWriterPageIndexes)$' -count=1 -timeout=180s -v"
+  },
+  "remaining": [
+    "Bound page/dictionary allocations and exact physical range costs before admitting byte-oversized groups",
+    "Bounded original-position-preserving streaming/repacking for unindexed oversized data and deletion work",
+    "Mixed-collection execution reuse, distributed regrouping/publication and added-worker throughput qualification",
+    "Source-aware metadata/orphan reclamation and service activation gates"
+  ]
+}

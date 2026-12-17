@@ -1,0 +1,80 @@
+{
+  "gate":"P1 snapshot-bound raw-query correctness slice",
+  "result":"pass",
+  "scope":"Go admission receipts -> current published REST pointers -> parameterized DuckDB scans of actual MinIO/Iceberg data; trusted fixture metadata, no LLM or public API integration",
+  "hypothesis":"Fixed published snapshot vectors preserve exact typed joins/aggregates during publication without holding writer locks; explicit coverage and output guards prevent partial/false empty answers",
+  "docker_context":"colima-json-qualification",
+  "compose_project":"json-storage-lake-preflight",
+  "image":"sha256:ce81a7be21c1c9bd7d7507fda3f2f426df931da5c9ac9edabac455c543d32234",
+  "platform":"linux_arm64",
+  "artifact_locks":"Unchanged DuckDB 1.5.5, extension hashes, Lakekeeper 0.14.0, PostgreSQL 16.12 and MinIO image pins from prior reports",
+  "go_race_instrumentation":true,
+  "race_scope":"Go code, not native DuckDB internals",
+  "resources":{"runner_cpus":2,"runner_memory_bytes":2147483648,"duckdb_instance_threads":2,"duckdb_instance_memory_bytes":268435456,"catalog_cpus":1,"catalog_memory_bytes":805306368,"postgres_cpus":0.5,"postgres_memory_bytes":536870912,"minio_cpus":0.5,"minio_memory_bytes":536870912},
+  "source_sha256":{
+    "internal/lakerecords/query.go":"56881c640d547fd084253b841ace20a249aae8cbe698ac06e59c1886ae201e77",
+    "internal/lakerecords/query_snapshot.go":"661b6033ed92d6a1704cbe564e3e32b70763310e9bdcab6faf9c3f4d4b129148",
+    "internal/lakerecords/query_test.go":"4d7a90421c6ee511f4c9bfb6e9c1dff255ead013615b8f5c71afa828114bd3f5",
+    "tests/lakecontract/query_test.go":"4c0b9c30a10d0dc2131eb032b6cf7e27ca08e91145d1d84a39d3dae18e66ef47"
+  },
+  "baseline_and_unchanged_confirmation":[
+    {"test":"TestLakeQuery","seconds":[9.41,9.47],"warehouses":["preflight_1791583890430327089","preflight_1791584000339037646"],"result":"pass"},
+    {"test":"TestLakeQueryFailureAndRootArray","seconds":[0.89,0.88],"warehouses":["preflight_1791583899841518406","preflight_1791584009806575476"],"result":"pass"},
+    {"test":"TestLakeQueryConcurrent","seconds":[3.59,3.53],"warehouses":["preflight_1791583900730188548","preflight_1791584010690091886"],"result":"pass"},
+    {"test":"TestLakeAdmissionRecovery","seconds":[2.50,2.53],"warehouses":["preflight_1791583886588382360","preflight_1791583996514008071"],"result":"pass"},
+    {"test":"TestLakeBatchConflict","seconds":[1.35,1.30],"warehouses":["preflight_1791583889082233437","preflight_1791583999040399623"],"result":"pass"},
+    {"test":"TestLakeAdmissionNoopRecovery","seconds":[4.24,4.30],"result":"pass","subtests":[
+      {"mixed":false,"seconds":[1.91,1.93],"warehouses":["preflight_1791583904321431937","preflight_1791584014223655300"]},
+      {"mixed":true,"seconds":[2.34,2.37],"warehouses":["preflight_1791583906226209473","preflight_1791584016151462232"]}
+    ]}
+  ],
+  "oracle":"Independent Go encoding/json UseNumber, object-only traversal, explicit type comparisons, same-element array evaluation, parent-ID sets and math/big.Int sums; no SQL compiler or profiler output reused",
+  "assertions":[
+    "16 plans produce exact raw rows/counts/sums before and after replacement, insertion and deletion on a held vector; zero observed wrong accepted answers",
+    "Signed integers above 2^53 remain exact and positive sums above int64 match big.Int without floating-point conversion",
+    "Empty sums are null; a matched invalid/missing integer sum input rejects the whole result",
+    "String/number and boolean/string mismatches do not join or match by coercion",
+    "Explicit null differs from a missing member; numeric object-member paths never implicitly index arrays",
+    "Quoted/slashed/tilde/literal-bracket keys, case-colliding keys and original whitespace survive",
+    "Same-element filters reject split-element decoys; duplicate matching children do not multiply parents",
+    "Declared two-component joins exclude wrong realms; duplicate right targets do not inflate left count/sum",
+    "A second tenant's matching collection/key cannot participate; mismatched catalog tenant is rejected",
+    "Current published pointers are chosen rather than arbitrary history entries; invalid/unlisted pointers are rejected in unit tests",
+    "ReadAfter checks completed physical revisions, including logical/physical gaps from no-ops and deletion tombstones",
+    "A stale captured catalog pointer and a pending receipt cannot satisfy ReadAfter",
+    "An orders/customers join/sum completes before releasing a writer paused at REST commit; repeated held-cut reads remain stable during publication, and a new cut sees 17 instead of 9007199254740993",
+    "A captured empty collection stays empty after its first real publication",
+    "Incomplete duplicate-key profile rejects a field-dependent zero-match query instead of returning a false empty answer",
+    "Output row/byte overflow, cancellation and unavailable pinned metadata return no complete/partial result",
+    "Root-array filters retain same-element and parent-distinct semantics",
+    "Existing automatic recovery, saved no-op plan and catalog conflict regressions continue passing"
+  ],
+  "development_evidence":{
+    "initial_integration_image":"sha256:65b3bac565a5f41f1f29f7819b65701549140f49225aaf09e138f59861406d35",
+    "initial_integration_result":"pass",
+    "initial_runs":[
+      {"test":"TestLakeQuery","seconds":9.18,"warehouse":"preflight_1791583703392979529","scope":"14 oracle cases before later overflow/empty-sum additions"},
+      {"test":"TestLakeQueryConcurrent","seconds":3.56,"warehouse":"preflight_1791583712575296909"}
+    ],
+    "host_setup_failures":[
+      "Initial compilation found an unused test import; removed before integration testing",
+      "httptest TCP listener was disallowed by the local sandbox; replaced the unit catalog server with an in-process HTTP RoundTripper/recorder, preserving response/error tests without network permission"
+    ],
+    "integration_correctness_failures":[]
+  },
+  "host_checks":[
+    {"command":"go test -race ./internal/lakerecords ./internal/jsonprofile ./tests/lakecontract","result":"pass","docker_flags_enabled":false},
+    {"command":"go vet ./internal/lakerecords ./internal/jsonprofile ./tests/lakecontract","result":"pass"},
+    {"command":"go test ./... -run '^$'","result":"pass","scope":"root module compile-only, not full legacy suite execution"}
+  ],
+  "remaining":[
+    "This is pinned_raw_json: full selected-scope correctness scans, not qualified typed projections, partition pruning or sustained throughput",
+    "Complete per-record profiler evidence is currently required for field-dependent queries; wide/deep documents may be conservatively unavailable until field-level coverage is implemented",
+    "Group-by, multi-hop, decimal semantics and deeper/multiple array scopes remain open",
+    "Cuts are private in-process one-minute vectors, not durable retention leases; snapshot/file expiration must remain disabled until active-cut protection is qualified",
+    "The fixed five-minute two-tenant/six-collection workload has not run in this slice",
+    "The trusted metadata catalog is supplied by tests; automatic metadata/relationship and LLM planner integration remain open",
+    "No public API migration, Aurora qualification, new service or storage format change"
+  ],
+  "data_preservation":"All existing and new fixture warehouses/volumes retained. Query code performs no bucket/catalog mutation. Only test writes alter newly created synthetic records; unrelated services and credentials unchanged."
+}

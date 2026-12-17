@@ -1,0 +1,159 @@
+{
+  "gate": "P4.V architecture acceptance",
+  "candidate": "Independent compaction debt and deterministic bounded delete consolidation",
+  "hypotheses": [
+    "Separating compaction debt from snapshot-cleanup debt prevents repeated no-op work triggered by unchanged historical debt.",
+    "Selecting small delete populations before oversized prior outputs permits bounded progress through retained delete-heavy history."
+  ],
+  "tests": {
+    "root": "pass: root.log",
+    "postgres_race": "pass: postgres.log",
+    "maintenance_scoped": "pass: maintenance.log"
+  },
+  "retained_failed_operation": {
+    "table": "occurrences_v2_s0002",
+    "same_operation_and_snapshot": true,
+    "before_data_files": 936,
+    "before_delete_files": 706,
+    "removed_delete_files": 64,
+    "added_delete_files": 1,
+    "work_seconds": 3.13048196,
+    "prior_result": "maintenance work budget exhausted before payload reads",
+    "current_result": "success; exact input/output delete tuples verified before catalog commit",
+    "evidence": "replay.log"
+  },
+  "preflight": "Stopped before either measured arm at 993 MiB free; removed three unused superseded API images, retaining source, binaries, results and all data. Restarted preflight at 1854 MiB free.",
+  "growth_pair": {
+    "decision": "REJECT",
+    "both_arms_run": true,
+    "arms": {
+      "small": {
+        "report": "tests/readcapacity/growth-small-maintenanceprogress-2026-11-17.json",
+        "pass": false,
+        "admitted": 296,
+        "setup_seconds": 84.484353417,
+        "setup_error": "",
+        "queries": 934,
+        "exact": 934,
+        "wrong": 0,
+        "errors": {},
+        "qps": 15.5,
+        "p95_ms": 456,
+        "success_fraction": 1,
+        "visibility_ms": [
+          16857,
+          15559,
+          19857,
+          17938
+        ],
+        "all_queues_drained": true,
+        "setup_cost_valid": true,
+        "query_cost_valid": true,
+        "phase_cost_ms": {
+          "field_compaction_execute": {
+            "count": 6,
+            "sum": 84808,
+            "max": 34896
+          },
+          "field_reclaim_plan": {
+            "count": 3,
+            "sum": 88753,
+            "max": 44589
+          },
+          "field_value_incremental_replace": {
+            "count": 15,
+            "sum": 48831,
+            "max": 5393
+          },
+          "field_mutation_delete_occurrences": {
+            "count": 15,
+            "sum": 9119,
+            "max": 1393
+          },
+          "field_mutation_delete_postings": {
+            "count": 15,
+            "sum": 19906,
+            "max": 2307
+          }
+        }
+      },
+      "large": {
+        "report": "tests/readcapacity/growth-large-maintenanceprogress-2026-11-17.json",
+        "pass": false,
+        "admitted": 4736,
+        "setup_seconds": 760.279371208,
+        "setup_error": "",
+        "queries": 843,
+        "exact": 830,
+        "wrong": 0,
+        "errors": {
+          "POST collections/items/queries/snapshots/execute: HTTP 429 {\"error\":\"capacity_exhausted\"}": 13
+        },
+        "qps": 13.766666666666667,
+        "p95_ms": 645,
+        "success_fraction": 0.9845788849347569,
+        "visibility_ms": [
+          10950,
+          16241,
+          16149,
+          13260
+        ],
+        "all_queues_drained": true,
+        "setup_cost_valid": true,
+        "query_cost_valid": true,
+        "phase_cost_ms": {
+          "field_compaction_execute": {
+            "count": 27,
+            "sum": 172909,
+            "max": 27507
+          },
+          "field_reclaim_plan": {
+            "count": 7,
+            "sum": 125906,
+            "max": 33481
+          },
+          "field_value_incremental_replace": {
+            "count": 70,
+            "sum": 203856,
+            "max": 6406
+          },
+          "field_mutation_delete_occurrences": {
+            "count": 70,
+            "sum": 29419,
+            "max": 1184
+          },
+          "field_mutation_delete_postings": {
+            "count": 70,
+            "sum": 77682,
+            "max": 3293
+          }
+        }
+      }
+    },
+    "selective_p95_growth": 1.3566037735849057,
+    "exact_qps_ratio": 0.8881720430107527,
+    "failure": "Small arm visibility exceeds 15s. Large arm visibility exceeds 15s and successful-query fraction is below 0.99, with 13 HTTP 429 responses. No wrong answers; all queues drain."
+  },
+  "resources_changed": false,
+  "thresholds_changed": false,
+  "aws_model_calls": false,
+  "build": {
+    "source_archive_sha256": "b7d656e6f8d0ffee01c169cea03c6ad5eb2d490357aef1697ce3a77cf1e38acd",
+    "api_sha256": "4ec4d9a09f290ded935655136764c98dc715e71e373449efb4ec27efe7920d43",
+    "builder_image": "sha256:43fcc9c259c47e433837c10fc9336a5a0ef1774584d967fb7ef799bd0b69d777",
+    "source_copy": "full_inventory_and_byte_comparison_passed",
+    "build_directory": "/build/source",
+    "command": "go build -o /tmp/capacity-app ./cmd/json-collections",
+    "lake_test_sha256": "faf275f2d03debab81734a75dcb87e2a5b9a16b41c7422ad445c70f98e1ed7cc",
+    "maintenance_sha256": "54c234689b75c823136a5c65ed3ba58563b621def803a2b9caba6452b628738a"
+  },
+  "decision": "REJECT architecture acceptance; selective latency/QPS growth thresholds pass and larger query measurement now completes, but availability and write visibility fail. No unchanged rerun.",
+  "axes": {
+    "unrelated_growth": "selective p95 and QPS bounds PASS; availability FAIL",
+    "relevant_out_of_core": "NOT RUN",
+    "added_capacity": "NOT RUN on this build",
+    "sustained_read_write": "FAIL visibility; exact results and drain PASS",
+    "real_model_accuracy": "NOT RUN; scripted plans only"
+  },
+  "source_followup": "compaction-statistics-2026-11-17: scope statistics preservation, actual sorted writer/module regression PASS; not included in this deployed build or growth measurements"
+}

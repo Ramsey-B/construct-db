@@ -1,0 +1,112 @@
+{
+  "date": "2026-11-02",
+  "gate": "P4.V bounded metadata reduction: selective durable physical-map consumption",
+  "status": "selective correctness and wider-fixture IO component gates pass; service/process/scale-out activation remains gated",
+  "hypothesis": "One scope-ordered standard Parquet artifact per bounded physical window can avoid whole-window reads for later cohorts while retaining checksummed completeness, independent source/deletion proofs and exact memberships.",
+  "implementation": {
+    "version": "count-physical-map-v2",
+    "reuse_key": "SHA256(version, checked physical routing identity)",
+    "storage": "one auxiliary bucket Parquet per physical window; no per-collection objects or extra bucket directory files",
+    "sort": "scope digest then original absolute position; existing private DuckDB memory/spill settings",
+    "row_groups": "flush at scope change after 256 rows or unconditionally at 1024; small scopes may share groups and large scopes may span groups",
+    "index": "complete ordered scope bounds, rows, decoded-byte charge and SHA256 byte ranges; authenticated footer; index digest and existing PostgreSQL descriptor checksum",
+    "read": "verify footer and candidate ranges before parsing/decoding; validate directory against footer; explicitly handle empty selection; retain original positions for deletes",
+    "scope_validation": "one owned previous scope/key, not an unbounded catalog cache",
+    "publication": "existing pre-upload ownership and live-attempt fences retained; versioned URI prevents v1 collisions",
+    "limits": "unchanged eight-recipient batch, 64-KiB control descriptor, configured footer/read/output and private DB memory/spill ceilings",
+    "production_activation_changed": false,
+    "new_services": 0,
+    "v1_evidence_preserved": "count-summary-physical-reuse-2026-11-02.json; failed whole-window layout is not retained as an alternate execution implementation"
+  },
+  "wider_fixture": {
+    "tests": ["TestCountSummarySelectiveMap", "TestCountSummarySelectiveMapBucket"],
+    "input": "explicit trusted occurrence-task inputs; not captured-Iceberg discovery or raw-JSON ingestion",
+    "storage": ["in-memory object test double", "disposable MinIO"],
+    "control": "serialized test adapter recreated across cohorts; real PostgreSQL ownership tested separately",
+    "recipients": 129,
+    "nonempty_collections": 128,
+    "cohorts": 17,
+    "maximum_recipients_per_cohort": 8,
+    "physical_rows": 4097,
+    "unrequested_rows": 1,
+    "live_requested_rows": 4094,
+    "delete_positions": [0, 0, 4095],
+    "memberships": 2048,
+    "values": "deterministic opaque high-entropy parent IDs and digests; repeated memberships with different per-collection occurrence counts",
+    "array_field": "nested[].members[].key",
+    "oracle": "independent Go membership/multiplicity enumeration compared with emitted Parquet through SQL",
+    "exact_results": "all singleton, already-batched and selective-cohort results match, including empty collection",
+    "artifact_groups": 16
+  },
+  "io_comparison": {
+    "singleton_original_read_bytes": 19858131,
+    "already_batched_original_read_bytes": 2616963,
+    "selective_original_read_bytes": 153939,
+    "later_cohort_original_read_bytes": 0,
+    "selective_derivative_read_bytes": 1727245,
+    "additional_upload_verification_read_bytes": 230870,
+    "selective_reads_including_upload_verification_bytes": 2112054,
+    "artifact_stored_and_written_bytes": 230870,
+    "selective_reads_plus_write_bytes": 2342924,
+    "singleton_original_read_calls": 2193,
+    "already_batched_original_read_calls": 289,
+    "selective_original_read_calls": 17,
+    "selective_derivative_range_read_calls": 115,
+    "additional_upload_readback_calls": "4 positive-payload reads with the existing 64-KiB upload-verification buffer; one HEAD and PUT also added",
+    "counting_scope": "source/auxiliary payload reads and auxiliary write only; common input manifests, delete plans, receipts and result outputs excluded on all paths. Read-call instrumentation is not a whole-service HTTP request count.",
+    "decision": "Wider-fixture IO improves over existing batching even with cold verification and the artifact write counted. This is not a universal caching or throughput qualification."
+  },
+  "decode_work": {
+    "already_batched_original_rows": 69649,
+    "selective_original_rows": 4097,
+    "bounded_sort_input_rows": 4097,
+    "candidate_rows_across_all_cohorts": 27399,
+    "selective_original_plus_sort_plus_candidates": 35593,
+    "qualification": "candidate row totals are derived from the complete selected-group directory and enforced by reader row-count checks. Footer parsing, hashing, writing and per-group overhead still cost CPU; no CPU-time claim."
+  },
+  "latency_observations": {
+    "metric": "sum of executor call wall times, excluding independent oracle verification; not HTTP question latency",
+    "nonrace_minio_uncontended_seconds": {"singleton": 6.835111541, "already_batched": 3.640758459, "selective_with_cold_creation": 3.577660085},
+    "initial_nonrace_memory_seconds": {"singleton": 2.532573375, "already_batched": 1.591331249, "selective": 1.696057793},
+    "decision": "roughly comparable MinIO latency; no general latency or added-worker throughput claim. Race runs are correctness evidence, not performance comparisons."
+  },
+  "negative_and_boundary_evidence": {
+    "small_fixture": "13 recipients, 193 physical rows, one group: 4396 original + 5415 derived + 5419 verification bytes versus 8792 already-batched bytes; intentionally retained as a no-selectivity counterexample",
+    "split_scope": "two nonempty scopes of 2048 rows each plus an empty recipient; same scope spans multiple groups, exact deletes and repeated-array counts preserved",
+    "checks": [
+      "test object reader rejects every range outside requested candidate groups and footer",
+      "selected payload and footer corruption reject before any row callback",
+      "self-consistent altered directory bounds must still match authenticated footer",
+      "missing directory group cannot prove absence",
+      "footer-only negative selection cannot become an implicit all-group scan",
+      "wrong later collection provenance rejects",
+      "independently supplied delete plan applies after reuse, not at initial materialization",
+      "wrong descriptor checksum and original coordinates reject",
+      "configured output budget remains enforced",
+      "unpublished upload and new-attempt recovery preserve exact results"
+    ]
+  },
+  "control": {
+    "test": "TestCountSummaryPhysicalMapOwnership",
+    "backend": "disposable PostgreSQL; seeded physical routing hints, not bucket execution",
+    "checks": "pre-upload reservation, live producer exclusion, expiry takeover, retained upload owners, stale publication rejection, immutable/idempotent ready descriptor, restart and producer-release reuse, later collection enrollment, corrupt descriptor rejection"
+  },
+  "verification": {
+    "initial_broad_race_matrix": "passed; 99.315 seconds; includes prior batching/protocol/source-use tests",
+    "nonrace_minio_wide_gate": "passed; 20.866 package seconds",
+    "split_scope_component": "passed; 1.231 package seconds",
+    "final_targeted_race_matrix": "passed; 109.905 seconds, including PostgreSQL ownership, MinIO wide/small fixtures and split-scope groups",
+    "full_repository_go_test": "passed twice; final lakerecords run 57.906 seconds",
+    "go_vet_lakerecords": "passed",
+    "doc_links": "183 Markdown files; 3214 local destinations; 0 broken paths; anchors and remote URLs not checked",
+    "warning": "existing macOS race linker LC_DYSYMTAB warning"
+  },
+  "remaining": [
+    "captured-Iceberg + PostgreSQL + MinIO integration of selective maps with the bounded process/host publication boundary",
+    "actual coordinator/worker loss and independently arriving cohorts on that integrated route",
+    "Linux memory/CPU/spill qualification and added-worker throughput",
+    "small-window cache admission and candidate-group/footer overhead in resource comparisons",
+    "distributed exact reduction/publication and quiescence-safe artifact GC"
+  ],
+  "aws_or_model_calls": 0
+}

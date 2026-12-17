@@ -1,0 +1,99 @@
+{
+  "date": "2026-11-04",
+  "gate": "P4.V structural correction step 3: deterministic native list turnover, construction-time settled receipt retention, live-list growth measurement",
+  "status": "retention_and_native_exact_query_gate_pass; current_list_scale_boundary_observed_and_open",
+  "scope": "Disposable local PostgreSQL/MinIO/Lakekeeper and native Iceberg Avro component tests. No AWS or model calls. No service activation or format/backend change.",
+  "implementation": {
+    "receipt_retention": "Staging progress saves prune at most 128 settled list receipts for the exact generation/table/UUID and increment ListReceiptsPruned in the existing checksummed row. A table-scoped partial index supports the selection. Receipt removal, pending-list acknowledgement and aggregate counters commit atomically.",
+    "safety": "The existing exclusive non-expiring publisher use remains mandatory. Current lists, pending acknowledgements, unknown/bound uploads, other table identities and manifest receipts are protected. No bucket IO spans the transaction. Lost DELETE responses preserve exact bindings. COMMIT failure preserves a settled receipt and old progress; replay does not inspect/delete a replacement. Older settled receipts catch up on subsequent staging saves in bounded pages.",
+    "deterministic_fixture": "Only the staging-list native test uses a consistent 24-row reduction/regroup/export leaf budget and one export per registration frame. Its 59 distinct values necessarily require at least three disjoint value files/snapshots. Actual hash fragmentation may produce more. Production limits and page sizing are unchanged.",
+    "not_changed": "Live manifest packing, whole-list native append behavior, unresolved pre-PUT ownership, source-vector contract, empty generations and serving activation. No payload copying/sorting was added to the coordinator."
+  },
+  "controls": {
+    "command": "COUNT_TASK_CONTROL_TEST=1 LAKE_POSTGRES_DSN=<disposable> go test -race ./internal/lakerecords -run '^TestCount(Staging|NativeReceipt|SummaryGeneration.*Control)' -count=2",
+    "result": "PASS",
+    "seconds": 47.830,
+    "repetitions": 2,
+    "legacy_receipts": [
+      {"receipts": 129, "turns": 2, "maximum_page": 128, "protected_rows_retained": 6},
+      {"receipts": 257, "turns": 3, "maximum_page": 128, "protected_rows_retained": 6}
+    ],
+    "publisher_lifecycle": [
+      {"exports": 17, "list_receipts_pruned": 7, "settled_receipts_remaining": 0, "retained_list_versions_including_replacement": 4, "progress_rows": 2, "maximum_progress_bytes": 932},
+      {"exports": 33, "list_receipts_pruned": 15, "settled_receipts_remaining": 0, "retained_list_versions_including_replacement": 4, "progress_rows": 2, "maximum_progress_bytes": 937}
+    ],
+    "faults": "Deferred COMMIT failure after successful bucket deletion rolls back receipt removal, pending-list acknowledgement and counters. Replacement installed before replay survives; only one DELETE was performed. Existing lost-response, authority, abandonment, retired-generation receipt retention and paged-generation controls pass."
+  },
+  "native_pipeline": {
+    "test": "TestCountSummaryGenerationStagingListsIcebergProcess",
+    "result": "PASS",
+    "seconds": 249.04,
+    "limits": "Unchanged two-CPU/4-GiB qualification worker; children 384 MiB/no swap/128 PIDs; registrar 30 seconds; fixture context five minutes; outer test timeout six minutes. Build time excluded.",
+    "source_files": 3,
+    "delete_files": 4,
+    "map_tasks": 9,
+    "memberships": 125,
+    "values": 59,
+    "parents": 60,
+    "field_measures": [125, 264, 59, 59, 3, 60, 3],
+    "published_measures": [125, 264, 59],
+    "historical_join_overlap": 59,
+    "export_parts": 6,
+    "value_export_parts": 5,
+    "registration_page_files": 1,
+    "registration_calls_including_retries": 9,
+    "obsolete_json_versions_deleted": 8,
+    "obsolete_list_versions_deleted": 3,
+    "staging_list_receipts_pruned": 3,
+    "settled_staging_receipts_remaining": 0,
+    "retained_json_versions": 6,
+    "progress_rows": 2,
+    "maximum_progress_bytes": 1140,
+    "exact_reads_during_cleanup": 13,
+    "native_versions_reclaimed_at_retirement": 10,
+    "native_receipts_remaining_after_retirement": 0,
+    "map_receipts_pruned": 20,
+    "map_receipts_remaining": 0,
+    "task_history_removed": 852,
+    "protected_history_retained": 28,
+    "task_history_counter_bytes": 418,
+    "catalog_tables_removed": 2,
+    "original_export_files_reclaimed": 6,
+    "registrar_retirer_peak_bytes": 59392000,
+    "healthy_reduction_peak_bytes": 121421824,
+    "healthy_regroup_peak_bytes": 135266304,
+    "healthy_export_peak_bytes": 42151936,
+    "checks": "Accepted export URIs registered exactly once, complete values/field aggregates/historical join match independent oracle, current/retained lists remain readable, pre/post-commit lost responses recover, changed replay request rejects, failed-commit orphan reclaims, active expired-pin reader blocks retirement, replacement generation stays exact. Intentional post-upload OOM faults retain the original 402653184-byte limit."
+  },
+  "native_list_component": {
+    "test": "TestCountManifestListGrowthProcess supervising TestCountExistingManifestListGrowth",
+    "result": "finite_read_rewrite_rungs_pass; explicit_large_list_budget_refusal_observed",
+    "seconds": 3.69,
+    "library": "apache/iceberg-go v0.7.0",
+    "limits": {"memory_bytes": 402653184, "swap_bytes": 0, "pids": 128, "seconds_per_child": 30, "metadata_read_bytes": 8388608, "write_bytes": 33554432},
+    "fixture": "Native v2 Avro manifest lists with distinct deterministic SHA-derived UUID-shaped paths, independent snapshot/sequence IDs, and one data-file descriptor per manifest. Generation streams descriptors; each rung gets a fresh cgroup child. Descriptor paths/counts/snapshot IDs are checked exactly. Payloads and catalog commits are deliberately absent from this component probe.",
+    "rungs": [
+      {"manifest_entries": 1024, "list_bytes": 28176, "read_bytes": 28176, "rewrite_bytes": 28176, "decode_ms": 1, "read_rewrite_ms": 7, "child_peak_bytes": 25985024},
+      {"manifest_entries": 8192, "list_bytes": 209622, "read_bytes": 209622, "rewrite_bytes": 209622, "decode_ms": 13, "read_rewrite_ms": 46, "child_peak_bytes": 38076416},
+      {"manifest_entries": 65536, "list_bytes": 1719239, "read_bytes": 1719239, "rewrite_bytes": 1719239, "decode_ms": 90, "read_rewrite_ms": 298, "child_peak_bytes": 105930752}
+    ],
+    "ceiling_probe": {"manifest_entries": 524288, "list_bytes": 13770167, "read_bytes_before_refusal": 8388494, "child_peak_bytes": 224727040, "outcome": "ErrBudget", "partial_descriptor_count": 0, "oom": false},
+    "strict_final_confirmation": {"result": "PASS", "seconds": 3.66, "memory_peaks_for_1024_8192_65536_524288": [25362432,44048384,104288256,218423296], "ceiling_outcome": "ErrBudget, zero partial descriptors; OOM/timeout would fail the test"},
+    "interpretation": "Passing the negative boundary assertion means budget enforcement works, not that the construction-scale gate passed. The exact entry threshold depends on path/statistics shape and compression. These counts cannot be translated directly to records or TB. Peak includes fixture construction and decoded-list handling, not just heap delta. IO counts are local delivered bytes, not S3 wire/billing metrics.",
+    "source_inspection": "registerExistingPage disables ManifestMergeEnabledKey. Native fastAppendFiles.parentDependentManifests calls Snapshot.Manifests, which materializes ReadManifestList; commitManifests writes the whole retained list. Old-list deletion cannot remove this per-append growth."
+  },
+  "retained_failed_experiments": [
+    {"test": "first deterministic native turnover attempt", "seconds": 60.24, "failure": "Regroup correctly rejected an indivisible 32-row reduction input after only regroup/export were lowered to 24. Corrected the fixture by using the same 24-row leaf ceiling through reduction, regroup and export. No production cap was raised."},
+    {"test": "initial Avro growth fixture", "failure": "Sequential names made a 32768-entry list compress to only 122743 bytes, invalidating the predicted 8-MiB boundary. Replaced sequential names with independent UUID-shaped names and measured a separate explicit 524288-entry boundary instead of assuming uncompressed size."}
+  ],
+  "validation": {
+    "affected_package_tests": "PASS: lakerecords 53.863s; fieldvalue cached",
+    "go_vet_lakerecords": "PASS",
+    "root_compile_only": "PASS: go test ./... -run '^$'",
+    "format": "changed Go files gofmt",
+    "documentation_links": "183 Markdown files, 3366 local destinations, zero broken paths; anchors and remote URLs not checked",
+    "cleanup": "Removed only count-manifest-growth-20261104 and the disposable count-task Compose stack/network. Regenerable test data and compiled copies discarded; existing application containers and persistent volumes untouched.",
+    "scope_note": "The first unrestricted affected-package run was required because the filesystem/network sandbox disallowed an httptest loopback listener. No runtime/API/provider defaults changed."
+  },
+  "next": "Budgeted native manifest consolidation with selected bounded inputs, expected-head CAS, exact original Parquet identities, pre-PUT ownership and historical/current query checks. Qualify real catalog growth and failures, not only the Avro component. Consolidation does not prove unlimited single-table size; any serving-contract/table-sharding change needs an explicit design decision. Source-vector and empty-generation policy closure plus fixed-per-worker 1/2/4 capacity qualification remain before broad host activation."
+}

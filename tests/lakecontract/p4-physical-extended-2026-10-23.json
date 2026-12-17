@@ -1,0 +1,86 @@
+{
+  "version": "p4-physical-extended-evidence-v1",
+  "date": "2026-10-23",
+  "result": "pass",
+  "protocol": "p4-physical-extended-protocol-2026-10-23.json",
+  "test": "TestLakeP4PhysicalExtended",
+  "backend": {
+    "durable_store": "MinIO",
+    "table_format": "Apache Iceberg",
+    "file_format": "Parquet/ZSTD",
+    "query_engine": "DuckDB 1.5.5",
+    "catalog": "Apache Polaris",
+    "control_store": "PostgreSQL",
+    "warehouse": "preflight_1792786424220382105"
+  },
+  "resources": {
+    "application": {"cpus": 4, "memory_bytes": 2147483648, "duckdb_threads": 2, "duckdb_memory_bytes": 268435456},
+    "minio": {"cpus": 2, "memory_bytes": 536870912},
+    "postgres": {"cpus": 1, "memory_bytes": 536870912},
+    "relationship_workers": 2,
+    "relationship_scan_bytes_per_step": 536870912,
+    "hosted_model_calls": 0
+  },
+  "fixture": {
+    "collections": 4,
+    "records_per_collection": 2048,
+    "records_total": 8192,
+    "logical_raw_bytes": 537739572,
+    "parquet_compressed_column_bytes": 405101581,
+    "live_files": 128,
+    "payload_bytes_per_record": 49152,
+    "automatic_relationships": "3/3",
+    "executable_negative_controls": "0/3"
+  },
+  "exact_queries": {
+    "executions": "8/8",
+    "wrong_answers": 0,
+    "timeouts": 0,
+    "expected": {
+      "broad_count": 2048,
+      "selective_count": 546,
+      "selective_sum": "9007199255300502",
+      "raw_record_id": "r000002"
+    },
+    "latency_ms": {
+      "broad_count": {"cold": 2778, "warm": 2606},
+      "selective_count": {"cold": 2631, "warm": 2429},
+      "selective_sum": {"cold": 2680, "warm": 2491},
+      "selective_raw": {"cold": 2731, "warm": 2524}
+    }
+  },
+  "timing_ms": {
+    "seed_and_publish": 89406,
+    "relationship_ready": 6308,
+    "total": 127352
+  },
+  "memory": {
+    "application_current_bytes_at_completion": 441061376,
+    "application_peak_bytes": 1249566720,
+    "oom_events": 0,
+    "oom_kill_events": 0,
+    "oom_group_kill_events": 0
+  },
+  "correction": {
+    "retained_failure_warehouse": "preflight_1792785850792113106",
+    "failure": "The first frozen run passed broad count but DuckDB exhausted its 256 MiB engine budget at the first three-edge selective query (243.9 MiB of 244.1 MiB used). The container recorded zero OOM events.",
+    "change": "The reader disables irrelevant source insertion-order preservation. The compiler pipelines non-output raw bases and one-consumer keyed branches and avoids materializing aggregate-only matched rows. It does not raise engine/container memory, threads, deadlines, worker count, scan budget, or relationship thresholds.",
+    "retained_fixture_recheck": "8/8 exact cold/warm executions passed before the fresh acceptance run."
+  },
+  "limits": [
+    "This is one local 512-MiB logical / 405.1-MiB compressed integrated rung, not a 5-TB or 50-TB deployment proof.",
+    "It demonstrates bounded per-reader working memory and exactness for this four-collection graph, not distributed execution of one query.",
+    "External-host multi-replica, larger-byte, restart/recovery, and Aurora qualification remain open.",
+    "Fresh independent readers still duplicate cold bucket downloads as recorded by the saturation evidence."
+  ],
+  "image": {
+    "digest": "sha256:bf462f33fc663bfa2356f36c4fcfe884f37c39b9cb8230f8fc90639df67d2984"
+  },
+  "sha256": {
+    "tests/lakecontract/p4_physical_scale_test.go": "ddb9f3fa70d4efe79a521f81da4d11b1038319a12f7724335bec060c19697a74",
+    "tests/lakecontract/p4-physical-extended-protocol-2026-10-23.json": "9282b119b9709742cca7323c688f13f099f2567f01928e7e101432a7ce0f0d59",
+    "internal/lakerecords/query_tree.go": "bb5d2848add2473d3f57d5f64c96579556a975aeabd2975d38a35c1e67f48423",
+    "internal/lakerecords/query_raw_values.go": "60f215b954d42a05f46a3748464ce03929bafa17e610c732f18a4afa95522341",
+    "internal/authority/lake_engine.go": "806ce9c69680312e3bbb68316a57602d0817b4ea5797678628526604d024a547"
+  }
+}

@@ -1,0 +1,128 @@
+{
+  "protocol": "protocol.json",
+  "prior_api_rejection": "../large-mutation-duckdb-aggregate-2026-11-18/assessment.json",
+  "component_source": {
+    "namespace": "external_memory_v1_20261113",
+    "table_uuid": "01a1d667-7a09-7432-9f11-c45f41d5063d",
+    "snapshot": "4497434577058700890",
+    "exact_live_count": 3145728,
+    "exact_sum": "4722366482869968699392"
+  },
+  "component_limits": {
+    "reader_cpus": 1,
+    "reader_memory_bytes": 1073741824,
+    "reader_swap_bytes": 0,
+    "duckdb_buffer": "256 MB",
+    "duckdb_spill": "512 MB",
+    "minio_cpus": 2,
+    "minio_memory_bytes": 536870912
+  },
+  "rejected_component_variants": [
+    {
+      "plan": "Fused raw scan with full record ID DISTINCT",
+      "observed": "DuckDB spill limit",
+      "log": "live.log"
+    },
+    {
+      "plan": "Exact uniqueness receipt with correlated incomplete profile check",
+      "observed": "DuckDB delimiter hash join exceeded spill limit",
+      "log": "proven-live.log"
+    },
+    {
+      "plan": "Row-local list check with two scan threads",
+      "observed": "DuckDB native buffer exhaustion",
+      "log": "streaming-live.log"
+    },
+    {
+      "plan": "Prove file populations with Parquet footer bounds",
+      "observed": "Same exact count in 6.556 seconds versus 3.967 for the native scan. Removed from the implementation.",
+      "log": "serial-live.log"
+    }
+  ],
+  "protected_single_scan": {
+    "first_serial_seconds": 18.501,
+    "final_build_seconds": 19.166,
+    "final_build_peak_bytes_including_cache": 276897792,
+    "separate_validation_statement": false,
+    "oom_events": 0,
+    "swap_peak_bytes": 0,
+    "build": "receipt-build-receipt.txt",
+    "caps": "receipt-caps.txt",
+    "log": "receipt-live.log",
+    "cgroup": "receipt-cgroup.txt",
+    "scope": "Protected exact-cut raw route over the retained source in an isolated reader. The earlier HTTP measurements used a different physical copy of these records. No speedup ratio is asserted."
+  },
+  "population_receipt": {
+    "native_exact_count_and_seed_seconds": 3.766,
+    "same_cut_exact_receipt_seconds": 0.002,
+    "live_postgresql_controls": "receipt-controls.log",
+    "repository_suite": "final-root-tests.log"
+  },
+  "cold_preflight": {
+    "decision": "Accounting stopped before the seed. The restarted MinIO had no traffic counter until the first successful object GET.",
+    "log": "cold-preflight/seed.log",
+    "recovery": "One range read on the local synthetic bucket, then a fresh accounting baseline. The gate and build are unchanged.",
+    "disk": "Only the local VM disk was expanded from 48 to 56 GiB to fit one more isolated fork and preserve prior evidence. Per-service CPU, memory, swap and spill limits are unchanged.",
+    "free_before": "pre-resize-disk.txt",
+    "free_after": "post-resize-disk.txt"
+  },
+  "cold_api_gate": {
+    "decision": "Cold preparation, baseline and first burst visibility pass. Concurrent read readiness fails in burst zero.",
+    "tenant_and_warehouse": "large_mutation_1795025816",
+    "initial_raw_snapshot": "2590204573800805694",
+    "initial_raw_bytes": 775421952,
+    "original_retained_source_unchanged": true,
+    "bulk_publish_seconds": 58.335,
+    "all_five_queues_drain_seconds_after_seed": 651.703,
+    "api_setup_seconds_after_seed": 669.236,
+    "exact_initial_count": 3145728,
+    "exact_initial_sum": "4722366482869968699392",
+    "initial_aggregate_seconds": 15.805668,
+    "published_receipts": 3,
+    "first_write_visibility_seconds": 9.510,
+    "first_pinned_replay": {
+      "status": 504,
+      "server_seconds": 20.533856,
+      "matching_seconds": 20.486083,
+      "separate_source_check": false,
+      "engine_queue_seconds": 0.000001
+    },
+    "first_current_readiness": {
+      "deadline_seconds": 30,
+      "api_reported_seconds": 30.001072375,
+      "aggregate_reached_reader": false,
+      "intermediate_generation_population_ms": 2789,
+      "latest_generation_prefix_units_reused": 51,
+      "latest_generation_still_profiling_at_deadline": true,
+      "final_delete_unchanged_file_units": 65,
+      "final_delete_invalidated_file_units": 1,
+      "final_delete_invalidated_physical_rows": 48947,
+      "schema_inventory_comparison": "cold/schema-file-inventories.txt"
+    },
+    "current_control_receipt": {
+      "snapshot": "5354212122879215720",
+      "live_rows": 3145728,
+      "matching_catalog_head": true,
+      "receipt_read": "cold/current-population-proof.txt",
+      "catalog_lineage": "cold/raw-lineage.json"
+    },
+    "later_bursts_and_final_drain": "Unrun after the first burst deadline.",
+    "resource_ledgers_valid": true,
+    "whole_stack_cpu_seconds": {
+      "seed": 122.493166,
+      "setup": 1116.318519,
+      "measurement": 84.310729
+    },
+    "api_reader_peak_bytes_including_cache": 379650048,
+    "publisher_peak_bytes_including_cache": 2147487744,
+    "oom_events": 0,
+    "swap_bytes_at_exit": 0,
+    "build": "cold/build-receipt.txt",
+    "seed": "cold/seed.log",
+    "api": "cold/api.log",
+    "publisher": "cold/publisher.log",
+    "reader": "cold/reader.log",
+    "cgroups": ["cold/capacity-reader1-cgroup.txt", "cold/capacity-writer-cgroup.txt"],
+    "boundary": "The lineage added three data files and two position deletes without removing any of the original 64 files. The component population speedup does not establish end-to-end current readiness."
+  }
+}

@@ -1,0 +1,62 @@
+{
+  "gate": "P3.S3 initial snapshot retention regression",
+  "protocol": "snapshot-deadline-protocol-2026-10-15.json",
+  "result": "Deterministic backward-clock rejection fixed; all corrective regressions pass. Original intermittent failure has no clock telemetry, so attribution remains unconfirmed.",
+  "implementation": "A supplied schema deadline is an upper bound. Each collection returns min(requested deadline, observed store time + five minutes). Publication uses the earlier schema/data deadline. Already-elapsed deadlines still reject. Existing sessions/children keep their original deadline; reads never renew. No retry, extra inference, service, new storage format or TTL increase.",
+  "diagnostics": "Rejected elapsed deadlines and shortened future deadlines log reason and clock/deadline values, never tenant IDs, record values, credentials or cursor tokens.",
+  "environment": {"runner": "lake-maintenance-handoff", "docker_context": "colima-json-qualification", "cpus": 2, "memory_gib": 2, "duckdb_memory_mb": 256, "gomaxprocs": 2, "live_model_calls": 0},
+  "attempts": [
+    {
+      "kind": "Instrumented unchanged raw/projected suite, three repetitions",
+      "result": "6/6 pass; no clock anomaly observed; does not resolve original failure",
+      "warehouses": ["preflight_1792086011362123231", "preflight_1792086015128233369", "preflight_1792086018806905502", "preflight_1792086022241803561", "preflight_1792086025790328963", "preflight_1792086029178166480"],
+      "elapsed_seconds": [3.77, 3.68, 3.43, 3.55, 3.39, 3.65]
+    },
+    {
+      "kind": "Injected-clock fixture setup",
+      "warehouse": "preflight_1792088343035730901",
+      "result": "FAIL 2.13s before target path: protected collection API dependencies required",
+      "correction": "Construct query reader and admission from the same fault-wrapped connection, preserving adapter dependency checks."
+    },
+    {
+      "kind": "Pre-fix deterministic reproduction",
+      "warehouse": "preflight_1792088404243483277",
+      "result": "FAIL 2.24s: fresh snapshot rejected with cursor_expired",
+      "decision": "schema retention deadline rejected: deadline_beyond_window",
+      "store_now": "2026-10-15T18:19:36.46504Z",
+      "deadline": "2026-10-15T18:25:06.461793Z",
+      "remaining": "5m29.996753s",
+      "fault": "Only this connection's second schema-clock result is shifted back 30 seconds. Database/VM clocks and SQL expiry predicates are unchanged."
+    },
+    {
+      "kind": "Corrected deterministic regression",
+      "warehouse": "preflight_1792088501174066987",
+      "result": "PASS 2.71s",
+      "schema_effective_deadline": "2026-10-15T18:26:13.372723Z",
+      "publication_effective_deadline": "2026-10-15T18:25:43.571931Z",
+      "assertions": [
+        "Schema clock minus 30 seconds and publication clock minus 60 seconds yield an earlier, still-live session, at most five minutes beyond every observed clock.",
+        "Both cursor rows and all four source pins use the final deadline; all four historical generations last at least that long.",
+        "First and continuation pages return exact original bytes; reading metadata and paging do not extend expiry.",
+        "Publication clock plus ten minutes refuses the elapsed schema deadline, returning no data or token and creating no additional cursor state.",
+        "An explicitly elapsed schema deadline remains rejected."
+      ]
+    }
+  ],
+  "corrective_regressions": {
+    "TestLakeQuerySnapshotRetentionBounds": "PASS 1.98s",
+    "TestLakeQuestionGroupFollowUp": "PASS raw 4.59s / projected 4.18s; ten scripted calls per layout",
+    "TestLakeQuestionSnapshot": "PASS 3.48s; five scripted historical/current cases",
+    "TestLakeSchemaHistoryWide": "PASS 0.24s; catalog component, 512 fields/eight concurrent holders",
+    "TestLakeSnapshotDeadlineClockSteps": "PASS 2.71s; deterministic failure/correction above",
+    "TestLakeSnapshotInitialPages": "PASS raw 3.77s / projected 4.06s",
+    "TestLakeSnapshotInitialPageCapacity": "PASS 3.07s; atomic 128-state boundary",
+    "TestLakeSnapshotPages": "PASS 3.89s; lifecycle/restart/authority/child isolation"
+  },
+  "checks": {
+    "race": "PASS collectionapi 15.807s, lakerecords 7.124s, schemapg 1.743s, schemacatalog cached; macOS linker emitted its existing LC_DYSYMTAB warning",
+    "vet": "PASS collectionapi, lakerecords, schemapg, schemacatalog and tests/lakecontract"
+  },
+  "reproduce": "Build go test -c -o /tmp/deadline.test ./tests/lakecontract in the isolated runner. Run from /src/tests/lakecontract with LAKE_INTEGRATION=1 LAKE_EXTENSION_DIRECTORY=/opt/duckdb/extensions GOMAXPROCS=2: /tmp/deadline.test -test.run '^TestLake(SnapshotDeadlineClockSteps|SnapshotInitialPages|SnapshotInitialPageCapacity|QuestionSnapshot|SnapshotPages|QuerySnapshotRetentionBounds|QuestionGroupFollowUp|SchemaHistoryWide)$' -test.v -test.timeout=180s",
+  "remaining": "Resume cross-domain live follow-up qualification with these diagnostics active. If unexplained 410 recurs, retain the rejecting operation/times and investigate that evidence; no repeated unchanged trial loop. This run did not measure live-language accuracy or larger physical data."
+}

@@ -1,0 +1,60 @@
+{
+  "version": "questions-release-research-v1",
+  "freeze": "2026-10-21; authored and hash-frozen before any hosted-model run; never use for prompt or threshold tuning",
+  "domain": "research_operations",
+  "records": {
+    "researchers": {
+      "r1": " {\"researcherKey\":\"r1\",\"name\":\"Iris Vale\",\"discipline\":\"Neuroscience\",\"active\":true,\"grantScore\":10,\"lab\":\"north\"} ",
+      "r2": "{\"researcherKey\":\"r2\",\"name\":\"Jon Reed\",\"discipline\":\"Materials\",\"active\":false,\"grantScore\":20,\"lab\":\"south\"}",
+      "r3": "{\"researcherKey\":\"r3\",\"name\":\"Kira Moon\",\"discipline\":\"Neuroscience\",\"active\":true,\"grantScore\":30,\"lab\":\"north\"}",
+      "r4": "{\"researcherKey\":\"r4\",\"name\":\"Luis Chen\",\"discipline\":\"Genomics\",\"active\":true,\"grantScore\":0,\"lab\":null}"
+    },
+    "studies": {
+      "st1": "{\"studyKey\":\"st1\",\"leadRef\":\"r1\",\"discipline\":\"Neuroscience\",\"phase\":\"active\",\"budget\":100,\"site\":\"north\",\"samples\":[{\"specimenKey\":\"sp1\",\"role\":\"primary\",\"qc\":true},{\"specimenKey\":\"sp2\",\"role\":\"control\",\"qc\":true}]}",
+      "st2": "{\"studyKey\":\"st2\",\"leadRef\":\"r2\",\"discipline\":\"Materials\",\"phase\":\"archived\",\"budget\":50,\"site\":\"south\",\"samples\":[{\"specimenKey\":\"sp3\",\"role\":\"primary\",\"qc\":false}]}",
+      "st3": "{\"studyKey\":\"st3\",\"leadRef\":\"r3\",\"discipline\":\"Neuroscience\",\"phase\":\"active\",\"budget\":200,\"site\":\"north\",\"samples\":[{\"specimenKey\":\"sp4\",\"role\":\"primary\",\"qc\":true},{\"specimenKey\":\"sp5\",\"role\":\"control\",\"qc\":false}]}",
+      "st4": "{\"studyKey\":\"st4\",\"leadRef\":\"r4\",\"discipline\":\"Genomics\",\"phase\":\"active\",\"budget\":-10,\"site\":null,\"samples\":[]}"
+    },
+    "assays": {
+      "as1": "{\"assayKey\":\"as1\",\"specimenRef\":\"sp1\",\"instrumentRef\":\"i1\",\"result\":\"positive\",\"verified\":true,\"value\":3}",
+      "as2": "{\"assayKey\":\"as2\",\"specimenRef\":\"sp3\",\"instrumentRef\":\"i2\",\"result\":\"negative\",\"verified\":false,\"value\":7}",
+      "as3": "{\"assayKey\":\"as3\",\"specimenRef\":\"sp4\",\"instrumentRef\":\"i1\",\"result\":\"positive\",\"verified\":true,\"value\":11}",
+      "as4": "{\"assayKey\":\"as4\",\"specimenRef\":\"sp5\",\"instrumentRef\":\"i2\",\"result\":\"inconclusive\",\"verified\":true,\"value\":-1}"
+    },
+    "instruments": {
+      "i1": "{\"instrumentKey\":\"i1\",\"name\":\"Scope One\",\"online\":true,\"room\":\"north\",\"capacity\":10}",
+      "i2": "{\"instrumentKey\":\"i2\",\"name\":\"Scope Two\",\"online\":false,\"room\":\"south\",\"capacity\":5}"
+    }
+  },
+  "relationships": [
+    {"id":"study-researcher","left":"studies","right":"researchers","pairs":[["leadRef","researcherKey"]]},
+    {"id":"study-assay","left":"studies","right":"assays","mode":"element_tuple_v1","pairs":[["$[\"samples\"][][\"specimenKey\"]","specimenRef"]]},
+    {"id":"assay-instrument","left":"assays","right":"instruments","pairs":[["instrumentRef","instrumentKey"]]}
+  ],
+  "cases": [
+    {"name":"research-all-researchers","question":"How many researcher records are there?","collection":"researchers","mode":"count","ids":["r1","r2","r3","r4"]},
+    {"name":"research-active-researchers","question":"Return original researchers where active is true.","collection":"researchers","mode":"records","ids":["r1","r3","r4"]},
+    {"name":"research-neuroscience-researchers","question":"Which researchers have discipline exactly Neuroscience?","collection":"researchers","mode":"records","ids":["r1","r3"]},
+    {"name":"research-active-grant-sum","question":"Sum grantScore once per researcher where active is true.","collection":"researchers","mode":"sum","sum_field":"grantScore","ids":["r1","r3","r4"]},
+    {"name":"research-lab-groups","question":"Count researcher records grouped by lab, keeping explicit null separate.","collection":"researchers","mode":"count","group_field":"lab","ids":["r1","r2","r3","r4"]},
+    {"name":"research-active-studies","question":"How many studies have phase exactly active?","collection":"studies","mode":"count","ids":["st1","st3","st4"]},
+    {"name":"research-primary-qc-samples","question":"Return original studies containing a sample whose role is primary and qc is true on the same sample.","collection":"studies","mode":"records","ids":["st1","st3"]},
+    {"name":"research-control-failed-qc","question":"Return original studies containing a sample whose role is control and qc is false on the same sample.","collection":"studies","mode":"records","ids":["st3"]},
+    {"name":"research-active-budget-sum","question":"Sum budget once per study where phase is active.","collection":"studies","mode":"sum","sum_field":"budget","ids":["st1","st3","st4"]},
+    {"name":"research-site-groups","question":"Count studies grouped by site, keeping explicit null separate.","collection":"studies","mode":"count","group_field":"site","ids":["st1","st2","st3","st4"]},
+    {"name":"research-active-study-leads","question":"Which researchers lead a study whose phase is active?","collection":"researchers","mode":"records","ids":["r1","r3","r4"]},
+    {"name":"research-active-leader-studies","question":"How many studies are led by a researcher where active is true?","collection":"studies","mode":"count","ids":["st1","st3","st4"]},
+    {"name":"research-neuroscience-positive-leads","question":"How many active Neuroscience researchers lead a study connected to an assay whose result is positive?","collection":"researchers","mode":"count","ids":["r1","r3"]},
+    {"name":"research-online-instruments-verified","question":"Return original instruments where online is true and a connected assay is verified true.","collection":"instruments","mode":"records","ids":["i1"]},
+    {"name":"research-active-study-assays","question":"Return original assays connected to a study whose phase is active.","collection":"assays","mode":"records","ids":["as1","as3","as4"]},
+    {"name":"research-online-instrument-leads","question":"How many researchers lead a study connected to an assay using an instrument where online is true?","collection":"researchers","mode":"count","ids":["r1","r3"]},
+    {"name":"research-verified-positive-assays","question":"Return original assays where verified is true and result is positive and the connected study has phase active.","collection":"assays","mode":"records","ids":["as1","as3"]},
+    {"name":"research-verified-positive-leads","question":"Which researchers lead a study connected to an assay where verified is true and result is positive?","collection":"researchers","mode":"records","ids":["r1","r3"]},
+    {"name":"research-online-instrument-value","question":"Sum assay value for assays using an instrument where online is true.","collection":"assays","mode":"sum","sum_field":"value","ids":["as1","as3"]},
+    {"name":"research-positive-or-negative-value","question":"How many distinct assays have result positive OR value less than 0?","collection":"assays","mode":"count","ids":["as1","as3","as4"]},
+    {"name":"research-north-or-offline-instruments","question":"Return original instruments where room is north OR online is false.","collection":"instruments","mode":"records","ids":["i1","i2"]},
+    {"name":"research-inconclusive-active-lead","question":"Which active researchers lead a study connected to an assay whose result is inconclusive?","collection":"researchers","mode":"records","ids":["r3"]},
+    {"name":"research-unsupported-average","question":"What is the average study budget for active studies?","refusal":"unsupported_request"},
+    {"name":"research-unsupported-anti-join","question":"Return studies that have no assay.","refusal":"unsupported_request"}
+  ]
+}

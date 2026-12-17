@@ -1,0 +1,64 @@
+{
+  "version": "p4-physical-scale-v1",
+  "frozen_at": "2026-10-23",
+  "purpose": "Qualify increasing physical bytes through autonomous relationship discovery and exact multi-collection execution, rather than as a storage-only benchmark.",
+  "fixture": {
+    "collections": ["principals", "assets", "packages", "asset_groups"],
+    "records_per_collection_rungs": [128, 512],
+    "deterministic_random_payload_bytes_per_record": 49152,
+    "approximate_logical_raw_rungs_mib": [32, 128],
+    "relationships": [
+      "assets.ownerRef -> principals.principalKey",
+      "packages.assetRef -> assets.assetKey",
+      "asset_groups.members[].assetRef -> assets.assetKey"
+    ],
+    "query_shapes": [
+      "broad complete-graph count",
+      "complete-graph correlated-array selective count",
+      "complete-graph correlated-array exact sum",
+      "complete-graph selective original record"
+    ]
+  },
+  "resources": {
+    "application_cpus": 4,
+    "application_memory_bytes": 2147483648,
+    "duckdb_threads_per_reader": 2,
+    "duckdb_memory_bytes": 268435456,
+    "minio_cpus": 2,
+    "minio_memory_bytes": 536870912,
+    "postgres_cpus": 1,
+    "postgres_memory_bytes": 536870912,
+    "relationship_workers": 2,
+    "query_deadline_seconds": 30,
+    "relationship_readiness_deadline_seconds": 90,
+    "hosted_model_calls": 0
+  },
+  "acceptance": {
+    "minimum_logical_raw_bytes": [33554432, 134217728],
+    "minimum_parquet_compressed_column_bytes": [25165824, 100663296],
+    "useful_relationships_per_rung": 3,
+    "standalone_boolean_or_date_relationships": 0,
+    "exact_queries_per_rung": 8,
+    "cold_and_warm_runs_per_shape": 1,
+    "wrong_memberships_aggregates_or_raw_bytes": 0,
+    "schema_and_relationship_refresh_after_growth": true,
+    "query_context_contains_raw_payload": false
+  },
+  "followup_added_resource_pair": {
+    "dataset": "reuse the passing 512-record-per-collection immutable bucket fixture",
+    "baseline": "2 application CPUs and one independent query reader",
+    "added": "4 application CPUs and two independent query readers",
+    "offered_work": "two waves of the same broad count, selective sum and original-record query",
+    "required": "all answers exact; added arm aggregate throughput at least 1.5x baseline without a higher per-reader memory limit; report cold/warm and bucket transfer separately",
+    "concurrent_writes": "twelve schema-compatible replacements through HTTP, with exact historical source vectors and exact current recovery queries"
+  },
+  "decision_rules": [
+    "Freeze this protocol before the first integrated run.",
+    "Stop the ladder at the first failed rung and retain the warehouse and measurements.",
+    "Do not raise memory, deadlines, relationship budgets, policy thresholds or model calls to obtain a pass.",
+    "Cold means a fresh DuckDB reader over the same durable bucket snapshot; MinIO or host page cache state must be reported rather than called physically cold.",
+    "Measure logical raw bytes and Parquet compressed column bytes from the committed Iceberg snapshots; record count is not a byte proxy.",
+    "Payload fields may increase physical bytes but may not enter expected relationships or query predicates.",
+    "Only after both byte rungs pass may the retained 128-MiB fixture enter the frozen added-resource/concurrent-write comparison."
+  ]
+}

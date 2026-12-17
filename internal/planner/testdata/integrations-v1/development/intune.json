@@ -1,0 +1,178 @@
+{
+  "version": "integration-pack-v1",
+  "id": "intune",
+  "split": "development",
+  "reference_date": "2026-09-08",
+  "source_urls": [
+    "https://learn.microsoft.com/en-us/graph/api/resources/intune-devices-manageddevice?view=graph-rest-1.0"
+  ],
+  "description": "Synthetic selected managedDevice properties. Each record is one value[] resource, not a response-page envelope.",
+  "records": [
+    {
+      "id": "00000000-0000-0000-0000-000000000001",
+      "deviceName": "fixture-laptop-a",
+      "operatingSystem": "Windows",
+      "complianceState": "compliant",
+      "isEncrypted": true,
+      "deviceActionResults": [
+        {
+          "actionName": "rebootNow",
+          "actionState": "failed"
+        },
+        {
+          "actionName": "syncDevice",
+          "actionState": "done"
+        }
+      ]
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000002",
+      "deviceName": "fixture-laptop-b",
+      "operatingSystem": "Windows",
+      "complianceState": "noncompliant",
+      "isEncrypted": false,
+      "deviceActionResults": [
+        {
+          "actionName": "rebootNow",
+          "actionState": "done"
+        },
+        {
+          "actionName": "syncDevice",
+          "actionState": "failed"
+        }
+      ]
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000003",
+      "deviceName": "fixture-phone-c",
+      "operatingSystem": "iOS",
+      "complianceState": "compliant",
+      "isEncrypted": true,
+      "deviceActionResults": [
+        {
+          "actionName": "remoteLock",
+          "actionState": "done"
+        }
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "id": "encrypted",
+      "family": "encryption",
+      "tier": 1,
+      "question": "How many records have isEncrypted equal to true?",
+      "expected": {
+        "aggregate": {
+          "op": "record_count"
+        },
+        "where": {
+          "field_id": "$[\"isEncrypted\"]",
+          "op": "eq",
+          "value": true
+        }
+      },
+      "count": 2
+    },
+    {
+      "id": "noncompliant-windows",
+      "family": "os-compliance",
+      "tier": 2,
+      "question": "Count records where operatingSystem is Windows and complianceState is noncompliant.",
+      "expected": {
+        "aggregate": {
+          "op": "record_count"
+        },
+        "where": {
+          "and": [
+            {
+              "field_id": "$[\"operatingSystem\"]",
+              "op": "eq",
+              "value": "Windows"
+            },
+            {
+              "field_id": "$[\"complianceState\"]",
+              "op": "eq",
+              "value": "noncompliant"
+            }
+          ]
+        }
+      },
+      "count": 1
+    },
+    {
+      "id": "same-action",
+      "family": "action-correlation",
+      "tier": 3,
+      "question": "Count devices with one deviceActionResults element whose actionName is rebootNow and actionState is done on that same element.",
+      "expected": {
+        "aggregate": {
+          "op": "record_count"
+        },
+        "where": {
+          "array_any": {
+            "array_field_id": "$[\"deviceActionResults\"]",
+            "where": {
+              "and": [
+                {
+                  "field_id": "$[\"deviceActionResults\"][*][\"actionName\"]",
+                  "op": "eq",
+                  "value": "rebootNow"
+                },
+                {
+                  "field_id": "$[\"deviceActionResults\"][*][\"actionState\"]",
+                  "op": "eq",
+                  "value": "done"
+                }
+              ]
+            }
+          }
+        }
+      },
+      "count": 1
+    },
+    {
+      "id": "independent-actions",
+      "family": "action-correlation",
+      "tier": 3,
+      "question": "Count devices with a deviceActionResults actionName rebootNow and a deviceActionResults actionState done. They may be different elements.",
+      "expected": {
+        "aggregate": {
+          "op": "record_count"
+        },
+        "where": {
+          "and": [
+            {
+              "array_any": {
+                "array_field_id": "$[\"deviceActionResults\"]",
+                "where": {
+                  "field_id": "$[\"deviceActionResults\"][*][\"actionName\"]",
+                  "op": "eq",
+                  "value": "rebootNow"
+                }
+              }
+            },
+            {
+              "array_any": {
+                "array_field_id": "$[\"deviceActionResults\"]",
+                "where": {
+                  "field_id": "$[\"deviceActionResults\"][*][\"actionState\"]",
+                  "op": "eq",
+                  "value": "done"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "count": 2
+    },
+    {
+      "id": "undefined-security",
+      "family": "ambiguous-security",
+      "tier": 4,
+      "question": "How many devices are secure?",
+      "abstention": "ambiguous_request"
+    }
+  ]
+}

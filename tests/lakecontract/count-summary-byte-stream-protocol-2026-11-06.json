@@ -1,0 +1,21 @@
+{
+  "gate": "P4.V versioned byte-bounded reduction",
+  "frozen_before_execution": true,
+  "hypothesis": "The 4096 total-job row cap causes avoidable binary splits despite existing bounded/spill-capable DuckDB kernels. Explicit byte-stream-v1 removes that legacy work-size cap while preserving encoded, page-decoded and expanded logical byte limits and small writer batches.",
+  "change": "COUNT_STREAM_REDUCTION=byte-stream-v1 selects a new immutable policy only for new streaming builds. Legacy serialization/digests and default runtime are unchanged. Worker capability required; no resource ceiling increases.",
+  "reference_protocol": "count-summary-stream-scale-protocol-2026-11-06.json",
+  "resources": "Unchanged 384-MiB/no-swap/20-second children; DuckDB 128-MiB memory/256-MiB spill; 8-MiB encoded, decoded and expanded-key allowances; 512-row writer batches; binary fan-in unchanged.",
+  "sequence": ["one four-worker same-data screen", "if exact and resource-safe with lower readiness/control/object work: one-worker, two-worker, then four-worker double-data arms"],
+  "source": "Identical deterministic nine-collection fixture, full 8192-row physical groups, shared keys, duplicate arrays, skew, deleted parent. Fixed-data oracle digest must match previous screen. Four concurrent Iceberg writes and pinned reads, exact values/seven field measures/three-way join.",
+  "stop": "180-second fixture/210-second test limits. Stop on incorrect output or resource violation. Retain failed runs. No larger corpus or hosted calls until the capacity result supports them. A failure permits a single diagnosed correction, not unconstrained retuning.",
+  "acceptance": "All exact checks and unchanged resource ceilings; substantially fewer reduction jobs/objects/control calls; same >=1.5x throughput per doubling to call proportional-scale acceptance. This is not the API-ingestion/live-question exit.",
+  "diagnostic_amendment": {
+    "observation": "The first four-worker arm overlapped host-side race/regression tests. One/two/four readiness was 17.562/8.548/13.933 seconds; double-data four-worker readiness was 15.780 seconds. The slower four-worker result is retained; host contention is a hypothesis, not an established cause.",
+    "single_repeat": "Repeat only the fixed-data four-worker arm once after all builds and other tests finish, without code or limit changes. Capture PostgreSQL CPU/throttling around it. Preserve both four-worker measurements; no best-of replacement or extrapolated scale claim."
+  },
+  "shared_capacity_amendment": {
+    "observation": "The no-overlap four-worker repeat took 8.631s versus two workers 8.548s. PostgreSQL counters around it increased by 6.841 CPU seconds and 4.143 throttled seconds, with 36 throttled periods. Counts include fixture setup and a wider observation interval; they show quota contention, not a critical-path decomposition.",
+    "hypothesis": "Increasing worker capacity without increasing the shared one-CPU control service limits throughput. Test the user's proportional-resource premise by increasing control CPU, not memory or any worker limit.",
+    "single_arm": "Four workers/double data, PostgreSQL 2 CPUs instead of 1, all other settings unchanged. One run, exact checks required, no other builds/tests overlap. Restore PostgreSQL to 1 CPU afterward. Compare throughput to two workers/original data/PostgreSQL 1 CPU. No larger run if this misses 1.5x."
+  }
+}

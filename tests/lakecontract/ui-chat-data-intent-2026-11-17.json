@@ -1,0 +1,77 @@
+{
+  "date": "2026-11-17",
+  "scope": "User-requested U3/U5 data-intent correction; U14 remains next in the separate UI queue",
+  "environment": {
+    "ui": "local production Docker image",
+    "model": "gpt-4.1-mini via configured OpenAI connection",
+    "execution": "real hosted chat model and ConstructDB planner against the existing bucket-backed U1 local data; not a scripted model"
+  },
+  "browser": {
+    "test": "ui/e2e/chat-data-live.spec.ts",
+    "command": "UI_LIVE_BASE_URL=http://127.0.0.1:8092 UI_LIVE_DATA_INTENT=1 npx playwright test e2e/chat-data-live.spec.ts --project=desktop --reporter=line",
+    "outcome": "passed",
+    "duration_seconds": 26.9,
+    "initial_selection": "studies",
+    "checks": [
+      {
+        "question": "How many alerts do we have?",
+        "expected_count": 4,
+        "selection_unchanged": true,
+        "submitted_with": "Enter"
+      },
+      {
+        "question": "show me the endpoints",
+        "kind": "table",
+        "collection": "endpoints",
+        "rows": 4,
+        "visible_field": "deviceKey",
+        "selection_unchanged": true
+      },
+      {
+        "question": "create a table for the alerts",
+        "kind": "table",
+        "collection": "alerts",
+        "rows": 4,
+        "visible_field": "alertKey",
+        "selection_unchanged": true
+      },
+      {
+        "action": "Reload",
+        "both_tables_persisted": true
+      },
+      {
+        "question": "Open endpoints",
+        "navigated_to": "endpoints"
+      }
+    ],
+    "cleanup": "Created acceptance thread deleted with its current revision; existing chats and data preserved"
+  },
+  "component_checks": {
+    "go": "go test ./internal/uihost ./internal/modelwire passed",
+    "frontend": "lint, TypeScript/Vite build, 41 Vitest checks passed",
+    "regressions": [
+      "Mistaken navigation proposals retain the original data question",
+      "Empty query scope does not inherit selected schema",
+      "Explicit query scope preserved",
+      "Literal dotted/reserved field names and missing/null values",
+      "Wide records retain full document access",
+      "Original JSON text numeric precision and nested arrays preserved"
+    ]
+  },
+  "failed_attempts_before_fix": [
+    {
+      "stage": "initial live run",
+      "observation": "Model discovery temporarily reported unavailable; no turn submitted. A subsequent authenticated discovery request succeeded. Acceptance now checks discovery readiness before sending."
+    },
+    {
+      "stage": "second live run",
+      "observation": "Count and endpoint query succeeded, but field assertion failed because records were original JSON strings, not parsed objects. Renderer now decodes losslessly for display while retaining the original raw payload."
+    }
+  ],
+  "limits": [
+    "Four-prompt reproduction is not an exhaustive natural-language accuracy evaluation.",
+    "Default field view shows up to 24 top-level fields plus storage ID and full record; filtering and sorting are page-local.",
+    "Older JS engines without JSON numeric source context keep the raw record view rather than round field values.",
+    "Dashboard pinning is the existing U6 path, not newly requalified by this test."
+  ]
+}

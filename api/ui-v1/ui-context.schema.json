@@ -1,0 +1,195 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://constructdb.local/schemas/ui-context-v1.json",
+  "title": "UiContext v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "route",
+    "search",
+    "edge_filter",
+    "visible_node_ids",
+    "in_view",
+    "focus"
+  ],
+  "properties": {
+    "version": {
+      "const": "ui-context-v1"
+    },
+    "route": {
+      "type": "string",
+      "maxLength": 2048
+    },
+    "search": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string",
+        "maxLength": 2048
+      }
+    },
+    "selected_collection_id": {
+      "type": "string",
+      "maxLength": 512
+    },
+    "selected_field_id": {
+      "type": "string",
+      "maxLength": 512
+    },
+    "selected_relationship_id": {
+      "type": "string",
+      "maxLength": 512
+    },
+    "edge_filter": {
+      "enum": [
+        "confirmed",
+        "unconfirmed",
+        "all"
+      ]
+    },
+    "visible_node_ids": {
+      "type": "array",
+      "maxItems": 250,
+      "items": {
+        "type": "string",
+        "maxLength": 512
+      },
+      "uniqueItems": true
+    },
+    "in_view": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "visible_collection_ids",
+        "visible_widgets"
+      ],
+      "properties": {
+        "schema": {
+          "$ref": "#/$defs/card"
+        },
+        "dashboard": {
+          "$ref": "#/$defs/card"
+        },
+        "visible_collection_ids": {
+          "type": "array",
+          "maxItems": 250,
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        },
+        "visible_widgets": {
+          "type": "array",
+          "maxItems": 100,
+          "items": {
+            "$ref": "#/$defs/card"
+          }
+        }
+      }
+    },
+    "focus": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "dashboard_widget",
+            "in_chat_widget",
+            "collection",
+            "field",
+            "relationship",
+            "none"
+          ]
+        },
+        "card": {
+          "$ref": "#/$defs/card"
+        }
+      }
+    },
+    "last_in_chat_widget": {
+      "$ref": "#/$defs/card"
+    },
+    "open_dialog": {
+      "type": "string",
+      "maxLength": 128
+    },
+    "pending_confirmation_id": {
+      "type": "string",
+      "maxLength": 128
+    },
+    "last_question_id": {
+      "type": "string",
+      "maxLength": 128
+    },
+    "mentions": {
+      "type": "array",
+      "maxItems": 16,
+      "items": {
+        "$ref": "#/$defs/card"
+      }
+    },
+    "attachment_ids": {
+      "type": "array",
+      "maxItems": 4,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "maxLength": 128
+      },
+      "description": "Host-validated file references saved with a user message."
+    }
+  },
+  "$defs": {
+    "card": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 512
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 512
+        },
+        "kind": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "generation": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "dashboard_id": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "widget_id": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "result_id": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "encoding": {
+          "type": "object"
+        },
+        "query_binding_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 16
+        }
+      }
+    }
+  }
+}

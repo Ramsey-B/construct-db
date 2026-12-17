@@ -1,0 +1,52 @@
+tar: Failed to set default locale
+e00e835576b2f531f1824f2f7ceb9ecd9eca0ad2742ae39991fbd26183be6562  /build/lake-test
+=== RUN   TestLakeAdmissionRecovery
+    admission_test.go:72: retained warehouse=preflight_1795111814415920181 id=01a1f500-8510-7c12-84b2-9357c1c71d19
+    admission_test.go:243: 35 ordered operations, historical retries preserved, 4 lake snapshots, zero retained PostgreSQL raw payloads; namespace=preflight_1795111814415920181
+--- PASS: TestLakeAdmissionRecovery (5.04s)
+=== RUN   TestLakeAdmissionConcurrent
+    admission_test.go:72: retained warehouse=preflight_1795111819452889142 id=01a1f500-98bd-7301-9beb-70780ca5e618
+    admission_test.go:554: 16 concurrent identical admissions share one receipt; 8 concurrent successors get unique ordered revisions and exact final bytes
+--- PASS: TestLakeAdmissionConcurrent (4.69s)
+=== RUN   TestLakeBulkImportRestartAndLazyAdmission
+    admission_test.go:72: retained warehouse=preflight_1795111824145264436 id=01a1f500-ab11-7c53-b98c-e03294f18082
+    bulk_import_test.go:165: bulk import committed/reconciled 3 rows from 3 segments; lazy heads=2 digest=78efcd98efc136ae72d7877d2f72f41581d66857cd83aacacc4e1531864c54be
+--- PASS: TestLakeBulkImportRestartAndLazyAdmission (4.46s)
+=== RUN   TestLakePublicationSessions
+=== RUN   TestLakePublicationSessions/lost_response=false
+    admission_test.go:72: retained warehouse=preflight_1795111828605855063 id=01a1f500-bc7e-7443-b8de-7291252ba99b
+    publication_session_test.go:81: operation=1 publication_and_oracle_ms=1039.282 opens=2
+    publication_session_test.go:81: operation=2 publication_and_oracle_ms=303.360 opens=2
+    publication_session_test.go:81: operation=3 publication_and_oracle_ms=494.802 opens=2
+    publication_session_test.go:81: operation=4 publication_and_oracle_ms=690.774 opens=2
+    publication_session_test.go:81: operation=5 publication_and_oracle_ms=397.369 opens=2
+    publication_session_test.go:81: operation=6 publication_and_oracle_ms=800.916 opens=2
+    publication_session_test.go:96: reused independent reader sees committed replacement, schema extension, no-op, deletion and recreation; warehouse=preflight_1795111828605855063
+=== RUN   TestLakePublicationSessions/lost_response=true
+    admission_test.go:72: retained warehouse=preflight_1795111832639464773 id=01a1f500-cc3f-7900-98bc-829eea747a94
+    publication_session_test.go:81: operation=1 publication_and_oracle_ms=897.446 opens=2
+    publication_session_test.go:81: operation=2 publication_and_oracle_ms=651.947 opens=3
+    publication_session_test.go:81: operation=3 publication_and_oracle_ms=442.245 opens=3
+    publication_session_test.go:81: operation=4 publication_and_oracle_ms=716.674 opens=3
+    publication_session_test.go:81: operation=5 publication_and_oracle_ms=500.775 opens=3
+    publication_session_test.go:81: operation=6 publication_and_oracle_ms=672.334 opens=3
+    publication_session_test.go:96: reused independent reader sees committed replacement, schema extension, no-op, deletion and recreation; warehouse=preflight_1795111832639464773
+--- PASS: TestLakePublicationSessions (8.23s)
+    --- PASS: TestLakePublicationSessions/lost_response=false (4.03s)
+    --- PASS: TestLakePublicationSessions/lost_response=true (4.19s)
+=== RUN   TestLakePublicationSessionFailure
+    admission_test.go:72: retained warehouse=preflight_1795111836833869400 id=01a1f500-dca2-7563-8667-3703171c121d
+    publication_session_test.go:145: expected retry: HTTP Error: Request returned HTTP 503 for HTTP GET to 'http://127.0.0.1:41153/catalog/v1/01a1f500-dca2-7563-8667-3703171c121d/namespaces/generic/tables/c_67fa5ed23b5ec719fefd59a1ac27ad5a4f5f6313192f3402d091b6d5'
+    publication_session_test.go:162: verification outage discards both warm engines, reconciles without an extra commit, then publishes successor; warehouse=preflight_1795111836833869400
+--- PASS: TestLakePublicationSessionFailure (3.81s)
+=== RUN   TestLakeAdmissionNoopRecovery
+=== RUN   TestLakeAdmissionNoopRecovery/mixed=false
+    admission_test.go:72: retained warehouse=preflight_1795111840644467111 id=01a1f500-eb84-77d3-91ee-961fc539800b
+    retention_test.go:451: verification failure acknowledges nothing; new worker reuses durable plan without another lake snapshot
+=== RUN   TestLakeAdmissionNoopRecovery/mixed=true
+    admission_test.go:72: retained warehouse=preflight_1795111843394732862 id=01a1f500-f642-7d32-9f71-a3765e048de3
+    retention_test.go:451: verification failure acknowledges nothing; new worker reuses durable plan without another lake snapshot
+--- PASS: TestLakeAdmissionNoopRecovery (6.12s)
+    --- PASS: TestLakeAdmissionNoopRecovery/mixed=false (2.75s)
+    --- PASS: TestLakeAdmissionNoopRecovery/mixed=true (3.37s)
+PASS

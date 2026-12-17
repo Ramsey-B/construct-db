@@ -1,0 +1,44 @@
+{
+  "gate": "registered constructed-key prepared execution parity",
+  "date": "2026-11-09",
+  "result": "pass",
+  "implementation": "Trino's prepared compiler reuses the existing registered keyValue operators for both key construction and independent whole-live-source transform guards. DuckDB's existing prepared behavior is unchanged. The transform-specific raw fallback exemption is removed; record and formatted-field fallback remain.",
+  "local_test": "go test ./internal/execution/trino ./internal/lakerecords -run 'TestPrepared(ConstructedKeys|QuerySelection)' -count=1",
+  "live_test": {
+    "command": "docker --context colima-json-capacity run --rm --name json-storage-prepared-keys-gate --network json-storage-count-stream-test_default --cpus 1 --memory 1g --memory-swap 1g -e TRINO_SUMMARY_TEST_ENDPOINT=http://trino:8080 -e TRINO_SUMMARY_TEST_OBJECTS=http://objects:9000 -e TRINO_SUMMARY_TEST_CATALOG=http://catalog:8181 -e TRINO_SUMMARY_TEST_WAREHOUSE=trino_application -e TRINO_SUMMARY_TEST_BUCKET=trino-application -e LAKE_EXTENSION_DIRECTORY=/opt/duckdb/extensions --entrypoint /usr/local/bin/query-decision.test json-storage-query-decision:local -test.run '^TestPreparedConstructedKeysTrinoInterop$' -test.v -test.timeout=250s",
+    "elapsed_seconds": 10.50,
+    "schema": "prepared_keys_1794291220644269794",
+    "prepared_files": 8,
+    "runner_cap": "1 CPU / 1 GiB; existing coordinator plus two workers and shared services unchanged",
+    "image": "sha256:7e887d49811725b86c64ecbd79353ea7247ab2cfd37262d7f702f5b7be9b4d05",
+    "model_calls": 0,
+    "aws_calls": 0
+  },
+  "cases": [
+    "three-collection segment_key_v1 plus delimiter_prefix_v1 join with correlated array predicates; duplicate peers and matching array elements do not multiply parents; exact sum 9007199254740993",
+    "separator inside a segment on a predicate-excluded record refuses",
+    "NUL inside a segment on a predicate-excluded record refuses",
+    "4098-byte UTF-8 segment (2049 characters) on a predicate-excluded record refuses",
+    "invalid segment refuses even when the other input is null",
+    "invalid prefix input on a join-excluded peer refuses",
+    "replay of the original immutable prepared files returns the original exact answer"
+  ],
+  "checks": {
+    "semantic_cases": 7,
+    "paths": ["DuckDB raw source oracle", "DuckDB prepared Parquet", "Trino prepared Iceberg over the same Parquet objects"],
+    "exact_answer_checks": 6,
+    "invalid_input_refusals": 15,
+    "raw_trino_tables": "deliberately absent; prepared SQL must not fall back",
+    "scalar_and_typed_compilation": "both exercised by TestPreparedConstructedKeysKeepWholeSourceGuards",
+    "guard_scope": "entire live population, not predicate/join matches",
+    "native_registration": "each page replays without advancing the snapshot and rejects changed receipts/object identity/UUID/predecessor",
+    "go_test_all": "passed",
+    "go_vet_all": "passed"
+  },
+  "test_setup_failures": [
+    "The first launch used the old helper's trino-summary warehouse against an application-configured Trino catalog. The helper now accepts an explicit warehouse while preserving existing callers' defaults.",
+    "The next launch correctly rejected prepared objects outside the generation bucket. The new test accepts an explicit matching bucket; the production bucket-identity guard was not changed."
+  ],
+  "scope": "Compiler/executor interoperability with real MinIO, native registration and Iceberg reads. This does not exercise HTTP admission, new relationship inference, live LLM planning or throughput/capacity. Existing independent gates cover those components. Small isolated fixtures are retained; the temporary runner is removed.",
+  "next": "prepared formatted-field validation with equivalent raw/prepared negative oracles; then selected-record hydration and the fixed-memory file-count crossover"
+}

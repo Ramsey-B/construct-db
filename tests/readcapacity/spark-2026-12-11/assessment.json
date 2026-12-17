@@ -1,0 +1,151 @@
+{
+  "decision": "PASS isolated Spark preparation and added-worker screen. Product cutover remains unqualified.",
+  "protocol": "../spark/protocol.json",
+  "baseline": "../schema-groups-2026-12-11/assessment.json",
+  "runtime": "Apache Spark 4.1.2, Apache Iceberg 1.11.0, Java 21 on local Linux arm64.",
+  "resources": "Each executor container 1 CPU / 2 GiB / no swap and 1024 MiB executor heap. Common 1 CPU / 2 GiB driver, 0.5 CPU / 512 MiB master, and 1 CPU / 512 MiB MinIO. Cgroups include cache. Bucket is shared with the synthetic fixture.",
+  "matched_arms": [
+    {
+      "cut": "before",
+      "snapshot": "1447213603352217672",
+      "rows": 3145728,
+      "typed_ms": 72762,
+      "counts_ms": 26040,
+      "audit_ms": 16071,
+      "preparation_ms": 98802,
+      "cgroups": {
+        "bucket": {
+          "cpu_seconds": 10.88043,
+          "peak_bytes": 537272320,
+          "swap_bytes": 0,
+          "oom_kills": 0
+        },
+        "driver": {
+          "cpu_seconds": 14.465372,
+          "peak_bytes": 598609920,
+          "swap_bytes": 0,
+          "oom_kills": 0
+        },
+        "spark-master": {
+          "cpu_seconds": 0.566353,
+          "peak_bytes": 195981312,
+          "swap_bytes": 0,
+          "oom_kills": 0
+        },
+        "worker1": {
+          "cpu_seconds": 111.195538,
+          "peak_bytes": 1524367360,
+          "swap_bytes": 0,
+          "oom_kills": 0
+        }
+      },
+      "evidence": "matched/1_before.log",
+      "submission_wall_seconds": 123
+    },
+    {
+      "cut": "before",
+      "snapshot": "1447213603352217672",
+      "rows": 3145728,
+      "typed_ms": 43024,
+      "counts_ms": 17096,
+      "audit_ms": 10553,
+      "preparation_ms": 60120,
+      "cgroups": {
+        "bucket": {
+          "cpu_seconds": 11.069087,
+          "peak_bytes": 537272320,
+          "swap_bytes": 0,
+          "oom_kills": 0
+        },
+        "driver": {
+          "cpu_seconds": 14.469057,
+          "peak_bytes": 497426432,
+          "swap_bytes": 0,
+          "oom_kills": 0
+        },
+        "spark-master": {
+          "cpu_seconds": 0.416342,
+          "peak_bytes": 173559808,
+          "swap_bytes": 0,
+          "oom_kills": 0
+        },
+        "worker1": {
+          "cpu_seconds": 67.717925,
+          "peak_bytes": 1311141888,
+          "swap_bytes": 0,
+          "oom_kills": 0
+        },
+        "worker2": {
+          "cpu_seconds": 64.944606,
+          "peak_bytes": 1299906560,
+          "swap_bytes": 0,
+          "oom_kills": 0
+        }
+      },
+      "evidence": "matched/2_before.log",
+      "submission_wall_seconds": 79
+    }
+  ],
+  "preparation_speedup": 1.6434131736526947,
+  "minimum_speedup": 1.5,
+  "post_mutation_correctness": {
+    "cut": "after",
+    "snapshot": "9223282745225923608",
+    "rows": 3145728,
+    "typed_ms": 88211,
+    "counts_ms": 39146,
+    "audit_ms": 47538,
+    "preparation_ms": 127357,
+    "cgroups": {
+      "bucket": {
+        "cpu_seconds": 181.887874,
+        "peak_bytes": 539021312,
+        "swap_bytes": 0,
+        "oom_kills": 0
+      },
+      "driver": {
+        "cpu_seconds": 18.79188,
+        "peak_bytes": 526827520,
+        "swap_bytes": 0,
+        "oom_kills": 0
+      },
+      "spark-master": {
+        "cpu_seconds": 0.84821,
+        "peak_bytes": 174780416,
+        "swap_bytes": 0,
+        "oom_kills": 0
+      },
+      "worker1": {
+        "cpu_seconds": 84.102498,
+        "peak_bytes": 1294311424,
+        "swap_bytes": 0,
+        "oom_kills": 0
+      },
+      "worker2": {
+        "cpu_seconds": 84.560457,
+        "peak_bytes": 1297969152,
+        "swap_bytes": 0,
+        "oom_kills": 0
+      }
+    },
+    "evidence": "initial/2_after.log"
+  },
+  "post_mutation_expected": {
+    "replacements": 4,
+    "creations": 4,
+    "deletions": 4,
+    "sum": "4722366482869968699412",
+    "same_member_enabled_team_count": 524288
+  },
+  "interpretation": "Both matched arms agree with independent fixture arithmetic, raw hashes, identity population and grouped parent counts. The mutated cut additionally matches all twelve changes. Preparation elapsed improves while worker CPU seconds increase.",
+  "timing_exclusions": [
+    "Initial one-worker timing was interrupted by a host suspend. Initial elapsed times were discarded as a matched comparison. Exactness of all three frozen cuts and the initial two-worker mutation control remains usable.",
+    "Final matched arms use the same receipted source, image, worker limits and raw Iceberg snapshot after restoring the VM. Clock boundaries agree with the reported phase times plus JVM/catalog startup and exit."
+  ],
+  "test_infrastructure": [
+    "The registry was unreachable from the VM. Built locally from the checksum-verified Apache distribution and versioned connectors.",
+    "Initial executor launch required a writable work directory and Java 21 due to the bundled Hadoop security API. Startup evidence retained.",
+    "Grew only the dedicated benchmark disk from 88 to 96 GiB and restored the existing test containers for the timing reruns. CPU and memory settings were held. Purged the six trial-owned derived output tables after capturing their results; preserved the source snapshots."
+  ],
+  "qualification_boundary": "Protected snapshot reads and persisted fixture-specific derivation are exercised. Live API writes, general profiling and publication, all derivation lanes, and real-model accuracy remain separate acceptance work."
+}

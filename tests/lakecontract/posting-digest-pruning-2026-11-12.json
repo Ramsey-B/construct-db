@@ -1,0 +1,1714 @@
+{
+  "date": "2026-11-12",
+  "decision": "PASS exact digest-bounds transport regression and CRUD; ten-answer integrated recheck passes, but retain earlier cold-hop admission failure. Architecture acceptance remains open.",
+  "change": "readPostingSelections keeps exact IN membership and adds minimum/maximum digest predicates. Extrema are computed over the already bounded probe slice without sorting or mutating it. No new service, index format, memory increase, answer cache or timeout change.",
+  "safety": [
+    "Same scope, type, digest-key, source snapshot and enrolled-field admission.",
+    "Same 257th-row/64KiB candidate refusal, not result truncation.",
+    "Same exact typed predicates, compound keys and correlated array witnesses after candidate nomination.",
+    "Same tenant-scoped exclusive reader reuse and two-second seed/join optimization budget."
+  ],
+  "component": {
+    "test": "TestPostingSelectionPruning",
+    "rows": 270000,
+    "layout": "One sorted Parquet file, 2048-row groups, 64-character hexadecimal digest values and high-cardinality record IDs. Three nonconsecutive probes within one small digest range, supplied out of order.",
+    "transport": "Actual HTTP body bytes including Parquet footers; fresh DuckDB reader per arm; external file cache disabled. Only iceberg_scan is replaced by a read_parquet macro. Does NOT measure Iceberg metadata or the control-plane lifecycle.",
+    "exact_ids": 3,
+    "memory_setting": "256MB",
+    "threads": 2,
+    "spill_limit": "512MB",
+    "original_in_only_http_bytes": 5630673,
+    "bounded_http_bytes": 482669,
+    "reduction_factor": 11.665702582929502,
+    "unchanged_probes": true,
+    "deployed_binary_repeat": "Same 5,630,673 / 482,669 bytes; PASS.",
+    "retained_exploratory_control": {
+      "description": "A reverse(reverse(digest)) negative control altered projection/filter execution and was not a like-for-like baseline. Its fourfold-ratio assertion failed; replaced with the exact retained IN-only SQL, keeping the fourfold assertion.",
+      "computed_predicate_bytes": 826638,
+      "original_production_bytes": 5630673,
+      "bounded_production_bytes": 482669
+    },
+    "limitation": "Clustered-probe pruning regression, not a promise of this ratio for widely scattered hashes, Iceberg manifests, joins or data-volume growth."
+  },
+  "instrumentation": "Qualification HTTP accounting now reports Parquet, Avro manifest, JSON metadata and other GET counts separately. No raw URLs/authorization headers are persisted. Indexed-hop assertions run after emitting read work so failed optional-hop qualification retains evidence.",
+  "diagnostics_before_fix": {
+    "exact_cases": 10,
+    "measurements": [
+      {
+        "engine": "duckdb",
+        "case": "forward_count",
+        "count": 1,
+        "seed": 1,
+        "hops": 2,
+        "elapsed_ms": 1871,
+        "work": {
+          "duckdb_http": {
+            "execution": {
+              "connections": 1,
+              "get": 3,
+              "parquet_get": 3,
+              "manifest_get": 0,
+              "metadata_json_get": 0,
+              "other_get": 0,
+              "head": 8,
+              "response_body_bytes": 9681,
+              "parquet_body_bytes": 9681,
+              "metadata_body_bytes": 0,
+              "other_body_bytes": 0
+            },
+            "posting_join": {
+              "connections": 1,
+              "get": 135,
+              "parquet_get": 65,
+              "manifest_get": 68,
+              "metadata_json_get": 2,
+              "other_get": 0,
+              "head": 7,
+              "response_body_bytes": 509976,
+              "parquet_body_bytes": 210573,
+              "metadata_body_bytes": 299403,
+              "other_body_bytes": 0
+            },
+            "posting_seed": {
+              "connections": 1,
+              "get": 19,
+              "parquet_get": 12,
+              "manifest_get": 6,
+              "metadata_json_get": 1,
+              "other_get": 0,
+              "head": 1,
+              "response_body_bytes": 291767,
+              "parquet_body_bytes": 268322,
+              "metadata_body_bytes": 23445,
+              "other_body_bytes": 0
+            }
+          }
+        }
+      },
+      {
+        "engine": "duckdb",
+        "case": "forward_sum",
+        "count": 1,
+        "seed": 1,
+        "hops": 2,
+        "elapsed_ms": 384,
+        "work": {
+          "duckdb_http": {
+            "execution": {
+              "connections": 1,
+              "get": 0,
+              "parquet_get": 0,
+              "manifest_get": 0,
+              "metadata_json_get": 0,
+              "other_get": 0,
+              "head": 8,
+              "response_body_bytes": 0,
+              "parquet_body_bytes": 0,
+              "metadata_body_bytes": 0,
+              "other_body_bytes": 0
+            },
+            "posting_join": {
+              "connections": 1,
+              "get": 0,
+              "parquet_get": 0,
+              "manifest_get": 0,
+              "metadata_json_get": 0,
+              "other_get": 0,
+              "head": 7,
+              "response_body_bytes": 0,
+              "parquet_body_bytes": 0,
+              "metadata_body_bytes": 0,
+              "other_body_bytes": 0
+            },
+            "posting_seed": {
+              "connections": 1,
+              "get": 0,
+              "parquet_get": 0,
+              "manifest_get": 0,
+              "metadata_json_get": 0,
+              "other_get": 0,
+              "head": 1,
+              "response_body_bytes": 0,
+              "parquet_body_bytes": 0,
+              "metadata_body_bytes": 0,
+              "other_body_bytes": 0
+            }
+          }
+        }
+      },
+      {
+        "engine": "duckdb",
+        "case": "forward_raw",
+        "count": 1,
+        "seed": 1,
+        "hops": 2,
+        "elapsed_ms": 545,
+        "work": {
+          "duckdb_http": {
+            "execution": {
+              "connections": 1,
+              "get": 0,
+              "parquet_get": 0,
+              "manifest_get": 0,
+              "metadata_json_get": 0,
+              "other_get": 0,
+              "head": 9,
+              "response_body_bytes": 0,
+              "parquet_body_bytes": 0,
+              "metadata_body_bytes": 0,
+              "other_body_bytes": 0
+            },
+            "posting_join": {
+              "connections": 1,
+              "get": 0,
+              "parquet_get": 0,
+              "manifest_get": 0,
+              "metadata_json_get": 0,
+              "other_get": 0,
+              "head": 7,
+              "response_body_bytes": 0,
+              "parquet_body_bytes": 0,
+              "metadata_body_bytes": 0,
+              "other_body_bytes": 0
+            },
+            "posting_seed": {
+              "connections": 1,
+              "get": 0,
+              "parquet_get": 0,
+              "manifest_get": 0,
+              "metadata_json_get": 0,
+              "other_get": 0,
+              "head": 1,
+              "response_body_bytes": 0,
+              "parquet_body_bytes": 0,
+              "metadata_body_bytes": 0,
+              "other_body_bytes": 0
+            }
+          }
+        }
+      },
+      {
+        "engine": "duckdb",
+        "case": "empty",
+        "count": 0,
+        "seed": 1,
+        "hops": 2,
+        "elapsed_ms": 708,
+        "work": {
+          "duckdb_http": {
+            "execution": {
+              "connections": 1,
+              "get": 0,
+              "parquet_get": 0,
+              "manifest_get": 0,
+              "metadata_json_get": 0,
+              "other_get": 0,
+              "head": 6,
+              "response_body_bytes": 0,
+              "parquet_body_bytes": 0,
+              "metadata_body_bytes": 0,
+              "other_body_bytes": 0
+            },
+            "posting_join": {
+              "connections": 1,
+              "get": 0,
+              "parquet_get": 0,
+              "manifest_get": 0,
+              "metadata_json_get": 0,
+              "other_get": 0,
+              "head": 0,
+              "response_body_bytes": 0,
+              "parquet_body_bytes": 0,
+              "metadata_body_bytes": 0,
+              "other_body_bytes": 0
+            },
+            "posting_seed": {
+              "connections": 1,
+              "get": 1,
+              "parquet_get": 1,
+              "manifest_get": 0,
+              "metadata_json_get": 0,
+              "other_get": 0,
+              "head": 1,
+              "response_body_bytes": 16384,
+              "parquet_body_bytes": 16384,
+              "metadata_body_bytes": 0,
+              "other_body_bytes": 0
+            }
+          }
+        }
+      },
+      {
+        "engine": "duckdb",
+        "case": "reverse_array",
+        "count": 1,
+        "seed": 1,
+        "hops": 2,
+        "elapsed_ms": 1494,
+        "work": {
+          "duckdb_http": {
+            "execution": {
+              "connections": 1,
+              "get": 0,
+              "parquet_get": 0,
+              "manifest_get": 0,
+              "metadata_json_get": 0,
+              "other_get": 0,
+              "head": 8,
+              "response_body_bytes": 0,
+              "parquet_body_bytes": 0,
+              "metadata_body_bytes": 0,
+              "other_body_bytes": 0
+            },
+            "posting_join": {
+              "connections": 1,
+              "get": 12,
+              "parquet_get": 12,
+              "manifest_get": 0,
+              "metadata_json_get": 0,
+              "other_get": 0,
+              "head": 8,
+              "response_body_bytes": 285157,
+              "parquet_body_bytes": 285157,
+              "metadata_body_bytes": 0,
+              "other_body_bytes": 0
+            },
+            "posting_seed": {
+              "connections": 1,
+              "get": 1,
+              "parquet_get": 1,
+              "manifest_get": 0,
+              "metadata_json_get": 0,
+              "other_get": 0,
+              "head": 1,
+              "response_body_bytes": 247736,
+              "parquet_body_bytes": 247736,
+              "metadata_body_bytes": 0,
+              "other_body_bytes": 0
+            }
+          }
+        }
+      },
+      {
+        "engine": "trino",
+        "case": "forward_count",
+        "count": 1,
+        "seed": 1,
+        "hops": 2,
+        "elapsed_ms": 4389,
+        "work": {
+          "duckdb_http": {
+            "posting_join": {
+              "connections": 1,
+              "get": 72,
+              "parquet_get": 49,
+              "manifest_get": 22,
+              "metadata_json_get": 1,
+              "other_get": 0,
+              "head": 7,
+              "response_body_bytes": 334503,
+              "parquet_body_bytes": 229137,
+              "metadata_body_bytes": 105366,
+              "other_body_bytes": 0
+            },
+            "posting_seed": {
+              "connections": 1,
+              "get": 20,
+              "parquet_get": 10,
+              "manifest_get": 9,
+              "metadata_json_get": 1,
+              "other_get": 0,
+              "head": 1,
+              "response_body_bytes": 318629,
+              "parquet_body_bytes": 265695,
+              "metadata_body_bytes": 52934,
+              "other_body_bytes": 0
+            }
+          },
+          "trino_statements": [
+            {
+              "planningTime": "275.30ms",
+              "analysisTime": "405.97ms",
+              "physicalInputPositions": 9,
+              "physicalInputDataSize": "20789B",
+              "peakUserMemoryReservation": "532400B",
+              "spilledDataSize": "0B",
+              "totalCpuTime": "23.00ms",
+              "totalTasks": 17,
+              "totalDrivers": 73
+            }
+          ]
+        }
+      },
+      {
+        "engine": "trino",
+        "case": "forward_sum",
+        "count": 1,
+        "seed": 1,
+        "hops": 2,
+        "elapsed_ms": 3871,
+        "work": {
+          "duckdb_http": {
+            "posting_join": {
+              "connections": 1,
+              "get": 0,
+              "parquet_get": 0,
+              "manifest_get": 0,
+              "metadata_json_get": 0,
+              "other_get": 0,
+              "head": 7,
+              "response_body_bytes": 0,
+              "parquet_body_bytes": 0,
+              "metadata_body_bytes": 0,
+              "other_body_bytes": 0
+            },
+            "posting_seed": {
+              "connections": 1,
+              "get": 0,
+              "parquet_get": 0,
+              "manifest_get": 0,
+              "metadata_json_get": 0,
+              "other_get": 0,
+              "head": 1,
+              "response_body_bytes": 0,
+              "parquet_body_bytes": 0,
+              "metadata_body_bytes": 0,
+              "other_body_bytes": 0
+            }
+          },
+          "trino_statements": [
+            {
+              "planningTime": "178.84ms",
+              "analysisTime": "303.07ms",
+              "physicalInputPositions": 9,
+              "physicalInputDataSize": "20789B",
+              "peakUserMemoryReservation": "403064B",
+              "spilledDataSize": "0B",
+              "totalCpuTime": "24.00ms",
+              "totalTasks": 17,
+              "totalDrivers": 73
+            }
+          ]
+        }
+      },
+      {
+        "engine": "trino",
+        "case": "forward_raw",
+        "count": 1,
+        "seed": 1,
+        "hops": 2,
+        "elapsed_ms": 6068,
+        "work": {
+          "duckdb_http": {
+            "posting_join": {
+              "connections": 1,
+              "get": 0,
+              "parquet_get": 0,
+              "manifest_get": 0,
+              "metadata_json_get": 0,
+              "other_get": 0,
+              "head": 7,
+              "response_body_bytes": 0,
+              "parquet_body_bytes": 0,
+              "metadata_body_bytes": 0,
+              "other_body_bytes": 0
+            },
+            "posting_seed": {
+              "connections": 1,
+              "get": 0,
+              "parquet_get": 0,
+              "manifest_get": 0,
+              "metadata_json_get": 0,
+              "other_get": 0,
+              "head": 1,
+              "response_body_bytes": 0,
+              "parquet_body_bytes": 0,
+              "metadata_body_bytes": 0,
+              "other_body_bytes": 0
+            }
+          },
+          "trino_statements": [
+            {
+              "planningTime": "117.90ms",
+              "analysisTime": "396.60ms",
+              "physicalInputPositions": 12,
+              "physicalInputDataSize": "28923B",
+              "peakUserMemoryReservation": "796280B",
+              "spilledDataSize": "0B",
+              "totalCpuTime": "27.00ms",
+              "totalTasks": 18,
+              "totalDrivers": 78
+            },
+            {
+              "planningTime": "125.98ms",
+              "analysisTime": "396.87ms",
+              "physicalInputPositions": 12,
+              "physicalInputDataSize": "28923B",
+              "peakUserMemoryReservation": "268176B",
+              "spilledDataSize": "0B",
+              "totalCpuTime": "27.00ms",
+              "totalTasks": 18,
+              "totalDrivers": 85
+            },
+            {
+              "planningTime": "73.46ms",
+              "analysisTime": "601.72ms",
+              "physicalInputPositions": 12,
+              "physicalInputDataSize": "28923B",
+              "peakUserMemoryReservation": "267744B",
+              "spilledDataSize": "0B",
+              "totalCpuTime": "24.00ms",
+              "totalTasks": 18,
+              "totalDrivers": 81
+            }
+          ]
+        }
+      },
+      {
+        "engine": "trino",
+        "case": "empty",
+        "count": 0,
+        "seed": 1,
+        "hops": 2,
+        "elapsed_ms": 2787,
+        "work": {
+          "duckdb_http": {
+            "posting_join": {
+              "connections": 1,
+              "get": 0,
+              "parquet_get": 0,
+              "manifest_get": 0,
+              "metadata_json_get": 0,
+              "other_get": 0,
+              "head": 0,
+              "response_body_bytes": 0,
+              "parquet_body_bytes": 0,
+              "metadata_body_bytes": 0,
+              "other_body_bytes": 0
+            },
+            "posting_seed": {
+              "connections": 1,
+              "get": 0,
+              "parquet_get": 0,
+              "manifest_get": 0,
+              "metadata_json_get": 0,
+              "other_get": 0,
+              "head": 1,
+              "response_body_bytes": 0,
+              "parquet_body_bytes": 0,
+              "metadata_body_bytes": 0,
+              "other_body_bytes": 0
+            }
+          },
+          "trino_statements": [
+            {
+              "planningTime": "17.47ms",
+              "analysisTime": "196.84ms",
+              "physicalInputPositions": 0,
+              "physicalInputDataSize": "0B",
+              "peakUserMemoryReservation": "296B",
+              "spilledDataSize": "0B",
+              "totalCpuTime": "0.00ns",
+              "totalTasks": 1,
+              "totalDrivers": 3
+            }
+          ]
+        }
+      },
+      {
+        "engine": "trino",
+        "case": "reverse_array",
+        "count": 1,
+        "seed": 1,
+        "hops": 2,
+        "elapsed_ms": 3196,
+        "work": {
+          "duckdb_http": {
+            "posting_join": {
+              "connections": 1,
+              "get": 24,
+              "parquet_get": 24,
+              "manifest_get": 0,
+              "metadata_json_get": 0,
+              "other_get": 0,
+              "head": 7,
+              "response_body_bytes": 789264,
+              "parquet_body_bytes": 789264,
+              "metadata_body_bytes": 0,
+              "other_body_bytes": 0
+            },
+            "posting_seed": {
+              "connections": 1,
+              "get": 2,
+              "parquet_get": 2,
+              "manifest_get": 0,
+              "metadata_json_get": 0,
+              "other_get": 0,
+              "head": 1,
+              "response_body_bytes": 495496,
+              "parquet_body_bytes": 495496,
+              "metadata_body_bytes": 0,
+              "other_body_bytes": 0
+            }
+          },
+          "trino_statements": [
+            {
+              "planningTime": "86.41ms",
+              "analysisTime": "210.26ms",
+              "physicalInputPositions": 9,
+              "physicalInputDataSize": "20789B",
+              "peakUserMemoryReservation": "269280B",
+              "spilledDataSize": "0B",
+              "totalCpuTime": "20.00ms",
+              "totalTasks": 13,
+              "totalDrivers": 61
+            }
+          ]
+        }
+      }
+    ],
+    "whole_stack": {
+      "valid": true,
+      "elapsed_seconds": 71.062271333,
+      "bucket_observation_seconds": 71.103320625,
+      "samples": 37,
+      "sample_interval_seconds": 2,
+      "max_sample_gap_seconds": 2.003953833,
+      "sampling_wall_seconds": 0.19020279499999995,
+      "whole_stack_cpu_seconds": 148.569112,
+      "whole_stack_sampled_peak_bytes_including_cache": 4911448064,
+      "containers": {
+        "catalog-1": {
+          "container_id": "7a454baf029f84e27d76d79ff4d3700e79f5bb9b7d21b93a5241ae9faf940e83",
+          "image": "quay.io/lakekeeper/catalog:v0.14.0@sha256:de87eaca929f208ec0ea4594706d3d70cec50620b62fea07c17e18fdb1a4c592",
+          "cpu_limit": 0.5,
+          "memory_limit_bytes": 805306368,
+          "cpu_seconds": 3.323251,
+          "throttled_seconds": 0.02266,
+          "sampled_peak_bytes_including_cache": 43704320
+        },
+        "collections-trino-1": {
+          "container_id": "ee3a8222b0b6cc970d8eae0a04d9429eeeb23eb6e5e1ebc76796daebddde290b",
+          "image": "json-storage-query-decision:local",
+          "cpu_limit": 3,
+          "memory_limit_bytes": 6442450944,
+          "cpu_seconds": 59.85439,
+          "throttled_seconds": 9.238373,
+          "sampled_peak_bytes_including_cache": 397058048
+        },
+        "control-1": {
+          "container_id": "8cde6ee738796e85c6d8c96c9dc0cd5271fba5289544cfb5227189cf9881dd06",
+          "image": "count-capacity-postgres:local",
+          "cpu_limit": 0.5,
+          "memory_limit_bytes": 536870912,
+          "cpu_seconds": 35.598104,
+          "throttled_seconds": 275.697247,
+          "sampled_peak_bytes_including_cache": 529682432
+        },
+        "objects-1": {
+          "container_id": "94959f50988ef264493524449238b809b3b9770ae6616c4b021b6a606faddfd6",
+          "image": "minio/minio:RELEASE.2025-04-22T22-12-26Z",
+          "cpu_limit": 1,
+          "memory_limit_bytes": 536870912,
+          "cpu_seconds": 27.778349,
+          "throttled_seconds": 27.103018,
+          "sampled_peak_bytes_including_cache": 536739840
+        },
+        "trino-1": {
+          "container_id": "c1b9c50b70d4279d41e78aee0206f9db24873f8a0c793fa869ed812384d1c606",
+          "image": "json-storage-trino-capacity-coordinator:483",
+          "cpu_limit": 1,
+          "memory_limit_bytes": 2147483648,
+          "cpu_seconds": 13.471622,
+          "throttled_seconds": 2.219145,
+          "sampled_peak_bytes_including_cache": 1590648832
+        },
+        "trino-worker-1": {
+          "container_id": "353d20f81027d963e614776cba1ce15f5c4d0af58879a77b8778dce641a2b328",
+          "image": "json-storage-trino-capacity-worker:483",
+          "cpu_limit": 1,
+          "memory_limit_bytes": 2147483648,
+          "cpu_seconds": 4.817856,
+          "throttled_seconds": 0.446937,
+          "sampled_peak_bytes_including_cache": 933556224
+        },
+        "trino-worker-2": {
+          "container_id": "75a7f59a656cf061b63e632b2fd854ff1518dbe61c9049bd08d170806eca516e",
+          "image": "json-storage-trino-capacity-worker:483",
+          "cpu_limit": 1,
+          "memory_limit_bytes": 2147483648,
+          "cpu_seconds": 3.72554,
+          "throttled_seconds": 0.046319,
+          "sampled_peak_bytes_including_cache": 923258880
+        }
+      },
+      "minio_s3_counter_deltas": {
+        "minio_api_requests_total{name=\"AbortMultipartUpload\",server=\"127.0.0.1:9000\",type=\"s3\"}": 0,
+        "minio_api_requests_total{name=\"CompleteMultipartUpload\",server=\"127.0.0.1:9000\",type=\"s3\"}": 0,
+        "minio_api_requests_total{name=\"DeleteBucket\",server=\"127.0.0.1:9000\",type=\"s3\"}": 0,
+        "minio_api_requests_total{name=\"DeleteBucketPolicy\",server=\"127.0.0.1:9000\",type=\"s3\"}": 0,
+        "minio_api_requests_total{name=\"DeleteMultipleObjects\",server=\"127.0.0.1:9000\",type=\"s3\"}": 29,
+        "minio_api_requests_total{name=\"DeleteObject\",server=\"127.0.0.1:9000\",type=\"s3\"}": 2,
+        "minio_api_requests_total{name=\"GetBucketLocation\",server=\"127.0.0.1:9000\",type=\"s3\"}": 0,
+        "minio_api_requests_total{name=\"GetBucketVersioning\",server=\"127.0.0.1:9000\",type=\"s3\"}": 0,
+        "minio_api_requests_total{name=\"GetObject\",server=\"127.0.0.1:9000\",type=\"s3\"}": 3662,
+        "minio_api_requests_total{name=\"HeadBucket\",server=\"127.0.0.1:9000\",type=\"s3\"}": 0,
+        "minio_api_requests_total{name=\"HeadObject\",server=\"127.0.0.1:9000\",type=\"s3\"}": 668,
+        "minio_api_requests_total{name=\"ListMultipartUploads\",server=\"127.0.0.1:9000\",type=\"s3\"}": 0,
+        "minio_api_requests_total{name=\"ListObjectVersions\",server=\"127.0.0.1:9000\",type=\"s3\"}": 0,
+        "minio_api_requests_total{name=\"ListObjectsV2\",server=\"127.0.0.1:9000\",type=\"s3\"}": 105,
+        "minio_api_requests_total{name=\"NewMultipartUpload\",server=\"127.0.0.1:9000\",type=\"s3\"}": 0,
+        "minio_api_requests_total{name=\"PutBucket\",server=\"127.0.0.1:9000\",type=\"s3\"}": 2,
+        "minio_api_requests_total{name=\"PutBucketPolicy\",server=\"127.0.0.1:9000\",type=\"s3\"}": 0,
+        "minio_api_requests_total{name=\"PutBucketVersioning\",server=\"127.0.0.1:9000\",type=\"s3\"}": 0,
+        "minio_api_requests_total{name=\"PutObject\",server=\"127.0.0.1:9000\",type=\"s3\"}": 407,
+        "minio_api_requests_total{name=\"PutObjectPart\",server=\"127.0.0.1:9000\",type=\"s3\"}": 0,
+        "minio_api_requests_traffic_received_bytes{server=\"127.0.0.1:9000\",type=\"s3\"}": 6756592,
+        "minio_api_requests_traffic_sent_bytes{server=\"127.0.0.1:9000\",type=\"s3\"}": 22236639
+      }
+    },
+    "limitation": "Evolving shared warehouse, not matched to later table cuts. Compilation may overlap; no latency/CPU improvement claim."
+  },
+  "first_deployed_attempt": {
+    "result": "FAIL indexed-hop qualification, not an incorrect answer",
+    "fully_accounted_cases": 5,
+    "additional_correct_trino_count_before_failure": 1,
+    "failed_case": "trino/forward_count",
+    "seed_admitted": 1,
+    "join_attempted": 2,
+    "join_admitted": 1,
+    "seed_lookup_ns": 403559865,
+    "reason": "Second hop not admitted within bounded lookup path; exact fallback response passed correctness checks. Original assertion stopped before emitting this case's metrics. The evidence does not isolate timeout versus other unavailable-evidence fallback; do not infer an exact cause or unrecorded hop bytes.",
+    "measurements": [
+      {
+        "engine": "duckdb",
+        "case": "forward_count",
+        "count": 1,
+        "seed": 1,
+        "hops": 2,
+        "elapsed_ms": 1902,
+        "work": {
+          "duckdb_http": {
+            "execution": {
+              "connections": 1,
+              "get": 2,
+              "parquet_get": 2,
+              "manifest_get": 0,
+              "metadata_json_get": 0,
+              "other_get": 0,
+              "head": 6,
+              "response_body_bytes": 6328,
+              "parquet_body_bytes": 6328,
+              "metadata_body_bytes": 0,
+              "other_body_bytes": 0
+            },
+            "posting_join": {
+              "connections": 1,
+              "get": 123,
+              "parquet_get": 69,
+              "manifest_get": 52,
+              "metadata_json_get": 2,
+              "other_get": 0,
+              "head": 6,
+              "response_body_bytes": 469833,
+              "parquet_body_bytes": 231723,
+              "metadata_body_bytes": 238110,
+              "other_body_bytes": 0
+            },
+            "posting_seed": {
+              "connections": 1,
+              "get": 41,
+              "parquet_get": 21,
+              "manifest_get": 19,
+              "metadata_json_get": 1,
+              "other_get": 0,
+              "head": 1,
+              "response_body_bytes": 374289,
+              "parquet_body_bytes": 295711,
+              "metadata_body_bytes": 78578,
+              "other_body_bytes": 0
+            }
+          }
+        }
+      },
+      {
+        "engine": "duckdb",
+        "case": "forward_sum",
+        "count": 1,
+        "seed": 1,
+        "hops": 2,
+        "elapsed_ms": 1305,
+        "work": {
+          "duckdb_http": {
+            "execution": {
+              "connections": 1,
+              "get": 0,
+              "parquet_get": 0,
+              "manifest_get": 0,
+              "metadata_json_get": 0,
+              "other_get": 0,
+              "head": 6,
+              "response_body_bytes": 0,
+              "parquet_body_bytes": 0,
+              "metadata_body_bytes": 0,
+              "other_body_bytes": 0
+            },
+            "posting_join": {
+              "connections": 1,
+              "get": 0,
+              "parquet_get": 0,
+              "manifest_get": 0,
+              "metadata_json_get": 0,
+              "other_get": 0,
+              "head": 6,
+              "response_body_bytes": 0,
+              "parquet_body_bytes": 0,
+              "metadata_body_bytes": 0,
+              "other_body_bytes": 0
+            },
+            "posting_seed": {
+              "connections": 1,
+              "get": 0,
+              "parquet_get": 0,
+              "manifest_get": 0,
+              "metadata_json_get": 0,
+              "other_get": 0,
+              "head": 1,
+              "response_body_bytes": 0,
+              "parquet_body_bytes": 0,
+              "metadata_body_bytes": 0,
+              "other_body_bytes": 0
+            }
+          }
+        }
+      },
+      {
+        "engine": "duckdb",
+        "case": "forward_raw",
+        "count": 1,
+        "seed": 1,
+        "hops": 2,
+        "elapsed_ms": 1698,
+        "work": {
+          "duckdb_http": {
+            "execution": {
+              "connections": 1,
+              "get": 0,
+              "parquet_get": 0,
+              "manifest_get": 0,
+              "metadata_json_get": 0,
+              "other_get": 0,
+              "head": 7,
+              "response_body_bytes": 0,
+              "parquet_body_bytes": 0,
+              "metadata_body_bytes": 0,
+              "other_body_bytes": 0
+            },
+            "posting_join": {
+              "connections": 1,
+              "get": 0,
+              "parquet_get": 0,
+              "manifest_get": 0,
+              "metadata_json_get": 0,
+              "other_get": 0,
+              "head": 6,
+              "response_body_bytes": 0,
+              "parquet_body_bytes": 0,
+              "metadata_body_bytes": 0,
+              "other_body_bytes": 0
+            },
+            "posting_seed": {
+              "connections": 1,
+              "get": 0,
+              "parquet_get": 0,
+              "manifest_get": 0,
+              "metadata_json_get": 0,
+              "other_get": 0,
+              "head": 1,
+              "response_body_bytes": 0,
+              "parquet_body_bytes": 0,
+              "metadata_body_bytes": 0,
+              "other_body_bytes": 0
+            }
+          }
+        }
+      },
+      {
+        "engine": "duckdb",
+        "case": "empty",
+        "count": 0,
+        "seed": 1,
+        "hops": 2,
+        "elapsed_ms": 414,
+        "work": {
+          "duckdb_http": {
+            "execution": {
+              "connections": 1,
+              "get": 0,
+              "parquet_get": 0,
+              "manifest_get": 0,
+              "metadata_json_get": 0,
+              "other_get": 0,
+              "head": 6,
+              "response_body_bytes": 0,
+              "parquet_body_bytes": 0,
+              "metadata_body_bytes": 0,
+              "other_body_bytes": 0
+            },
+            "posting_join": {
+              "connections": 1,
+              "get": 0,
+              "parquet_get": 0,
+              "manifest_get": 0,
+              "metadata_json_get": 0,
+              "other_get": 0,
+              "head": 0,
+              "response_body_bytes": 0,
+              "parquet_body_bytes": 0,
+              "metadata_body_bytes": 0,
+              "other_body_bytes": 0
+            },
+            "posting_seed": {
+              "connections": 1,
+              "get": 0,
+              "parquet_get": 0,
+              "manifest_get": 0,
+              "metadata_json_get": 0,
+              "other_get": 0,
+              "head": 1,
+              "response_body_bytes": 0,
+              "parquet_body_bytes": 0,
+              "metadata_body_bytes": 0,
+              "other_body_bytes": 0
+            }
+          }
+        }
+      },
+      {
+        "engine": "duckdb",
+        "case": "reverse_array",
+        "count": 1,
+        "seed": 1,
+        "hops": 2,
+        "elapsed_ms": 1789,
+        "work": {
+          "duckdb_http": {
+            "execution": {
+              "connections": 1,
+              "get": 0,
+              "parquet_get": 0,
+              "manifest_get": 0,
+              "metadata_json_get": 0,
+              "other_get": 0,
+              "head": 6,
+              "response_body_bytes": 0,
+              "parquet_body_bytes": 0,
+              "metadata_body_bytes": 0,
+              "other_body_bytes": 0
+            },
+            "posting_join": {
+              "connections": 1,
+              "get": 21,
+              "parquet_get": 21,
+              "manifest_get": 0,
+              "metadata_json_get": 0,
+              "other_get": 0,
+              "head": 6,
+              "response_body_bytes": 547758,
+              "parquet_body_bytes": 547758,
+              "metadata_body_bytes": 0,
+              "other_body_bytes": 0
+            },
+            "posting_seed": {
+              "connections": 1,
+              "get": 1,
+              "parquet_get": 1,
+              "manifest_get": 0,
+              "metadata_json_get": 0,
+              "other_get": 0,
+              "head": 1,
+              "response_body_bytes": 247736,
+              "parquet_body_bytes": 247736,
+              "metadata_body_bytes": 0,
+              "other_body_bytes": 0
+            }
+          }
+        }
+      }
+    ],
+    "whole_stack": {
+      "valid": true,
+      "elapsed_seconds": 59.173539708,
+      "bucket_observation_seconds": 59.204714917,
+      "samples": 31,
+      "sample_interval_seconds": 2,
+      "max_sample_gap_seconds": 2.004246208,
+      "sampling_wall_seconds": 0.16170762599999997,
+      "whole_stack_cpu_seconds": 127.343829,
+      "whole_stack_sampled_peak_bytes_including_cache": 4710035456,
+      "containers": {
+        "catalog-1": {
+          "container_id": "7a454baf029f84e27d76d79ff4d3700e79f5bb9b7d21b93a5241ae9faf940e83",
+          "image": "quay.io/lakekeeper/catalog:v0.14.0@sha256:de87eaca929f208ec0ea4594706d3d70cec50620b62fea07c17e18fdb1a4c592",
+          "cpu_limit": 0.5,
+          "memory_limit_bytes": 805306368,
+          "cpu_seconds": 2.982301,
+          "throttled_seconds": 0,
+          "sampled_peak_bytes_including_cache": 40890368
+        },
+        "collections-trino-1": {
+          "container_id": "5f031677b725912729805280c44b9c0018bd70f9c015b1d9a291b5c3a279dec6",
+          "image": "json-storage-query-decision:local",
+          "cpu_limit": 3,
+          "memory_limit_bytes": 6442450944,
+          "cpu_seconds": 49.399967,
+          "throttled_seconds": 7.272868,
+          "sampled_peak_bytes_including_cache": 159862784
+        },
+        "control-1": {
+          "container_id": "8cde6ee738796e85c6d8c96c9dc0cd5271fba5289544cfb5227189cf9881dd06",
+          "image": "count-capacity-postgres:local",
+          "cpu_limit": 0.5,
+          "memory_limit_bytes": 536870912,
+          "cpu_seconds": 29.720191,
+          "throttled_seconds": 227.535862,
+          "sampled_peak_bytes_including_cache": 529756160
+        },
+        "objects-1": {
+          "container_id": "94959f50988ef264493524449238b809b3b9770ae6616c4b021b6a606faddfd6",
+          "image": "minio/minio:RELEASE.2025-04-22T22-12-26Z",
+          "cpu_limit": 1,
+          "memory_limit_bytes": 536870912,
+          "cpu_seconds": 28.284036,
+          "throttled_seconds": 34.787045,
+          "sampled_peak_bytes_including_cache": 536850432
+        },
+        "trino-1": {
+          "container_id": "c1b9c50b70d4279d41e78aee0206f9db24873f8a0c793fa869ed812384d1c606",
+          "image": "json-storage-trino-capacity-coordinator:483",
+          "cpu_limit": 1,
+          "memory_limit_bytes": 2147483648,
+          "cpu_seconds": 10.563041,
+          "throttled_seconds": 1.213135,
+          "sampled_peak_bytes_including_cache": 1603575808
+        },
+        "trino-worker-1": {
+          "container_id": "353d20f81027d963e614776cba1ce15f5c4d0af58879a77b8778dce641a2b328",
+          "image": "json-storage-trino-capacity-worker:483",
+          "cpu_limit": 1,
+          "memory_limit_bytes": 2147483648,
+          "cpu_seconds": 3.214902,
+          "throttled_seconds": 0.131192,
+          "sampled_peak_bytes_including_cache": 931045376
+        },
+        "trino-worker-2": {
+          "container_id": "75a7f59a656cf061b63e632b2fd854ff1518dbe61c9049bd08d170806eca516e",
+          "image": "json-storage-trino-capacity-worker:483",
+          "cpu_limit": 1,
+          "memory_limit_bytes": 2147483648,
+          "cpu_seconds": 3.179391,
+          "throttled_seconds": 0.114505,
+          "sampled_peak_bytes_including_cache": 922124288
+        }
+      },
+      "minio_s3_counter_deltas": {
+        "minio_api_requests_total{name=\"AbortMultipartUpload\",server=\"127.0.0.1:9000\",type=\"s3\"}": 0,
+        "minio_api_requests_total{name=\"CompleteMultipartUpload\",server=\"127.0.0.1:9000\",type=\"s3\"}": 0,
+        "minio_api_requests_total{name=\"DeleteBucket\",server=\"127.0.0.1:9000\",type=\"s3\"}": 0,
+        "minio_api_requests_total{name=\"DeleteBucketPolicy\",server=\"127.0.0.1:9000\",type=\"s3\"}": 0,
+        "minio_api_requests_total{name=\"DeleteMultipleObjects\",server=\"127.0.0.1:9000\",type=\"s3\"}": 19,
+        "minio_api_requests_total{name=\"DeleteObject\",server=\"127.0.0.1:9000\",type=\"s3\"}": 2,
+        "minio_api_requests_total{name=\"GetBucketLocation\",server=\"127.0.0.1:9000\",type=\"s3\"}": 0,
+        "minio_api_requests_total{name=\"GetBucketVersioning\",server=\"127.0.0.1:9000\",type=\"s3\"}": 4,
+        "minio_api_requests_total{name=\"GetObject\",server=\"127.0.0.1:9000\",type=\"s3\"}": 4921,
+        "minio_api_requests_total{name=\"HeadBucket\",server=\"127.0.0.1:9000\",type=\"s3\"}": 0,
+        "minio_api_requests_total{name=\"HeadObject\",server=\"127.0.0.1:9000\",type=\"s3\"}": 742,
+        "minio_api_requests_total{name=\"ListMultipartUploads\",server=\"127.0.0.1:9000\",type=\"s3\"}": 0,
+        "minio_api_requests_total{name=\"ListObjectVersions\",server=\"127.0.0.1:9000\",type=\"s3\"}": 0,
+        "minio_api_requests_total{name=\"ListObjectsV2\",server=\"127.0.0.1:9000\",type=\"s3\"}": 99,
+        "minio_api_requests_total{name=\"NewMultipartUpload\",server=\"127.0.0.1:9000\",type=\"s3\"}": 0,
+        "minio_api_requests_total{name=\"PutBucket\",server=\"127.0.0.1:9000\",type=\"s3\"}": 2,
+        "minio_api_requests_total{name=\"PutBucketPolicy\",server=\"127.0.0.1:9000\",type=\"s3\"}": 0,
+        "minio_api_requests_total{name=\"PutBucketVersioning\",server=\"127.0.0.1:9000\",type=\"s3\"}": 0,
+        "minio_api_requests_total{name=\"PutObject\",server=\"127.0.0.1:9000\",type=\"s3\"}": 459,
+        "minio_api_requests_total{name=\"PutObjectPart\",server=\"127.0.0.1:9000\",type=\"s3\"}": 0,
+        "minio_api_requests_traffic_received_bytes{server=\"127.0.0.1:9000\",type=\"s3\"}": 7738654,
+        "minio_api_requests_traffic_sent_bytes{server=\"127.0.0.1:9000\",type=\"s3\"}": 45975072
+      }
+    }
+  },
+  "recheck": {
+    "result": "PASS",
+    "exact_cases": 10,
+    "seed_per_case": 1,
+    "hops_per_case": 2,
+    "measurements": [
+      {
+        "engine": "duckdb",
+        "case": "forward_count",
+        "count": 1,
+        "seed": 1,
+        "hops": 2,
+        "elapsed_ms": 921,
+        "work": {
+          "duckdb_http": {
+            "execution": {
+              "connections": 1,
+              "get": 2,
+              "parquet_get": 2,
+              "manifest_get": 0,
+              "metadata_json_get": 0,
+              "other_get": 0,
+              "head": 8,
+              "response_body_bytes": 6328,
+              "parquet_body_bytes": 6328,
+              "metadata_body_bytes": 0,
+              "other_body_bytes": 0
+            },
+            "posting_join": {
+              "connections": 1,
+              "get": 92,
+              "parquet_get": 56,
+              "manifest_get": 34,
+              "metadata_json_get": 2,
+              "other_get": 0,
+              "head": 8,
+              "response_body_bytes": 324573,
+              "parquet_body_bytes": 157280,
+              "metadata_body_bytes": 167293,
+              "other_body_bytes": 0
+            },
+            "posting_seed": {
+              "connections": 1,
+              "get": 62,
+              "parquet_get": 30,
+              "manifest_get": 31,
+              "metadata_json_get": 1,
+              "other_get": 0,
+              "head": 1,
+              "response_body_bytes": 428506,
+              "parquet_body_bytes": 295341,
+              "metadata_body_bytes": 133165,
+              "other_body_bytes": 0
+            }
+          }
+        }
+      },
+      {
+        "engine": "duckdb",
+        "case": "forward_sum",
+        "count": 1,
+        "seed": 1,
+        "hops": 2,
+        "elapsed_ms": 1475,
+        "work": {
+          "duckdb_http": {
+            "execution": {
+              "connections": 1,
+              "get": 0,
+              "parquet_get": 0,
+              "manifest_get": 0,
+              "metadata_json_get": 0,
+              "other_get": 0,
+              "head": 8,
+              "response_body_bytes": 0,
+              "parquet_body_bytes": 0,
+              "metadata_body_bytes": 0,
+              "other_body_bytes": 0
+            },
+            "posting_join": {
+              "connections": 1,
+              "get": 0,
+              "parquet_get": 0,
+              "manifest_get": 0,
+              "metadata_json_get": 0,
+              "other_get": 0,
+              "head": 8,
+              "response_body_bytes": 0,
+              "parquet_body_bytes": 0,
+              "metadata_body_bytes": 0,
+              "other_body_bytes": 0
+            },
+            "posting_seed": {
+              "connections": 1,
+              "get": 0,
+              "parquet_get": 0,
+              "manifest_get": 0,
+              "metadata_json_get": 0,
+              "other_get": 0,
+              "head": 1,
+              "response_body_bytes": 0,
+              "parquet_body_bytes": 0,
+              "metadata_body_bytes": 0,
+              "other_body_bytes": 0
+            }
+          }
+        }
+      },
+      {
+        "engine": "duckdb",
+        "case": "forward_raw",
+        "count": 1,
+        "seed": 1,
+        "hops": 2,
+        "elapsed_ms": 1501,
+        "work": {
+          "duckdb_http": {
+            "execution": {
+              "connections": 1,
+              "get": 0,
+              "parquet_get": 0,
+              "manifest_get": 0,
+              "metadata_json_get": 0,
+              "other_get": 0,
+              "head": 9,
+              "response_body_bytes": 0,
+              "parquet_body_bytes": 0,
+              "metadata_body_bytes": 0,
+              "other_body_bytes": 0
+            },
+            "posting_join": {
+              "connections": 1,
+              "get": 0,
+              "parquet_get": 0,
+              "manifest_get": 0,
+              "metadata_json_get": 0,
+              "other_get": 0,
+              "head": 8,
+              "response_body_bytes": 0,
+              "parquet_body_bytes": 0,
+              "metadata_body_bytes": 0,
+              "other_body_bytes": 0
+            },
+            "posting_seed": {
+              "connections": 1,
+              "get": 0,
+              "parquet_get": 0,
+              "manifest_get": 0,
+              "metadata_json_get": 0,
+              "other_get": 0,
+              "head": 1,
+              "response_body_bytes": 0,
+              "parquet_body_bytes": 0,
+              "metadata_body_bytes": 0,
+              "other_body_bytes": 0
+            }
+          }
+        }
+      },
+      {
+        "engine": "duckdb",
+        "case": "empty",
+        "count": 0,
+        "seed": 1,
+        "hops": 2,
+        "elapsed_ms": 998,
+        "work": {
+          "duckdb_http": {
+            "execution": {
+              "connections": 1,
+              "get": 0,
+              "parquet_get": 0,
+              "manifest_get": 0,
+              "metadata_json_get": 0,
+              "other_get": 0,
+              "head": 6,
+              "response_body_bytes": 0,
+              "parquet_body_bytes": 0,
+              "metadata_body_bytes": 0,
+              "other_body_bytes": 0
+            },
+            "posting_join": {
+              "connections": 1,
+              "get": 0,
+              "parquet_get": 0,
+              "manifest_get": 0,
+              "metadata_json_get": 0,
+              "other_get": 0,
+              "head": 0,
+              "response_body_bytes": 0,
+              "parquet_body_bytes": 0,
+              "metadata_body_bytes": 0,
+              "other_body_bytes": 0
+            },
+            "posting_seed": {
+              "connections": 1,
+              "get": 0,
+              "parquet_get": 0,
+              "manifest_get": 0,
+              "metadata_json_get": 0,
+              "other_get": 0,
+              "head": 1,
+              "response_body_bytes": 0,
+              "parquet_body_bytes": 0,
+              "metadata_body_bytes": 0,
+              "other_body_bytes": 0
+            }
+          }
+        }
+      },
+      {
+        "engine": "duckdb",
+        "case": "reverse_array",
+        "count": 1,
+        "seed": 1,
+        "hops": 2,
+        "elapsed_ms": 1438,
+        "work": {
+          "duckdb_http": {
+            "execution": {
+              "connections": 1,
+              "get": 0,
+              "parquet_get": 0,
+              "manifest_get": 0,
+              "metadata_json_get": 0,
+              "other_get": 0,
+              "head": 8,
+              "response_body_bytes": 0,
+              "parquet_body_bytes": 0,
+              "metadata_body_bytes": 0,
+              "other_body_bytes": 0
+            },
+            "posting_join": {
+              "connections": 1,
+              "get": 23,
+              "parquet_get": 23,
+              "manifest_get": 0,
+              "metadata_json_get": 0,
+              "other_get": 0,
+              "head": 7,
+              "response_body_bytes": 554438,
+              "parquet_body_bytes": 554438,
+              "metadata_body_bytes": 0,
+              "other_body_bytes": 0
+            },
+            "posting_seed": {
+              "connections": 1,
+              "get": 1,
+              "parquet_get": 1,
+              "manifest_get": 0,
+              "metadata_json_get": 0,
+              "other_get": 0,
+              "head": 1,
+              "response_body_bytes": 247736,
+              "parquet_body_bytes": 247736,
+              "metadata_body_bytes": 0,
+              "other_body_bytes": 0
+            }
+          }
+        }
+      },
+      {
+        "engine": "trino",
+        "case": "forward_count",
+        "count": 1,
+        "seed": 1,
+        "hops": 2,
+        "elapsed_ms": 3820,
+        "work": {
+          "duckdb_http": {
+            "posting_join": {
+              "connections": 1,
+              "get": 78,
+              "parquet_get": 49,
+              "manifest_get": 28,
+              "metadata_json_get": 1,
+              "other_get": 0,
+              "head": 8,
+              "response_body_bytes": 328850,
+              "parquet_body_bytes": 189411,
+              "metadata_body_bytes": 139439,
+              "other_body_bytes": 0
+            },
+            "posting_seed": {
+              "connections": 1,
+              "get": 23,
+              "parquet_get": 12,
+              "manifest_get": 10,
+              "metadata_json_get": 1,
+              "other_get": 0,
+              "head": 1,
+              "response_body_bytes": 311035,
+              "parquet_body_bytes": 268322,
+              "metadata_body_bytes": 42713,
+              "other_body_bytes": 0
+            }
+          },
+          "trino_statements": [
+            {
+              "planningTime": "103.68ms",
+              "analysisTime": "292.78ms",
+              "physicalInputPositions": 6,
+              "physicalInputDataSize": "20069B",
+              "peakUserMemoryReservation": "1582768B",
+              "spilledDataSize": "0B",
+              "totalCpuTime": "19.00ms",
+              "totalTasks": 17,
+              "totalDrivers": 73
+            }
+          ]
+        }
+      },
+      {
+        "engine": "trino",
+        "case": "forward_sum",
+        "count": 1,
+        "seed": 1,
+        "hops": 2,
+        "elapsed_ms": 4049,
+        "work": {
+          "duckdb_http": {
+            "posting_join": {
+              "connections": 1,
+              "get": 0,
+              "parquet_get": 0,
+              "manifest_get": 0,
+              "metadata_json_get": 0,
+              "other_get": 0,
+              "head": 8,
+              "response_body_bytes": 0,
+              "parquet_body_bytes": 0,
+              "metadata_body_bytes": 0,
+              "other_body_bytes": 0
+            },
+            "posting_seed": {
+              "connections": 1,
+              "get": 0,
+              "parquet_get": 0,
+              "manifest_get": 0,
+              "metadata_json_get": 0,
+              "other_get": 0,
+              "head": 1,
+              "response_body_bytes": 0,
+              "parquet_body_bytes": 0,
+              "metadata_body_bytes": 0,
+              "other_body_bytes": 0
+            }
+          },
+          "trino_statements": [
+            {
+              "planningTime": "170.31ms",
+              "analysisTime": "302.16ms",
+              "physicalInputPositions": 6,
+              "physicalInputDataSize": "20069B",
+              "peakUserMemoryReservation": "531360B",
+              "spilledDataSize": "0B",
+              "totalCpuTime": "20.00ms",
+              "totalTasks": 17,
+              "totalDrivers": 73
+            }
+          ]
+        }
+      },
+      {
+        "engine": "trino",
+        "case": "forward_raw",
+        "count": 1,
+        "seed": 1,
+        "hops": 2,
+        "elapsed_ms": 5174,
+        "work": {
+          "duckdb_http": {
+            "posting_join": {
+              "connections": 1,
+              "get": 0,
+              "parquet_get": 0,
+              "manifest_get": 0,
+              "metadata_json_get": 0,
+              "other_get": 0,
+              "head": 8,
+              "response_body_bytes": 0,
+              "parquet_body_bytes": 0,
+              "metadata_body_bytes": 0,
+              "other_body_bytes": 0
+            },
+            "posting_seed": {
+              "connections": 1,
+              "get": 0,
+              "parquet_get": 0,
+              "manifest_get": 0,
+              "metadata_json_get": 0,
+              "other_get": 0,
+              "head": 1,
+              "response_body_bytes": 0,
+              "parquet_body_bytes": 0,
+              "metadata_body_bytes": 0,
+              "other_body_bytes": 0
+            }
+          },
+          "trino_statements": [
+            {
+              "planningTime": "89.55ms",
+              "analysisTime": "506.68ms",
+              "physicalInputPositions": 8,
+              "physicalInputDataSize": "28004B",
+              "peakUserMemoryReservation": "537992B",
+              "spilledDataSize": "0B",
+              "totalCpuTime": "23.00ms",
+              "totalTasks": 18,
+              "totalDrivers": 78
+            },
+            {
+              "planningTime": "200.74ms",
+              "analysisTime": "399.47ms",
+              "physicalInputPositions": 8,
+              "physicalInputDataSize": "28004B",
+              "peakUserMemoryReservation": "1187952B",
+              "spilledDataSize": "0B",
+              "totalCpuTime": "21.00ms",
+              "totalTasks": 18,
+              "totalDrivers": 85
+            },
+            {
+              "planningTime": "171.02ms",
+              "analysisTime": "397.96ms",
+              "physicalInputPositions": 8,
+              "physicalInputDataSize": "28004B",
+              "peakUserMemoryReservation": "529072B",
+              "spilledDataSize": "0B",
+              "totalCpuTime": "20.00ms",
+              "totalTasks": 18,
+              "totalDrivers": 81
+            }
+          ]
+        }
+      },
+      {
+        "engine": "trino",
+        "case": "empty",
+        "count": 0,
+        "seed": 1,
+        "hops": 2,
+        "elapsed_ms": 2709,
+        "work": {
+          "duckdb_http": {
+            "posting_join": {
+              "connections": 1,
+              "get": 0,
+              "parquet_get": 0,
+              "manifest_get": 0,
+              "metadata_json_get": 0,
+              "other_get": 0,
+              "head": 0,
+              "response_body_bytes": 0,
+              "parquet_body_bytes": 0,
+              "metadata_body_bytes": 0,
+              "other_body_bytes": 0
+            },
+            "posting_seed": {
+              "connections": 1,
+              "get": 0,
+              "parquet_get": 0,
+              "manifest_get": 0,
+              "metadata_json_get": 0,
+              "other_get": 0,
+              "head": 1,
+              "response_body_bytes": 0,
+              "parquet_body_bytes": 0,
+              "metadata_body_bytes": 0,
+              "other_body_bytes": 0
+            }
+          },
+          "trino_statements": [
+            {
+              "planningTime": "14.93ms",
+              "analysisTime": "298.16ms",
+              "physicalInputPositions": 0,
+              "physicalInputDataSize": "0B",
+              "peakUserMemoryReservation": "296B",
+              "spilledDataSize": "0B",
+              "totalCpuTime": "0.00ns",
+              "totalTasks": 1,
+              "totalDrivers": 3
+            }
+          ]
+        }
+      },
+      {
+        "engine": "trino",
+        "case": "reverse_array",
+        "count": 1,
+        "seed": 1,
+        "hops": 2,
+        "elapsed_ms": 4091,
+        "work": {
+          "duckdb_http": {
+            "posting_join": {
+              "connections": 1,
+              "get": 14,
+              "parquet_get": 14,
+              "manifest_get": 0,
+              "metadata_json_get": 0,
+              "other_get": 0,
+              "head": 8,
+              "response_body_bytes": 265128,
+              "parquet_body_bytes": 265128,
+              "metadata_body_bytes": 0,
+              "other_body_bytes": 0
+            },
+            "posting_seed": {
+              "connections": 1,
+              "get": 1,
+              "parquet_get": 1,
+              "manifest_get": 0,
+              "metadata_json_get": 0,
+              "other_get": 0,
+              "head": 1,
+              "response_body_bytes": 247736,
+              "parquet_body_bytes": 247736,
+              "metadata_body_bytes": 0,
+              "other_body_bytes": 0
+            }
+          },
+          "trino_statements": [
+            {
+              "planningTime": "94.33ms",
+              "analysisTime": "305.08ms",
+              "physicalInputPositions": 7,
+              "physicalInputDataSize": "31809B",
+              "peakUserMemoryReservation": "273008B",
+              "spilledDataSize": "0B",
+              "totalCpuTime": "22.00ms",
+              "totalTasks": 15,
+              "totalDrivers": 63
+            }
+          ]
+        }
+      }
+    ],
+    "whole_stack": {
+      "valid": true,
+      "elapsed_seconds": 76.111167333,
+      "bucket_observation_seconds": 76.151160458,
+      "samples": 40,
+      "sample_interval_seconds": 2,
+      "max_sample_gap_seconds": 2.003988917,
+      "sampling_wall_seconds": 0.154968538,
+      "whole_stack_cpu_seconds": 138.22615399999998,
+      "whole_stack_sampled_peak_bytes_including_cache": 4720648192,
+      "containers": {
+        "catalog-1": {
+          "container_id": "7a454baf029f84e27d76d79ff4d3700e79f5bb9b7d21b93a5241ae9faf940e83",
+          "image": "quay.io/lakekeeper/catalog:v0.14.0@sha256:de87eaca929f208ec0ea4594706d3d70cec50620b62fea07c17e18fdb1a4c592",
+          "cpu_limit": 0.5,
+          "memory_limit_bytes": 805306368,
+          "cpu_seconds": 3.656325,
+          "throttled_seconds": 0,
+          "sampled_peak_bytes_including_cache": 42762240
+        },
+        "collections-trino-1": {
+          "container_id": "a19502bf9649e704cc65844251895e0c384aa46da3231d5965b16061c70f9348",
+          "image": "json-storage-query-decision:local",
+          "cpu_limit": 3,
+          "memory_limit_bytes": 6442450944,
+          "cpu_seconds": 50.875101,
+          "throttled_seconds": 9.828807,
+          "sampled_peak_bytes_including_cache": 178200576
+        },
+        "control-1": {
+          "container_id": "8cde6ee738796e85c6d8c96c9dc0cd5271fba5289544cfb5227189cf9881dd06",
+          "image": "count-capacity-postgres:local",
+          "cpu_limit": 0.5,
+          "memory_limit_bytes": 536870912,
+          "cpu_seconds": 38.110555,
+          "throttled_seconds": 304.458073,
+          "sampled_peak_bytes_including_cache": 536485888
+        },
+        "objects-1": {
+          "container_id": "94959f50988ef264493524449238b809b3b9770ae6616c4b021b6a606faddfd6",
+          "image": "minio/minio:RELEASE.2025-04-22T22-12-26Z",
+          "cpu_limit": 1,
+          "memory_limit_bytes": 536870912,
+          "cpu_seconds": 22.655761,
+          "throttled_seconds": 16.622489,
+          "sampled_peak_bytes_including_cache": 536367104
+        },
+        "trino-1": {
+          "container_id": "c1b9c50b70d4279d41e78aee0206f9db24873f8a0c793fa869ed812384d1c606",
+          "image": "json-storage-trino-capacity-coordinator:483",
+          "cpu_limit": 1,
+          "memory_limit_bytes": 2147483648,
+          "cpu_seconds": 14.22873,
+          "throttled_seconds": 4.526676,
+          "sampled_peak_bytes_including_cache": 1608073216
+        },
+        "trino-worker-1": {
+          "container_id": "353d20f81027d963e614776cba1ce15f5c4d0af58879a77b8778dce641a2b328",
+          "image": "json-storage-trino-capacity-worker:483",
+          "cpu_limit": 1,
+          "memory_limit_bytes": 2147483648,
+          "cpu_seconds": 4.523935,
+          "throttled_seconds": 0.131626,
+          "sampled_peak_bytes_including_cache": 933269504
+        },
+        "trino-worker-2": {
+          "container_id": "75a7f59a656cf061b63e632b2fd854ff1518dbe61c9049bd08d170806eca516e",
+          "image": "json-storage-trino-capacity-worker:483",
+          "cpu_limit": 1,
+          "memory_limit_bytes": 2147483648,
+          "cpu_seconds": 4.175747,
+          "throttled_seconds": 0.160284,
+          "sampled_peak_bytes_including_cache": 924061696
+        }
+      },
+      "minio_s3_counter_deltas": {
+        "minio_api_requests_total{name=\"AbortMultipartUpload\",server=\"127.0.0.1:9000\",type=\"s3\"}": 0,
+        "minio_api_requests_total{name=\"CompleteMultipartUpload\",server=\"127.0.0.1:9000\",type=\"s3\"}": 0,
+        "minio_api_requests_total{name=\"DeleteBucket\",server=\"127.0.0.1:9000\",type=\"s3\"}": 0,
+        "minio_api_requests_total{name=\"DeleteBucketPolicy\",server=\"127.0.0.1:9000\",type=\"s3\"}": 0,
+        "minio_api_requests_total{name=\"DeleteMultipleObjects\",server=\"127.0.0.1:9000\",type=\"s3\"}": 33,
+        "minio_api_requests_total{name=\"DeleteObject\",server=\"127.0.0.1:9000\",type=\"s3\"}": 0,
+        "minio_api_requests_total{name=\"GetBucketLocation\",server=\"127.0.0.1:9000\",type=\"s3\"}": 0,
+        "minio_api_requests_total{name=\"GetBucketVersioning\",server=\"127.0.0.1:9000\",type=\"s3\"}": 0,
+        "minio_api_requests_total{name=\"GetObject\",server=\"127.0.0.1:9000\",type=\"s3\"}": 4248,
+        "minio_api_requests_total{name=\"HeadBucket\",server=\"127.0.0.1:9000\",type=\"s3\"}": 0,
+        "minio_api_requests_total{name=\"HeadObject\",server=\"127.0.0.1:9000\",type=\"s3\"}": 832,
+        "minio_api_requests_total{name=\"ListMultipartUploads\",server=\"127.0.0.1:9000\",type=\"s3\"}": 0,
+        "minio_api_requests_total{name=\"ListObjectVersions\",server=\"127.0.0.1:9000\",type=\"s3\"}": 0,
+        "minio_api_requests_total{name=\"ListObjectsV2\",server=\"127.0.0.1:9000\",type=\"s3\"}": 137,
+        "minio_api_requests_total{name=\"NewMultipartUpload\",server=\"127.0.0.1:9000\",type=\"s3\"}": 0,
+        "minio_api_requests_total{name=\"PutBucket\",server=\"127.0.0.1:9000\",type=\"s3\"}": 2,
+        "minio_api_requests_total{name=\"PutBucketPolicy\",server=\"127.0.0.1:9000\",type=\"s3\"}": 0,
+        "minio_api_requests_total{name=\"PutBucketVersioning\",server=\"127.0.0.1:9000\",type=\"s3\"}": 0,
+        "minio_api_requests_total{name=\"PutObject\",server=\"127.0.0.1:9000\",type=\"s3\"}": 554,
+        "minio_api_requests_total{name=\"PutObjectPart\",server=\"127.0.0.1:9000\",type=\"s3\"}": 0,
+        "minio_api_requests_traffic_received_bytes{server=\"127.0.0.1:9000\",type=\"s3\"}": 7250832,
+        "minio_api_requests_traffic_sent_bytes{server=\"127.0.0.1:9000\",type=\"s3\"}": 22500393
+      }
+    },
+    "limitation": "One passing recheck does not erase the preceding cold-hop failure or establish stable latency. Snapshot/shard membership differs across test tenants; not a paired whole-path performance comparison."
+  },
+  "crud": {
+    "result": "PASS",
+    "exact_checks": 44,
+    "seconds": 92.09,
+    "duckdb_seconds": 37.22,
+    "trino_seconds": 54.88,
+    "scope": "Unchanged HTTP create/read/full replacement/delete, enrolled/excluded field fallback, array correlation, concurrent reads, pinned original JSON and autonomous delete drain. Both profiles in one invocation.",
+    "limitation": "Not a throughput measurement; diagnostic/build activity was not excluded."
+  },
+  "local_checks": {
+    "suites": "go test ./internal/lakerecords ./internal/queryspec ./internal/execution/trino ./internal/collectionhost ./tests/architecture -count=1 -timeout=180s PASS",
+    "protected_cut": "Actual PostgreSQL protected-cut/session regressions PASS (1.519s).",
+    "vet": "go vet ./internal/lakerecords ./internal/collectionhost PASS",
+    "format": "gofmt clean"
+  },
+  "deployment": {
+    "image": "sha256:5a7db7b6ab1aa98c9aac941bcdda2dcf9403d055d196d66fe21eef6102c6fec9",
+    "production_source_sha256": "2a53f14c5fe905c23c3a47d47ceaa643b387340e17f2f91b1604b238ec6a2376",
+    "health": "healthy",
+    "application_cpu": 3,
+    "application_memory_bytes": 6442450944,
+    "resources_increased": false,
+    "aws_or_model_calls": false
+  },
+  "nonqualifying_run": "An initial diagnostics invocation used the prior image and was interrupted by container replacement (48.49s, one accounted case). Excluded from acceptance/performance claims; the subsequent classified run completed ten cases.",
+  "reproduction": [
+    "Run the existing Dockerfile.decision build and existing lake-services/trino-summary/trino-application/trino-capacity/query-decision Compose overlays.",
+    "In the application container: LAKE_EXTENSION_DIRECTORY=/opt/duckdb/extensions /usr/local/bin/query-decision.test -test.run '^TestPostingSelectionPruning$' -test.v -test.count=1",
+    "QUERY_JOIN_WORK_TEST=1 TRINO_CAPACITY_ACCOUNTING=1 TRINO_CAPACITY_DOCKER_CONTEXT=colima-json-capacity TRINO_APPLICATION_EXPECT_WORKERS=2 go test ./tests/lakecontract/trinoapplication -run '^TestPreparedJoinWorkAccounting$' -v -count=1 -timeout=390s",
+    "Use the existing PREPARED_HOST_TEST configuration to run /usr/local/bin/prepared-host.test -test.run '^TestPreparedHostHTTP$' -test.v -test.count=1 -test.timeout=320s."
+  ],
+  "post_run_field_value_drain": {"idle_shards": 32, "pending_jobs": 0, "queue_edits": false},
+  "remaining": "Cold manifest/footer request cost and admission variability remain. Retained-corpus index preparation, at-rest storage and maintenance attribution must precede the complete-candidate frozen comparison. No frozen volume screen or live-model accuracy run was performed."
+}

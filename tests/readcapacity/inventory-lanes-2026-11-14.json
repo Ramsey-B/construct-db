@@ -1,0 +1,68 @@
+{
+  "gate": "P4.V corpus-growth preparation lag",
+  "hypothesis": "Schema inference and field derivation can pin different source snapshots but share one mutable native inventory head; alternating workers discard progress and cause checkpoint CAS conflicts.",
+  "reproduction": {
+    "test": "TestInventoryWorkerIsolation",
+    "before_correction": "FAIL: worker 0 lost checkpoint to another lane: schema generation changed",
+    "fixture": "Real PostgreSQL inventory methods and actual field-worker snapshot constructor; interleave schema, field, and typed jobs with distinct opaque source snapshot IDs.",
+    "after_correction": "PASS",
+    "assertions": [
+      "All three workers retain checkpoint progress across repeated interleaving.",
+      "A recreated field worker resumes after schema advances its source.",
+      "A stale writer in the same lane remains fenced.",
+      "Bounded orphan cleanup does not delete another lane's current checkpoint.",
+      "There are exactly three heads for the collection, not one per snapshot."
+    ]
+  },
+  "implementation": {
+    "shared_contract": "Unchanged native inventory/checksum/source/limits/CAS semantics and bucket format.",
+    "owners": ["schema", "fields", "projection"],
+    "field_entry_points": ["bound enrollment", "paged backfill", "bulk unit backfill", "bulk group backfill"],
+    "migration": "Schema and projection head keys are unchanged. Existing field jobs reconstruct disposable inventory on the same pinned source without resetting their data cursor or published coverage.",
+    "retirement": "Replaced artifactInventory boolean with the three-owner internal type; no parallel legacy path or new service."
+  },
+  "regressions": {
+    "live_postgresql": ["TestInventoryWorkerIsolation", "TestSchemaInventoryDurability: 4097 ordered units, restart/page, stale CAS, corruption and bounded cleanup", "TestProjectionFilesInterruptedPublication: sealed-output resume, late writer/incomplete-set rejection and inventory isolation"],
+    "component_packages": ["internal/lakerecords: field values, projection manifests and inventories", "tests/readcapacity", "tests/capacitymetrics", "internal/collectionapi", "internal/collectionhost"],
+    "static_checks": "go vet ./internal/lakerecords ./tests/readcapacity",
+    "documentation_links": "185 Markdown files, 3768 local destinations, zero broken paths"
+  },
+  "production_binaries_sha256": {
+    "json-collections": "253743c41839c90da14fe95fbd784b575f7347c742de41b43998cc4203f95fec",
+    "lake-compact_unchanged": "8885d1af681e338886a6a3efce982f20326b08fc5e7a9349a25015e9f81011f5"
+  },
+  "qualification": {
+    "protocol": "growth-protocol.json",
+    "small_report": "growth-small-lanes-2026-11-14.json",
+    "large_report": "growth-large-lanes-2026-11-14.json",
+    "pair_report": "growth-pair-lanes-2026-11-14.json",
+    "limits_changed": false,
+    "thresholds_changed": false,
+    "harness_change": "Retain already-collected initial-drain backlog samples; no additional queries, delays or acceptance changes."
+  },
+  "operations": {
+    "aws_or_model_calls": false,
+    "data_or_evidence_deleted": false,
+    "cleanup": "Removed disposable compiler containers and unused Docker build cache. Cleared only /tmp/count-capacity-go-cache in the inspected, stopped count-capacity-worker-20261104 sleep-only container; retained its binaries/source and returned it to stopped state."
+  },
+  "result": {
+    "pair_pass": false,
+    "candidate_promoted": false,
+    "normal_app": "Prior image restored; candidate retained as json-storage-query-decision:inventory-lanes-20261114.",
+    "small": {"pass": true, "records": 296, "setup_seconds": 45.562193375, "exact_responses": 1685, "errors": 0, "exact_qps": 28.016666666666666, "p95_ms": 201, "visible_mutations": 20, "max_visibility_ms": 9141, "queues_drained": true},
+    "large": {"pass": false, "records_admitted": 4736, "setup_seconds": 707.571555125, "setup_cpu_seconds": 1360.7083949999997, "accounting_valid": true, "max_clock_discontinuity_seconds": 0.09518327, "queries_executed": 0, "pending_at_failure": {"schema": 0, "fields": 2, "typed": 3, "counts": 1, "membership": 1}},
+    "previous_large": {"report": "growth-large-recovery-2026-11-14.json", "setup_seconds": 588.503071541, "setup_cpu_seconds": 833.879015},
+    "decision": "Not an integrated performance improvement. Keep the demonstrated checkpoint-isolation correction as candidate code, retain failures, and do not rerun this unchanged build seeking a pass."
+  },
+  "typed_restart_evidence": {
+    "during_ingestion": {"collection": "items", "typed_requested": 129, "typed_completed": 0, "typed_attempts": 110, "unfinished_retired_roots": 54},
+    "subsequent_sample": {"unfinished_retired_roots": 59, "roots_without_prepared_file_references": 59},
+    "mechanism": "ProjectionArtifactStep recaptures latest each turn. resumeProjectionArtifact requires the same source/layout and retires other private roots. When source changes before inventory completes, no prepared files exist to reuse.",
+    "post_run_observation": {"observed_at_utc": "2026-11-14T07:24:52.210629Z", "field_and_typed_completed": {"items": 166, "owners": 23, "groups": 9}, "note": "Completion after the deadline does not change the failed gate."},
+    "next_acceptance": "Persist the protected captured-source job across bounded turns/restarts; coalesce later requests without resetting it; never advance newer coverage with an old artifact. Prove progress under continuing writes plus restart/stale-worker/retention controls, then one fresh unchanged pair."
+  },
+  "limitations": [
+    "This deterministic defect does not establish that all readiness lag had the same cause.",
+    "Small-corpus scripted API/CRUD/aggregate/raw-result screen, not live-model or large-volume qualification."
+  ]
+}

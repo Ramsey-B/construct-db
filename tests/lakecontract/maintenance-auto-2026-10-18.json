@@ -1,0 +1,99 @@
+{
+  "date": "2026-10-18",
+  "gate": "P3.S3 bounded automatic maintenance selection/enqueue",
+  "verdict": "PASS: actual supervised hosts select and execute six workflow generations without manual requests; exact data, concurrent admission/reads, prerequisite recovery, competing-host fencing and idle no-churn audit pass.",
+  "protocol": "maintenance-auto-protocol-2026-10-18.json",
+  "log": "maintenance-auto-2026-10-18.log",
+  "implementation": {
+    "enable": "COLLECTION_MAINTENANCE_WORKER=automatic on a background-enabled host. Default disabled; requested remains execution-only; API-only roles start neither selector nor executor.",
+    "metadata": "At most 32 indexed collection entries and one current catalog probe/workflow transition per turn; 250ms between turns. No raw-data inspection or LLM calls. Idle pages do not take per-collection write locks or catalog probes.",
+    "policy": "Eight-file current-snapshot hints; eight newer batch IDs or a 60s audit make idle collections due. The executor independently selects actual eligible files. Separate manifest/data generations, unchanged/no-op/non-decreasing-file-count hysteresis, no expiry.",
+    "durability": "One maintenance_selection row per collection, 20s scheduling claim with attempt fence, atomic checkpoint/next-job transaction. Never overwrite an unresolved job or interpret a foreign completed job as our prerequisite. Claim expiry is not publication/retention authority.",
+    "data_contract": "Same MinIO/S3 Iceberg/Parquet records and existing v2 maintenance specification. No new service or engine, no commit/visibility/query-limit relaxation."
+  },
+  "artifact": {
+    "image": "sha256:6d7fea5314205c4898b4b201b23d2ec5a7867301529c0d921b4d093901a07d9c",
+    "base_image": "sha256:32a3ce23a18e3cad98b29848c5ded9eb9867706f0ccc7501518e7cc44b42798d",
+    "container": "lake-auto-maintenance-20261018",
+    "warehouse": "preflight_1792384472347401495",
+    "exit_code": 0,
+    "oom_killed": false,
+    "scope_note": "Image pins the maintenance implementation tested here. Concurrent query-operator edits in the workspace were preserved; this is not their qualification."
+  },
+  "hosted": {
+    "seconds": 105.13,
+    "seed_records": 40,
+    "initial_data_files": 40,
+    "first_rewrite_full_column_fingerprints": 40,
+    "concurrent_mutations": ["replacement", "delete", "insert"],
+    "later_distinct_http_publication_batches": 8,
+    "exact_count_sequence": [40, 40, 48, 48],
+    "original_replacement_insert_raw_bytes_exact": true,
+    "deleted_record_not_found": true,
+    "automatic_workflow_generations": 6,
+    "final_data_files": 1,
+    "manual_maintenance_requests": 0,
+    "test_job_or_selector_state_writes": 0,
+    "restart_case": "Stop first host after actual manifest commit while response is withheld; restart original private guard directory, add second competing host; same prerequisite recovers and the data phase appears once as generation2.",
+    "idle_case": "Stop both worker hosts after six complete generations, restart and wait through a genuine 60s audit without modifying scheduler timestamps. Repeated passes and the audit preserve the settled generation and exact results.",
+    "idle_completion_audit": {
+      "read_only_post_run": true,
+      "attempt": 9,
+      "phase": "",
+      "selection_generation": 0,
+      "claimed_until_is_negative_infinity": true,
+      "observed_snapshot_equals_final_job_result": true,
+      "job_generation": 6,
+      "job_complete": true,
+      "job_active": false,
+      "note": "The integrated run observed the audit claim advance, then checked after 750ms. The retained checkpoint proves that claim actually finished. The test now waits explicitly for claim clearance instead of relying on that delay; no workload rerun or production change."
+    },
+    "owners_and_uses_after_shutdown": 0,
+    "note": "Same kernel/image lifecycle test, not independent hardware or throughput. Duration includes the idle audit. Bootstrap and requested write-visibility checks wait explicitly; held-commit raw/count reads do not wait for inference."
+  },
+  "resources": {
+    "container_cpus": 2,
+    "container_memory_bytes": 2147483648,
+    "final_memory_peak_bytes": 212414464,
+    "memory_max_events": 0,
+    "oom_events": 0,
+    "oom_kill_events": 0,
+    "cpu_usage_usec": 59103398,
+    "cpu_throttled_usec": 13151140,
+    "cpu_throttled_periods": 163,
+    "primary_vm": "unchanged 4 CPU / 16 GiB",
+    "bucket": "unchanged 0.5 CPU / 512 MiB",
+    "control_database": "unchanged 0.5 CPU / 512 MiB",
+    "catalog": "unchanged 1 CPU / 768 MiB",
+    "note": "Final cgroup includes seeding, harness and service descendants; other stack services are excluded. Not CPU cost per production query or useful rewrite."
+  },
+  "component_checks": {
+    "policy": "PASS: threshold, unchanged cut, deterministic no-op, non-decreasing file count, foreign/unresolved jobs, malformed/absent/overflow catalog hints and disabled roles.",
+    "postgresql": "PASS in 0.56s: 65 collections, one probe per step, complete keyset traversal, three idle pages with zero probes, duplicate claim suppression, stale attempt rejection, atomic failed-enqueue rollback and stale decision replay refusal. Synthetic control-plane fixture only.",
+    "race": "PASS: focused host/maintenance/snapshot suites, 1.607s and 3.852s.",
+    "full_units": "PASS: collectionapi 2.856s, collectionhost 0.632s, lakerecords 30.386s.",
+    "static": "PASS: host/record/main and Linux lakecontract vet.",
+    "warning": "Existing macOS linker LC_DYSYMTAB warning in race builds; tests pass."
+  },
+  "failures": [
+    {
+      "kind": "harness build",
+      "detail": "Removed an unused import before any bucket workload ran. No production correction or policy relaxation."
+    },
+    {
+      "kind": "synthetic control test",
+      "detail": "Initial publication marker violated heads_check because published_revision exceeded admitted_revision. Set admitted/published/payload revisions consistently to1; existing constraint unchanged. Initial failure: SQLSTATE23514, TestMaintenanceSelectionControl 0.37s. Failed fixture retained."
+    }
+  ],
+  "remaining": [
+    "Sustained automatic-policy mixed-load efficiency, publication backlog and many-collection scheduling fairness.",
+    "Adaptive policy learning/evolution, bucket-scoped larger maintenance, derived-only backfill and independent-hardware scale qualification.",
+    "Existing single-job caps and persistent unresolved-job publication protection remain unchanged."
+  ],
+  "cleanup": {
+    "all_data_snapshots_images_and_guard_volumes_preserved": true,
+    "failed_control_fixture_preserved": true,
+    "original_services": "Seven original local services restored; test stack stopped, no VM resize.",
+    "free_vm_disk_gib": 6.0
+  }
+}

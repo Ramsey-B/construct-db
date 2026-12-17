@@ -1,0 +1,21 @@
+{
+  "purpose": "Diagnostic native SQL baseline for the architecture acceptance gate, not production or scale acceptance",
+  "frozen_before_execution": true,
+  "retained_namespace": "byte_volume_1794337315590001982",
+  "records": [90112, 360448, 1441792],
+  "physical_files_per_rung": 48,
+  "engines": ["duckdb", "trino"],
+  "queries": ["compound-array three-collection exact sum", "same join grouped by missing/null/value label", "same join restricted to three fixed copy-zero asset IDs"],
+  "repetitions": 3,
+  "arms": 54,
+  "query_deadline_seconds": 20,
+  "child_deadline_seconds": 720,
+  "resources": {"engine_cpu": 3, "engine_cgroup_bytes": 6442450944, "duckdb_memory_setting_bytes": 536870912, "duckdb_spill_limit_bytes": 2147483648, "trino_coordinator_and_workers": 3},
+  "method": "Read-only direct SQL; independent count/sum/group oracle; DISTINCT parents and correlated array witnesses; identical production-writer Parquet files, Trino pinned Iceberg snapshots and DuckDB explicit file lists; alternate engine order; fresh DuckDB connections; no cache flush; one SQL statement per arm",
+  "preflight": "Validate registered exact file inventory and row counts; local native SQL against unchanged guarded execution and independent oracle",
+  "measurement": ["wall latency including DuckDB connection setup", "engine CPU", "physical input or bytes read with engine-specific definitions retained", "memory/spill diagnostics", "whole-stack cgroup CPU/memory and MinIO requests/bytes", "SQL text and query identities"],
+  "success": "All 54 exact answers inside unchanged deadlines, with complete diagnostics and stable host clock. This permits diagnosis only, not engine cutover or architecture acceptance.",
+  "stop": "First incorrect answer, engine error, deadline, missing required diagnostics or clock discontinuity; retain all results; no performance retry or resource adjustment",
+  "excluded": ["HTTP admission and writes", "raw-record hydration/export", "foreground source/shape/integrity guards", "LLM planning", "preparation/registration timing", "cold-cache claims", "single-query scale-out", "larger-than-memory qualification"],
+  "cost": "Existing local containers only; zero AWS and model calls; no new fixture objects or runtime deployment changes"
+}

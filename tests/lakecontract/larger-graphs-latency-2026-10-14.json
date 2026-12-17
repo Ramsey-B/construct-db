@@ -1,0 +1,65 @@
+{
+  "date": "2026-10-14",
+  "gate": "P3.S3 wider-graph natural-language latency",
+  "protocol": "larger-graphs-latency-protocol-2026-10-14.json",
+  "baseline": "larger-graphs-2026-10-14.json",
+  "result": "frozen six-question regression passes; no broad or loaded availability claim",
+  "implementation": {
+    "source": "internal/collectionapi/question_discovery_wire.go",
+    "change": "Inspection duplicates use same-input description_refs/approved_relation_refs keyed by ID and revision; full definitions remain in query_metadata or earlier inspections.",
+    "safety": "Only identical meaning is deduplicated. Different revisions and conflicting content at the same revision remain complete. Full original inspections are retained for admission, compatibility replay and live authority checks. No cross-request cache or ID aliasing.",
+    "unchanged": ["provider/model", "question text", "field metadata", "exact-data oracle", "default scope eight", "scope maximum sixteen", "32KiB discovery input cap", "30-second API deadline", "authority/tenant/coverage checks", "bucket-backed executor semantics"]
+  },
+  "resources": {"cpus": 2, "memory_bytes": 2147483648, "gomaxprocs": 2, "duckdb_threads": 2, "duckdb_memory": "256MiB", "isolated_measurement": "No concurrent builds or other test runs during scripted/live measurements; original quota unchanged."},
+  "scripted": {
+    "log": "questions-growth-scripted-larger-graphs-compact-2026-10-14.log",
+    "pass": true,
+    "answers_and_replays_exact": 6,
+    "calls_each": 3,
+    "controls": "Both original shapes pass direct count/sum/group/raw, array/compound traps, restarted cursor pages, work-budget rejection, cross-tenant rejection, lower policy and last-edge revocation.",
+    "context_comparison": [
+      {"nodes": 12, "count_context_before": 44367, "count_context_after": 39663, "reduction_bytes": 4704, "reduction_percent_approx": 10.6},
+      {"nodes": 16, "count_context_before": 53600, "count_context_after": 50565, "reduction_bytes": 3035, "reduction_percent_approx": 5.7}
+    ],
+    "hypothesis_result": "Duplicate wire data is reduced, but combined planning still cannot fit. Even final question metadata alone is 30527/40097 bytes, before instructions/output schema; no call was eliminated and no cap was raised."
+  },
+  "live": {
+    "log": "questions-growth-live-larger-graphs-compact-2026-10-14.log",
+    "runner": "node scripts/run-question-growth.mjs live larger-graphs-compact-2026-10-14 larger-graphs",
+    "model": "gpt-5.4-2026-03-05",
+    "reasoning": "medium",
+    "max_output_tokens": 4096,
+    "provider_timeout_seconds": 28,
+    "api_deadline_seconds": 30,
+    "runs": 1,
+    "pass": true,
+    "supported_questions": 6,
+    "exact_answers_and_replays": 6,
+    "wrong_accepted_answers": 0,
+    "timeouts": 0,
+    "refusals": 0,
+    "total_model_calls": 18,
+    "cases": [
+      {"nodes": 12, "mode": "count", "elapsed_ms": 21807, "context_bytes": 39663, "model_stage_ms": {"resolve": 6507, "select": 4234, "query": 10097}},
+      {"nodes": 12, "mode": "sum", "elapsed_ms": 19521, "context_bytes": 39750, "model_stage_ms": {"resolve": 5322, "select": 5497, "query": 7807}},
+      {"nodes": 12, "mode": "records", "elapsed_ms": 20505, "context_bytes": 39678, "model_stage_ms": {"resolve": 4332, "select": 4430, "query": 10836}},
+      {"nodes": 16, "mode": "count", "elapsed_ms": 26509, "context_bytes": 50565, "model_stage_ms": {"resolve": 4467, "select": 10276, "query": 10164}},
+      {"nodes": 16, "mode": "sum", "elapsed_ms": 27371, "context_bytes": 50652, "model_stage_ms": {"resolve": 5298, "select": 9016, "query": 11434}},
+      {"nodes": 16, "mode": "records", "elapsed_ms": 24442, "context_bytes": 50580, "model_stage_ms": {"resolve": 4391, "select": 8235, "query": 10452}}
+    ],
+    "elapsed_min_ms": 19521,
+    "elapsed_max_ms": 27371,
+    "elapsed_median_ms": 23124.5,
+    "measurement": "Elapsed includes independent query replay. context_bytes sums input JSON excluding instructions/output schemas. Individual model-call timing is measured at the provider-neutral port, not token billing or internal provider inference-only time.",
+    "interpretation": "The frozen confirmation passes, including the prior failed records case. Model calls account for approximately 94-96% of elapsed time. One baseline/confirmation does not prove causal latency improvement or reliable tail latency; it does prove reduced serialized context with unchanged semantics."
+  },
+  "regressions": {
+    "unit": "PASS: go test ./internal/collectionapi -count=1",
+    "race": "PASS: go test -race ./internal/collectionapi ./internal/collectionhost -count=1, including late-conflict, reconstruction, no-mutation and request-isolation tests",
+    "static": "PASS: go vet ./internal/collectionapi ./internal/collectionhost ./tests/lakecontract; node --check scripts/run-question-growth.mjs",
+    "bucket_log": "larger-graphs-compact-regressions-2026-10-14.log",
+    "bucket": "PASS: TestLakeQuestionDiscovery, TestLakeQuestionDiscoveryHandoff, TestLakeQuestionDiscoveryWrites (nine controlled writes), TestLakeQuestionPagedDescriptions, TestLakeQuestionPolicy (five/eight collections and pagination controls)",
+    "full_repository_race": "not rerun"
+  },
+  "decision": "Close this frozen wider-graph latency regression and resume explicit follow-up context under ROADMAP. Keep default scope eight and preserve the prior timeout evidence. Broader/loaded model availability, physical scale and production latency remain separate release gates. No unchanged live reruns."
+}

@@ -1,0 +1,83 @@
+{
+  "schema": "constructdb-ui-u6-acceptance-v1",
+  "date": "2026-11-03",
+  "result": "pass",
+  "gate": "U6 — pin and dashboard widgets",
+  "implementation": {
+    "host": [
+      "tenant/user-owned dashboard and dashboard-widget persistence",
+      "pin copies a real persisted in-chat widget without removing or rewriting its transcript source",
+      "pure deterministic 12-column row-major packer for kpi, half and full semantic hints",
+      "revision-CAS move, component update and delete followed by full ordered repacking",
+      "independent refresh-before-response for each versioned QueryBinding",
+      "current refresh reissues the stored canonical v2 question and records planner usage",
+      "retained refresh requires stored follow-up provenance and never substitutes current data",
+      "closed create_dashboard, pin_widget and update_dashboard_widget agent actions",
+      "dashboard and dashboard-widget mention cards plus redacted mutation audit"
+    ],
+    "browser": [
+      "dashboard list/create and deep-linked dashboard detail routes",
+      "host-cell 12-column CSS grid with draggable reorder and delete/unpin",
+      "semantic single-column mobile stack with no horizontal pan",
+      "pin control for existing or new dashboards, layout hint and refresh policy",
+      "isolated ready/error frames so one failed binding does not blank siblings",
+      "pointer/focus propagation of the exact dashboard widget through UiContext",
+      "combined collection, dashboard and widget mention search"
+    ]
+  },
+  "checks": {
+    "go": {
+      "packages": "./...",
+      "result": "pass",
+      "dashboard_coverage": [
+        "exact six-widget cells",
+        "no overlap",
+        "delete and deterministic repack",
+        "revision-qualified widget component update"
+      ]
+    },
+    "frontend": {
+      "vitest": {"files": 7, "tests": 23, "failed": 0},
+      "eslint": "pass with zero warnings",
+      "production_build": "pass",
+      "mocked_playwright": {"total": 42, "passed": 15, "failed": 0, "profile_or_live_only_skipped": 27},
+      "focused_production_u6": {"passed": 2, "failed": 0, "projects": ["desktop", "mobile"]}
+    },
+    "live_api": {
+      "pin_reload": "all six widgets ready; fresh value-bearing fields match independent current questions",
+      "chat_created_dashboard": {
+        "kinds": ["stat", "stat", "stat", "stat", "line", "table"],
+        "layout": [[0, 0, 3, 1], [3, 0, 3, 1], [6, 0, 3, 1], [9, 0, 3, 1], [0, 1, 12, 3], [0, 4, 12, 3]],
+        "all_ready": true,
+        "no_overlap": true
+      },
+      "delete_repack": "deleting the second KPI returned 204 and packed the remaining KPI widgets into the first row",
+      "source_independence": "the original in-chat widget remains exactly once after dashboard unpin/delete",
+      "focused_update": "pointer-focused line changed to bar, retained the stored query and returned ready",
+      "invalid_line": "an incompatible line binding is refused before dashboard persistence",
+      "isolated_failure": "an unavailable retained widget returns error while its current-policy sibling remains ready",
+      "retained_no_fallback": "retained snapshot is unavailable or expired; current data was not substituted",
+      "mentions": {"dashboard_search_cards": 1, "widget_search_cards": 2},
+      "refresh_meter_rows": 35,
+      "mutation_audit_rows": {"dashboard.create": 6, "widget.pin": 17, "widget.unpin": 3, "widget.update": 1}
+    }
+  },
+  "qualification_provider": "deterministic local fixture; not a production fallback",
+  "initial_failure_and_correction": [
+    {
+      "observed": "whole current-result equality failed even though every returned value matched",
+      "cause": "independent current refreshes correctly issued different opaque retained-snapshot tokens",
+      "correction": "the acceptance comparison now checks exact value-bearing count, groups, sum and records fields while separately proving a fresh current call and ready state"
+    },
+    {
+      "observed": "the first focused dashboard component update failed with an ambiguous PostgreSQL revision reference",
+      "cause": "UPDATE ... FROM used revision=revision+1 without qualifying the target row",
+      "correction": "the assignment is revision=w.revision+1; the live focused line-to-bar flow and regression suite pass"
+    }
+  ],
+  "limits": [
+    "manual per-widget refresh controls, stale-age presentation and definition export remain U7",
+    "planner refresh usage is recorded with zero provider tokens because the current v2 question response does not expose planner token telemetry",
+    "the deterministic fixture proves orchestration and exact binding, not broad natural-language model accuracy"
+  ]
+}

@@ -1,0 +1,70 @@
+{
+  "gate": "P3.S1 first automatic schema-to-query Go integration; full S1 remains open",
+  "date": "2026-10-10 America/Boise",
+  "stack": "Existing isolated Compose PostgreSQL + Lakekeeper + MinIO, DuckDB query adapter, Go race-enabled test binary; no new service or dependency",
+  "automatic_schema": {
+    "test": "TestLakeAutomaticSchemaQuery",
+    "runs": [
+      {"seconds": 2.25, "warehouse": "preflight_1791694592557163841", "result": "pass"},
+      {"seconds": 1.89, "warehouse": "preflight_1791694717395098229", "result": "pass"},
+      {"seconds": 1.91, "warehouse": "preflight_1791694720149268536", "result": "pass"}
+    ],
+    "assertions": [
+      "No caller schema or hand-filled query catalog: published JSON is discovered by the automatic worker",
+      "Durable inferred fields resolve record/count plans with same-element array correlation",
+      "Original whitespace and raw JSON bytes are preserved in query results",
+      "Generation 1 covers two records; generation 2 covers replacement/deletion; generation 3 is a complete empty collection",
+      "New data with old schema is refused, not returned as empty or partial",
+      "Fresh service/repository instances catch up from durable enrollment",
+      "Retired fields disappear, surviving field IDs remain stable, stale repository CAS fails, tenant lookup is isolated"
+    ]
+  },
+  "incomplete_schema": {
+    "test": "TestLakeSchemaIncompleteRefuses",
+    "runs": [
+      {"seconds": 0.86, "warehouse": "preflight_1791694719286765639", "result": "pass"},
+      {"seconds": 0.84, "warehouse": "preflight_1791694722060573506", "result": "pass"}
+    ],
+    "assertions": [
+      "One-record inference budget on two live records persists explicitly incomplete evidence",
+      "Incomplete schema cannot authorize even an unfiltered count",
+      "Changed inference limits rebuild the same immutable source",
+      "Nested inferred array scopes preserve same-element correlation",
+      "Literal keys a.b and [] are not interpreted as traversal syntax",
+      "Uninferred caller-provided field IDs are refused"
+    ]
+  },
+  "regressions": [
+    {"test": "TestLakeQueryFieldCoverage", "result": "pass", "seconds": 14.09, "warehouse": "preflight_1791694755166523327"},
+    {"test": "TestLakeQueryShapes", "result": "pass", "seconds": 13.25, "warehouse": "preflight_1791694769258088773"},
+    {"test": "TestLakeQuery", "result": "pass", "seconds": 9.55, "warehouse": "preflight_1791694782503587029"},
+    {"test": "TestLakeQueryFailureAndRootArray", "result": "pass", "seconds": 0.93, "warehouse": "preflight_1791694792056943239"}
+  ],
+  "component_checks": {
+    "race_packages": ["internal/schemacatalog", "internal/schemapg", "internal/lakerecords", "internal/jsonprofile"],
+    "repository_note": "schemapg has no standalone test file; actual PostgreSQL persistence/CAS is exercised by the bucket integration cases",
+    "independent_oracle": "60 deterministic current-record mutation states; independent tree parser checks field universe, types, occurrences, document presence and total records; each state retried without new generation",
+    "additional_faults": "source scan failure, stale worker overwrite, successful publication reply loss, duplicate keys, record/field exhaustion, generation-fenced pages, scoped field IDs",
+    "vet": "affected packages and tests/lakecontract pass",
+    "dependency_check": "schemacatalog imports standard library and jsonprofile only; schemapg adds database/sql, not the lake adapter",
+    "development_failures": "Initial test compile typo and a shallow-copy race in the test-only in-memory repository were corrected before passing runs. The macOS existing cgo linker emitted an LC_DYSYMTAB warning; tests passed."
+  },
+  "scope_limits": [
+    "Integration is through Go APIs, not public HTTP endpoints or a live model",
+    "Automatic worker lifecycle exists but is not yet wired into the legacy application/default deployment",
+    "Inferred execution currently resolves string/boolean fields and records/counts; numeric and mixed fields are described but not coerced into executable scalar types",
+    "Relationships are not inferred or authorized by this slice",
+    "Each changed collection currently gets a bounded full-current-cut rebuild, not resumable changed-partition profiling",
+    "Default profiling bounds are 256 fields and one million records; worker job timeout 45 seconds, protected cut lifetime one minute",
+    "Current catalog is one bounded payload per collection, not an indexed/searchable field store; field pagination currently loads that payload",
+    "No value samples are exposed; broader schema, cardinality calibration and API acceptance remain open",
+    "Elapsed times include test setup/assertions, not production query latency measurements"
+  ],
+  "local_test_disk": {
+    "before": "about 71 MiB free in the Docker VM",
+    "action": "Moved only three prior test executable copies out of the runner after SHA-256-verified host backup; no fixtures, volumes, source, or evidence removed",
+    "recoverable_backup": "/private/tmp/json-storage-schema-test-backup.74w6Xg",
+    "executables": ["lake-cleanup-manifest-test", "lake-cleanup-history-final-test", "lake-cleanup-history-test"],
+    "service_scope": "Only lake-maintenance-handoff and the three lake-preflight fixture services were started; all four were restored to their initial stopped state after testing. Unrelated services were untouched. About 208 MiB remained free."
+  }
+}

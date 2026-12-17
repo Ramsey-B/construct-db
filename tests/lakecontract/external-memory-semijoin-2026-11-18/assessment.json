@@ -1,0 +1,81 @@
+{
+  "gate": "P4.V external-memory prerequisite",
+  "candidate": "Explicit bottom-up DuckDB semijoins",
+  "protocol": "../external-memory-protocol-2026-11-13.json",
+  "semantic_controls": "PASS semantics.log and semantic-oracles.log",
+  "root": "PASS root.log",
+  "physical_plan": "PASS plan-comparison.json; delimiter joins 2 to 0; hash groups 3/4 to 1/2; identical source proof",
+  "failed_first_attempt": {
+    "evidence": "qualification.log",
+    "decision": "REJECT deadline; grouped arm not executed",
+    "sum_seconds": 20.591420968,
+    "exact": false,
+    "complete": false,
+    "reader_peak_bytes": 177491968,
+    "reader_cpu_seconds": 1.451536,
+    "bucket_cpu_seconds": 19.983273,
+    "bucket_gets": 1071,
+    "bucket_get_bytes": 47293361,
+    "spill": "UNAVAILABLE after cancellation, not evidence of no spill",
+    "accounting": "INVALID context canceled before final sample; retained, not a zero-cost report"
+  },
+  "correction": {
+    "scope": "Qualification transport and accounting fidelity",
+    "transport": "preparedDecisionOpen now enables the same httpfs_connection_caching as the current production Config.opener; settings read on actual execution checkout",
+    "accounting": "Register cancellation before final-accounting cleanup, so sampler finishes before its context is canceled",
+    "resources_or_thresholds_changed": false,
+    "source_republication": false
+  },
+  "decision": "PASS retained out-of-core prerequisite; added-capacity and loaded/model axes remain separate",
+  "failed_transport_corrected_attempt": {
+    "evidence": "qualification-transport.log",
+    "decision": "REJECT sum deadline; no grouped arm",
+    "sum_seconds": 20.591480343,
+    "exact": false,
+    "complete": false,
+    "reader_peak_bytes": 171892736,
+    "reader_cpu_seconds": 1.404452,
+    "bucket_cpu_seconds": 20.18438,
+    "bucket_gets": 1018,
+    "bucket_get_bytes": 43673043,
+    "accounting": "VALID; includes actual reader and all six shared services",
+    "spill": "UNAVAILABLE after cancellation"
+  },
+  "bucket_diagnosis": {
+    "cpu_profile": "bucket-idle-cpu.txt",
+    "heap_profile": "bucket-idle-heap.txt",
+    "idle_seconds": 10.35,
+    "idle_cpu_seconds": 3.53,
+    "gc_cpu_percent": 64.31,
+    "live_heap_mib": 209.26,
+    "diagnostic_incident": "Bundled mc support profile rejected without paid registration. Direct local signed profile succeeded without external upload. Later mc admin config get inside server cgroup triggered OOM; same container restarted, no data reset. This incident is outside every qualification window."
+  },
+  "bounded_bucket_candidate": {
+    "hypothesis": "Bound default expiration/replication queues to one worker each in a one-CPU fixture, reducing their ~45-MiB idle heap and GC load without increasing hard/soft memory or disabling storage functions. Transition and event queues unchanged.",
+    "settings": {
+      "MINIO_ILM_EXPIRATION_WORKERS": "1",
+      "MINIO_API_REPLICATION_MAX_WORKERS": "1",
+      "MINIO_API_REPLICATION_MAX_LRG_WORKERS": "1"
+    },
+    "before_gate": "Require a local heap/CPU profile showing the predicted queue reduction; qualification has no profiler/admin client in server cgroup.",
+    "performance_attempts": 1,
+    "frozen": "Same retained source, semijoin binary, query oracle, 20-second deadlines, 512-MiB/1-CPU/no-swap reader, 128-MiB DuckDB buffer, 1-GiB spill, and all shared hard caps. MinIO soft budget remains 256MiB. No source republication.",
+    "decision": "PASS frozen sum/groups; see result.json",
+    "diagnostic_control": {
+      "decision": "PASS predicted worker queue reduction",
+      "before_heap_mib": 209.26,
+      "after_heap_mib": 143.64,
+      "before_cpu_seconds": 3.53,
+      "before_seconds": 10.35,
+      "after_cpu_seconds": 0.03,
+      "after_seconds": 10.11,
+      "evidence": [
+        "bucket-bounded-heap.txt",
+        "bucket-bounded-cpu.txt"
+      ],
+      "limitation": "Restart/cache effects not isolated for total heap/idle CPU. Targeted queue allocations independently shrink: expiry ~17 MiB, replication ~16 MiB, large-worker ~14 MiB. Hard and soft caps unchanged. No profiler during qualification."
+    },
+    "measured_result": "result.json"
+  },
+  "cleanup": "Temporary qualification reader removed. Existing capacity-writer/reader1/reader2 resumed on previous build; all three /readyz return success. Bucket volumes retained; obsolete application remains stopped."
+}

@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "decision": "Isolate selective read work after the combined local growth comparison.",
+  "source": "Completed passing live-growth warehouses two and growth, after four CRUD bursts. Reuse identical reader executable, no background publisher, no Spark preparation, no large readers, one CPU and 1 GiB for the foreground reader. Alternate three pairs of fresh reader processes.",
+  "workload": "Bind the existing compound array join, active group and bucket0 predicate from metadata. First data query starts a retained snapshot in records mode. Execute the identical request three more times on that snapshot. No broad sum to warm the cache. Exclude setup, metadata navigation and snapshot close. Cold means fresh reader, not flushed object store.",
+  "correctness": "Require complete 41-row result on every attempt, identical exact raw ID-to-JSON map against the independent traversal at both sizes, matching source IDs from the last verified burst, no retry.",
+  "accounting": "Count distinct objects touched, GETs, HTTP 206 responses, HEADs, bytes sent by MinIO and reader, bucket and control CPU. Reconcile traced requests with server counters. Require positive cold evidence and valid resource accounting. Report warm requests separately.",
+  "threshold": "At 16x corpus, each cold median of distinct files, GETs, range responses, sent bytes, reader CPU and combined reader/bucket/control CPU must be <=4x its 1x median. This screening threshold extends the live-growth budget to each measured dimension. Zero, missing or dropped cold evidence cannot pass. No throughput or hosted model claim."
+}

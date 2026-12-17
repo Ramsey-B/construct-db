@@ -1,0 +1,92 @@
+{
+  "date": "2026-11-06",
+  "gate": "P4.V approved streaming correction: durable coarse-unit enrollment and fenced completion",
+  "status": "real PostgreSQL/MinIO control, exactness, recovery and window compatibility tests pass; production factory unchanged",
+  "aws_calls": 0,
+  "model_calls": 0,
+  "contract": {
+    "queue": "existing count_summary_task_builds/count_summary_tasks and shared attempt/source-use/output-ownership machinery",
+    "mode": "indexed work_kind=stream; versioned envelope with omitted optional fields for old definitions",
+    "enrollment": "at most 32 units per transaction; task rows and file coverage cursor commit atomically",
+    "completion": "host verifies manifest identity/checksum and membership object identity/size/checksum before existing attempt-fenced completion",
+    "replay": "identical receipt succeeds; altered receipt or stale attempt fails",
+    "result_visibility": "keyset pages only for a fully ready build; old window result/reduction paths reject streaming builds",
+    "source_protection": "existing non-expiring source uses survive lease expiry and are released after executor quiescence",
+    "ownership": "both immutable output keys registered before engine/bucket writes"
+  },
+  "durable_fixture": {
+    "physical_rows": 65536,
+    "transient_windows": 8,
+    "durable_units": 4,
+    "completed_results": 4,
+    "exact_records": 64,
+    "occurrences_per_record": 1024,
+    "concurrent_hosts": 2,
+    "test_seconds": 0.88,
+    "timing_scope": "finite recovery correctness test, not throughput or scaling evidence",
+    "checks": [
+      "stable build creation replay", "late SQL collision rolls back entire page and cursor",
+      "stale enrollment revision rejected", "incomplete coverage cannot seal",
+      "unsealed work cannot be claimed", "host reconstruction resumes enrollment",
+      "window claimant cannot consume stream units", "pre-write output ownership",
+      "real upload followed by injected lease expiration and replacement attempt",
+      "expired attempt cannot renew or complete", "source use survives lease expiry",
+      "partial build cannot expose results", "two independent workers finish remaining units",
+      "lost-acknowledgment completion replay", "changed completion receipt rejected",
+      "exact membership counts without counting old attempt twice",
+      "old result and reduction adapters reject stream builds"
+    ],
+    "limits": "same bounded engine/staging/output limits; test workers share one 2-CPU/512-MiB container",
+    "scope": "trusted manually enrolled input manifest; does not test automatic Iceberg inventory dispatch, child-process death, orphan collection or publication"
+  },
+  "receipt_component": {
+    "valid_cases": ["nonempty", "explicit empty"],
+    "rejected_cases": ["manifest checksum", "payload checksum", "missing payload", "unit mismatch", "attempt mismatch", "source proof", "payload path", "input rows", "membership rows", "empty result with payload"],
+    "scope": "byte integrity and identity; opaque payload fixture, not Parquet semantic validation"
+  },
+  "executor_comparison_rerun": {
+    "physical_rows": 65536,
+    "live_rows": 62084,
+    "exact_memberships": 4096,
+    "baseline_engine_opens": 8,
+    "stream_engine_opens": 1,
+    "baseline_output_objects": 16,
+    "stream_output_objects": 2,
+    "baseline_map_seconds": 0.697932,
+    "stream_execution_seconds": 0.425237,
+    "engine_memory_mib": 128,
+    "engine_spill_mib": 256,
+    "container_peak_bytes_at_end_of_executor_test": 104349696,
+    "scope": "same oracle/fault cases as stream-kernel evidence; measured before durable-control fixture, not peak of whole suite or end-to-end runtime"
+  },
+  "legacy_control_regressions": ["TaskPageBatchAtomicity", "BatchSchedulingAndFallback", "BatchConcurrentWorkers", "BatchCancellationKeepsSourceUses", "BatchIndependentCompletion"],
+  "containers": {
+    "worker": {"image": "sha256:582f7f896d051e84f7d291ce4ffbc3f10c1f5a88949905622a79cbc02a4bf5a8", "cpus": 2, "memory_bytes": 536870912, "swap_enabled": false, "exit": 0, "oom_killed": false, "state": "exited"},
+    "minio": {"image": "sha256:99b07b592967271136a820dc97d2d7f370650c44069e2bcbdff355424e533415", "cpus": 1, "memory_bytes": 536870912, "swap_enabled": false, "exit": 0, "oom_killed": false, "state": "exited"},
+    "postgres": {"image": "sha256:721873c34ceb9f8d8fc265984940dc982404c105f19ad51be9fdc5970a6080ea", "cpus": 1, "memory_bytes": 536870912, "swap_enabled": false, "exit": 0, "oom_killed": false, "state": "exited"},
+    "storage": "isolated disk-backed volumes, including staging; no application credentials or existing data volumes attached"
+  },
+  "validation": {
+    "compose": "all eight selected top-level tests PASS; expected duplicate-key log messages are deliberate atomic-rollback injections",
+    "affected_packages": "go test ./internal/lakerecords ./internal/countworker ./internal/taskprocess -count=1: PASS (74.493 / 0.777 / 0.902 seconds)",
+    "stream_race": "PASS, 32.822 seconds; local PG/MinIO cases skip without explicit integration environment",
+    "vet": "go vet ./internal/lakerecords: PASS"
+  },
+  "reproduce": [
+    "docker --context colima-json-capacity build --network=none -f tests/lakecontract/Dockerfile.count-runtime-test --build-arg COUNT_RUNTIME_IMAGE=count-empty-map:local -t count-stream-control-test:local .",
+    "COUNT_STREAM_TEST_IMAGE=count-stream-control-test:local COUNT_TASK_MINIO_IMAGE=minio/minio:RELEASE.2025-04-22T22-12-26Z COUNT_TASK_POSTGRES_IMAGE=count-capacity-postgres:local docker --context colima-json-capacity compose -f tests/lakecontract/compose.count-summary-stream.yaml up --pull never --abort-on-container-exit --exit-code-from worker"
+  ],
+  "source_sha256": {
+    "internal/lakerecords/count_summary_stream_store.go": "ddcf79fe674393ae2f87eac01b359fd87c351c72202698252d21b9fb13e986ae",
+    "internal/lakerecords/count_summary_stream_host.go": "9b4f27209b57f5cfaa2fbd007f475d03388934887b9d9b2af23fe96b6f397840",
+    "internal/lakerecords/count_summary_stream_store_test.go": "b7b0e65177762a293ef12a89e544a6b78f0c6f5afbaa9518383508836ad5ec21",
+    "internal/lakerecords/count_summary_stream_host_test.go": "3b505adb2ee84129828b44dd34bb69c4430b0c0bdb8b8c7d2531774469390601",
+    "internal/lakerecords/count_summary_task_store.go": "dfb6269bb0f92b81f4596c4d761c20c37937b79787a893833a783c4c4578129f",
+    "internal/lakerecords/count_summary_task_host.go": "4fe973fb038b4df6764a39c1cee1f97cd9cd2a4c25677deb9e2904f6fad3edaf",
+    "internal/lakerecords/count_summary_tasks.go": "0ffe762439e352352180e1a42bbf828801211e98fb2815218585a572a934859e",
+    "internal/lakerecords/count_summary_reduce_jobs.go": "e57b22e5fe5b43dbb3cd33b071ad374031f7a2833cd8e3cb786442b7e8e719e9",
+    "internal/lakerecords/count_summary_stream_executor.go": "a14012fb5c80eb93daf272b46ab22c90f4e4d9b897ba241a315126ff3bd753ff",
+    "tests/lakecontract/compose.count-summary-stream.yaml": "d602ee061bfaca71d6b2de064c062ec6989e2fad1cbba5965ce7ad323d096404"
+  },
+  "next_gate": "automatic streaming enrollment/footer adapters, bounded split/yield, reduction/publication; then unchanged end-to-end resource/data ladder and frozen NL accuracy/concurrent-ingestion gate"
+}

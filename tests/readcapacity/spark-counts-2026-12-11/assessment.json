@@ -1,0 +1,232 @@
+{
+  "decision": "HOLD API adoption. The distributed build and exact incremental math worked. The verifier timed out on one worker and the value lookup still scans old count rows.",
+  "protocol": "../spark/count-protocol.json",
+  "prior_publisher_failure": "../publisher-memory-2026-12-11/assessment.json",
+  "profile": "Local Spark 4.1.2. One CPU and 2 GiB per worker, 1 GiB executor heap. Private Iceberg outputs in the existing MinIO bucket. No foreground traffic or model calls.",
+  "input": {
+    "occurrence_table_uuid": "01a1b87c-b2f1-7b02-b015-49daf6251f45",
+    "snapshot": "3282839878873216029",
+    "records": 3145728,
+    "occurrences": 16777216,
+    "memberships": 14680064,
+    "value_rows": 3670024
+  },
+  "full_build": {
+    "one_worker": {
+      "ms": 342737,
+      "spill_bytes": 0,
+      "input_bytes": 2843447449,
+      "input_rows": 20450196,
+      "executor_cpu_ms": 121785,
+      "shuffle_bytes": 2486913376
+    },
+    "two_workers": {
+      "ms": 199824,
+      "spill_bytes": 0,
+      "input_bytes": 2873258111,
+      "input_rows": 20450196,
+      "executor_cpu_ms": 126954,
+      "shuffle_bytes": 2491494968
+    },
+    "build_speedup": 1.7152,
+    "executor_task_cpu_ratio": 1.0424,
+    "measurement": "Spark monotonic elapsed from opening the pinned input through three private Iceberg table commits. Task metrics include repeated reads and Spark cache accounting. Disk spill counters exclude explicit disk persistence and ordinary shuffle files.",
+    "one_worker_audit": "Submission exited 124 at 600 s after the tables committed. Final cgroup telemetry was lost on teardown. A separate diagnostic checks those immutable outputs.",
+    "two_worker_audit": "All fields and values matched independent distinct aggregates. The driver reported 288975 ms for the audit. A host clock discontinuity during the audit produced a 1544 s submission wall interval. The 199824 ms build was observed before this jump. Whole-run elapsed and deadline qualification are excluded.",
+    "two_worker_cgroups_including_audit": {
+      "bucket": {
+        "cpu_seconds": 487.453888,
+        "oom_kills": 0,
+        "peak_including_cache_bytes": 539688960,
+        "swap_at_exit_bytes": 0
+      },
+      "worker1": {
+        "cpu_seconds": 183.961918,
+        "oom_kills": 0,
+        "peak_including_cache_bytes": 2149978112,
+        "swap_at_exit_bytes": 0
+      },
+      "driver": {
+        "cpu_seconds": 26.413332,
+        "oom_kills": 0,
+        "peak_including_cache_bytes": 580038656,
+        "swap_at_exit_bytes": 0
+      },
+      "spark-master": {
+        "cpu_seconds": 2.230982,
+        "oom_kills": 0,
+        "peak_including_cache_bytes": 189472768,
+        "swap_at_exit_bytes": 0
+      },
+      "worker2": {
+        "cpu_seconds": 181.286357,
+        "oom_kills": 0,
+        "peak_including_cache_bytes": 2150596608,
+        "swap_at_exit_bytes": 0
+      }
+    },
+    "harness": "Initial snapshot-id reader option was rejected before execution. Both measured builds used the same VERSION AS OF source and identical Java hashes. The shell reported an unbound phase after the two-worker PASS and teardown when I edited the running script. The fresh changes and audit submissions used the saved final runner."
+  },
+  "changes": {
+    "control": "99 replacements plus one deletion with 32768 extra distinct values. Duplicate parent/value rows cross physical files. Additional records share a common value and introduce unique values. The test supplies complete before/after images in a single controlled scope.",
+    "metrics": {
+      "base_100000": {
+        "ms": 18725,
+        "spill_bytes": 0,
+        "input_bytes": 20345630,
+        "input_rows": 511639,
+        "executor_cpu_ms": 7402,
+        "shuffle_bytes": 17828121
+      },
+      "delta_100000": {
+        "ms": 5078,
+        "spill_bytes": 0,
+        "input_bytes": 156299,
+        "input_rows": 66058,
+        "executor_cpu_ms": 1420,
+        "shuffle_bytes": 8667951
+      },
+      "refresh_100000": {
+        "ms": 5294,
+        "spill_bytes": 0,
+        "input_bytes": 4482185,
+        "input_rows": 203954,
+        "executor_cpu_ms": 1051,
+        "shuffle_bytes": 4307783
+      },
+      "consolidate_100000": {
+        "ms": 1661,
+        "spill_bytes": 0,
+        "input_bytes": 7628,
+        "input_rows": 155722,
+        "executor_cpu_ms": 396,
+        "shuffle_bytes": 0
+      },
+      "audit_100000": {
+        "ms": 8036,
+        "spill_bytes": 0,
+        "input_bytes": 53836,
+        "input_rows": 891818,
+        "executor_cpu_ms": 3472,
+        "shuffle_bytes": 73582603
+      },
+      "base_1000000": {
+        "ms": 11485,
+        "spill_bytes": 0,
+        "input_bytes": 160885885,
+        "input_rows": 3931831,
+        "executor_cpu_ms": 9931,
+        "shuffle_bytes": 135955534
+      },
+      "delta_1000000": {
+        "ms": 3411,
+        "spill_bytes": 0,
+        "input_bytes": 156299,
+        "input_rows": 66058,
+        "executor_cpu_ms": 1093,
+        "shuffle_bytes": 8670711
+      },
+      "refresh_1000000": {
+        "ms": 4350,
+        "spill_bytes": 0,
+        "input_bytes": 4487259,
+        "input_rows": 1013956,
+        "executor_cpu_ms": 1291,
+        "shuffle_bytes": 4317022
+      },
+      "consolidate_1000000": {
+        "ms": 2894,
+        "spill_bytes": 0,
+        "input_bytes": 9132,
+        "input_rows": 965722,
+        "executor_cpu_ms": 2198,
+        "shuffle_bytes": 0
+      },
+      "audit_1000000": {
+        "ms": 18067,
+        "spill_bytes": 0,
+        "input_bytes": 62944,
+        "input_rows": 7731818,
+        "executor_cpu_ms": 22168,
+        "shuffle_bytes": 637956893
+      }
+    },
+    "cgroups_including_fixture_and_audit": {
+      "worker1": {
+        "cpu_seconds": 46.239131,
+        "oom_kills": 0,
+        "peak_including_cache_bytes": 1151754240,
+        "swap_at_exit_bytes": 0
+      },
+      "spark-master": {
+        "cpu_seconds": 0.530824,
+        "oom_kills": 0,
+        "peak_including_cache_bytes": 171806720,
+        "swap_at_exit_bytes": 0
+      },
+      "driver": {
+        "cpu_seconds": 35.013938,
+        "oom_kills": 0,
+        "peak_including_cache_bytes": 690839552,
+        "swap_at_exit_bytes": 0
+      },
+      "bucket": {
+        "cpu_seconds": 83.727047,
+        "oom_kills": 0,
+        "peak_including_cache_bytes": 539688960,
+        "swap_at_exit_bytes": 0
+      },
+      "worker2": {
+        "cpu_seconds": 50.997394,
+        "oom_kills": 0,
+        "peak_including_cache_bytes": 1173491712,
+        "swap_at_exit_bytes": 0
+      }
+    },
+    "exact_current_and_prior_both_sizes": true,
+    "signed_rows_both_sizes": 32862,
+    "refresh_input_rows_ratio": 4.9715,
+    "interpretation": "The delta inputs remain fixed. The refresh reads the previous value table through a semi-join and writes replacements plus frequency and width distributions. The 810002 extra input rows track 810000 extra distinct values. Full compaction is separate. The smaller test runs first in the same JVM, so elapsed time cannot establish constant update cost."
+  },
+  "remaining": "Require selective physical access for prior counts and a fully accounted timed gate before any live publication. The scratch namespace supplies scope in this screen. Durable source binding, retry and publication, multi-generation maintenance, sustained reads with writes and fresh model accuracy remain unqualified.",
+  "independent_audit": {
+    "match_and_source_pass": true,
+    "submission_wall_seconds": 248,
+    "one_worker_namespace": "spark_probe_1797029408_1_counts",
+    "two_worker_namespace": "spark_probe_1797030038_2_counts",
+    "checks": "Compared field counts, value counts and parent-width histograms across both retained outputs, then independently recomputed value and field counts from the pinned occurrence snapshot. This diagnostic ran separately on two workers.",
+    "log": "audit/2_count_audit.log",
+    "cgroups": {
+      "worker2": {
+        "cpu_seconds": 121.666693,
+        "oom_kills": 0,
+        "peak_including_cache_bytes": 2148757504,
+        "swap_at_exit_bytes": 0
+      },
+      "spark-master": {
+        "cpu_seconds": 1.264441,
+        "oom_kills": 0,
+        "peak_including_cache_bytes": 185073664,
+        "swap_at_exit_bytes": 0
+      },
+      "driver": {
+        "cpu_seconds": 22.245876,
+        "oom_kills": 0,
+        "peak_including_cache_bytes": 541224960,
+        "swap_at_exit_bytes": 0
+      },
+      "worker1": {
+        "cpu_seconds": 119.588078,
+        "oom_kills": 0,
+        "peak_including_cache_bytes": 2148651008,
+        "swap_at_exit_bytes": 0
+      },
+      "bucket": {
+        "cpu_seconds": 240.772054,
+        "oom_kills": 0,
+        "peak_including_cache_bytes": 539688960,
+        "swap_at_exit_bytes": 0
+      }
+    }
+  }
+}

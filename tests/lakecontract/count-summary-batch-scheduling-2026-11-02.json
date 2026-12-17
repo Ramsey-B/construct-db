@@ -1,0 +1,101 @@
+{
+  "date": "2026-11-02",
+  "gate": "P4.V bounded metadata reduction: automatic protected mixed-collection batches",
+  "status": "automatic scheduling and bounded-process integration passed; durable cross-cohort reuse remains open",
+  "hypothesis": "A bounded indexed probe can coalesce independently proven tasks into one physical decode without losing lease fences, source protection, exact collection results or recoverability.",
+  "implementation": {
+    "routing": "checked inventory binding and task geometry produce a collection-independent map_key during enrollment",
+    "index": "count_summary_tasks_map_pending(namespace,map_key,ready_at,build,id)",
+    "candidate_limit": 32,
+    "candidate_limit_applied_before_build_state_join": true,
+    "readiness_bound": "statement_timestamp; authoritative claims still check current lease time",
+    "worker_option": "CountSummaryTaskWorker.BatchSize; zero/one preserves singleton behavior, 2..8 enables coalescing",
+    "maximum_recipients": 8,
+    "expired_leased_task_recovery": "existing primary claim path",
+    "fallback": "budget rejection fences each retry and persists solo=true; restart cannot recreate the same oversized batch",
+    "source_protection": "independent source use for every claimed task until executor return / child reap / empty cgroup",
+    "completion": "validate the entire response shape, then fence each receipt independently",
+    "transport": "count-summary-task-batch-v1 request/response; explicit receipt-free budget rejection; old singleton messages unchanged",
+    "production_activation_changed": false,
+    "new_services": 0
+  },
+  "integrated_fixture": {
+    "test": "TestCountSummaryBatchIcebergInventory",
+    "services": ["disposable PostgreSQL", "disposable MinIO", "Lakekeeper REST catalog", "DuckDB/Arrow"],
+    "inventory": "real captured Iceberg metadata/manifests; not seeded physical routing hints",
+    "collections": 2,
+    "live_data_files": 3,
+    "delete_files": 4,
+    "delete_links": 4,
+    "first_inventory_planner_turns": 39,
+    "coordinator_recreated_every_turn": true,
+    "collection_tasks": 36,
+    "healthy_shared_process_calls": 18,
+    "tasks_per_shared_process": 2,
+    "exact_memberships_per_collection": 40,
+    "oracle": "independent Go multiplicity enumeration and unchanged Iceberg logical reader",
+    "nested_array_field": "nested[].members[].key",
+    "same_record_ids_and_digests_across_collections": true,
+    "different_collection_multiplicities": true,
+    "newer_catalog_head_during_discovery": "does not alter captured answers",
+    "repeated_discovery_reads": 0,
+    "duplicated_physical_inventory_rows": 0,
+    "post_upload_oom": {
+      "peak_bytes": 402653184,
+      "oom_kills": 2,
+      "receipt_count_discarded": 2,
+      "source_uses_held_before_exit": 2,
+      "source_uses_released_after_reap": 2,
+      "retryable_tasks": 2,
+      "retried_attempts_per_collection": 1,
+      "orphan_uploads_verified": true
+    }
+  },
+  "linux_race_runs": [
+    {"test_seconds": 26.88, "package_seconds": 27.930, "healthy_peak_bytes": 107995136, "note": "initial scheduler before bounded pending-probe refinement"},
+    {"test_seconds": 28.08, "package_seconds": 29.120, "healthy_peak_bytes": 126533632, "note": "bounded pending-probe refinement"},
+    {"test_seconds": 28.23, "package_seconds": 29.276, "healthy_peak_bytes": 131833856, "note": "final production code including transport-budget fallback"}
+  ],
+  "unchanged_process_limits": {
+    "memory_bytes": 402653184,
+    "pids": 128,
+    "children": 1,
+    "timeout_seconds": 20,
+    "input_bytes": 262144,
+    "output_bytes": 65536,
+    "ordinary_executor_caps_raised": false
+  },
+  "control_and_protocol_tests": {
+    "race_suite_seconds": 4.358,
+    "coalescing": "two independently bound tasks complete in one autonomous worker turn",
+    "fallback": "one budget rejection followed by two singleton completions at attempt two, recreating host each turn",
+    "concurrency": "two worker instances complete 32 distinct tasks with no duplicate execution",
+    "cancellation": "expired then abandoned build cancels shared reader; both source uses survive until reader return; live peer is retried",
+    "independent_completion": "a lost first completion cannot prevent a still-valid peer completion",
+    "malformed_results": "missing/swapped/invalid-count responses cannot partially complete tasks",
+    "process_protocol": "partial, swapped, unknown-version, extra-input, empty and oversized requests reject; budget rejection returns no usable receipts",
+    "transport_caps": "oversized input avoids launch; oversized output becomes explicit budget rejection for durable fallback"
+  },
+  "regressions": {
+    "full_repository_go_test": "passed; lakerecords 66.273 seconds",
+    "go_vet_lakerecords": "passed",
+    "malformed_receipts_postgresql_race_seconds": 2.665,
+    "documentation": "183 Markdown files; 3208 local destinations; zero broken paths; anchors and remote URLs not checked",
+    "toolchain_note": "existing macOS race-linker LC_DYSYMTAB warning; tests exited successfully"
+  },
+  "initial_failures_and_corrections": [
+    "Cancellation fixtures initially tried to abandon a live leased build. Corrected the fault setup to expire that exact lease first; production abandonment constraints were not relaxed.",
+    "Renamed a fixture option variable that collided with existing catalog configuration.",
+    "A new output-envelope budget test reproduced loss of typed budget rejection at the process boundary; added receipt-free rejection and input-size preflight rather than raising transport limits."
+  ],
+  "scope_limits": [
+    "This groups currently runnable work; completed physical outputs are not yet reused by later cohorts.",
+    "No added-worker throughput claim: the control concurrency test uses a scripted executor, and the integrated data-plane run uses one bounded child at a time.",
+    "No query-time collection limit is introduced by the eight-recipient work-unit bound.",
+    "Header-index/repair task routes remain singleton; no automatic hint backfill is performed for old tasks.",
+    "No live-model accuracy, Aurora qualification, distributed final reduction/publication or service activation is claimed."
+  ],
+  "next_acceptance": "Durable physical-work reuse across more than one cohort and independently arriving collections, preserving exact proofs/deletes/arrays through worker or coordinator loss; then measure added-worker throughput.",
+  "aws_spend_usd": 0,
+  "hosted_model_spend_usd": 0
+}

@@ -1,0 +1,84 @@
+{
+  "gate": "P3.S3 independent-write wide discovery: readiness and prose recovery",
+  "verdict": "Loaded regression passes 8/8; full availability gate remains open because one quiescent recovery timed out",
+  "protocol": "questions-readiness-fix-protocol-2026-10-13.json",
+  "baseline": "questions-discovery-sustained-2026-10-13.json",
+  "scope": "Same two sequential lanes, one reader and one independent timer-driven writer each; not multi-reader throughput. Literal and opaque/paged-description schemas, exact array/compound-join/big-integer aggregate/source-ledger grading and query replay.",
+  "implementation": [
+    "One request-scoped allowance of twenty 100-ms waits shared across discovery, preparation, navigation and rebinding; only complete published-but-stale profiles wait. Receipt/context/deadline and source/coverage guards are preserved.",
+    "Forward metadata publication can replay discovery evidence checks, including negative candidate pages. No generic authority/meaning/field-drift retry and no extra inference for compatible catch-up.",
+    "One automatic scoped-prose fallback batch after complete-empty path searches; same terms, existing note/page/field caps, exact inferred-field hydration and contradictory-note closure. Only new inferred fields restore search progress."
+  ],
+  "scripted_first": {
+    "log": "questions-growth-scripted-readiness-fix-first-2026-10-13.log",
+    "loaded_exact": "8/8",
+    "quiescent_exact_replays": "4/4",
+    "post_lag_exact_replays": "2/2",
+    "independent_writes": 47,
+    "stub_calls": 41,
+    "readiness_ms": {"min": 655, "max": 864},
+    "literal_metadata": {"schema_reads": 715, "field_page_reads": 105, "exact_field_reads": 0, "catalog_ms": 11585, "cache_hits": 11, "cache_misses": 24},
+    "description_metadata": {"schema_reads": 667, "field_page_reads": 87, "exact_field_reads": 22, "catalog_ms": 10934, "cache_hits": 1, "cache_misses": 6}
+  },
+  "live_first": {
+    "log": "questions-growth-live-readiness-fix-first-2026-10-13.log",
+    "model": "gpt-5.4-2026-03-05",
+    "reasoning": "medium",
+    "output_tokens": 4096,
+    "provider_deadline_seconds": 28,
+    "api_deadline_seconds": 30,
+    "loaded_exact": "8/8 (baseline 3/8)",
+    "loaded_readiness_failures": 0,
+    "supported_refusals": 0,
+    "accepted_wrong_answers": 0,
+    "independent_writes": 152,
+    "additional_deliberately_unprofiled_writes": 2,
+    "literal_loaded": [
+      {"case": "array", "exact": true, "calls": 4, "ms": 27504},
+      {"case": "multi-join-sum", "exact": true, "calls": 3, "ms": 23325},
+      {"case": "zero", "exact": true, "calls": 2, "ms": 11218},
+      {"case": "discovered-array", "exact": true, "calls": 2, "ms": 13175}
+    ],
+    "description_loaded": [
+      {"case": "array", "exact": true, "calls": 3, "ms": 17665},
+      {"case": "multi-join-sum", "exact": true, "calls": 3, "ms": 28196},
+      {"case": "zero", "exact": true, "calls": 4, "ms": 13899},
+      {"case": "discovered-array", "exact": true, "calls": 3, "ms": 16289}
+    ],
+    "quiescent_exact_replays": "3/4; opaque aggregate recovery exceeds deadline",
+    "quiescent_failure": {"case": "description multi-join-sum", "status": 504, "ms": 30003, "metadata_selection_provider_ms": 24187, "final_provider_ms_before_cancellation": 2234},
+    "post_lag_exact_replays": "2/2",
+    "post_lag_answer_ms": [11004, 27358],
+    "profile_lag": "Both paused-profiler probes reject with 409 and zero inference, in 2375/2421 ms. Automatic readiness recovers in 781/837 ms after worker restart.",
+    "readiness_ms": {"min": 651, "max": 1022},
+    "provider_calls_including_failure_and_recovery": 39,
+    "reported_input_tokens": 113810,
+    "reported_output_tokens": 18557,
+    "usage_caveat": "Canceled provider requests can have unreported usage; not a billing total.",
+    "literal_metadata": {"schema_reads": 1777, "field_page_reads": 125, "exact_field_reads": 0, "catalog_ms": 31231, "cache_hits": 12, "cache_misses": 44, "cache_entries": 44, "cache_bytes": 285051},
+    "description_metadata": {"schema_reads": 1787, "field_page_reads": 108, "exact_field_reads": 29, "catalog_ms": 32024, "cache_hits": 2, "cache_misses": 27, "cache_entries": 27, "cache_bytes": 220467},
+    "metadata_caveat": "Catalog-port counts/time include setup, readiness polls and recovery, not isolated SQL statement counts. The two lanes are sequential, so these counters do not establish multi-reader capacity.",
+    "fallback_observation": "Opaque array and aggregate decisions search path words such as measurement/temperature/insured. Server prose fallback hydrates inferred fields and the following model call returns an exact query, with no extra fallback inference."
+  },
+  "final_review": "After the live trial, removed nested publication retries: one outer three-attempt guard now owns retries and rechecks meaning/authority each time, instead of potentially multiplying inner and outer allowances. Removed a duplicate ready check. No prompt/model/workload/oracle changes. Final-source scripted validation is separate; the live trial is pre-review source and its timeout is retained, not rerun until green.",
+  "final_scripted": {
+    "log": "questions-growth-scripted-readiness-fix-final-2026-10-13.log",
+    "loaded_exact": "8/8",
+    "quiescent_exact_replays": "4/4",
+    "post_lag_exact_replays": "2/2",
+    "paused_profile_checks": "2/2 bounded 409 with zero inference",
+    "independent_writes": 47,
+    "elapsed_seconds": 89.87
+  },
+  "development_regressions": "An initial speculative header-prewarm block caused API generation/read-count regressions and was removed before bucket/live trials. The stale exact-resolution test now permits its one intentional extra forward-publication evidence replay but still requires conflict with no execution for a permanently inconsistent entry. No assertion of answer accuracy, scope, authority or coverage was weakened.",
+  "deterministic_checks": [
+    "Final-source API/queryspec/schemacatalog race tests and vet pass",
+    "Final race-built bucket regressions: TestLakeQuestionWideFields (5 cases), TestLakeQuestionPagedDescriptions (6 cases), and TestWideSustainedOracle pass sequentially; lakecontract go vet passes",
+    "Documentation link check: 181 Markdown files, 2522 local destinations, zero broken paths; anchors and remote URLs not checked",
+    "Shared exhaustion across handoffs, paused profile, cancellation, receipt visibility and one-call compatible catch-up",
+    "Field drift during catch-up takes only the existing bounded replan; meaning and receipt failures never become inference retries or accepted answers",
+    "Forward publication replays evidence atomically; newly appearing candidates still conflict",
+    "Prose fallback bounds, foreign scope, revision drift, exact-field source mismatch, conflicting-note closure and once-only behavior"
+  ],
+  "next": "Reduce metadata-selection inference on opaque descriptions with bounded deterministic retrieval, then rerun this complete frozen gate after that concrete change. Do not increase deadlines or accept stale data to hide the remaining timeout. Multi-reader discovery and added-resource catalog pressure remain subsequent gates."
+}

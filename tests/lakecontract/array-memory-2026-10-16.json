@@ -1,0 +1,73 @@
+{
+  "gate": "P3.S3 referenced-array memory correction",
+  "status": "reproduced bucket failure resolved; broader physical-layout/load gate remains open",
+  "cleanup": "Four qualification containers restored to stopped state and verified exited; buckets,catalogs,credentials and failed evidence preserved. No model calls or durable data rewrites.",
+  "protocol": "array-memory-protocol-2026-10-16.json",
+  "fixture": {
+    "warehouse": "preflight_1792166418817136437",
+    "rows": 2048,
+    "approx_raw_mib": 128,
+    "payload": "distinct high-entropy64KiB padding inside checks[0].payload",
+    "query": "four-collection star; compound venue edge; correlated kind/active array predicates; duplicate dimension witnesses",
+    "oracles": "index membership512 parents; independent big.Int sum; byte-for-byte coldArrayRaw(0) record",
+    "reseeded": false,
+    "cold": "reader closed/reopened for each query; host/OS disk caches not flushed",
+    "workers": "paused for attributable measurement,not an execution prerequisite"
+  },
+  "fixed_limits": {
+    "engine_memory": "256MB",
+    "engine_threads": 2,
+    "runner_cpus": 2,
+    "runner_memory_bytes": 2147483648,
+    "engine_deadline_seconds": 20,
+    "request_deadline_seconds": 30
+  },
+  "acceptance": {
+    "log": "questions-growth-scripted-array-memory-pruned-2026-10-16.log",
+    "command": "node scripts/run-question-growth.mjs scripted array-memory-pruned-2026-10-16 array-memory 2",
+    "exact": 3,
+    "attempted": 3,
+    "results": [
+      {"mode":"count","elapsed_ms":2128,"count":512,"complete":true,"oracle_pass":true,"process_peak_rss_cumulative_kib":295176},
+      {"mode":"sum","elapsed_ms":2067,"count":512,"complete":true,"oracle_pass":true,"process_peak_rss_cumulative_kib":329276},
+      {"mode":"records","elapsed_ms":2077,"count":1,"complete":true,"oracle_pass":true,"process_peak_rss_cumulative_kib":329276}
+    ],
+    "rss_scope": "Linux /proc/self/status VmHWM for entire test process,cumulative since process start; includes Go and native allocations,not the DuckDB allocator limit or container page cache",
+    "memory_note": "Projection allocates in Go,outside the256MB DuckDB allocator; the2GiB container limit is unchanged. Peak total process RSS321.56MiB. This is not a256MB total-process claim.",
+    "live_model_calls": 0
+  },
+  "implementation": [
+    "Original whole-population integrity,coverage and schema checks execute first on the protected immutable cut.",
+    "For raw array-bearing sides,query-specific Go projection removes unrelated object keys one record at a time using RawMessage values; no float conversion,sampling or schema coercion.",
+    "Literal paths,root/nested array ancestry,every element occurrence,null/missing and container types remain available to the native compiler.",
+    "SELECT-list UNNEST avoids delimiter hashing of full containers;narrow witness materialization and consumed-slot removal preserve correlated filters and tuple joins.",
+    "Returned records are fetched independently from the original pinned source,not reconstructed from projected JSON.",
+    "DuckDB scalar-function registration and one-entry immutable mask cache are engine-local;no new dependency,service,durable format,background wait or provider change.",
+    "Failed direct-wildcard extraction special cases and temporary diagnostic hook were removed. A native leaf-wildcard shortcut was rejected because it omits missing positions;json_transform was rejected because it collapses missing/null."
+  ],
+  "validation": {
+    "bucket_log": "array-memory-regressions-2026-10-16.log",
+    "bucket_suites_passed": 14,
+    "bucket_suites": ["TestLakeArrayRelationships","TestLakeArrayRelationshipsProjected","TestLakeNestedRootArrays","TestLakeQueryFailureAndRootArray","TestLakeQueryFieldCoverage","TestLakeQueryCoverageEvidence","TestLakeQueryShapes","TestLakeJoinTree","TestLakeRecordPages","TestLakeRelationshipValidation","TestLakeRelationshipValidationProjected","TestLakeProjectionSchemaFallback","TestLakePublishedSchemaNonblocking","TestLakePublishedSchemaProjectedNonblocking"],
+    "component": "go test ./internal/lakerecords -count=1 PASS8.233s; permanent128MiB array count and widened sum18446744073709553664;16 fixed witness cases;literal/null/number and concurrent mask-isolation tests",
+    "contract_components": "go test ./tests/lakecontract -count=1 PASS0.684s after authorizing localhost test-server binding; initial sandbox bind denial retained as environment failure",
+    "race": "go test -race ./internal/lakerecords -count=1 PASS41.526s; macOS linker emitted LC_DYSYMTAB warning,not a test failure",
+    "vet": "go vet ./internal/lakerecords ./tests/lakecontract PASS",
+    "runner_syntax": "node --check scripts/run-question-growth.mjs PASS"
+  },
+  "retained_failures": [
+    {"log":"questions-cold-volume-2026-10-16.json","outcome":"original128MiB referenced-array count OOM1100ms;sum/raw unrun"},
+    {"log":"questions-growth-scripted-array-memory-retained-2026-10-16.log","outcome":"streamed expansion/narrow witnesses alone OOM1169ms"},
+    {"log":"questions-growth-scripted-array-memory-matched-2026-10-16.log","outcome":"drop consumed matched-output arrays alone OOM1017ms"},
+    {"log":"questions-growth-scripted-array-memory-stages-2026-10-16.log","outcome":"actual base extraction passes134402304 bytes136ms;root keyed-witness stage OOM25ms"},
+    {"log":"questions-growth-scripted-array-memory-controls-2026-10-16.log","outcome":"direct element expansion2304 elements377ms;guarded duplicated container OOM86ms;pre-expansion list-transform also OOM"},
+    {"log":"questions-growth-scripted-array-memory-streamed-2026-10-16.log","outcome":"TRY_CAST without duplicated CASE still OOM1098ms in full query"},
+    {"log":"questions-growth-scripted-array-memory-direct-elements-2026-10-16.log","outcome":"direct full-member wildcard extraction still OOM1017ms;component also failed"}
+  ],
+  "remaining": [
+    "A distinct merged128MiB single-Parquet-file component layout failed source check1 with16MiB requested at229.2/244.1MiB. Query projection deliberately does not bypass this earlier validation. Preserve as the next bounded physical-layout reproduction,not an integrated corrected-fixture failure.",
+    "Large selected values still require memory proportional to a document/witness;no arbitrary-width constant-memory guarantee.",
+    "Go parsing adds CPU work;broader cold512MiB and sustained changing-current-result load are not requalified by this narrow correction. Original cold scan amplification remains relevant.",
+    "Aurora does not inherit this Go UDF;its adapter must lower and qualify the same logical semantics independently. Iceberg/Parquet storage and public query contracts are unchanged."
+  ]
+}

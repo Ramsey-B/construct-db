@@ -1,0 +1,62 @@
+{
+  "protocol": "count-summary-bounded-radix-v1",
+  "date": "2026-11-01",
+  "roadmap_gate": "P4.V/V1 current-source projections then exact pair and frozen questions",
+  "r6_failure": {"stage": "count_summary_partition", "class": "duckdb_oom", "utc": "2026-11-01T21:24:24Z", "qualifier_exit": 61, "count_checkpoints": 14, "published_projections": 0},
+  "hypothesis": "Partition writer state scales with bucket fanout even before aggregation; the prior 5.4M-key test exercised only four buckets and missed the larger-collection writer failure.",
+  "implementation": {
+    "simultaneous_children": 4,
+    "input_flush_rows": 32768,
+    "final_ownership": "hash(record_id) modulo original power-of-two partition count",
+    "remote_partition_scans": 1,
+    "subdivision_source": "local private Parquet only",
+    "engine_memory_mib": 256,
+    "engine_spill_mib": 8192,
+    "publication_and_completed_checkpoint_contract": "unchanged",
+    "tradeoff": "additional local read/write/compression passes for bounded writer memory"
+  },
+  "synthetic_linux_arm64": {
+    "rows": 1000000, "partitions": 512,
+    "old": {"result": "expected OOM", "seconds": 0.453743705},
+    "corrected": {"result": "pass", "seconds": 11.262820764, "rows_and_keys_exact": true}
+  },
+  "captured_real_s3_input": {
+    "collection": "intune_devices", "source_records": 2232500,
+    "snapshot": "3062317061007832722", "captured_occurrence_rows": 1000000,
+    "capture_seconds": 39.866667343,
+    "captured_parquet_sha256": "d79a30cb8de9287074878386beb58c19b926312e5513fe81b62a8b97176d456b",
+    "input_scope": "bounded physical prefix from protected occurrence cut; not a representative statistical sample or whole-collection acceptance",
+    "partitions": 512,
+    "old": {"result": "expected OOM", "seconds": 0.239938588},
+    "corrected": {"result": "pass", "seconds": 27.477418256, "missing_rows": 0, "extra_rows": 0, "oracle": "bidirectional EXCEPT ALL over every column, retaining duplicate multiplicities"},
+    "ssm_command_id": "7ab577a8-f2a7-4a06-904f-c7ea42fd2ea3",
+    "result_uri": "s3://json-storage-p4-779131335483-20261030225326013700000002/qualification-results/projection-r7/partition-probe.log"
+  },
+  "local_regressions": {
+    "go_test_all": "pass", "focused_race": "pass", "vet": "pass",
+    "sparse_partition_counts": [1,2,4,8,64,4096],
+    "dense_maximum_fanout": {"rows": 1000000, "partitions": 4096, "old": "expected OOM", "corrected_seconds": 18.792037292, "exact": true, "memory_mib": 256},
+    "sixty_four_bucket_exact_summary": "pass: 1000 parents, 6000 memberships, 12000 occurrences, 17 distinct values, max multiplicity 353, max values per parent 6",
+    "partition_source_traversals": 1,
+    "cancellation_and_invalid_partition_counts": "pass",
+    "high_cardinality_summary": {"keys": 5400000, "seconds": 70.544006875, "memory_mib": 256, "spill_mib": 8192, "exact": true}
+  },
+  "next_qualification": {
+    "state": "captured_summary_passed_single_collection_failed_source_validation_deadline",
+    "captured_summary_oracle": {"seconds": 11.072183777, "partitions": 512, "memory_mib": 256, "value_and_field_multisets_exact": true, "reference": "independent unpartitioned direct aggregate over the captured one million physical rows"},
+    "collection": "cves", "source_records": 705000,
+    "last_observation_utc": "2026-11-01T22:55:35Z",
+    "exit_code": 1,
+    "collection_elapsed_seconds": 1500.58,
+    "failure": "stage:count_summary_source_validate:deadline",
+    "completed_collection_checkpoints": 14,
+    "observed_container_memory_mib": 243.4,
+    "collection_deadline_minutes": 25,
+    "ssm_command_id": "ed959d5a-8fcc-4ee6-bd1f-c24e1d7cdb25",
+    "result_uri": "s3://json-storage-p4-779131335483-20261030225326013700000002/qualification-results/projection-r7/single-unit.log",
+    "tenant_background_pipeline": "stopped",
+    "new_instances": 0,
+    "automatic_shutdown": true
+  },
+  "not_claimed": ["whole collection completed", "current tenant projections published", "frozen exact pair passed", "live-model questions passed"]
+}

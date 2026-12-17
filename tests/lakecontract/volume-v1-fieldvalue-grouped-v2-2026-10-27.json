@@ -1,0 +1,230 @@
+{
+  "gate": "P4.V/V1 selective typed occurrence and posting derivation",
+  "date": "2026-10-27",
+  "status": "partial_full_volume_run",
+  "architecture": {
+    "build_kind": "source_group_v2",
+    "source_group_max_files": 128,
+    "source_group_max_records": 1000000,
+    "source_group_max_bytes": 268435456,
+    "source_group_byte_source": "exact Iceberg data_file.file_size_in_bytes bound into immutable unit identity",
+    "occurrence_buckets": 16,
+    "posting_buckets": 32,
+    "publication": "final partition-conforming Parquet registered directly through the Iceberg catalog",
+    "catalog_commits_per_group": 2,
+    "duckdb_growing_table_scan": false,
+    "postgres_rows_per_record": 0
+  },
+  "integrated_minio_gate": {
+    "records": 260,
+    "source_files": 3,
+    "worker_turns": 1,
+    "eligible_fields": 2,
+    "occurrence_rows": 520,
+    "posting_rows": 520,
+    "exact": true,
+    "excluded_controls": [
+      "date",
+      "boolean",
+      "low_cardinality_integer"
+    ]
+  },
+  "retained_50gb_observation": {
+    "checkpoint_captured_at": "2026-10-28T04:35:14Z",
+    "corpus_records": 33699000,
+    "corpus_source_files": 7424,
+    "completed": false,
+    "workers": 4,
+    "worker_processes": 3,
+    "groups_checkpointed": 85,
+    "derived_snapshots": 170,
+    "collections_complete": 17,
+    "source_files_checkpointed": 5299,
+    "source_files_total": 7424,
+    "indexed_records_checkpointed": 8703942,
+    "source_bytes_checkpointed": 16264049112,
+    "source_bytes_total": 63549985776,
+    "source_bytes_percent": 25.59,
+    "derived_bytes": 17954884796,
+    "derived_data_files": 4080,
+    "derived_rows": 2951815637,
+    "derived_to_covered_source_bytes": 1.104,
+    "count_only_group_sampled_service_memory_gib": 2.61,
+    "rejected_1gib_group_sampled_service_memory_gib": 3.14,
+    "byte_bound_file_limited_group": {
+      "collection": "azure_subnets",
+      "source_files": 128,
+      "source_bytes": 63933424,
+      "indexed_records": 35137,
+      "elapsed": "under two minutes",
+      "durable_checkpoint": true
+    },
+    "rejected_512mib_wide_group": "537 MiB / 278593 records had not checkpointed with less than one minute remaining",
+    "accepted_256mib_wide_groups": {
+      "elapsed": "under seven minutes",
+      "approximate_deadline_margin_minutes": 3,
+      "sampled_combined_service_memory_gib": 2.44,
+      "groups": [
+        {
+          "collection": "armis_devices",
+          "source_files": 27,
+          "source_bytes": 265303095,
+          "indexed_records": 148968
+        },
+        {
+          "collection": "defender_machines",
+          "source_files": 17,
+          "source_bytes": 255410960,
+          "indexed_records": 132802
+        }
+      ],
+      "durable_checkpoints": true,
+      "temporary_plans_removed": true,
+      "workers_continued": true
+    },
+    "horizontal_scale_observation": {
+      "distinct_active_scopes": 4,
+      "docker_cpus": 4,
+      "worker_memory_bounded": true,
+      "shared_minio_initial_limit_mib": 512,
+      "shared_minio_qualified_limit_mib": 2048,
+      "measured_boundary": "four workers saturated the four local CPUs; shared MinIO memory, not PostgreSQL or per-worker memory, was the first scale-out capacity boundary"
+    },
+    "phase_measurement": {
+      "source_units": 27,
+      "source_records": 149142,
+      "source_bytes": 264312806,
+      "occurrence_rows": 33550326,
+      "posting_rows": 13829496,
+      "derived_rows": 47379822,
+      "derived_rows_per_source_record": 317.683,
+      "output_files": 48,
+      "output_bytes": 237768168,
+      "stage_elapsed_ms": 332545,
+      "publish_elapsed_ms": 3234,
+      "stage_fraction_of_stage_plus_publish": 0.990369,
+      "conclusion": "group staging, not Iceberg registration, is the measured CPU bottleneck; current code adds source-read, extraction, occurrence-write, posting-write and sink-finish subphase timing before any codec/layout change",
+      "telemetry_correction": "the first publish event double-counted declared source records only; source records and all row, byte and elapsed measurements came from the immutable plan and were unaffected; the counter initialization is corrected and regression-tested",
+      "subphase_measurement": {
+        "source_read_ms": 9140,
+        "extract_ms": 158944,
+        "occurrence_write_ms": 107670,
+        "posting_write_ms": 49448,
+        "sink_finish_ms": 752,
+        "accounted_stage_fraction": 0.9998
+      },
+      "single_pass_extraction_comparison": {
+        "method": "adjacent retained groups on the same one-CPU worker profile; exact plan population/row/byte checks and publication passed in both arms",
+        "baseline": {
+          "source_records": 145142,
+          "source_bytes": 266953990,
+          "derived_rows": 46641037,
+          "stage_elapsed_ms": 326027,
+          "extract_elapsed_ms": 158944
+        },
+        "single_pass": {
+          "source_records": 148084,
+          "source_bytes": 263464072,
+          "derived_rows": 47206417,
+          "stage_elapsed_ms": 284762,
+          "extract_elapsed_ms": 119485
+        },
+        "extract_ms_per_1000_records_before": 1095.093,
+        "extract_ms_per_1000_records_after": 806.873,
+        "normalized_extraction_improvement_percent": 26.32,
+        "stage_ms_per_million_derived_rows_before": 6990.132,
+        "stage_ms_per_million_derived_rows_after": 6032.273,
+        "normalized_stage_improvement_percent": 13.7,
+        "source_records_per_second_before": 445.18,
+        "source_records_per_second_after": 520.03,
+        "source_throughput_improvement_percent": 16.81,
+        "validation_preserved": "invalid UTF-8, unpaired surrogates, duplicate keys, depth/node limits, invalid numbers, malformed structure and trailing values remain rejected across selected and unselected fields"
+      },
+      "codec_qualification": {
+        "method": "forward and reverse-order arms over the same 10000 retained Armis records, 109 selected fields, 2219544 occurrence rows and 919874 posting rows; append/compression and sink finalization timed separately from extraction; every file deep-verified",
+        "zstd": {
+          "mean_write_and_finish_ms": 5693,
+          "output_bytes": 12526584
+        },
+        "snappy": {
+          "mean_write_and_finish_ms": 5304,
+          "output_bytes": 20784446,
+          "write_time_improvement_percent": 6.833,
+          "byte_increase_percent": 65.923
+        },
+        "uncompressed": {
+          "mean_write_and_finish_ms": 5312.5,
+          "output_bytes": 27179963,
+          "write_time_improvement_percent": 6.684,
+          "byte_increase_percent": 116.978
+        },
+        "decision": "retain zstd: snappy projects only about 3.77% whole-stage improvement at the measured post-extraction write share while increasing derived bytes 65.92%; uncompressed is no faster than snappy and more than doubles bytes"
+      },
+      "posting_key_experiment": {
+        "groups": [
+          {
+            "source_records": 149137,
+            "posting_rows": 13832977,
+            "posting_write_ms": 45862,
+            "normalized_ms_per_million_posting_rows": 3315.4
+          },
+          {
+            "source_records": 131788,
+            "posting_rows": 12262294,
+            "posting_write_ms": 44130,
+            "normalized_ms_per_million_posting_rows": 3598.8
+          }
+        ],
+        "mean_normalized_ms_per_million_posting_rows": 3457.1,
+        "comparison_ms_per_million_posting_rows": [3355.2, 3410.2],
+        "decision": "reject and revert: the first group's 1.2% apparent improvement over the best adjacent observation reversed in the second group; the two-group mean was slower than both comparisons"
+      }
+    },
+    "coverage_relationship_dependency": {
+      "transactional_revision": "SHA-256 over source, occurrence, posting, extraction, normalization and digest-key cuts",
+      "failed_predecessors_superseded": true,
+      "startup_reconciliation": "bounded and idempotent",
+      "postgres_integration": "pass",
+      "retained_coverage_bound_jobs_pending": 17,
+      "retained_coverage_bound_jobs_failed": 0,
+      "schema_only_failed_jobs_on_incomplete_collections": 8,
+      "relationship_workers_enabled": false
+    },
+    "next": "finish all collections, measure derived bytes/requests/snapshots and queue age, then qualify relationships and the frozen 17-question oracle/replay suite"
+  },
+  "failure_and_correction": {
+    "rejected_path": "one DuckDB replacement transaction and one snapshot pair per immutable source file",
+    "observed_failures": [
+      "256-MiB DuckDB memory exhaustion on the retained corpus",
+      "7424 source-file transactions would create unacceptable snapshot amplification",
+      "the initial grouped worker inherited a stale two-minute in-memory cut deadline",
+      "file/record-only grouping admitted 7.5-8.5 GiB of wide compressed source data into one turn",
+      "a provisional 1-GiB source-byte group still missed the fixed ten-minute local deadline",
+      "a provisional 512-MiB source-byte group left insufficient publication/checkpoint margin"
+    ],
+    "corrections": [
+      "write exact Iceberg bucket partitions during group staging",
+      "register immutable files without scanning or rewriting the growing tables",
+      "advance the group cursor only after both derived table registrations",
+      "accept unknown-outcome replay after later appends only when the operation snapshot is on the current ancestry",
+      "refresh the local execution deadline from the fenced extended lease while retaining the same durable source snapshot pin",
+      "bind exact manifest file bytes into source-unit identity and cap a group at 256 MiB while retaining independent file and record limits",
+      "admit one individually oversized immutable file for forward progress and reject oversized multi-unit plans again at staging",
+      "treat durable paged-inventory pending as progress rather than failure telemetry",
+      "use versioned v2 physical tables so legacy partial output cannot mix with grouped output"
+    ]
+  },
+  "verification": {
+    "root_go_test": "pass",
+    "root_go_vet": "pass",
+    "maintenance_go_test": "pass",
+    "maintenance_go_vet": "pass",
+    "ancestor_replay_tests": "pass: current, ancestor, side-branch, duplicate-operation and broken-history cases",
+    "deterministic_group_stage": "pass: bucket ownership, row counts, hashes, restart stability and zero-live unit",
+    "physical_group_bounds": "pass: exact manifest bytes, independent file/record/byte stopping, unknown-size fallback, single-unit forward progress and staging rejection",
+    "expired_fence_safety": "pass: suspended attempt could not checkpoint, reported conflict and removed staged files before retry",
+    "horizontal_scope_fencing": "pass: four workers held four distinct collection scopes and continued durable checkpoints",
+    "coverage_relationship_revision": "pass: focused packages and real PostgreSQL supersession/new-job integration",
+    "full_volume_claim": false
+  }
+}

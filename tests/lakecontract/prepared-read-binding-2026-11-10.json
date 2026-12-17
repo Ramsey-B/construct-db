@@ -1,0 +1,48 @@
+{
+  "purpose": "Qualify the missing physical-object enforcement dependency before authorizing audit-free reads",
+  "result": "REJECTED_ON_CURRENT_MINIO",
+  "date": "2026-11-10",
+  "runtime_changes": "None. Existing query guards and engine defaults remain unchanged.",
+  "environment": {
+    "docker_context": "colima-json-capacity",
+    "object_service": "json-storage-count-stream-test-objects-1",
+    "image": "minio/minio:RELEASE.2025-04-22T22-12-26Z",
+    "endpoint": "http://127.0.0.1:19000",
+    "fixture": "New disposable projection-binding-<timestamp> bucket; one small opaque object; no application bucket or policy changed",
+    "credentials": "Existing synthetic local test credentials; no user environment/model secrets",
+    "deadline_seconds": 30
+  },
+  "test": {
+    "file": "internal/lakerecords/projection_binding_live_test.go",
+    "sha256": "4dba3ca77759b94d8615dc7498d1dabeb738e40381cf7bf2a64a1eaf0bd3b893",
+    "command": "PROJECTION_BINDING_MINIO_TEST=1 go test ./internal/lakerecords -run '^TestProjectionImmutableBindingMinIO$' -v -count=1 -timeout=45s",
+    "reported_test_seconds": 0.03,
+    "package_seconds": 0.876,
+    "exit_code": 1
+  },
+  "observations": [
+    {"operation": "Create new object with If-None-Match: *", "result": "success"},
+    {"operation": "Replace existing object with If-None-Match: *", "result": "PreconditionFailed"},
+    {"operation": "Replace same object without a condition", "result": "success"},
+    {"operation": "Ordinary GET after replacement", "result": "returns replacement bytes"},
+    {"operation": "GET using the original ETag with If-Match", "result": "PreconditionFailed"},
+    {"operation": "Install deny-unconditional-PUT bucket policy scoped to disposable prepared prefix", "result": "MalformedPolicy", "http_status": 400, "message": "invalid condition key 's3:if-none-match'"}
+  ],
+  "cleanup": "Cleanup completed without errors: removed test-owned policy if present, exact test object and disposable bucket. No existing fixtures changed.",
+  "interpretation": "Conditional creation alone protects cooperating writers, not subsequent unrestricted writers. Existing HEAD/ETag receipts cannot authorize bypassing validation under an out-of-band-overwrite threat model. This is an object capability check, not a query performance failure or complete engine integration test.",
+  "native_reader_inspection": {
+    "trino_version": "483",
+    "finding": "S3InputFile.newGetObjectRequest builds bucket/key requests without receipt-derived If-Match or VersionId. S3Input range reads inherit that request. Merely retaining a version/ETag in PostgreSQL does not bind native engine reads.",
+    "sources": [
+      "https://raw.githubusercontent.com/trinodb/trino/483/lib/trino-filesystem-s3/src/main/java/io/trino/filesystem/s3/S3InputFile.java",
+      "https://raw.githubusercontent.com/trinodb/trino/483/lib/trino-filesystem-s3/src/main/java/io/trino/filesystem/s3/S3Input.java"
+    ]
+  },
+  "documentation": [
+    "https://docs.aws.amazon.com/AmazonS3/latest/userguide/conditional-writes-enforce.html",
+    "https://raw.githubusercontent.com/minio/pkg/v3.1.0/policy/condition/keyname.go"
+  ],
+  "decision_required": "Confirm exclusive ConstructDB ownership of data objects as the supported database contract, or retain protection against out-of-band overwrites and explicitly approve the additional storage/reader enforcement mechanism. Do not silently weaken the contract or add a proxy/fork.",
+  "cost": {"aws_calls": 0, "model_calls": 0, "new_services": 0},
+  "not_demonstrated": ["immutable native engine reads", "absence of delete/recreate races", "source completeness", "cross-file uniqueness", "audit-free query correctness", "performance or scale acceptance"]
+}

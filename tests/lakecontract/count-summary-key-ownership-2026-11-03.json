@@ -1,0 +1,53 @@
+{
+  "gate": "P4.V structural correction step 3: explicit membership ownership and bounded subdivision",
+  "status": "local_worker_kernels_pass_distributed_integration_open",
+  "date": "2026-11-03",
+  "scope": "Local Go, Parquet and DuckDB component tests. No AWS resources, model calls or service activation.",
+  "implementation": {
+    "range_and_split": "internal/lakerecords/count_summary_key_range.go",
+    "merge": "internal/lakerecords/count_summary_reduction.go",
+    "tests": "internal/lakerecords/count_summary_key_range_test.go",
+    "ownership": "Versioned binary SHA256 prefix over uint64-big-endian-length-framed full membership keys; full keys, not routing hashes, determine equality.",
+    "bounds": "Input/output rows, compressed bytes, uncompressed page bytes, expanded key bytes, bounded writer batches and one binary split per invocation. Process allocation limits remain a separate integration gate.",
+    "publication": "Both local split children verified before directory rename. No durable task receipt or distributed generation publication is implemented by this kernel."
+  },
+  "adaptive_fixture": {
+    "physical_occurrence_rows": 1440,
+    "input_intervals": 7,
+    "empty_input_intervals": 1,
+    "exact_memberships": 120,
+    "max_worker_rows": 160,
+    "max_worker_bytes": 1048576,
+    "duckdb_memory_mib": 128,
+    "duckdb_spill_mib": 256,
+    "duckdb_threads": 1,
+    "split_jobs": 7,
+    "merge_jobs": 14,
+    "final_ranges": 2,
+    "oracle": "Independent Go full-key occurrence sums and noise minima/maxima; exact equality and no duplicate final keys.",
+    "cases": ["wide parent", "common value across parents", "duplicate array occurrences", "cross-file memberships", "empty deleted interval", "serialized run reconstruction"],
+    "orchestration": "Finite test-only adaptive driver, not durable scheduling or crash recovery."
+  },
+  "guards": [
+    "Frozen independently computed SHA256 framing vector and disjoint sibling coverage through all 256 bits",
+    "Wrong range payload, mismatched range identity and unknown encoding version rejected",
+    "Legacy/ranged input mixing, source/partition mismatch, gaps and duplicate intervals rejected",
+    "Checksum corruption, row/byte limits, canceled work and integer overflow rejected",
+    "Repeated long dictionary keys charged by expanded bytes across all merge inputs",
+    "Split failure after partial private output leaves no completed destination or scratch directory",
+    "Existing split destination cannot be reused; empty children preserve interval coverage",
+    "No subdivision beyond the complete 256-bit hash"
+  ],
+  "validation": {
+    "membership_tests": "PASS: go test ./internal/lakerecords -run '^TestCountSummaryMembership' -count=1 (1.599s)",
+    "repository_tests": "PASS: go test ./... (lakerecords 57.416s; opt-in external integration tests are not enabled)",
+    "vet": "PASS: go vet ./internal/lakerecords",
+    "race": "PASS: go test -race ./internal/lakerecords -run '^TestCountSummaryMembership' -count=1 (14.890s; macOS native linker emitted an LC_DYSYMTAB warning)"
+  },
+  "remaining": [
+    "Leased split/merge jobs with immutable bucket manifest handoff and upload-before-completion worker-loss recovery",
+    "Process-contained resource qualification for new reduction/split execution",
+    "Independent value/parent regroupings and bounded final publication",
+    "Added-capacity scaling and end-to-end question accuracy qualification"
+  ]
+}

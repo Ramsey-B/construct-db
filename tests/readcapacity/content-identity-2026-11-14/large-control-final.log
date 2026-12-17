@@ -1,0 +1,44 @@
+2026-11-15 04:47:27.017 UTC [228987] LOG:  checkpoint complete: wrote 981 buffers (6.0%); 0 WAL file(s) added, 1 removed, 0 recycled; write=364.031 s, sync=0.053 s, total=364.128 s; sync files=666, longest=0.007 s, average=0.001 s; distance=16191 kB, estimate=48672 kB; lsn=2/B7614DB8, redo lsn=2/B15E6938
+2026-11-15 04:47:27.017 UTC [228987] LOG:  checkpoint starting: time
+2026-11-15 04:51:57.064 UTC [228987] LOG:  checkpoint complete: wrote 2120 buffers (12.9%); 0 WAL file(s) added, 0 removed, 6 recycled; write=270.013 s, sync=0.030 s, total=270.047 s; sync files=200, longest=0.006 s, average=0.001 s; distance=98497 kB, estimate=98497 kB; lsn=2/BB203958, redo lsn=2/B7616F98
+2026-11-15 04:52:27.076 UTC [228987] LOG:  checkpoint starting: time
+2026-11-15 04:55:55.446 UTC [313357] ERROR:  argument of AND must be type boolean, not type jsonb at character 672
+2026-11-15 04:55:55.446 UTC [313357] STATEMENT:  SELECT json_build_object('at',clock_timestamp(),'count_pending',(SELECT count(*) FROM lake_admission.count_summary_projection_work WHERE namespace='trino_application' AND requested>completed),'membership_pending',(SELECT count(*) FROM lake_admission.membership_projection_work WHERE namespace='trino_application' AND requested>completed),'active_count_states',(SELECT json_object_agg(state,n) FROM (SELECT state,count(*) n FROM lake_admission.trino_summary_admissions WHERE namespace='trino_application' AND NOT host_done GROUP BY state) s),'terminal_count_operations',(SELECT count(*) FROM lake_admission.trino_summary_operations WHERE namespace='trino_application' AND terminal),'missing_occurrence_revision',(SELECT count(*) FROM lake_admission.field_value_work WHERE namespace='trino_application' AND coverage_status='complete' AND derived_content_revision IS NULL));
+2026-11-15 04:56:57.061 UTC [228987] LOG:  checkpoint complete: wrote 4069 buffers (24.8%); 0 WAL file(s) added, 0 removed, 4 recycled; write=269.944 s, sync=0.037 s, total=269.986 s; sync files=197, longest=0.005 s, average=0.001 s; distance=64939 kB, estimate=95141 kB; lsn=2/BE5303E0, redo lsn=2/BB581EA0
+2026-11-15 04:57:27.094 UTC [228987] LOG:  checkpoint starting: time
+2026-11-15 05:01:57.060 UTC [228987] LOG:  checkpoint complete: wrote 3462 buffers (21.1%); 0 WAL file(s) added, 0 removed, 3 recycled; write=269.926 s, sync=0.037 s, total=269.967 s; sync files=206, longest=0.004 s, average=0.001 s; distance=54704 kB, estimate=91098 kB; lsn=2/C03C9598, redo lsn=2/BEAEE210
+2026-11-15 05:02:27.090 UTC [228987] LOG:  checkpoint starting: time
+2026-11-15 05:06:57.062 UTC [228987] LOG:  checkpoint complete: wrote 2939 buffers (17.9%); 0 WAL file(s) added, 0 removed, 2 recycled; write=269.938 s, sync=0.030 s, total=269.972 s; sync files=261, longest=0.004 s, average=0.001 s; distance=32576 kB, estimate=85245 kB; lsn=2/C4129900, redo lsn=2/C0ABE458
+2026-11-15 05:07:27.066 UTC [228987] LOG:  checkpoint starting: time
+2026-11-15 05:09:20.913 UTC [322294] ERROR:  could not serialize access due to concurrent delete
+2026-11-15 05:09:20.913 UTC [322294] STATEMENT:  DELETE FROM lake_admission.membership_projection_pins p
+	WHERE p.namespace=$1 AND p.tenant=$2 AND p.until_at<=clock_timestamp()
+	AND NOT EXISTS(SELECT 1 FROM lake_admission.membership_projection_uses u
+	 WHERE u.namespace=p.namespace AND u.token=p.token)
+2026-11-15 05:09:57.206 UTC [322792] ERROR:  could not serialize access due to concurrent update
+2026-11-15 05:09:57.206 UTC [322792] STATEMENT:  SELECT table_name,generation,table_uuid,snapshot_id,source_proof,
+	rows,objects,layout,extraction_version,normalization_version,digest_key_id,sources
+	FROM lake_admission.membership_projections WHERE namespace=$1 AND tenant=$2 FOR SHARE
+2026-11-15 05:11:15.009 UTC [323888] ERROR:  could not serialize access due to concurrent delete
+2026-11-15 05:11:15.009 UTC [323888] STATEMENT:  DELETE FROM lake_admission.membership_projection_pins p
+	WHERE p.namespace=$1 AND p.tenant=$2 AND p.until_at<=clock_timestamp()
+	AND NOT EXISTS(SELECT 1 FROM lake_admission.membership_projection_uses u
+	 WHERE u.namespace=p.namespace AND u.token=p.token)
+2026-11-15 05:11:57.048 UTC [228987] LOG:  checkpoint complete: wrote 3546 buffers (21.6%); 0 WAL file(s) added, 0 removed, 4 recycled; write=269.951 s, sync=0.027 s, total=269.983 s; sync files=510, longest=0.003 s, average=0.001 s; distance=58522 kB, estimate=82573 kB; lsn=2/CA68F470, redo lsn=2/C43E4C98
+2026-11-15 05:12:11.518 UTC [324689] ERROR:  could not serialize access due to concurrent delete
+2026-11-15 05:12:11.518 UTC [324689] STATEMENT:  DELETE FROM lake_admission.membership_projection_pins p
+	WHERE p.namespace=$1 AND p.tenant=$2 AND p.until_at<=clock_timestamp()
+	AND NOT EXISTS(SELECT 1 FROM lake_admission.membership_projection_uses u
+	 WHERE u.namespace=p.namespace AND u.token=p.token)
+2026-11-15 05:12:27.067 UTC [228987] LOG:  checkpoint starting: time
+2026-11-15 05:12:34.956 UTC [325015] ERROR:  could not serialize access due to concurrent delete
+2026-11-15 05:12:34.956 UTC [325015] STATEMENT:  DELETE FROM lake_admission.membership_projection_pins p
+	WHERE p.namespace=$1 AND p.tenant=$2 AND p.until_at<=clock_timestamp()
+	AND NOT EXISTS(SELECT 1 FROM lake_admission.membership_projection_uses u
+	 WHERE u.namespace=p.namespace AND u.token=p.token)
+2026-11-15 05:16:57.078 UTC [228987] LOG:  checkpoint complete: wrote 3980 buffers (24.3%); 0 WAL file(s) added, 0 removed, 7 recycled; write=269.982 s, sync=0.026 s, total=270.012 s; sync files=449, longest=0.001 s, average=0.001 s; distance=113364 kB, estimate=113364 kB; lsn=2/D1FE8518, redo lsn=2/CB299EB0
+2026-11-15 05:17:27.108 UTC [228987] LOG:  checkpoint starting: time
+2026-11-15 05:21:57.127 UTC [228987] LOG:  checkpoint complete: wrote 4011 buffers (24.5%); 0 WAL file(s) added, 0 removed, 7 recycled; write=269.990 s, sync=0.026 s, total=270.019 s; sync files=422, longest=0.002 s, average=0.001 s; distance=119956 kB, estimate=119956 kB; lsn=2/D926B740, redo lsn=2/D27BF250
+2026-11-15 05:22:27.155 UTC [228987] LOG:  checkpoint starting: time
+2026-11-15 05:37:31.345 UTC [228987] LOG:  checkpoint complete: wrote 7272 buffers (44.4%); 0 WAL file(s) added, 0 removed, 7 recycled; write=904.158 s, sync=0.029 s, total=904.190 s; sync files=434, longest=0.004 s, average=0.001 s; distance=122215 kB, estimate=122215 kB; lsn=2/DA03F248, redo lsn=2/D9F19020
+2026-11-15 05:42:31.439 UTC [228987] LOG:  checkpoint starting: time

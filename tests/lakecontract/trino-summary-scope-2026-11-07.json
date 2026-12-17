@@ -1,0 +1,126 @@
+{
+  "date": "2026-11-07",
+  "gate": "T1 sealed paged inventory handoff and scoped count execution",
+  "result": "pass for the tested handoff and execution component; automatic cut planning and paged serving publication remain open",
+  "environment": {
+    "location": "local colima-json-capacity",
+    "services": ["PostgreSQL", "Trino 483", "Lakekeeper REST catalog", "MinIO"],
+    "trino_cpu_limit": 2,
+    "trino_memory_bytes": 2147483648,
+    "control_connector_fetch_rows": 128,
+    "new_services": 0,
+    "aws_resources_used": false,
+    "model_calls": 0
+  },
+  "implementation": {
+    "ownership": "Sealed admission becomes executing in the same transaction as immutable scope-job enrollment. Holds remain in indexed admission rows. Append and pre-execution abandonment reject after handoff, including after lease release.",
+    "inventory": "One fixed-shape Trino CTAS reads the SELECT-only PostgreSQL metadata export view into private Iceberg/Parquet in MinIO. No collection list or bulk records pass through the Go scope job.",
+    "recovery": "Pre-submit journal intent and observed query ID; REST ownership comment, exact schema, UUID, one committed snapshot and expected row count. Lost successful CTAS reply is adopted without resubmission.",
+    "consumer": "Existing journaled count compiler accepts a pinned bucket scope table and selects collection membership in Trino for each supplied physical cut.",
+    "shared_recovery": "Summary and scope CTAS use the same REST validation implementation rather than duplicated recovery code.",
+    "legacy_contract": "Inline v2 job wire representation remains unchanged when Scopes is absent. Serving v2 remains active until its paged replacement passes. No old runtime deleted prematurely."
+  },
+  "integrated_fixture": {
+    "namespace": "task_control_1794066645382649000",
+    "admitted_sources": 513,
+    "admission_definition_bytes": 4514610,
+    "scope_job_reference_bytes": 660,
+    "physical_occurrence_cuts": 1,
+    "empty_admitted_collections": 512,
+    "unadmitted_same_shard_occurrences": 99,
+    "scope_ctas_submissions": 1,
+    "scope_set_difference_rows": 0,
+    "count_ctas_operations": 3,
+    "exact_field_statistics": {
+      "keyed_records": 2,
+      "occurrences": 7,
+      "memberships": 3,
+      "distinct_values": 2,
+      "duplicate_values": 1,
+      "max_multiplicity": 2,
+      "max_values_per_record": 2
+    },
+    "elapsed_test_seconds": 20.46,
+    "oracle": "Bidirectional EXCEPT ALL of every exported inventory column, then all seven exact field statistics for repeated array memberships. Only bounded receipts returned to Go."
+  },
+  "fault_and_contract_checks": [
+    "Partial admission cannot hand off",
+    "Deferred COMMIT failure rolls back execution ownership and journal enrollment together",
+    "Concurrent identical handoff returns one identical job",
+    "Abandonment before handoff prevents enrollment",
+    "Abandonment and append after handoff reject",
+    "Capture expiry and worker lease release do not release execution-owned source holds",
+    "Restart reconstructs the same job without reading the full source list",
+    "Changed control-catalog binding rejects",
+    "Lost successful scope CTAS reply recovers with one CREATE total",
+    "Stale worker, altered input root and partial row-count receipt reject",
+    "Connector cannot read underlying pin table or write the export view",
+    "Scope CTAS statement is unchanged between count 1 and count 1000000; binding changes",
+    "Scoped compiler rejects duplicate physical cuts, mixed inline scope, invalid snapshots and output aliasing",
+    "Physical-cut reordering preserves statement and journal binding",
+    "Existing single-source and four-source/two-cut publication regressions still pass"
+  ],
+  "verification": [
+    {
+      "command": "go test -race ./internal/lakerecords -run '^TestTrinoSummary' -count=1 -v -timeout=180s",
+      "environment": "COUNT_TASK_CONTROL_TEST=1, isolated PostgreSQL DSN, COUNT_TASK_CATALOG_ENDPOINT and TRINO_SUMMARY_TEST_ENDPOINT",
+      "result": "pass",
+      "package_seconds": 84.238
+    },
+    {
+      "command": "go test -race ./internal/execution/trino -count=1 -timeout=90s",
+      "environment": "TRINO_SUMMARY_TEST_CONTROL points to isolated PostgreSQL",
+      "result": "pass",
+      "package_seconds": 1.79
+    },
+    {
+      "command": "go test ./internal/lakerecords -count=1 -timeout=150s",
+      "result": "pass; external opt-in integrations skipped in this ordinary package run",
+      "package_seconds": 93.667
+    },
+    {
+      "command": "go test -tags trinointerop ./internal/execution/trino -run '^TestSummaryScope' -count=1",
+      "result": "pass; tagged compilation and scope unit tests, not a new DuckDB interop run"
+    },
+    {
+      "command": "go vet ./internal/lakerecords ./internal/execution/trino",
+      "result": "pass"
+    }
+  ],
+  "diagnostics": [
+    "Initial unprivileged HTTP-client regression invocation could not bind an httptest listener in the sandbox; rerun with local-network permission passed.",
+    "Existing macOS native linker LC_DYSYMTAB warning remained; tests passed.",
+    "First inventory-only run passed before adding the actual occurrence consumer; the recorded final integrated fixture includes the consumer.",
+    "Pinned Trino 483 source confirms postgresql.fetch-size=128; replaced the initial JDBC URL parameter with that explicit connector setting before the final run."
+  ],
+  "remaining": [
+    "Bounded physical-cut enumeration and execution planning from the sealed inventory; no tenant-sized source slice or generated predicate list",
+    "Shared versioned paged source-set publication/readback and atomic terminal source-use release",
+    "Automatic host routing/heartbeat, unknown-uncommitted write reconciliation and bounded scratch cleanup",
+    "All-empty serving generations and process-kill qualification",
+    "Old count-runtime retirement after replacement passes, then distributed capacity and product gates"
+  ],
+  "scope_limits": [
+    "Large control metadata plus small exact occurrence data, not a large-corpus throughput benchmark",
+    "Count consumer receives one known physical cut and direct test enrollment; not production automatic planning",
+    "No paged serving projection or default execution cutover",
+    "No live-model evaluation in this storage/execution gate",
+    "Unknown execution-owned fixtures retain holds and private bucket tables pending terminal lifecycle work"
+  ],
+  "cleanup": {
+    "local_test_services": "Trino, catalog, control and objects stopped after validation",
+    "volumes": "retained",
+    "external_resources": "none created"
+  },
+  "source_sha256": {
+    "internal/execution/trino/summary_scope.go": "2db615620db4ace23ab63d1a8f445880393cdaf903ebe1f0e0128c08cac08abe",
+    "internal/execution/trino/summary_scope_test.go": "02d1611c8cefa4a4476ea8881cf1fd2702a2489bdab21e6be127a8179a65a649",
+    "internal/execution/trino/count_summary.go": "335ebe2b6d59e4200b34b372e64a6fc868fdbe4aa0ba28954e26a171e6f8213a",
+    "internal/execution/trino/summary_journal.go": "2db5d99d7e6a1d09de95a7254e92ffdb38fc50a52cb6e0cba931d89ada3cedba",
+    "internal/execution/trino/summary_recovery.go": "6ca5ff505e3dbb6b009ed269dddbb553165f7958e594a5cd41290ddd4b9794c7",
+    "internal/lakerecords/count_summary_trino_scope.go": "7ad0aeacac5c8d2ab00323f016692433b52a7e2ca081921c669d13e8b2be7839",
+    "internal/lakerecords/count_summary_trino_scope_test.go": "fd541fe0ec66871a7aea607e8c7d9f5b7757ae933a8f17c33a878dd29c8579ba",
+    "internal/lakerecords/count_summary_trino_admission.go": "25f6214024f65a0cb9d5aee62dc5ba37e3d7b48199a9306c87681662f3fa952b",
+    "tests/lakecontract/trino-summary/control.properties": "dc0141c9a61be0f1df5b6b358f26e087b969b28cc137ec7a5e9e7445da6f2040"
+  }
+}

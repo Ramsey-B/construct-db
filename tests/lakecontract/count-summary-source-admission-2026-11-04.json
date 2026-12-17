@@ -1,0 +1,47 @@
+{
+  "date": "2026-11-04",
+  "gate": "P4.V structural correction step 3: inline source-vector admission and explicit empty-generation policy",
+  "scope": "Local component and PostgreSQL control tests. No bucket/native Iceberg or model test in this run; no AWS calls or service activation.",
+  "result": "Admission controls pass; paged source metadata and authoritative empty-result serving are still open.",
+  "implementation": {
+    "source_limit_bytes": 4194304,
+    "source_validation": "Count exact canonical JSON bytes one source at a time before retaining it. Include array punctuation and JSON escaping; reject oversized individual identifiers before encoding. Overflow returns no partial source vector and remains classified as incomplete accelerator coverage for the existing authoritative-query fallback.",
+    "definition_limit": "The generation definition keeps its separate existing 4-MiB limit, including build IDs and roots. It can reach its bound before the serving source vector. Limits were not raised.",
+    "empty_policy": "Reject all-zero accepted export inventories before creating a generation or build associations. Refuse legacy empty definitions before durable table-create intent. Abandonment continues through the normal lifecycle. Empty collections remain in the complete source proof of mixed generations. No zero-row snapshot/descriptor is fabricated.",
+    "serving": "Publication and descriptor loading enforce the canonical source budget; JSONB text whitespace is not charged as canonical bytes. Existing positive-row contracts and source-fenced visibility are unchanged."
+  },
+  "final_admission_suite": {
+    "result": "PASS",
+    "race_instrumented": true,
+    "repetitions": 2,
+    "seconds": 41.865,
+    "database": "Fresh disposable PostgreSQL, 1 CPU, 512 MiB, tmpfs; suites run separately after accumulated-fixture OOM described below.",
+    "database_memory_events": {"max": 0, "oom": 0, "oom_kill": 0},
+    "database_directory_after_suite": "142 MiB",
+    "source_control": {"accepted_collections": 1000, "canonical_bytes": 454000, "oversized_arm_collections": 10000, "oversized_arm": "Explicit source-budget error; nil source vector; no generation writes"},
+    "short_identifier_component_boundary": {"accepted_collections": 10951, "canonical_bytes": 4194234, "next_collection": "Rejected; this is fixture-specific, not a guaranteed supported collection count"},
+    "boundary_checks": ["Exactly 4194304 canonical bytes accepted", "One byte beyond rejected", "Array commas/brackets counted", "HTML/control/Unicode/invalid-UTF8 JSON escaping matches encoding/json", "Rejected append does not mutate budget", "Incomplete source rejected", "Oversized publication rejected before database IO", "Budget error preserves incomplete-coverage fallback classification"],
+    "empty_checks": ["Repeated all-empty start writes no generation, build association or serving pointer", "Mixed empty/nonempty generation publishes one value row and one field row in the fake control catalog and retains both sources", "Omitting the empty collection is rejected", "Legacy empty definition performs no catalog IO and remains abandonable", "Final all-zero publication is explicit and performs no catalog IO"],
+    "publication_regressions": {"files": 4097, "max_registration_frame": 128, "catalog_commits": 34, "lost_ack_replays": 1, "history_calls": 35, "result": "Missing ranges/omitted sources rejected; durable source fencing and pinned-cut behavior pass. Catalog operations in this control suite are scripted, not native Iceberg."},
+    "command": "COUNT_TASK_CONTROL_TEST=1 LAKE_INTEGRATION=1 LAKE_POSTGRES_DSN=<disposable> GOCACHE=/tmp/json-storage-go-cache go test -race ./internal/lakerecords -run '^TestCountSummary(SourceBudget|EmptyGeneration|GenerationPagedControl|GenerationRequiresWholeSourceVector|GenerationRejectsMissingRange|ProjectionCoverageIsDurable)' -count=2 -v -timeout=5m"
+  },
+  "retained_failures": [
+    {"failure": "The first legacy-empty guard ran after beginCountGenerationUse persisted a create intent. The legacy-abandonment test then unexpectedly called Load for a table never created.", "fix": "Move the guard into beginCountGenerationUse before create intent/use registration. Final repeated legacy test passes without catalog IO; abandonment remains enabled."},
+    {"failure": "Repeated and overlapping control suites accumulated database/WAL files on the 512-MiB tmpfs PostgreSQL container. EOF/recovery-mode errors affected both suites. Inspection reported 362 MiB database files, 107 OOM events and four OOM kills; PostgreSQL logs recorded killed backends/checkpointer.", "fix": "Recreate only disposable test state and execute finite suites separately at the same CPU/memory limits. Final repeated admission suite passes with zero OOM events. This does not qualify sustained database capacity, concurrency, storage or retention."},
+    {"failure": "An initial unprivileged affected-package run could not bind its httptest localhost listener.", "fix": "Reran with localhost access; affected packages pass. This was a sandbox restriction, not an application failure."}
+  ],
+  "validation": {
+    "affected_packages": "PASS final code: lakerecords 53.851s; fieldvalue cached",
+    "generation_lifecycle_controls": "PASS final isolated race run: 24.619s. Creation/lost-response recovery, bounded long-key pages, abandonment, consolidation, protected readers and retirement pass. Native Iceberg/process fixtures explicitly skipped. Database memory events: max=0, oom=0, oom_kill=0; database directory 81 MiB.",
+    "go_vet": "PASS: internal/lakerecords",
+    "root_compile_only": "PASS: go test ./... -run '^$'",
+    "documentation_links": "183 Markdown files, 3378 local destinations, zero broken paths; anchors/remote URLs not checked",
+    "cleanup": "Removed the disposable count-task PostgreSQL container/network and regenerable tmpfs data. All seven original application containers remain running. No application data, credentials or AWS resources changed. Passing and failed evidence retained here."
+  },
+  "remaining": [
+    "Replace inline generation/serving source vectors with a versioned paged contract and scoped source lookup, preserving full coverage validation and old pinned readers without gathering the tenant vector each turn/read.",
+    "Qualify above-4-MiB vectors across restart, publication and replacement without increasing the limit.",
+    "Implement and qualify authoritative empty-result serving before broad activation; current policy reports the accelerator unavailable, not a successful zero result.",
+    "Then run fixed-per-worker 1/2/4-worker capacity qualification. These admission tests do not close that gate."
+  ]
+}

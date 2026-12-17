@@ -1,0 +1,216 @@
+{
+  "date": "2026-11-14",
+  "gate": "P4.V architecture acceptance: captured-source typed preparation and frozen corpus-growth pair",
+  "failure_addressed": "Typed preparation recaptured latest each turn and retired inventory-only private roots as writes advanced the source. The preceding larger run retained 59 unfinished retired roots without prepared files.",
+  "implementation": {
+    "source": "internal/lakerecords/projection_job.go",
+    "ownership": "One checksummed source/layout descriptor and durable query pin per collection in projection_artifact_work; bounded inventory and file progress remain in existing tables.",
+    "scheduling": "Claim active job_version while requested continues to coalesce. New writes do not postpone an active job. Finish only the captured generation.",
+    "publication": "Completed output is bound to its exact captured source. Capture ignores it for a different raw snapshot; immutable sealed units remain owned and reusable for catch-up.",
+    "recovery": "Restarts resume the stored source and layout. Finite attempt leases fence new IO and output publication. Whole-build reader lifetime protects shutdown; query uses retain ongoing IO. Completion or deterministic evidence failure clears the durable job pin transactionally. Missing/corrupt pin evidence fails closed.",
+    "resources": "No engine, service, memory, fixture, timeout or accuracy-threshold changes. Bucket storage and shared logical-plan semantics are unchanged."
+  },
+  "control_regression": {
+    "test": "TestProjectionJobAdvancingSource",
+    "result": "pass",
+    "scope": "Actual local PostgreSQL transitions with a controlled source loader; not bucket execution or model accuracy.",
+    "assertions": [
+      "Four source advances retain one pin, layout, private root and increasing inventory revision across recreated readers.",
+      "Pending, deadline, simulated process loss/lease expiry resume without loading latest.",
+      "Expired/stale attempts cannot start IO or publish completion.",
+      "Captured generation 1 completes while requested 5 remains pending.",
+      "Historical artifact is ignored by capture of a newer raw snapshot.",
+      "Generation 5 catches up using a sealed unchanged unit, drains and releases pins.",
+      "Active executions retain their source after job completion until confirmed read completion.",
+      "Damaged pin is rejected without recapture; explicit fatal failure releases the intact job without completing pending work."
+    ],
+    "additional_checks": [
+      "Projection lifecycle, lock ordering, manifest coverage, ownership/reclamation, source binding, local Parquet writers and durable inventory selected tests pass; separately gated live tests were skipped.",
+      "tests/readcapacity, tests/capacitymetrics, internal/collectionapi and internal/collectionhost pass.",
+      "go vet ./internal/lakerecords ./tests/readcapacity passes."
+    ]
+  },
+  "preliminary_arm": {
+    "report": "growth-small-pinned-2026-11-14.json",
+    "application_sha256": "ab92999a9d98279ec29e2a1db7bed5b5b38132901d90f88c03736230672eace3",
+    "result": "pass",
+    "reason_not_paired": "Code review added whole-build reader shutdown protection before larger qualification. Preserve this preliminary baseline; the final pair must use the new identical executable in both arms."
+  },
+  "final_build": {
+    "application_sha256": "f2e572c0fce7fd4fcedbc500b80443cd414f24a7331ffb61b20cbcb10db1cf78",
+    "maintenance_child_sha256": "8885d1af681e338886a6a3efce982f20326b08fc5e7a9349a25015e9f81011f5",
+    "image": "json-storage-query-decision:captured-source-20261114",
+    "test_image": "json-storage-reader-capacity:local"
+  },
+  "environment": {
+    "context": "colima-json-capacity",
+    "restoration": "Existing stopped 8-CPU/16-GiB/40-GiB VM and six shared services restarted without changing their limits. The normal application remains stopped during both arms so there is no competing publisher.",
+    "disk_cleanup": "Nine old temporary test binaries and four old temporary worker executables were copied to /tmp/constructdb-retained-builds.3e52a5 and SHA256-verified before removing only those Docker-disk copies. Old source, tagged images, lake data and failed reports were retained. Unused build cache and disposable compilers were removed. No data volumes were deleted.",
+    "spend": "Local only; no AWS or model calls.",
+    "image_archive": "/tmp/constructdb-retained-builds.3e52a5/superseded-candidates-20261114.tar; SHA256 recorded in adjacent .sha256; four manifests and referenced layer members validated before removing superseded candidate Docker tags. Current field-mode and prior default images retained, all bucket data retained.",
+    "final_runtime": "Corrected capacity writer and two readers remain running at the frozen limits for local inspection. Shared services healthy. Normal application remains stopped and json-storage-query-decision:local is unchanged; candidate is retained as http-reuse-20261114. No disposable compiler remains."
+  },
+  "matched_pair": {
+    "status": "failed",
+    "protocol": "growth-protocol.json",
+    "small_report": "growth-small-pinned-final-2026-11-14.json",
+    "large_report": "growth-large-pinned-final-2026-11-14.json",
+    "pair_report": "growth-pair-pinned-final-2026-11-14.json",
+    "small": {
+      "pass": true,
+      "exact_responses": 1763,
+      "qps": 29.316666666666666,
+      "p95_ms": 183,
+      "setup_seconds": 51.190419542,
+      "max_write_visibility_ms": 8031,
+      "drained": true
+    },
+    "large": {
+      "pass": false,
+      "admitted": 4736,
+      "setup_seconds": 697.230057875,
+      "setup_cpu_seconds": 1211.467729,
+      "pending_at_deadline": {
+        "typed": 1,
+        "schema": 0,
+        "fields": 0,
+        "counts": 0,
+        "membership": 0
+      },
+      "queries_executed": 0,
+      "late_completion": "All typed work was observed complete after the failed run; this does not change the verdict."
+    }
+  },
+  "continuation_correction": {
+    "status": "failed",
+    "observed": "The final typed backlog made progress but yielded through the two-second failure backoff after each successful inventory checkpoint. Retained worker logs show schema_inventory_prepare/schema_pending at two-second intervals in the final drain.",
+    "change": "Successful bounded checkpoint continuation re-enters the ready queue immediately. Older ready collections run first. Actual errors, including joined Pending plus cleanup/commit failure, retain backoff. The 16-step turn limit, 45-second execution deadline, resource limits and acceptance thresholds are unchanged.",
+    "test": "TestProjectionCheckpointScheduling verifies immediate continuation, older-collection fairness and real-error backoff.",
+    "application_sha256": "ed27b5294d0129eb3f4a4424f13f767d384c77ac942acc8b681c07b6e9aa8711",
+    "image": "json-storage-query-decision:continuation-20261114",
+    "small_report": "growth-small-continuation-2026-11-14.json",
+    "large_report": "growth-large-continuation-2026-11-14.json",
+    "pair_report": "growth-pair-continuation-2026-11-14.json",
+    "small": {
+      "admitted": 296,
+      "setup_seconds": 61.534,
+      "setup_cpu_seconds": 103.996351,
+      "pending_at_deadline": {
+        "fields": 1,
+        "typed": 0
+      },
+      "queries_executed": 0
+    },
+    "large": {
+      "admitted": 4736,
+      "setup_seconds": 624.937802,
+      "setup_cpu_seconds": 1064.153111,
+      "pending_at_deadline": {
+        "fields": 1,
+        "typed": 0,
+        "membership": 1
+      },
+      "queries_executed": 0
+    }
+  },
+  "field_mode_correction": {
+    "status": "control regression and retained bucket recovery passed",
+    "application_sha256": "1982507602f9291559d4295f3e1e6cfb3bfd8f8a6b3d18e723906fafaa7a2a10",
+    "image": "json-storage-query-decision:field-mode-20261114",
+    "observed": "Covered rebuilds use source-unit mode, but a migration guard abandoned that job on the next turn for grouped mode, which accepts only missing coverage. The retained baseline repeatedly restarted unit one; completed 1/requested 11, attempt 168.",
+    "change": "Migration and grouped writer share the same eligibility predicate. Complete/incomplete coverage keeps its source-unit checkpoint; eligible missing coverage retains grouped migration.",
+    "regression": "TestFieldValueCoveredUnitResume fails before the correction and passes afterwards for complete, incomplete and missing coverage, using actual PostgreSQL checkpoint/reclaim/open transitions. Field/projection/API suites and go vet pass.",
+    "recovery": "The retained job resumed the same source pin across units and restarts, completed generation 11/11 at attempt 187, and cleared its job pin/backfill flag. No queue edits. All production namespace field and typed queues were observed empty before the fresh pair.",
+    "interruption": "Both old and corrected writers aborted inside DuckDB pending-prepared on HTTP GET connection failure. MinIO remained running/healthy. Publisher /proc/net/tcp showed 28,231 sockets to MinIO against local port range 32,768..60,999. Investigating pinned HTTP transport connection reuse before further growth testing."
+  },
+  "transport_correction": {
+    "status": "pinned-extension regression passed; both arms completed without socket abort; overall growth gate rejected for freshness/throughput/drain",
+    "application_sha256": "a9e1aa53da5554e5e69f095704c9829aeba58584e9a8f491f012f2f6c74beaa6",
+    "image": "json-storage-query-decision:http-reuse-20261114",
+    "change": "Shared engine opener explicitly enables httpfs_connection_caching. Memory limits, HTTP retry count, source pinning and data cache behavior are unchanged.",
+    "regression": "TestLakeHTTPConnectionReuse: 128 distinct Parquet URLs, actual HTTP server, external file caching disabled, exact sum 35328 in both arms. 385 HTTP requests in both arms; TCP connections 257 without pooling versus 8 using production pooling default.",
+    "upstream_reference": "https://github.com/duckdb/duckdb-httpfs/issues/316",
+    "scope": "Addresses measured ephemeral-port exhaustion. This does not establish generic recovery from all native Iceberg HTTP exceptions.",
+    "runtime_observation": "Publisher socket observations after deployment: 92 TIME_WAIT / 14 established, and 711 / 35 during fresh baseline ingestion; old sample showed 28,231 sockets to the MinIO endpoint. Container recreated for candidate deployment, no port/sysctl/resource limit changes."
+  },
+  "transport_pair": {
+    "status": "rejected",
+    "protocol": "growth-protocol.json",
+    "small_report": "growth-small-transport-2026-11-14.json",
+    "large_report": "growth-large-transport-ready-2026-11-14.json",
+    "pair_report": "growth-pair-transport-2026-11-14.json",
+    "invalid_launch": {
+      "report": "growth-large-transport-2026-11-14.json",
+      "reason": "Harness invoked directly after Compose returned, before API readiness; first operation-token request returned EOF. No records admitted and PostgreSQL showed zero tenant collections. All three /readyz endpoints returned 204 before the single unchanged replay.",
+      "disposition": "Retained invalid infrastructure launch; no setup/measurement performance comparison derived from it."
+    },
+    "small": {
+      "Pass": true,
+      "SeedAdmitted": 296,
+      "SetupSeconds": 42.675733625,
+      "ExactQPS": 25.85,
+      "SuccessFraction": 1,
+      "P95MS": 282,
+      "Drained": true,
+      "exact_responses": 1555,
+      "max_write_visibility_ms": 7594,
+      "setup_cpu_seconds": 77.405894,
+      "measurement_cpu_seconds": 239.82817699999998
+    },
+    "large": {
+      "Pass": false,
+      "SeedAdmitted": 4736,
+      "SetupSeconds": 725.406486417,
+      "ExactQPS": 8.2,
+      "SuccessFraction": 1,
+      "P95MS": 1060,
+      "Drained": false,
+      "exact_responses": 496,
+      "wrong_answers": 0,
+      "max_write_visibility_ms": 44578,
+      "write_visibility_ms": [
+        17980,
+        23209,
+        30481,
+        44578
+      ],
+      "setup_cpu_seconds": 1236.5287799999999,
+      "measurement_cpu_seconds": 312.13804600000003,
+      "measurement_seconds": 90.126904958,
+      "last_successful_backlog": {
+        "AtMS": 89856,
+        "Schema": 0,
+        "Fields": 2,
+        "Typed": 1,
+        "Counts": 1,
+        "Membership": 1
+      },
+      "terminal_backlog_error": "context deadline exceeded"
+    },
+    "decision": {
+      "overall": "REJECT",
+      "exact_responses": 2051,
+      "wrong_answers": 0,
+      "query_success_fraction": 1,
+      "selective_p95_growth": 3.844504021447721,
+      "selective_p95_growth_limit": 4,
+      "exact_qps_ratio": 0.31721470019342357,
+      "minimum_exact_qps_ratio": 0.5,
+      "initial_readiness": "Both arms pass, including the formerly blocked larger arm.",
+      "write_visibility": "All 20 larger-arm mutations visible, but every batch exceeds the frozen 15-second schedule-to-verification bound.",
+      "drain": "FAIL: last successful sample at 89.856 s has fields=2,typed=1,count=1,membership=1; the next sample times out. Its zero-valued counters are unavailable values, not empty queues.",
+      "accounting": "Valid for setup and measurement+drain in both arms; nine containers accounted, no detected clock discontinuity. Windows differ: baseline 62.527 s and larger 90.127 s.",
+      "read_memory": "Sampled reader peaks including cache: baseline 202117120/243937280 bytes; larger 199847936/196501504 bytes. No RAM/CPU limits changed.",
+      "transport": "Final publisher running, zero restarts and no cgroup OOM events. Measured source-reset and socket-exhaustion defects no longer stop this pair.",
+      "implementation_consequence": "Retain lifecycle/transport corrections and regressions, but do not promote the candidate as accepted scaling support or rerun it unchanged. The next coherent candidate must address the full concurrent publication/verified-refresh path and per-answer read/CPU cost; this attempt ends with this rejection."
+    },
+    "architecture_axes": {
+      "unrelated_growth": "Selective p95 373->1434 ms, 3.8445x <=4; this finite selective latency bound passes, broader work-growth proof remains open.",
+      "relevant_growth": "Exact broad aggregate on 16x rows; combined exact QPS retains 31.7%, below 50%; not an out-of-core run.",
+      "added_capacity": "NOT RUN in this pair; earlier independent-reader screen remains separate evidence.",
+      "sustained_reads_writes": "FAIL freshness and drain; all completed answers exact.",
+      "intelligence_accuracy": "NOT RUN: scripted logical queries and declared relationships, no live-model calls."
+    },
+    "post_deadline_observation": "After the failed measurement, production-namespace field and typed queues were observed empty without intervention. This late recovery does not change the failed drain or freshness verdict."
+  }
+}

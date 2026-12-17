@@ -1,0 +1,95 @@
+{
+  "date": "2026-11-08",
+  "gate": "T3 source-bound schema enrollment and post-write exact metadata drain",
+  "status": "blocker_cleared_local_correctness_gate_passed_capacity_exit_open",
+  "implementation": {
+    "source_binding": "Job/pin-validated transaction retains a private indexed schema for the exact raw source. Copy matching published metadata server-side; otherwise recover via existing checkpointed unit/range inference on the protected source. No fallback to latest.",
+    "lifecycle": "Private metadata is reused across retries/restarts, retired with completion/abandonment and cleaned in bounded pages. Private profiling does not enqueue discovery/model jobs or replace public schemas.",
+    "zero_output": "Deep-validated groups with zero selected occurrences/postings advance exact record coverage without submitting a bucket append.",
+    "final_publication_retry": "Failed final control transactions conditionally release the owning attempt instead of retaining a ten-minute group lease. Source pin, saved descriptor and deterministic output identity remain; stale attempts and successful unknown commits cannot be released by an old owner.",
+    "final_image_manifest_list_sha256": "79159dddc6ae41cf288a3309cdee7b39ef11fdcce3b3591951d39a2ad1d13f5c",
+    "final_image_config_sha256": "715d2e10c33efae995780229a6abecda2278108e90ec903d6605477e05be6173"
+  },
+  "environment": {
+    "docker_context": "colima-json-capacity",
+    "compose_project": "json-storage-count-stream-test",
+    "namespace": "trino_application",
+    "trino_workers": 2,
+    "whole_stack_cpu_cap": 6,
+    "whole_stack_memory_cap_gib": 9.75,
+    "worker_cpu_cap": 1,
+    "worker_memory_cap_gib": 2,
+    "worker_heap_mib": 768,
+    "resource_changes": false,
+    "aws_calls": 0,
+    "model_calls": 0,
+    "isolated_capacity_measurement": false,
+    "shutdown": "All seven test containers stopped after verification; volumes and raw fixtures retained. Unrelated environment untouched."
+  },
+  "retained_recovery": {
+    "initial_population_audit_log": "trino-enrollment-recovery-2026-11-08.log",
+    "initial_independently_verified_populations": 15,
+    "final_population_audit_log": "trino-enrollment-recovery-final-2026-11-08.log",
+    "final_independently_verified_populations": 17,
+    "audit": "Independent Trino counts from each coverage source's raw Iceberg snapshot equal expected_records and indexed_records. Requires all application derivation work drained. Does not claim seven-statistic verification for every old fixture.",
+    "pending_derivation_jobs": 0,
+    "schema_waiting_jobs": 0,
+    "private_enrollment_rows_after_automatic_cleanup": 0,
+    "resets_or_manual_lease_edits": false,
+    "data_wiped": false
+  },
+  "fresh_concurrent_gate": {
+    "log": "trino-enrollment-concurrent-v2-2026-11-08.log",
+    "tenant": "trino-enrollment-20261108b",
+    "prefix": "enrollment_b",
+    "result": "PASS",
+    "writes": 6,
+    "exact_current_sums": 6,
+    "exact_retained_raw_reads": 12,
+    "writes_started_during_reads": 3,
+    "write_to_verified_sum_ms": [3555, 4958, 6705, 3408, 4324, 4139],
+    "concurrent_workload_ms": 27288,
+    "post_write_verification_ms": 6111,
+    "post_delete_verification_ms": 6609,
+    "post_delete_outer_drain_timer_ms": 6608,
+    "statistics": "All seven statistics for both selected string fields match the independent raw-record oracle after replacements and deletion; count lifecycle cleanup completes.",
+    "test_seconds": 43.59,
+    "package_seconds": 43.830,
+    "drain_deadline_seconds": 120
+  },
+  "failed_fixture_recovery": {
+    "failed_log": "trino-enrollment-concurrent-2026-11-08.log",
+    "failure": "Six current sums and twelve retained reads pass, then exact metadata drain fails its finite deadline. Initial grouped append succeeds but final coverage notification returns schema_not_found before public schema readiness. The old code leaves its ten-minute extended lease active.",
+    "failed_test_seconds": 144.65,
+    "recovery_log": "trino-enrollment-retained-exact-2026-11-08.log",
+    "runtime_log": "trino-enrollment-retained-runtime-2026-11-08.log",
+    "tenant": "trino-enrollment-20261108a",
+    "prefix": "enrollment_a",
+    "result": "PASS",
+    "recovery": "Restarted fixed image. Old lease expires naturally at 18:24:13 UTC; deterministic grouped output is replayed on the retained old source, then newer coalesced work finishes. No writes, reset, abandonment, coverage seeding or manual lease changes in verification.",
+    "verification_seconds_including_remaining_old_lease_wait": 49.663,
+    "test_seconds": 49.70,
+    "oracle": "Original raw bytes, API queries and all seven statistics equal the known post-six-replacement population, with no duplicate selected-value contribution."
+  },
+  "control_tests": {
+    "schema_binding_log": "trino-enrollment-control-v4-2026-11-08.log",
+    "schema_binding_result": "PASS with race detector: matching copy, publication-before-recovery, source mismatch rejection, restart/no-rescan, corrupt sealed metadata rejection, binding/retirement rollback, public isolation, 300-field checkpointed recovery and paged cleanup.",
+    "finish_and_retry_log": "trino-enrollment-finish-control-2026-11-08.log",
+    "finish_and_retry_result": "PASS twice with race detector: final-publication failure releases extended lease, retains immutable job/pin, stale attempt cannot release new owner, completed replay cannot republish; partial/all hot-key coalescing and seven schema-wakeup controls pass.",
+    "empty_group_result": "TestFieldValueGroupWithoutSelectedValues passes; zero-output plans retain exact source population and replay without loading/appending derived tables.",
+    "regression_log": "trino-enrollment-regression-2026-11-08.log",
+    "regression": {"lakerecords_seconds": 283.362, "schemapg_seconds": 1.937, "schemacatalog_seconds": 63.565, "collectionhost_seconds": 3.745, "race": true, "result": "PASS"}
+  },
+  "preserved_failures": [
+    {"log": "trino-enrollment-empty-group-failure-2026-11-08.log", "cause": "Real retained nonempty-source groups with no selected key types rejected zero output; corrected publisher accepts only deeply validated zero-row plans."},
+    {"log": "trino-enrollment-control-2026-11-08.log", "cause": "Initial simple whole-profile test used 300 fields beyond its 256-field adapter budget. Corrected lifecycle fixture uses 200 (>128 cleanup page); separate native-unit fixture now proves 300-field range recovery."},
+    {"log": "trino-enrollment-control-v3-2026-11-08.log", "cause": "Wide test adapter omitted required ExactPopulation proof; persisted ranges correctly stayed unpublished. Adapter corrected to provide exact fixture population; no production fence weakened."},
+    {"log": "trino-retry-integrated-2026-11-08.log", "cause": "Prior exact initial verification missed frozen 30-second limit at 30.814 seconds. Not rerun or reclassified by this different drain gate."}
+  ],
+  "scope_and_next": [
+    "This closes the retained-source enrollment/retry and post-write correctness blocker, not the full T3 capacity gate.",
+    "Existing-shard zero-output recovery is qualified; an entirely virgin all-excluded derived shard is not separately qualified here.",
+    "Schema copy and cleanup are server-side/paged; selected catalog hydration retains its existing memory dependence on selected field count.",
+    "Next: matched whole-stack and durable-output costs, approved host isolation and frozen two/four-worker capacity rungs/repeat, then loaded throughput and worker-loss recovery. T4 hosted product qualification remains separate."
+  ]
+}

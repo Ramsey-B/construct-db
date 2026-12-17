@@ -1,0 +1,55 @@
+{
+  "date":"2026-11-03",
+  "gate":"P4.V structural correction step 3: per-build map attempt output ownership and reclamation",
+  "status":"pass_map_output_ownership_and_cleanup_component_bucket_and_native_lifecycle",
+  "scope":"Local disposable PostgreSQL/MinIO/Lakekeeper; no AWS/model calls, raised resource ceilings, service activation or changed answer semantics.",
+  "implementation":{
+    "prewrite":"Map manifest and membership Parquet keys are registered in the same transaction as the task's non-expiring source use. Every coalesced lease is registered before invoking the batch executor.",
+    "ownership":"The existing registry keeps its reduction-job FK and gains a separate map-task FK. An exclusive-owner CHECK rejects ownerless or mixed owners and export-marked map objects. Existing rows are preserved; repeated initialization passes.",
+    "cleanup":"Reuse existing indexed terminal-build queue and one-object-per-turn exact-version reclaimer. All source uses must exit before binding/deletion, including expired workers and reduction consumers. No listing, bare-key delete or unversioned fallback.",
+    "limits":"20-second cleanup turns; unchanged native worker resource limits. Registry work is two fixed output keys per map attempt, not a scan over a build's outputs.",
+    "boundary":"These are per-build/task/attempt outputs, not shared reusable physical-map objects or input manifests. Shared/legacy artifacts remain protected and are not inferred to be owned from a prefix. Missing potential output keys remain pending for late-upload reconciliation."
+  },
+  "local_controls":{
+    "broad_race":"PASS 8.913 seconds: map ownership/reclamation, existing reduction lifecycle/version/store guards, coalesced worker concurrency/fallback/cancellation and bucket pipeline.",
+    "final_focused_race":"PASS 6.308 seconds: map controls, final per-lease batch ownership/cancellation assertions and real reduction/reclamation pipeline.",
+    "ownership_conflict_race":"PASS 2.128 seconds package: conflicting second output key rolls back first-key insertion and execution use; existing ownership remains; invalid map-task FK rejects.",
+    "fault_control":{"attempts":2,"registered_keys":4,"exact_versions_deleted":3,"unobserved_failed_manifest_pending":1,"active_expired_worker_protected":true,"terminal_worker_rejected":true,"lost_delete_reply_recovered":true,"unowned_shared_input_preserved":true},
+    "bucket_pipeline":{"physical_rows":64,"deleted_source_rows":23,"exact_memberships":8,"map_tasks":4,"final_ranges":2,"reduction_worker_row_cap":20,"reclaimer_turns":53,"total_versions_reclaimed":24,"map_versions_reclaimed":7,"unwritten_empty_map_payload_pending":1,"source_and_delete_objects_unchanged":true,"input_manifest_preserved":true},
+    "measurement_boundary":"Synthetic lifecycle control payloads test ownership/deletion, not query accuracy. The separate real Parquet pipeline verifies exact membership/count/noise evidence against its independent oracle before cleanup. Full native publication/read qualification is recorded separately."
+  },
+  "native_pipeline":{
+    "test":"TestCountSummaryGenerationRetirementIcebergProcess",
+    "result":"PASS with race detector, 171.86 seconds test / 172.931 seconds package",
+    "source_data_files":3,"source_delete_files":4,"map_tasks":9,"map_attempts":10,"exact_memberships":125,
+    "reduction":{"attempts":38,"budget_subdivisions":6,"final_ranges":6,"healthy_peak_bytes":151441408},
+    "regroup":{"attempts":78,"budget_subdivisions":8,"value_summaries":59,"parent_groups":60,"field_measures":[125,264,59,59,3,60,3],"healthy_peak_bytes":138190848},
+    "export":{"accepted_files":5,"attempts":6,"healthy_peak_bytes":41725952},
+    "map_cleanup":{"registered_keys":20,"settled_versions":20,"settled_manifests_including_oom_attempt":10,"pending_map_keys":0},
+    "all_cleanup":{"settled_versions":269,"settled_map_versions":20,"settled_export_versions_including_attempt_manifests":12,"pending_unobserved_keys":28,"remaining_bound_versions":0},
+    "all_cleanup_counter_source":"Read-only SQL restricted to this fixture's completed generation retirement and source-build associations; no cross-run comparison implied.",
+    "publication_and_reads":{"registration_calls":6,"exact_values":59,"field_counts":[125,264,59],"old_new_overlap":59,"pre_and_post_commit_loss_recovered":true,"coordinator_restart_every_turn":true,"old_pinned_reads_exact":true},
+    "retirement":{"tables_removed":2,"accepted_exports_preserved_by_catalog_drop":5,"accepted_exports_reclaimed_by_version":5,"active_reader_protected":true,"lost_drop_reply_replayed":true,"replacement_exact":true},
+    "registrar_history_retirer_peak_bytes":24928256,
+    "limits":{"host_memory_bytes":4294967296,"host_cpus":2,"child_memory_bytes":402653184,"child_swap_bytes":0,"child_pids":128,"child_timeout_seconds":30},
+    "faults":"Existing map/reduction/regroup/export post-upload OOMs remain injected; receipts reject and recovery preserves the independent exact oracle. Map ownership now covers the killed attempt's real bucket outputs. All resource ceilings unchanged.",
+    "measurement_boundary":"Small integrated lifecycle fixture, not throughput/LLM qualification. No shared physical-map/input or native metadata-object deletion is claimed. Missing predeclared keys remain pending, not reported reclaimed."
+  },
+  "regression":{
+    "root":"go test ./... PASS; lakerecords 59.759 seconds. External gates remain opt-in and are recorded separately.",
+    "static":"go vet ./internal/lakerecords PASS; gofmt clean.",
+    "documentation":"183 Markdown files, 3310 local destinations, zero broken local paths; evidence JSON parses."
+  },
+  "reproduction":{
+    "fixture":"tests/lakecontract/compose.count-summary-tasks.yaml --profile inventory; isolated tmpfs services, test-only credentials.",
+    "controls":"COUNT_TASK_CONTROL_TEST=1 COUNT_TASK_MINIO_ENDPOINT=<disposable MinIO> LAKE_POSTGRES_DSN=<disposable PostgreSQL> go test -race ./internal/lakerecords -run '^TestCountMap|^TestCountReduction|^TestCountSummaryBatch' -count=1 -v -timeout 3m",
+    "native":"Cached Linux image, private cgroup namespace, 4-GiB/two-CPU container without host mounts; existing 384-MiB/no-swap/128-pid/30-second child limits. Build internal/lakemaintenance/cmd/lake-compact, then run TestCountSummaryGenerationRetirementIcebergProcess under race with isolated endpoints and cgroup settings."
+  },
+  "fixture_cleanup":"Disposable native worker and compose test services removed after completion; exact worker-name and compose ps checks show no remaining test containers. Reproducible tmpfs fixture data discarded; application containers and volumes untouched.",
+  "remaining":[
+    "Shared reusable physical-map objects and input manifests; unregistered legacy artifacts.",
+    "Native metadata/manifest ownership/reclamation and unknown table-creation identity reconciliation.",
+    "Control-history retention, live-manifest-list growth, existing source-vector and empty-generation policies.",
+    "Fixed-resource 1/2/4-worker and doubled-data capacity gate before service activation."
+  ]
+}

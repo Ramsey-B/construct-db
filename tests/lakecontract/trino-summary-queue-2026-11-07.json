@@ -1,0 +1,71 @@
+{
+  "date": "2026-11-07",
+  "gate": "T1 automatic dirty-tenant enrollment and opt-in application startup",
+  "result": "queue/control and bucket-backed exact-publication gates pass; deployed application and process-kill qualification remain",
+  "hypothesis": "A durable coalesced tenant request can enroll itself, survive host restart, publish exact summaries and acknowledge only its own revision without losing later writes or competing with the legacy publisher.",
+  "environment": {
+    "profile": "PostgreSQL / Trino 483 / Lakekeeper / MinIO",
+    "docker_context": "colima-json-capacity",
+    "host_instances": 2,
+    "host_processes": 1,
+    "resource_limits_changed": false,
+    "trino_cpus": 2,
+    "trino_memory_gib": 2,
+    "aws_or_model_calls": 0,
+    "test_services_stopped_after_validation": true,
+    "volumes_wiped": false
+  },
+  "implemented": {
+    "application_flag": "COLLECTION_COUNT_SUMMARY_WORKER=trino",
+    "routing": "COLLECTION_TRINO_ENDPOINT; optional COLLECTION_TRINO_CONTROL_CATALOG defaults to control; existing lake/fieldvalue and same REST warehouse",
+    "default": "legacy unchanged; external still disables the automatic count worker",
+    "enrollment": "One control-only lane uses the existing tenant requested/completed queue and durably saves an immutable attempt before Begin. Restart reuses it; no caller collection/job list.",
+    "acknowledgment": "Only the saved requested revision is acknowledged after publication. Newer requests remain pending. Terminal abandoned/retired work receives a fresh attempt after cleanup, without success acknowledgment.",
+    "no_sources": "An epoch-checked zero-complete-source attempt is a no-op acknowledgment, never an empty published query result.",
+    "ownership": "Qualified opt-in construction durably binds the namespace profile; activation rejects a live legacy queue lease. Shared claim/publication locks serialize against exclusive activation, not against other ordinary tenants. Late legacy publication is rejected even after lease expiry.",
+    "startup": "Application worker and Compose environment wiring implemented. Incompatible namespace profile fails startup. No automatic fallback or rollback. Existing protected legacy work is not deleted.",
+    "control_turn_timeout_seconds": 30
+  },
+  "tests": {
+    "TestTrinoSummaryQueueControl": "Control-state fixture: repeated host recreation retains one admission; unpublished enrollment does not advance completed; revision 1 publication leaves revision 2 queued; abandoned attempt retries; incompatible profile, legacy startup, legacy claim and late legacy publication reject.",
+    "TestTrinoSummaryQueueSavedRequestAndEmpty": "Simulates loss after saving request and before Begin, then lease expiry/restart; one admission recovered. No complete sources drains as no-op without creating a query result.",
+    "TestTrinoSummaryQueuePublicationParity": {
+      "namespace": "task_control_1794088884885377000",
+      "entry": "seed existing dirty queue; no caller Begin/source list; recreate host after two turns and run two host instances",
+      "source_collections": 4,
+      "physical_cuts": 2,
+      "value_rows": 5,
+      "field_rows": 3,
+      "all_seven_statistics_exact": true,
+      "quoted_empty_and_shared_shard_scopes": true,
+      "source_holds_released": 4,
+      "qualified_submissions_only": true,
+      "dirty_queue_acknowledged": true,
+      "seconds": 5.72
+    },
+    "TestTrinoSummaryScopeBeyondInlineBudget": {
+      "namespace": "task_control_1794088676991125000",
+      "sources": 513,
+      "admission_bytes": 4514604,
+      "serving_descriptor_bytes": 975,
+      "values_and_fields_set_difference": 0,
+      "seconds": 47.81,
+      "boundary": "existing explicit-admission large-host regression, not new dirty-queue volume measurement"
+    }
+  },
+  "validation": {
+    "external_trino_race_suite_seconds": 120.151,
+    "focused_queue_race_seconds": 7.988,
+    "non_external_full_lakerecords_seconds": 91.457,
+    "collectionhost_race_seconds": 2.038,
+    "go_vet": "lakerecords, collectionhost and execution/trino passed",
+    "sandbox_retry": "Initial non-external package run was blocked from opening local HTTP test listeners; rerun with loopback permission. No application failure inferred from sandbox denial."
+  },
+  "remaining": [
+    "Deployed application startup and HTTP-ingestion-to-Trino qualification; current live gate seeds the existing dirty queue",
+    "True process-kill/restart qualification, not only in-process recreation and simulated lease loss",
+    "Native physical reclamation and published scratch/orphan/snapshot-history maintenance",
+    "Replacement count-runtime retirement after cutover gates",
+    "Query adapter, added-resource capacity and real-model product gates"
+  ]
+}

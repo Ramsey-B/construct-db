@@ -1,0 +1,113 @@
+{
+  "date": "2026-11-06",
+  "gate": "P4.V bounded streaming work: resource-triggered binary splitting",
+  "status": "new split component and bucket/control gates PASS; combined regression exceeded fixed 90-second deadline",
+  "aws_calls": 0,
+  "model_calls": 0,
+  "implementation": {
+    "geometry": "optional omitted-zero window_cap shortens a unit at complete transient-window boundaries without changing its limits; source replanning derives both children and verifies complete parent interval, roots and byte charges",
+    "durability": "one transaction inserts two children and records the parent's bounded stream_split marker; no parent output receipt; only unsplit leaves can run or satisfy readiness",
+    "recovery": "byte-identical split replay after lost acknowledgment; exact build/task/owner/attempt and live lease required for a new split; existing source-use and pre-write object ownership preserved",
+    "failure_classification": "explicit ErrQueryBudget can request splitting; ordinary IO errors, evidence failures and canceled contexts cannot; no receipt from failed partial execution",
+    "bounds": "at most two children per split; at most ceil(log2(original windows)) depth; original maximum 4096 windows; no corpus-sized list",
+    "tradeoff": "failed parent staging is discarded and children replay their source ranges; one separately bounded metadata-planning read allowance per split, not free IO or in-place continuation",
+    "single_window": "budget failure parks the unit at infinite ready_at with stream_blocked reason; no receipt, no repeated automatic claim, no build readiness; existing protection remains until explicit rebuild/abandonment",
+    "schema": "additive stream_split BYTEA and stream_blocked TEXT columns in existing control table; no bucket format, engine or public API change",
+    "production_factory_enabled": false
+  },
+  "staging_bucket_gate": {
+    "input_rows": 65536,
+    "live_rows": 62084,
+    "exact_memberships": 4096,
+    "stage_bytes": 5242880,
+    "splits": 3,
+    "leaves": 4,
+    "split_subtest_seconds": 1.22,
+    "fixture_seconds": 4.35,
+    "prior_image_focused_pass_seconds": 5.23,
+    "oracle": "independent Go counts; repeated records across windows, hot value, weighted occurrences, position deletes and foreign collection rows",
+    "scope": "real MinIO execution through stream adapter; durable scheduler checked separately"
+  },
+  "output_bucket_gate": {
+    "input_rows": 65536,
+    "live_rows": 62084,
+    "exact_memberships": 62084,
+    "output_bytes_limit": 4194304,
+    "splits": 1,
+    "leaves": 2,
+    "split_subtest_seconds": 1.52,
+    "fixture_seconds": 6.21,
+    "worker_peak_at_fixture_checkpoint_bytes": 156377088,
+    "scope": "real MinIO; generic high-cardinality fixture, not a provider-specific query; exact bytes/checksums and all output counts validated"
+  },
+  "control_gate": {
+    "fixture_seconds": 0.81,
+    "physical_rows": 65536,
+    "original_units": 4,
+    "transient_windows": 8,
+    "completed_leaf_results": 5,
+    "exact_record_memberships": 64,
+    "occurrences_per_record": 1024,
+    "concurrent_hosts": 2,
+    "checks": ["gap rejected", "overlap rejected", "changed coverage root rejected", "raised limits rejected", "changed byte charges rejected", "second child INSERT collision rolls back first child and parent marker", "expired lease rejected", "stale attempt rejected after takeover", "worker handles split as a control transition, not successful output", "fresh Admission replays identical split after lost acknowledgment", "parent cannot be requeued", "pending child prevents readiness", "old reader source use retained", "only leaf outputs returned and summed exactly"],
+    "scope": "real PostgreSQL and MinIO; split transition injected through executor port, with actual source-derived children and actual leaf execution; not an OS process kill"
+  },
+  "blocked_window_gate": {
+    "seconds": 0.49,
+    "checks": ["explicit resource error returned", "reason durably stored", "unit parked", "no receipt", "cannot reclaim", "build cannot become ready"],
+    "scope": "resource error injected through executor port on a real one-window child"
+  },
+  "regressions": {
+    "combined_suite": "FAIL: fixed 90-second timeout during prepared repair result-oracle reads at count_summary_inventory_test.go:917, after 68 repaired units executed; automatic ordinary/prepared/native/header cases already passed in 51.26 seconds; no accuracy mismatch reported before timeout",
+    "timing_context": "host Go package/race tests overlapped part of this run; contribution to timeout not isolated; do not claim timing regression fixed or dismiss timeout",
+    "interrupted_checks": "PASS: separate unchanged-code 60-second run of repair inventory and the remaining executor/control checks; correctness-only, not a replacement for the failed combined timing result",
+    "repair_inventory_seconds": 38.34,
+    "prepared_repair_seconds": 34.11,
+    "repair_counts": "ordinary 5/18 and prepared 68/142 units/windows; both exact 40 memberships and lost repair-upload acknowledgment recovery",
+    "remaining_checks": "PASS: bucket execution including adaptive staging, receipt verification, page cache, V1/V2 native/reconstructed pages, header boundary, repair split geometry, prepared source, enrollment mode, two-host durable control and enrollment rollback",
+    "repair_components": "all four plain/dictionary and whole-group/windowed cases pass, including child split geometry; exact values and original row positions retained",
+    "error_routing": "IO/evidence/cancellation do not trigger splitter; resource budget does; canceled context prevents split",
+    "go_packages": "go test ./internal/lakerecords ./internal/countworker ./internal/taskprocess -count=1: PASS 81.550 / 1.932 / 0.348 seconds",
+    "race": "go test -race ./internal/lakerecords -run '^TestCountSummaryStream' -count=1: PASS 108.304 seconds; external service cases separately in Compose",
+    "vet": "go vet ./internal/lakerecords: PASS"
+  },
+  "environment": {
+    "worker_image": "sha256:5e5517fd725a91b39209abdb023708450c814038dc5ca50bdf6d36564127c916",
+    "worker_image_config": "sha256:18a223d03ebbfd57bb57cd61fe034cca79e036cbcb5a304fba5738788adf856c",
+    "worker_cpus": 2,
+    "worker_memory_bytes": 536870912,
+    "swap_enabled": false,
+    "engine_memory_mib": 128,
+    "engine_spill_mib": 256,
+    "new_focused_suite_timeout_seconds": 60,
+    "existing_combined_suite_timeout_seconds": 90,
+    "combined_exit_code": 2,
+    "combined_oom_killed": false,
+    "focused_split_exit_code": 0,
+    "remaining_correctness_exit_code": 0,
+    "storage": "isolated local disk-backed test volumes; no provider credentials",
+    "services_after_test": "stopped; volumes preserved"
+  },
+  "reproduce": [
+    "GOCACHE=/tmp/json-storage-go-cache go test ./internal/lakerecords ./internal/countworker ./internal/taskprocess -count=1",
+    "docker --context colima-json-capacity build --network=none -f tests/lakecontract/Dockerfile.count-runtime-test --build-arg COUNT_RUNTIME_IMAGE=count-empty-map:local -t count-stream-control-test:local .",
+    "COUNT_TASK_MINIO_IMAGE=minio/minio:RELEASE.2025-04-22T22-12-26Z COUNT_TASK_POSTGRES_IMAGE=count-capacity-postgres:local docker --context colima-json-capacity compose -f tests/lakecontract/compose.count-summary-stream.yaml up -d --pull never --wait catalog",
+    "docker --context colima-json-capacity compose -f tests/lakecontract/compose.count-summary-stream.yaml run --rm --no-deps --pull never worker -test.run='^TestCountSummaryStream(SplitControl|BlockedWindow|OutputBucketSplit|SplitErrorRouting|RepairUnits)$' -test.v -test.timeout=60s",
+    "docker --context colima-json-capacity compose -f tests/lakecontract/compose.count-summary-stream.yaml run --rm --no-deps --pull never worker -test.run='^TestCountSummaryStream(SplitControl|BucketExecution)$' -test.v -test.timeout=60s",
+    "docker --context colima-json-capacity compose -f tests/lakecontract/compose.count-summary-stream.yaml run --rm --no-deps --pull never worker -test.run='^TestCountSummary(Stream(RepairIcebergInventory|BucketExecution|ReceiptVerification|PageCache|BytePages|HeaderBoundary|RepairUnits|PreparedSource|EnrollmentMode|DurableControl)|TaskPageBatchAtomicity)$' -test.v -test.timeout=60s"
+  ],
+  "source_sha256": {
+    "internal/lakerecords/count_summary_stream_split.go": "b055861de58bce5c11d8b3d0b3defd96d3623d29d1df6feecea904dbf2c02f3c",
+    "internal/lakerecords/count_summary_stream.go": "9d9cf650e490e57367685c738c995ca7264861560edc8ceccf6de22952bf89b7",
+    "internal/lakerecords/count_summary_stream_executor.go": "a59d5956f79740c34fe70e0bd306202436e904978d820ee4086b8c3b5a27bdc2",
+    "internal/lakerecords/count_summary_stream_host.go": "5d11518a9148ead5df7a2fdbf4396d5052ae8909672322a6e34c1db1f45ff5a7",
+    "internal/lakerecords/count_summary_task_host.go": "d2129f8cd2b864b5c476655af7c0bfc306cc103dba9a7f80ef7caadfd5da6b2d",
+    "internal/lakerecords/count_summary_task_store.go": "62344f3d67de1e588a51ac4615f68940d0e09eab865a951247d036636231e154",
+    "internal/lakerecords/count_summary_pipeline_host.go": "89bef42cd8ae381863407ba17d22a6513dd85983ab2215c90def2892b6588cfe",
+    "internal/lakerecords/count_summary_stream_split_test.go": "bc57cba25112b0207c5060b1f8ddf02c2141767bc5c024a955d2cfb00dd8eaea",
+    "internal/lakerecords/count_summary_stream_store_test.go": "38ecfb90a784e7a244331795991cba6f0d434944bcfc836372f8fc6447739664",
+    "internal/lakerecords/count_summary_stream_executor_test.go": "cd6f2a380ddeb9724b2b769088743c8f2ca3c19dbaf59f31d06d42e5581a9a9b",
+    "internal/lakerecords/count_summary_stream_repair_test.go": "07826d14a70d36772cf5cd2651edc5c3397789a1f95c03c5c1c5523a04e832b3"
+  },
+  "remaining": ["deadline/spill yielding and single-window refinement policy", "process-isolated streaming execution", "leaf-aware stream reduction and complete-generation publication", "comparative 1/2/4-worker and proportional-data/resource ladder with concurrent ingestion and unchanged question accuracy"]
+}

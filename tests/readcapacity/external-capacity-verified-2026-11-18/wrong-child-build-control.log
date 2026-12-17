@@ -1,0 +1,107 @@
+#0 building with "colima-json-capacity" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 724B 0.0s done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/json-storage-query-decision:local
+#2 DONE 0.0s
+
+#3 [internal] load .dockerignore
+#3 transferring context: 2B done
+#3 DONE 0.0s
+
+#4 [application 1/6] FROM docker.io/library/json-storage-query-decision:local@sha256:43fcc9c259c47e433837c10fc9336a5a0ef1774584d967fb7ef799bd0b69d777
+#4 resolve docker.io/library/json-storage-query-decision:local@sha256:43fcc9c259c47e433837c10fc9336a5a0ef1774584d967fb7ef799bd0b69d777 0.0s done
+#4 ...
+
+#5 [internal] load build context
+#5 transferring context: 302.14MB 1.4s done
+#5 DONE 1.4s
+
+#4 [application 1/6] FROM docker.io/library/json-storage-query-decision:local@sha256:43fcc9c259c47e433837c10fc9336a5a0ef1774584d967fb7ef799bd0b69d777
+#4 DONE 2.6s
+
+#6 [application 2/6] COPY --chmod=755 capacity-app /usr/local/bin/json-collections
+#6 DONE 0.3s
+
+#7 [application 3/6] COPY --chmod=755 lake-compact /usr/local/bin/lake-compact
+#7 DONE 0.3s
+
+#8 [application 4/6] COPY build-receipt.txt /usr/local/share/constructdb/build-receipt.txt
+#8 DONE 0.0s
+
+#9 [application 5/6] RUN awk -F= '$1=="api_sha256" {print $2 "  /usr/local/bin/json-collections"}' /usr/local/share/constructdb/build-receipt.txt | sha256sum -c -
+#9 0.125 /usr/local/bin/json-collections: OK
+#9 DONE 0.1s
+
+#10 [application 6/6] RUN awk -F= '$1=="maintenance_sha256" {print $2 "  /usr/local/bin/lake-compact"}' /usr/local/share/constructdb/build-receipt.txt | sha256sum -c -
+#10 0.141 sha256sum: WARNING: 1 computed checksum did NOT match
+#10 0.141 /usr/local/bin/lake-compact: FAILED
+#10 ERROR: process "/bin/sh -c awk -F= '$1==\"maintenance_sha256\" {print $2 \"  /usr/local/bin/lake-compact\"}' /usr/local/share/constructdb/build-receipt.txt | sha256sum -c -" did not complete successfully: exit code: 1
+------
+ > [application 6/6] RUN awk -F= '$1=="maintenance_sha256" {print $2 "  /usr/local/bin/lake-compact"}' /usr/local/share/constructdb/build-receipt.txt | sha256sum -c -:
+0.141 sha256sum: WARNING: 1 computed checksum did NOT match
+0.141 /usr/local/bin/lake-compact: FAILED
+------
+Dockerfile:6
+--------------------
+   4 |     COPY build-receipt.txt /usr/local/share/constructdb/build-receipt.txt
+   5 |     RUN awk -F= '$1=="api_sha256" {print $2 "  /usr/local/bin/json-collections"}' /usr/local/share/constructdb/build-receipt.txt | sha256sum -c -
+   6 | >>> RUN awk -F= '$1=="maintenance_sha256" {print $2 "  /usr/local/bin/lake-compact"}' /usr/local/share/constructdb/build-receipt.txt | sha256sum -c -
+   7 |     
+   8 |     FROM application AS capacity
+--------------------
+ERROR: failed to solve: process "/bin/sh -c awk -F= '$1==\"maintenance_sha256\" {print $2 \"  /usr/local/bin/lake-compact\"}' /usr/local/share/constructdb/build-receipt.txt | sha256sum -c -" did not complete successfully: exit code: 1
+1268  /usr/bin/dockerd -H fd:// --containerd=/run/containerd/containerd.sock --host-gateway-ip=192.168.5.2
+github.com/moby/buildkit/executor/runcexecutor.exitError
+	/root/build-deb/engine/vendor/github.com/moby/buildkit/executor/runcexecutor/executor.go:403
+github.com/moby/buildkit/executor/runcexecutor.(*runcExecutor).Run
+	/root/build-deb/engine/vendor/github.com/moby/buildkit/executor/runcexecutor/executor.go:351
+github.com/moby/buildkit/solver/llbsolver/ops.(*ExecOp).Exec
+	/root/build-deb/engine/vendor/github.com/moby/buildkit/solver/llbsolver/ops/exec.go:498
+github.com/moby/buildkit/solver.(*sharedOp).Exec.func2
+	/root/build-deb/engine/vendor/github.com/moby/buildkit/solver/jobs.go:1232
+github.com/moby/buildkit/util/flightcontrol.(*call[...]).run
+	/root/build-deb/engine/vendor/github.com/moby/buildkit/util/flightcontrol/flightcontrol.go:122
+sync.(*Once).doSlow
+	/usr/local/go/src/sync/once.go:78
+sync.(*Once).Do
+	/usr/local/go/src/sync/once.go:69
+runtime.goexit
+	/usr/local/go/src/runtime/asm_arm64.s:1447
+
+16827 v0.21.1-desktop.2 /Users/ramseybland/.docker/cli-plugins/docker-buildx --context colima-json-capacity buildx build --network none -t json-storage-reader-capacity:rejected-child-control -f tests/readcapacity/Dockerfile /tmp/constructdb-maintenance-mismatch-control-20261118
+google.golang.org/grpc.(*ClientConn).Invoke
+	google.golang.org/grpc@v1.69.4/call.go:35
+github.com/moby/buildkit/api/services/control.(*controlClient).Solve
+	github.com/moby/buildkit@v0.20.0/api/services/control/control_grpc.pb.go:88
+github.com/moby/buildkit/client.(*Client).solve.func2
+	github.com/moby/buildkit@v0.20.0/client/solve.go:278
+golang.org/x/sync/errgroup.(*Group).Go.func1
+	golang.org/x/sync@v0.10.0/errgroup/errgroup.go:78
+runtime.goexit
+	runtime/asm_arm64.s:1223
+
+1268  /usr/bin/dockerd -H fd:// --containerd=/run/containerd/containerd.sock --host-gateway-ip=192.168.5.2
+github.com/moby/buildkit/solver.(*edge).execOp
+	/root/build-deb/engine/vendor/github.com/moby/buildkit/solver/edge.go:963
+github.com/moby/buildkit/solver/internal/pipe.NewWithFunction[...].func2
+	/root/build-deb/engine/vendor/github.com/moby/buildkit/solver/internal/pipe/pipe.go:78
+runtime.goexit
+	/usr/local/go/src/runtime/asm_arm64.s:1447
+
+16827 v0.21.1-desktop.2 /Users/ramseybland/.docker/cli-plugins/docker-buildx --context colima-json-capacity buildx build --network none -t json-storage-reader-capacity:rejected-child-control -f tests/readcapacity/Dockerfile /tmp/constructdb-maintenance-mismatch-control-20261118
+github.com/moby/buildkit/client.(*Client).solve.func2
+	github.com/moby/buildkit@v0.20.0/client/solve.go:294
+golang.org/x/sync/errgroup.(*Group).Go.func1
+	golang.org/x/sync@v0.10.0/errgroup/errgroup.go:78
+
+1268  /usr/bin/dockerd -H fd:// --containerd=/run/containerd/containerd.sock --host-gateway-ip=192.168.5.2
+github.com/moby/buildkit/solver/llbsolver/ops.(*ExecOp).Exec
+	/root/build-deb/engine/vendor/github.com/moby/buildkit/solver/llbsolver/ops/exec.go:519
+github.com/moby/buildkit/solver.(*sharedOp).Exec.func2
+	/root/build-deb/engine/vendor/github.com/moby/buildkit/solver/jobs.go:1232
+
+
+View build details: docker-desktop://dashboard/build/colima-json-capacity/colima-json-capacity/a57savcllv224kzl2dhf02gwm

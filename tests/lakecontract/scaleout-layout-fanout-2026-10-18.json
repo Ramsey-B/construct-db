@@ -1,0 +1,161 @@
+{
+  "date": "2026-10-18",
+  "gate": "P3.S3 cold page source-file/request fanout",
+  "verdict": "Exactness and paired local/remote scan improvement pass. Candidate is scratch output only; production compaction policy and full API latency gate remain open.",
+  "protocol": "scaleout-layout-fanout-protocol-2026-10-18.json",
+  "source": {
+    "warehouse": "preflight_1792189264997283105",
+    "snapshot": "2519629685367593235",
+    "rows": 33533,
+    "files": 1009,
+    "file_bytes": 1680826388,
+    "raw_bytes": 2203882442
+  },
+  "writer": {
+    "implementation": "Existing executeLayoutCompaction helper; no production writer change.",
+    "groups": 67,
+    "output_files": 67,
+    "output_bytes": 1676141603,
+    "elapsed_ms": 34740,
+    "file_target_bytes": 67108864,
+    "input_cap_per_group_bytes": 33554432,
+    "source_files_per_group_cap": 32,
+    "row_group_target_bytes": 8388608,
+    "arrow_batch_rows": 8,
+    "record_batch_buffer": 1,
+    "cpus": 2,
+    "container_bytes": 2147483648,
+    "go_soft_memory_bytes": 268435456,
+    "sampled_cgroup_peak_bytes": 270344192,
+    "peak_note": "Sample taken mid-run, not guaranteed final peak.",
+    "terminal_oom_killed": false,
+    "catalog_commit": false,
+    "current_metadata_unchanged": true,
+    "original_files_retained": true
+  },
+  "exactness": {
+    "rows": 33533,
+    "every_native_column": true,
+    "includes": [
+      "original raw bytes",
+      "profile",
+      "scalar/subtree values, states and proofs",
+      "revision",
+      "operation identity",
+      "tombstones"
+    ],
+    "elapsed_ms": 27660,
+    "source_inventory": "Read-only pinned iceberg-go PlanFiles; rejects deletes and requires unchanged schema/unpartitioned source.",
+    "oracle": "SHA256 of column names and every native value per ID, using bounded per-file queries. Duplicate IDs/files rejected.",
+    "initial_failure": {
+      "stage": "Original-source whole-result oracle; before candidate comparison",
+      "exit_code": 137,
+      "oom_killed": true,
+      "container_bytes": 2147483648,
+      "download_bytes_before_failure": 849247752,
+      "files_read": 718,
+      "cause": "Pinned SQL driver uses native materialized query results; Go row iteration alone does not bound that allocation.",
+      "correction": "Same memory limit, every file/row/column verified in bounded per-file native result sets. No scratch rewrite repeated.",
+      "failure_preserved": true
+    },
+    "corrected_terminal_oom_killed": false
+  },
+  "limits": {
+    "reader_cpus": 2,
+    "reader_memory_bytes": 1073741824,
+    "duckdb_memory": "256MB",
+    "spill": "512MB",
+    "threads": 2,
+    "scan_deadline_seconds": 20,
+    "bucket_cpus": 2,
+    "bucket_memory_bytes": 536870912,
+    "primary_vm": "4 CPU / 16 GiB",
+    "remote_vm": "2 CPU / 4 GiB",
+    "background_workers": "not running",
+    "cache": "Fresh processes/engines, not flushed OS/bucket caches"
+  },
+  "local": {
+    "source": {
+      "elapsed_ms": 8819,
+      "requests": 2022,
+      "download_bytes": 1681419050,
+      "parquet_bytes": 1680727831,
+      "user_cpu_us": 11454030,
+      "system_cpu_us": 1183368,
+      "cgroup_peak_bytes": 380583936
+    },
+    "candidate": {
+      "elapsed_ms": 6982,
+      "requests": 354,
+      "download_bytes": 1676141335,
+      "parquet_bytes": 1676141335,
+      "user_cpu_us": 10703334,
+      "system_cpu_us": 687843,
+      "cgroup_peak_bytes": 393490432
+    },
+    "latency_reduction_percent": 20.830025
+  },
+  "remote": {
+    "source": {
+      "elapsed_ms": 12891,
+      "requests": 2022,
+      "download_bytes": 1681419050,
+      "parquet_bytes": 1680727831,
+      "user_cpu_us": 11881428,
+      "system_cpu_us": 2998988,
+      "cgroup_peak_bytes": 463351808
+    },
+    "candidate": {
+      "elapsed_ms": 9148,
+      "requests": 354,
+      "download_bytes": 1676141335,
+      "parquet_bytes": 1676141335,
+      "user_cpu_us": 10961680,
+      "system_cpu_us": 2505928,
+      "cgroup_peak_bytes": 407564288
+    },
+    "latency_reduction_percent": 29.035762
+  },
+  "scans": {
+    "exact": 4,
+    "hash_mismatches": 0,
+    "cap_or_oom_events": 0,
+    "request_reduction_percent": 82.492582,
+    "interpretation": "Almost identical raw/transfer bytes. Fewer source objects/requests and changed Parquet layout improve this scan; not selective I/O or constant-cost corpus querying.",
+    "method": "Native SHA256/count/byte scan over original iceberg_scan vs candidate read_parquet; reader binary/limits identical within each pair. Candidate bypasses Iceberg planning, so this is not an Iceberg/API benchmark. Original scan's two metadata objects and overhead remain measured."
+  },
+  "limitations": [
+    "One predeclared candidate and one fresh process per arm; not a latency distribution or sustained load.",
+    "Separate VM kernels share physical hardware.",
+    "Local diagnostic base image differs from remote product image built on the same base; binary is identical, image is identical within each pair. See resource evidence.",
+    "No retained-table publication, concurrent-write or API cursor gate in this experiment.",
+    "No new live-model accuracy evaluation.",
+    "Original cold API 15.643/16.660-second misses remain unregraded."
+  ],
+  "verification": [
+    "Maintenance layout isolation/component tests pass.",
+    "Main lakecontract tests compile and opt-in control skips by default.",
+    "go vet passes for maintenance module and lakecontract tests.",
+    "Full lakerecords/collectionapi/collectionhost package tests pass (cached)."
+  ],
+  "cleanup": {
+    "primary_vm": "Original 4 CPUs / 16 GiB, running",
+    "secondary_vm": "Original 8 CPUs / 24 GiB, stopped",
+    "original_services": "All seven restored healthy",
+    "qualification_services": "Stopped; original MinIO/Postgres 0.5 CPU quotas restored",
+    "private_relays": "Both exact host SSH sessions and guest socat listeners stopped",
+    "retained": "All source files/snapshots, 67 scratch outputs (1676141603 bytes), diagnostic containers and failed evidence retained; no data deleted"
+  },
+  "next": "Integrate a bounded larger-file policy into the existing protected rewrite path; preserve current revisions, delete handling, conflict/replay rules and all projections. Qualify current/retained equality before applying to retained fixture, then unchanged old/current API gate. Do not commit these old-snapshot scratch files over current revisions. No unchanged scratch rewrite or transport retry.",
+  "evidence": [
+    "scaleout-layout-fanout-writer-2026-10-18.log",
+    "scaleout-layout-fanout-files-2026-10-18.json",
+    "scaleout-layout-fanout-oracle-failure-2026-10-18.log",
+    "scaleout-layout-fanout-exact-2026-10-18.log",
+    "scaleout-layout-fanout-source-local-2026-10-18.log",
+    "scaleout-layout-fanout-candidate-local-2026-10-18.log",
+    "scaleout-layout-fanout-source-remote-2026-10-18.log",
+    "scaleout-layout-fanout-candidate-remote-2026-10-18.log",
+    "scaleout-layout-fanout-resources-2026-10-18.log"
+  ]
+}

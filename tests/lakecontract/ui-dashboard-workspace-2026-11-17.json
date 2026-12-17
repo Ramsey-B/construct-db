@@ -1,0 +1,85 @@
+{
+  "date": "2026-11-17",
+  "scope": "User-requested U6/U7 dashboard workspace extension. U14 remains next; core roadmap unchanged.",
+  "implemented": [
+    "Persisted per-user home dashboard; atomic private starter and revoked/deleted default recovery",
+    "Searchable independent dashboard library, switcher, rename, sharing and delete",
+    "Direct text/table/metric/gauge/chart editor with optional explicit collection scope, preview and exact bind validation",
+    "Query-free safe formatted text; no arbitrary HTML execution",
+    "CAS-based resize/reorder/edit; definition-only reload keeps neighboring data without model calls",
+    "Compact shared dark theme and 390px mobile layout"
+  ],
+  "component_checks": {
+    "frontend": "lint, TypeScript/Vite build and 41 Vitest checks passed",
+    "backend": "go test ./internal/uihost ./internal/modelwire passed",
+    "contract": "api/ui-v1.yaml parses as OpenAPI YAML",
+    "postgres": {
+      "tests": [
+        "TestDashboardHomePostgresIsolationAndConcurrentInitialization",
+        "TestDashboardEditorPostgresBoundQueriesTextAndCAS"
+      ],
+      "outcome": "passed against local PostgreSQL; scripted core transport, not real-model qualification",
+      "checks": [
+        "six concurrent initializations create one home",
+        "per-user isolation, shared viewer default, revoked/deleted default recovery",
+        "query-free text and preview does not persist",
+        "explicit collection scope retained",
+        "actual supplied record page binds to table",
+        "invalid chart and stale revisions rejected",
+        "viewer denied before model invocation",
+        "resize/reorder no overlap, definitions read no queries"
+      ]
+    }
+  },
+  "browser": {
+    "dashboard": "9 applicable mocked desktop/mobile flows passed; 3 project-specific skips",
+    "qualification": "12 shared empty/loading/error-state checks passed",
+    "catalog": "13 applicable existing catalog flows passed in combined 50-test run; 13 project-specific skips",
+    "visual_review": "desktop and mobile screenshots inspected; chart colors/contrast, gauge shape and mobile toolbar refined"
+  },
+  "live": {
+    "status": "passed",
+    "environment": "Local production Docker UI, existing real configured planner, bucket-backed synthetic U1 fixture",
+    "data_check": "All four alerts and four endpoints read locally match repository questions-release-security-v1.json exactly; credentials never printed",
+    "duration_seconds": 22.5,
+    "test": "ui/e2e/dashboard-live.spec.ts",
+    "command": "UI_LIVE_BASE_URL=http://127.0.0.1:8092 UI_LIVE_DASHBOARD_EDITOR=1 npx playwright test e2e/dashboard-live.spec.ts --project=desktop --reporter=line",
+    "checks": [
+      "Home preference persists through navigation and reload",
+      "Metric: alerts count exactly 4",
+      "Gauge: endpoints count exactly 4 with maximum 10",
+      "Bar: severity groups sum exactly 4",
+      "Table: four alerts with readable alertKey fields, preview and saved reload",
+      "Text: headings, emphasis and list survive reload; stored query list is empty",
+      "All five panels reload through production query bindings",
+      "390px page has no horizontal overflow; desktop/editor/mobile screenshots inspected"
+    ],
+    "scope": "Explicit alerts/endpoints collection choices persisted in requests. Real configured hosted planner and existing bucket-backed records, not a scripted model.",
+    "cleanup": "Acceptance dashboard removed with its current revision and original home preference restored; existing dashboards/data preserved",
+    "deployed": "Only local ui service rebuilt/recreated; existing credentials preserved"
+  },
+  "failures_retained": [
+    {
+      "stage": "Initial browser run",
+      "issue": "Mobile collapsed-shell CSS specificity squeezed dashboard library to 74px. Fixed shared mobile grid and added width assertion."
+    },
+    {
+      "stage": "Shared qualification",
+      "issue": "New copy required assertion updates; panel error had lost the shared accessible role-alert state. Restored shared ErrorState."
+    },
+    {
+      "stage": "Initial live data panel",
+      "issue": "Unscoped endpoint count refused twice with Select each discovered collection once. One reworded question also refused. No panel saved. Core planner untouched; optional explicit collection selection added to editor."
+    },
+    {
+      "stage": "Scoped live test harness",
+      "issue": "Collection input with datalist has combobox role; incorrect textbox locator stalled before creating panels. Interrupted, corrected locator, removed empty test dashboard and restored starter home."
+    }
+  ],
+  "limits": [
+    "Finite synthetic fixture qualification is not broad natural-language accuracy.",
+    "Automatic discovery may still refuse a question; explicit collection scope is available.",
+    "Layout uses semantic compact/standard/wide sizes and reorder, not arbitrary pixel placement.",
+    "Current data queries run on open/manual refresh; no automatic timed refresh added."
+  ]
+}

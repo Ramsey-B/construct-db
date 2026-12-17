@@ -1,0 +1,37 @@
+{
+  "version": "field-value-fv1-protocol-v1",
+  "date": "2026-10-24",
+  "gate": "FV1",
+  "purpose": "Select a bounded Iceberg/Parquet organization for typed occurrences and compact value postings using correctness-first, same-data comparisons locally and on real S3.",
+  "fixed_local_profile": {
+    "duckdb_memory": "256MB",
+    "duckdb_threads": 2,
+    "target_distinct_ids": 10000000,
+    "sparse_reference_ids": 1000,
+    "wide_records": 5000,
+    "wide_fields": 96,
+    "nested_array_records": 20000,
+    "nested_array_occurrences_per_record": 3,
+    "common_value_fields": 128
+  },
+  "layouts": {
+    "A": "Collection-scoped field-striped occurrence files sorted by field, type, digest, record and lineage.",
+    "B": "Shared occurrence files bucketed by stable field-ID hash with the same within-file ordering.",
+    "postings": "Common distinct-membership sidecar bucketed by typed value-digest hash. A global tenant-wide sort is a retained negative control."
+  },
+  "hard_acceptance": [
+    "Both layouts contain exactly the same occurrence population and preserve complete nested-array lineage.",
+    "Exact target cardinality, sparse overlap, join-pair, parent, membership and duplicate-occurrence oracles match.",
+    "Differently named target/reference fields recover all 1000 shared postings without pairwise field scans.",
+    "Common-value fan-out remains visible and requires bounded truncation.",
+    "Build and read work complete at 256MB/two threads without increasing memory.",
+    "Replacement/delete and incremental refresh do not require synchronous full-collection rewrites or an unbounded current-head join.",
+    "A bounded real-S3 arm reports object bytes, request/file amplification, mutation cost and exact read results before layout selection."
+  ],
+  "decision_rule": "Select neither layout from local read timing alone. Correctness is mandatory; then compare derivation plus mutation/compaction plus representative read cost and S3 request/file amplification. Record the failed global posting build and any losing layout rather than weakening limits.",
+  "non_claims": [
+    "The local filesystem arm does not measure S3 requests, Iceberg commits, equality-delete compatibility or Aurora support.",
+    "One timing sample is diagnostic, not a latency distribution.",
+    "FV1 does not activate the index in production discovery or relationship execution."
+  ]
+}

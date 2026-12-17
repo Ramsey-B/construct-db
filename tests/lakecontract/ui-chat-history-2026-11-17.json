@@ -1,0 +1,32 @@
+{
+  "scope": "Direct user-requested chat history correction; UI roadmap remains separate from core work",
+  "date": "2026-11-17",
+  "implemented": [
+    "Dock history with title search and status filters",
+    "Running count and elapsed running/waiting times",
+    "Per-chat response, draft and attachment isolation",
+    "Duplicate-turn rejection within each chat",
+    "Owner-scoped host activity and durable waiting timestamps"
+  ],
+  "checks": {
+    "host": "go test ./internal/uihost passed, including activity/cancellation identity isolation",
+    "frontend": "Lint and TypeScript/Vite build passed",
+    "browser": "23 applicable catalog, usage and history flows passed across focused runs, including desktop/mobile overlapping chats; 13 catalog profile skips",
+    "live": "Docker upload/access acceptance and history draft/file persistence plus rename-independent waiting timestamps passed",
+    "model": "No new real-model qualification: existing provider key returns 401 expired_secret_key"
+  },
+  "operational_fix": "Restarted the pre-existing MinIO container after finding it exited; retained its volume; upload checks then passed",
+  "limitations": [
+    "Streams require the browser connection; no durable detached jobs",
+    "Running registry is per host process",
+    "Search matches chat titles, not message contents"
+  ],
+  "credential_followup": {
+    "date": "2026-11-17",
+    "finding": "The existing app key was valid; the UI had been configured with a different rejected .env key.",
+    "authorization": "User explicitly approved verifying and then configuring the working existing app key.",
+    "change": "Private UI_OPENAI_API_KEY and COLLECTION_OPENAI_API_KEY overrides; query planner restored from disabled test mode; embeddings kept disabled.",
+    "verification": "Provider discovery and a hosted greeting succeed; UI Send produced a saved exact-result widget with count=4 for endpoints, verified again after browser reload. Direct question execution returned complete=true,count=4.",
+    "scope": "Focused hosted smoke check, not broad model-accuracy qualification."
+  }
+}

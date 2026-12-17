@@ -1,0 +1,78 @@
+{
+  "date": "2026-10-11 America/Boise",
+  "gate": "P3.S1 native immutable file contributions and measured changed-data pruning",
+  "implementation": {
+    "ports": "UnitSnapshot / Units in the storage-independent schema service; protected lake source; PostgreSQL unit checkpoints",
+    "source_proof": "Pinned v2 manifest list and entries; effective sequence inheritance; unique live file paths; Parquet format; unpartitioned or single-bucket partition specs. Position-delete targets must match data path, spec, partition values and data sequence <= delete sequence.",
+    "reuse": "Opaque unit version binds table UUID, immutable file path, data sequence, partition and applicable immutable position-delete paths. Evidence codec and profiling limits fence checkpoint reuse. Unrelated new snapshots do not reset partial units.",
+    "execution": "Explicit read_parquet data input, zero-based physical row numbers and applicable position-delete anti-join before ordered live-record paging. Same protected query-cut use lifecycle and raw-content digest validation. No bucket listing or custom snapshot publication.",
+    "fallback": "Equality deletes, other partition/file layouts, and discovery budget excess retain the existing exact Iceberg reader path; unsupported deletes are not ignored.",
+    "bounds": "4096 manifest entries/delete-target links; 8 MiB summed manifest lengths; 8 MiB metadata JSON bound; raw pages <=128 records / 4 MiB, <=4 raw pages per turn. Existing profile budgets unchanged.",
+    "persistence": "One current checkpoint per file ID in json_schema.units, source/evidence/cursor/EOF in one CAS. Removed units are pruned after successful catalog publication under a catalog-generation fence. Abandoned work may remain until a later successful sweep.",
+    "upgrade": "Init adds a table in the existing control PostgreSQL. Stop old schema writers during upgrade. Ready catalogs remain usable; the next data change bootstraps native units. No raw rewrite, service or dependency added."
+  },
+  "final_race_enabled_runs": [
+    {
+      "test": "TestLakeSchemaNativeUnits",
+      "seconds": [10.58, 10.55],
+      "warehouses": ["preflight_1791757485974789544", "preflight_1791757508017833143"],
+      "cold_reader_s3_response_body_bytes": [
+        {"repeat": 1, "unrelated_files": 2, "unrelated_data_bytes": 0, "changed_raw_records": 1, "data_bytes": 8038, "metadata_bytes": 27204, "delete_bytes": 3014},
+        {"repeat": 1, "unrelated_files": 8, "unrelated_data_bytes": 0, "changed_raw_records": 1, "data_bytes": 8037, "metadata_bytes": 56763, "delete_bytes": 4019},
+        {"repeat": 2, "unrelated_files": 2, "unrelated_data_bytes": 0, "changed_raw_records": 1, "data_bytes": 8041, "metadata_bytes": 27193, "delete_bytes": 3014},
+        {"repeat": 2, "unrelated_files": 8, "unrelated_data_bytes": 0, "changed_raw_records": 1, "data_bytes": 8040, "metadata_bytes": 56742, "delete_bytes": 4019}
+      ],
+      "assertions": [
+        "Committed first-unit reply loss followed by fresh repository/service resumes with 24 initial records profiled once",
+        "Every published profile equals a full raw-data rebuild",
+        "Initial replacement rebuilds the affected eight-row file contribution; subsequent measurements use equal one-row replacements",
+        "Each unrelated data path has zero measured response bytes, including footer bytes; engines are not reused",
+        "Final deletion adds zero raw records to profiling and removes the prior contribution",
+        "Final inferred exact count is 71; six generations and 13 current unit checkpoints",
+        "No legacy record-inventory row is created on the qualified native path"
+      ]
+    },
+    {"test": "TestLakeSchemaNativeBucketUnits", "seconds": [1.92, 1.93], "result": "native bucket[16] insert/replacement/delete profiles equal full raw rebuilds"},
+    {"test": "TestLakeCollectionHTTPWorkflow", "seconds": [3.35, 3.27], "numeric_subtest_seconds": [0.90, 0.84], "result": "pass twice on native source, including exact numeric/array queries, drift and isolation"},
+    {"test": "TestLakeIncrementalSchema", "seconds": [2.75, 2.72], "result": "pass twice; compatibility inventory/recovery path retained"},
+    {"test": "TestLakeSchemaIndexedCatalog", "seconds": [0.37, 0.38], "result": "pass twice, including concurrent publication and index oracles"},
+    {"test": "TestLakeAutomaticSchemaQuery", "seconds": [2.32, 2.33], "result": "pass twice"},
+    {"test": "TestLakeSchemaIncompleteRefuses", "seconds": [0.83, 0.86], "result": "pass twice"}
+  ],
+  "retained_preceding_trials": [
+    {"trial": "filename-filtered iceberg_scan capability", "warehouse": "preflight_1791756740967003255", "result": "query correct but pruning rejected: read 3975 bytes from unrelated data file, 3830 selected-file bytes and 1004 delete bytes"},
+    {"trial": "first integration attempt", "result": "environment failure before assertions: catalog HTTP 503, PostgreSQL No space left on device"},
+    {"trial": "native metadata decoding", "result": "failed on NULL unpartitioned Avro partition; corrected empty-spec canonicalization and case-insensitive Parquet format labels before final runs"},
+    {"trial": "initial native pruning success", "warehouse": "preflight_1791757339795881899", "seconds": 9.64, "result": "zero unrelated data bytes with two/eight unrelated files; later strengthened to equal one-row changed workloads"}
+  ],
+  "final_record_budget_guard_recheck": {
+    "native_seconds": 10.58,
+    "native_warehouse": "preflight_1791757706881995355",
+    "unrelated_data_bytes": [0, 0],
+    "data_bytes": [8038, 8039],
+    "metadata_bytes": [27204, 56747],
+    "delete_bytes": [3014, 4019],
+    "incomplete_refusal_seconds": 0.84,
+    "result": "pass; an unfinished unit also stops at the existing record budget before EOF; component test covers 300-row unit with 129-record limit"
+  },
+  "component_checks": {
+    "race": "jsonprofile, schemacatalog, schemapg, collectionapi and lakerecords pass",
+    "new_cases": "130-record partial unit resumes across an unrelated new snapshot after lost reply; changed unit only rebuilt; removed and empty source contributions/cache retired; duplicate unit refusal; record-budget refusal; position-delete sequence/spec/value scope including same-commit equality",
+    "vet": "Affected packages and lakecontract pass",
+    "root_compile": "go test ./... -run '^$' passes; compile check only"
+  },
+  "remaining": [
+    "Native discovery still enumerates manifests/delete targets and reloads/remerges file evidence per worker turn; metadata response bytes increase with unrelated file population",
+    "Page/cache native metadata discovery and persist hierarchical reduction before removing the explicit 4096-entry / 8-MiB manifest boundary",
+    "Large Parquet files are coarse units; pages can re-read their row groups and continuously changing units can restart",
+    "Equality-delete and other-layout optimization is unqualified; exact fallback remains",
+    "Evidence assumes the existing managed writer's record-identity and immutable-file contract; no new general external-writer uniqueness validator",
+    "Small cold-reader tests establish file pruning, not throughput or large-population qualification; no live model or relationship test in this slice"
+  ],
+  "environment": {
+    "stack": "Existing isolated MinIO/Lakekeeper/PostgreSQL and cached race-enabled Go runner",
+    "disk_recovery": "Two old generated executables removed after SHA256-verified backup in /private/tmp/json-storage-native-units-backup.iorX7j: lake-cleanup-progress-test and lake-cleanup-progress-final-test. No bucket data, volumes or fixtures deleted.",
+    "measurement": "Local reverse proxy counts MinIO response body bytes by object path; not OS/NIC traffic, HEAD/header overhead or request latency. Data/delete/metadata paths reported separately."
+  },
+  "format_reference": "https://iceberg.apache.org/spec/#scan-planning"
+}

@@ -1,0 +1,56 @@
+{
+  "gate": "P4.V large-collection mutation and readiness",
+  "protocol": "../large-mutation-protocol.json",
+  "previous": "../typed-range-reuse-2026-11-19/assessment.json",
+  "implementation": {
+    "schema_and_field_value_inputs": "Read one fixed physical Parquet window for consecutive small records. Cap returned payload bytes through a per-row SQL bound and return the existing cursor. Preserve scope, revision and digest checks. Gaps and wide records use exact byte-packed hydration. Verify the physical whole-file tail before reporting EOF.",
+    "typed_population": "Check the actual Parquet file row count against the protected inventory and subtract distinct applicable deletes within the exact range. The typed writer independently checks the resulting stage count, record identities and field evidence."
+  },
+  "controls": {
+    "schema_pages": "TestSchemaPhysicalUnitPagePreservesBoundsAndOrder compares the full records and cursor for both readers. It covers skipped positions, wide fallback and a misleading physical tail.",
+    "typed_population": "TestSourceUnitDeleteFanoutAndTypedPreparation and TestSourceUnitRejectsInvalidPositionsAndPreservesDuplicates cover delete pagination, out-of-range positions, duplicates and all-deleted files.",
+    "bucket_backed_typed": {"evidence": "native-typed-control.log", "source_file_rows": 49217, "exact_typed_rows": 8192, "elapsed_seconds": 1.92},
+    "go_suite": "go-suite.log",
+    "go_suite_scope": "The existing local overlay omits a relationship-adjudication test with a package import cycle."
+  },
+  "fresh": {
+    "evidence": "fresh",
+    "seed_exact_records": 3145728,
+    "seed_exact_raw_bytes": 775421952,
+    "seed_accounting_valid": true,
+    "seed_elapsed_seconds": 76.0062,
+    "seed_snapshot": "3923132343316966292",
+    "initial_schema_observed_ms": 303947,
+    "prior_initial_schema_observed_ms": 394946,
+    "schema_raw_read_ms": 62360,
+    "prior_schema_raw_read_ms": 156166,
+    "schema_profile_ms": 197274,
+    "prior_schema_profile_ms": 198224,
+    "field_value_coverage_observed_ms": 820183,
+    "field_value_exact_records": 3145728,
+    "field_value_published_groups": [
+      {"records": 983229, "stage_ms": 146386, "source_read_ms": 20402, "publish_ms": 5392, "output_bytes": 555916353},
+      {"records": 982942, "stage_ms": 153813, "source_read_ms": 25549, "publish_ms": 4940, "output_bytes": 556161069},
+      {"records": 982873, "stage_ms": 152016, "source_read_ms": 25816, "publish_ms": 5719, "output_bytes": 555909943},
+      {"records": 196684, "stage_ms": 31996, "source_read_ms": 6325, "publish_ms": 2022, "output_bytes": 112964144}
+    ],
+    "prior_first_two_groups_source_read_ms": [30531, 35981],
+    "setup_elapsed_seconds": 899.9798,
+    "setup_accounting_valid": true,
+    "setup_cpu_seconds": 2547.243097,
+    "sealed_typed_ranges": 376,
+    "sealed_typed_rows": 2834890,
+    "backlog_at_cutoff": {"schema": 0, "fields": 0, "typed": 1, "counts": 1, "membership": 1},
+    "count_phase_at_cutoff": "Source validation started approximately 810 seconds into setup. The trace contains no completed validation or record routing.",
+    "writer_peak_bytes": 2147721216,
+    "reader_peak_bytes": 15020032,
+    "writer_and_reader_oom_events": 0,
+    "writer_and_reader_swap_bytes": 0,
+    "minimum_free_disk_kib": 1658124,
+    "graded_bursts_executed": 0,
+    "outcome": "Setup reached the unchanged deadline. Schema and field-value coverage were ready. Typed, count and membership work was still pending. The baseline aggregate, four bursts and final drain were unrun.",
+    "storage_headroom": "Reclaimed old build cache and five unused benchmark image objects after matching their embedded receipts to retained checksummed host binaries. The resources, stored fixtures and protocol remained in place.",
+    "storage_evidence": ["build-cache.log", "fresh/archived-build-images.log"]
+  },
+  "qualification": "The new build completed full field-value coverage inside the cold setup window. The setup gate still failed. Count preparation reads the protected occurrence cut to validate it before the separate partition-routing scan. Investigate combining that validation and routing in the existing private build and measure the remaining cold typed and membership work before another fresh qualification."
+}

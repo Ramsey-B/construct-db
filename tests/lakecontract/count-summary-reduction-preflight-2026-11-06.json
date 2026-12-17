@@ -1,0 +1,382 @@
+{
+  "gate": "P4.V step 5: remove avoidable reduction execution before retained-volume retry",
+  "date_utc": "2026-11-06",
+  "outcome": "Validated-receipt size preflight retained; wider fan-in removed after split amplification. Exact guarded publication and repair pass. Source-weighted successful-pass and binding costs remain open.",
+  "aws_started": false,
+  "model_calls": 0,
+  "production_image": "count-preflight:local@sha256:45ae2a23864054944f04cf5dcfdb2e8d2f753a8c14d361a9ce45b944f28ff8ae",
+  "test_image": "count-preflight-test:local@sha256:98f7b8dbadf48328429927e7fcbe7bde33cc5e1370eb2dd0988125eb8ad697a0",
+  "previous_evidence": "tests/lakecontract/count-summary-production-shape-2026-11-06.json",
+  "fixture": {
+    "source_occurrence_rows": 65536,
+    "full_row_groups": 8,
+    "rows_per_full_group": 8192,
+    "extra_update_rows": 2,
+    "maps": 9,
+    "exact_values": 30720,
+    "exact_memberships": 32767,
+    "exact_weighted_occurrences": 131077,
+    "exact_overlap": 30720,
+    "behavior": [
+      "Real MinIO/Iceberg/PostgreSQL and production worker executable",
+      "Duplicate memberships across files, hot value, high cardinality, weighted occurrences",
+      "Updates/deletes before capture; changed head after capture; host restart; foreground writes; pinned historical read",
+      "Real export registration with pre-commit and post-commit acknowledgment loss"
+    ]
+  },
+  "limits": {
+    "container_cpus": 2,
+    "container_memory_bytes": 2147483648,
+    "slots": 2,
+    "child_memory_bytes": 402653184,
+    "child_timeout_seconds": 20,
+    "engine_memory_mib": 128,
+    "merge_rows": 4096,
+    "reduction_bytes": 8388608,
+    "batch_rows": 1024,
+    "split_rows_ceiling": 8192,
+    "all_limits_unchanged": true
+  },
+  "implementation": [
+    "Membership and regroup inputs resolve row/stored-byte costs only from checksum/attempt/coverage-validated accepted receipts.",
+    "Costs are unexported coordinator-local fields, not immutable wire fields or job IDs.",
+    "Unknown map membership cardinality is not inferred from live occurrence rows.",
+    "Known sizes give a lower bound: only provably oversized merge inputs are rejected. Worker decoded-byte, expanded-value, integrity and all other checks remain.",
+    "The same enqueue transaction records existing needs_split=true/ready_at=infinity state; existing frontier subscriptions/wake-ups route subdivision.",
+    "Replay does not reset already existing jobs or attempts. Binary interval contract remains unchanged."
+  ],
+  "final_runs": [
+    {
+      "log": ".local/count-preflight-shape-20261106.log",
+      "test_seconds": 23.44,
+      "export_ready_seconds": 20.474218,
+      "reduction_attempts": 377,
+      "reduction_executor_seconds": 24.293228,
+      "known_budget_rejections_without_worker": 55,
+      "first_executor_start_offset_seconds": 1.384156,
+      "max_gap_between_executor_intervals_seconds": 0.141692,
+      "peak_child_bytes": 93384704,
+      "container_peak_bytes": 359440384,
+      "stages": {
+        "map/map/true": {
+          "attempts": 9,
+          "executor_seconds": 2.160422
+        },
+        "merge/membership/false": {
+          "attempts": 4,
+          "executor_seconds": 0.050094
+        },
+        "split/membership/true": {
+          "attempts": 76,
+          "executor_seconds": 5.50184
+        },
+        "merge/membership/true": {
+          "attempts": 69,
+          "executor_seconds": 4.281793
+        },
+        "project/value/true": {
+          "attempts": 16,
+          "executor_seconds": 0.859389
+        },
+        "merge/value/true": {
+          "attempts": 32,
+          "executor_seconds": 2.370614
+        },
+        "split/value/true": {
+          "attempts": 24,
+          "executor_seconds": 2.270995
+        },
+        "project/parent/true": {
+          "attempts": 16,
+          "executor_seconds": 0.811657
+        },
+        "split/parent/true": {
+          "attempts": 44,
+          "executor_seconds": 3.133917
+        },
+        "merge/parent/true": {
+          "attempts": 48,
+          "executor_seconds": 2.790324
+        },
+        "finalize/field/true": {
+          "attempts": 20,
+          "executor_seconds": 0.922958
+        },
+        "merge/field/true": {
+          "attempts": 19,
+          "executor_seconds": 0.78752
+        },
+        "export/field/true": {
+          "attempts": 1,
+          "executor_seconds": 0.036936
+        },
+        "export/value/true": {
+          "attempts": 8,
+          "executor_seconds": 0.475191
+        }
+      }
+    },
+    {
+      "log": ".local/count-preflight-repeat-20261106.log",
+      "test_seconds": 22.96,
+      "export_ready_seconds": 19.95086,
+      "reduction_attempts": 375,
+      "reduction_executor_seconds": 23.748314,
+      "known_budget_rejections_without_worker": 60,
+      "first_executor_start_offset_seconds": 1.3621,
+      "max_gap_between_executor_intervals_seconds": 0.14359,
+      "peak_child_bytes": 94404608,
+      "container_peak_bytes": 370069504,
+      "stages": {
+        "map/map/true": {
+          "attempts": 9,
+          "executor_seconds": 2.095768
+        },
+        "merge/membership/false": {
+          "attempts": 4,
+          "executor_seconds": 0.053914
+        },
+        "split/membership/true": {
+          "attempts": 74,
+          "executor_seconds": 5.263062
+        },
+        "merge/membership/true": {
+          "attempts": 67,
+          "executor_seconds": 3.980229
+        },
+        "project/value/true": {
+          "attempts": 16,
+          "executor_seconds": 0.845508
+        },
+        "merge/value/true": {
+          "attempts": 32,
+          "executor_seconds": 2.391444
+        },
+        "split/value/true": {
+          "attempts": 24,
+          "executor_seconds": 2.197784
+        },
+        "project/parent/true": {
+          "attempts": 16,
+          "executor_seconds": 0.805908
+        },
+        "merge/parent/true": {
+          "attempts": 49,
+          "executor_seconds": 2.831117
+        },
+        "split/parent/true": {
+          "attempts": 45,
+          "executor_seconds": 3.164574
+        },
+        "finalize/field/true": {
+          "attempts": 20,
+          "executor_seconds": 0.910353
+        },
+        "merge/field/true": {
+          "attempts": 19,
+          "executor_seconds": 0.78885
+        },
+        "export/field/true": {
+          "attempts": 1,
+          "executor_seconds": 0.034639
+        },
+        "export/value/true": {
+          "attempts": 8,
+          "executor_seconds": 0.480932
+        }
+      }
+    }
+  ],
+  "rejected_experiment": {
+    "description": "Eight-way adjacent interval merging under unchanged job/row/byte limits",
+    "result": "Removed: 396/529 attempts, with 265/364 successful splits. Fewer merges did not reliably reduce overall execution. No tuning flag or unused implementation retained.",
+    "runs": [
+      {
+        "log": ".local/count-fanin-shape-20261106.log",
+        "test_seconds": 26.29,
+        "export_ready_seconds": 22.736397,
+        "reduction_attempts": 396,
+        "reduction_executor_seconds": 24.259111,
+        "known_budget_rejections_without_worker": 34,
+        "first_executor_start_offset_seconds": 2.347832,
+        "max_gap_between_executor_intervals_seconds": 0.150306,
+        "peak_child_bytes": 104886272,
+        "container_peak_bytes": 311169024,
+        "stages": {
+          "map/map/true": {
+            "attempts": 9,
+            "executor_seconds": 2.184257
+          },
+          "merge/membership/false": {
+            "attempts": 1,
+            "executor_seconds": 0.012049
+          },
+          "split/membership/true": {
+            "attempts": 125,
+            "executor_seconds": 7.337625
+          },
+          "merge/membership/true": {
+            "attempts": 22,
+            "executor_seconds": 1.686328
+          },
+          "project/value/true": {
+            "attempts": 16,
+            "executor_seconds": 0.866434
+          },
+          "merge/value/true": {
+            "attempts": 16,
+            "executor_seconds": 1.371253
+          },
+          "project/parent/true": {
+            "attempts": 16,
+            "executor_seconds": 0.804216
+          },
+          "split/value/true": {
+            "attempts": 56,
+            "executor_seconds": 3.775627
+          },
+          "split/parent/true": {
+            "attempts": 84,
+            "executor_seconds": 4.97844
+          },
+          "merge/parent/true": {
+            "attempts": 23,
+            "executor_seconds": 1.604124
+          },
+          "finalize/field/true": {
+            "attempts": 19,
+            "executor_seconds": 0.889566
+          },
+          "merge/field/true": {
+            "attempts": 9,
+            "executor_seconds": 0.418334
+          },
+          "export/field/true": {
+            "attempts": 1,
+            "executor_seconds": 0.034839
+          },
+          "export/value/true": {
+            "attempts": 8,
+            "executor_seconds": 0.480276
+          }
+        }
+      },
+      {
+        "log": ".local/count-fanin-repeat-20261106.log",
+        "test_seconds": 31.28,
+        "export_ready_seconds": 28.261464,
+        "reduction_attempts": 529,
+        "reduction_executor_seconds": 31.413778,
+        "known_budget_rejections_without_worker": 46,
+        "first_executor_start_offset_seconds": 2.312274,
+        "max_gap_between_executor_intervals_seconds": 0.143354,
+        "peak_child_bytes": 106008576,
+        "container_peak_bytes": 321077248,
+        "stages": {
+          "map/map/true": {
+            "attempts": 9,
+            "executor_seconds": 2.151215
+          },
+          "merge/membership/false": {
+            "attempts": 1,
+            "executor_seconds": 0.012437
+          },
+          "split/membership/true": {
+            "attempts": 198,
+            "executor_seconds": 10.953204
+          },
+          "merge/membership/true": {
+            "attempts": 32,
+            "executor_seconds": 2.371866
+          },
+          "project/value/true": {
+            "attempts": 25,
+            "executor_seconds": 1.188552
+          },
+          "merge/value/true": {
+            "attempts": 18,
+            "executor_seconds": 1.572685
+          },
+          "split/value/true": {
+            "attempts": 61,
+            "executor_seconds": 4.089934
+          },
+          "project/parent/true": {
+            "attempts": 25,
+            "executor_seconds": 1.1116
+          },
+          "split/parent/true": {
+            "attempts": 105,
+            "executor_seconds": 6.366176
+          },
+          "merge/parent/true": {
+            "attempts": 25,
+            "executor_seconds": 1.837703
+          },
+          "finalize/field/true": {
+            "attempts": 21,
+            "executor_seconds": 0.973911
+          },
+          "merge/field/true": {
+            "attempts": 9,
+            "executor_seconds": 0.432931
+          },
+          "export/field/true": {
+            "attempts": 1,
+            "executor_seconds": 0.036193
+          },
+          "export/value/true": {
+            "attempts": 8,
+            "executor_seconds": 0.466586
+          }
+        }
+      }
+    ]
+  },
+  "validation": {
+    "control_log": ".local/count-preflight-control-recovery-20261106.log",
+    "tests": {
+      "TestCountSummaryReductionIntervals": "PASS: exact adjacent binary coverage and invalid interval rejection",
+      "TestCountSummaryReductionKnownOversize": "PASS: row/byte boundaries, unknown-size lower bounds, overflow-safe accumulation, unchanged wire identity, merge-only scope",
+      "TestCountSummaryReductionPreflightControl": "PASS: accepted-cost resolution, transaction rollback, idempotent replay, no worker claim for oversized job, corrupt receipt rejection",
+      "TestCountSummaryReductionFrontierControl": "PASS: 0/1/3/8/17 tasks, concurrent controllers, existing waiting binary node, exact binary job counts and regroup/export",
+      "TestCountSummaryReductionFrontierIndivisible": "PASS: blocked graph cannot expose results or keep spending work",
+      "TestCountSummaryReductionFrontierBucketRecovery": "PASS: real bucket exact oracle, killed uploaded attempt, stale completion fencing, restart and regroup",
+      "TestCountSummaryReductionFrontierNarrowRanges": "PASS: same recovery oracle with narrower worker row budget"
+    },
+    "repair": {
+      "test": "TestCountSummaryLargeFooterEnrolledRepairHost",
+      "result": "PASS",
+      "log": ".local/count-preflight-repair-20261106.log",
+      "test_seconds": 64.77,
+      "repair_children": 65,
+      "exact_values": 59,
+      "exact_memberships": 503,
+      "exact_occurrences": 1050,
+      "peak_children": 2,
+      "peak_child_bytes": 27246592,
+      "container_peak_bytes": 132399104,
+      "oom_events": 0
+    },
+    "go_test": {
+      "command": "go test ./internal/lakerecords ./internal/countworker ./internal/collectionhost -count=1",
+      "result": "PASS",
+      "package_seconds": [
+        73.42,
+        2.405,
+        1.733
+      ]
+    },
+    "go_vet": "PASS: lakerecords, countworker, collectionhost"
+  },
+  "interpretation": [
+    "55/60 avoided launches are directly observed durable preflight decisions with attempt=0, not inferred from cross-run timing.",
+    "Fresh namespaces and task order change hash-partition/reduction shape. The 377/375 final attempt counts versus prior 508/437 are observations, not a matched-input causal speedup.",
+    "Executor durations overlap across two slots and include dispatch/object IO; they are neither CPU seconds nor additive pipeline wall time.",
+    "New start-offset instrumentation shows first executor work around 1.4s and maximum gaps below 0.15s in final runs. This does not explain the earlier 54.71s run, which lacked this attribution.",
+    "Successful split/merge work still dominates. This derived-occurrence single-consumer fixture does not measure raw ingestion, large catalog retrieval, hosted LLM accuracy, retained consumer selectivity, S3 latency or full-volume completion.",
+    "No resource ceiling, accuracy oracle, source protection, task identity, claim protocol or complete-generation visibility requirement was relaxed."
+  ],
+  "next": "Measure retained source-weighted successful reduction passes and remaining binding work; derive a finite completion budget before resuming AWS readiness/exact-pair/17-question qualification. Do not repeat wide-fan-in tuning or start a blind full retry.",
+  "cleanup": "Disposable MinIO contents reset between cases to avoid tmpfs accumulation. Logs/images retained. Local test services stopped after completion; no AWS runtime changes."
+}

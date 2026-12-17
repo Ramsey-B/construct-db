@@ -1,0 +1,88 @@
+{
+  "date": "2026-11-07",
+  "gate": "T1 real process-kill recovery of the automatic count host",
+  "result": "three SIGKILL scenarios and broad Trino race regressions pass; full deployed application qualification remains",
+  "environment": {
+    "profile": "local PostgreSQL / Trino 483 / Lakekeeper / MinIO",
+    "docker_context": "colima-json-capacity",
+    "resource_caps_changed": false,
+    "trino_cpus": 2,
+    "trino_memory_gib": 2,
+    "aws_or_model_calls": 0,
+    "test_services_stopped_after_validation": true,
+    "task_go_build_cache_reclaimed_after_tests": "/tmp/json-storage-go-cache (previously about 14 GB); rebuildable only",
+    "volumes_wiped": false
+  },
+  "test_boundary": "Prepared real occurrence tables plus the existing dirty queue. Forked test executables run the production NewTrinoSummaryHost/Run with automatic enrollment. Transport-only fault proxy; actual SIGKILL and fresh OS process; no manual Begin, retirement, queue repair or lease-row edits. Not the full HTTP ingestion/application image.",
+  "fixes": [
+    "After journal reconciliation reports unresolved work, the owning live host can transition an executing admission into retirement. A host fence/lease check is atomic with the transition. Native terminal or qualified undispatched proof still gates release; old intents are never blindly resubmitted.",
+    "Enrollment no longer inherits the legacy builder's five-minute lease. Control lease=max(5 seconds, host lease); deadline=min(30 seconds, half lease). Application startup uses a 30-second lease and 15-second deadline. Legacy builders retain their original renewable lease.",
+    "Application Dockerfile copies internal/execution; image build success is not claimed."
+  ],
+  "scenarios": [
+    {
+      "name": "committed_reply",
+      "namespace": "task_control_1794093989249106000",
+      "killed_pid": 99087,
+      "replacement_pid": 99088,
+      "seconds_including_fixture": 4.85,
+      "result": "Original admission recovered and published; committed CTAS not replaced by a fresh generation"
+    },
+    {
+      "name": "before_dispatch",
+      "namespace": "task_control_1794093994096907000",
+      "killed_pid": 99089,
+      "replacement_pid": 99090,
+      "seconds_including_fixture": 5.21,
+      "result": "Original undispatched intent safely retired; automatic queue enrolled and published a fresh admission"
+    },
+    {
+      "name": "registered_reply",
+      "namespace": "task_control_1794093999305577000",
+      "killed_pid": 99091,
+      "replacement_pid": 99092,
+      "seconds_including_fixture": 5.20,
+      "result": "Actual coordinator registration occurred but no identity reply reached the worker and no continuation GET was sent; qualified retirement and fresh automatic publication passed"
+    }
+  ],
+  "common_assertions": {
+    "source_collections": 4,
+    "physical_cuts": 2,
+    "holds_retained_at_kill": 4,
+    "request_completed_at_kill": 0,
+    "original_worker_post_calls": 1,
+    "holds_drained_after_recovery": 4,
+    "lease_expiry_natural": true,
+    "dirty_queue_fully_acknowledged": true,
+    "value_rows": 5,
+    "field_rows": 3,
+    "all_seven_statistics_exact": true,
+    "quoted_empty_and_shared_shard_scope_oracles": true,
+    "pinned_history_after_source_advance": true
+  },
+  "regressions": {
+    "process_kill_three_cases_seconds": 15.26,
+    "external_lakerecords_race_seconds": 111.523,
+    "external_selector": "^Test(TrinoSummary|FieldValueCaptureCollectionLocalCleanup$|CountSummaryPagedSourcesControl$)",
+    "large_source_fixture": "task_control_1794094011403442000",
+    "large_source_count": 513,
+    "large_source_admission_bytes": 4514604,
+    "large_source_exact_set_difference": 0,
+    "large_source_seconds": 34.19,
+    "stale_host_retirement_rejected": true,
+    "legacy_unknown_source_holds_retained": true,
+    "collectionhost_race_seconds": 2.038,
+    "go_vet": "lakerecords, collectionhost, execution/trino passed"
+  },
+  "failed_evidence": [
+    "First test fixture and image build failed with no space left on device. Catalog PostgreSQL could not extend a relation; image linker failed. Local VM was full before crash injection. Removed 2.789 GB of unused rebuildable Docker cache; no images, containers or volumes removed.",
+    "Original pre-dispatch kill replayed ErrSummaryUnknown/table absent until the finite 20-second recovery deadline; no data was falsely published.",
+    "After retirement routing was fixed, a kill during the concurrent enrollment turn retained a five-minute queue lease. Admission was retired with all four holds released, but requested=1/completed=0 remained leased. Replaced the inherited build lease with the bounded control lease."
+  ],
+  "remaining": [
+    "Built application startup and HTTP JSON-ingestion-to-Trino qualification; attempted build hit local disk exhaustion before completion",
+    "Broader mid-query and assembly crash coverage, including recorded identities with unavailable terminal history; those remain protected, not proven recoverable here",
+    "Native physical reclamation and published scratch/orphan/snapshot-history maintenance",
+    "Runtime retirement after replacement gates, query adapter and added-resource capacity/product gates"
+  ]
+}

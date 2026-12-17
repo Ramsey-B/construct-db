@@ -1,0 +1,102 @@
+{
+  "date": "2026-09-09",
+  "scope": "Opt-in durable domain reader admission and process-exit protection; physical GC remains disabled",
+  "image": "sha256:4660940bd8cd6a769a79622e7d66aff62787a13a6334b9b8764a51c0b8104b6a",
+  "engine": "DuckDB v1.4.5",
+  "extensions": {
+    "ducklake": "41255d47",
+    "httpfs": "8f21bb4",
+    "postgres_scanner": "b9fce43"
+  },
+  "formats": {
+    "authority": 2,
+    "reader_guard": 1,
+    "lake_projection": 2
+  },
+  "defaults": {
+    "reader_lifetime_ms": 30000,
+    "poll_interval_ms": 100,
+    "metadata_timeout_ms": 1000,
+    "max_configurable_reader_slots_per_domain": 64
+  },
+  "capabilities": {
+    "durable_registration_before_launch": true,
+    "persisted_admission_capacity": true,
+    "drain_survives_reopen": true,
+    "automatic_deadline_kill_and_reap": true,
+    "confirmed_exit_before_release": true,
+    "expired_orphan_blocks_drain": true,
+    "publication_allowed_during_reader_drain": true,
+    "automatic_orphan_recovery": false,
+    "all_reader_paths_guarded": false,
+    "snapshot_specific_watermarks": false,
+    "physical_history_reclamation": false,
+    "public_api_migrated": false,
+    "production_scale_qualified": false,
+    "new_dependencies": false
+  },
+  "notes": [
+    "Synthetic local test data. Existing app and MinIO containers were restarted after the user-approved Docker recoveries; their configurations and volumes were preserved.",
+    "Process control is trusted server configuration; the direct reader child must not spawn descendant data readers.",
+    "A lost supervisor or unconfirmed registry cleanup may leave a durable blocking registration. There is no unsafe TTL/PID-based release API.",
+    "Drain quiescence covers only registered readers, not publication, backup/recovery evidence or legacy reader entry points.",
+    "Normal reader lifetime enforcement is autonomous; a complete automatic maintenance and orphan-recovery system is not implemented.",
+    "Host race tests skip Compose cases. Docker integration tests are not race-instrumented.",
+    "No physical storage, throughput, latency or 50-TB capacity claims follow from these lifecycle tests.",
+    "The initial interrupted verification is preserved in previous_verification and the original logs. Restarting Docker recovered the engine, but the combined suite reproduced the outage. Both test groups subsequently passed in separate fresh processes."
+  ],
+  "verification": {
+    "go_test_race_all_exit": 0,
+    "go_vet_changed_packages_exit": 0,
+    "runner_shell_syntax_exit": 0,
+    "core_docker_suite_exit": 0,
+    "reader_guard_docker_suite_exit": 0,
+    "all_architecture_test_cases_passed_in_split_runs": true,
+    "single_process_full_suite_passed": false,
+    "post_restart_single_process_client_exit": 130,
+    "metadata_failure_docker_case": "passed",
+    "existing_publication_signal_kill_boundaries": 7,
+    "integration_question_cases": 15,
+    "reader_guard_cases_passed": [
+      "TestAuthorityReaderGuardDrainAndExit",
+      "TestAuthorityReaderGuardSupervisorCrash",
+      "TestAuthorityReaderGuardMetadataFailure"
+    ],
+    "runner": "sh tests/architecture/run-qualification.sh",
+    "core_log": "testdata/measurements/reader-retention-guard-core.log",
+    "reader_guard_log": "testdata/measurements/reader-retention-guard-faults.log"
+  },
+  "previous_verification": {
+    "go_test_race_all_exit": 0,
+    "go_vet_changed_packages_exit": 0,
+    "focused_docker_suite_exit": 0,
+    "focused_image": "sha256:5447f852477f36b2ebf2339bb50b6afed2131da53d8b0bd9ecdcf903c2cc3659",
+    "focused_cases_passed": [
+      "TestAuthorityReaderGuardDrainAndExit",
+      "TestAuthorityReaderGuardSupervisorCrash"
+    ],
+    "final_full_suite_status": "blocked_by_docker_engine_http_500",
+    "final_client_exit": 130,
+    "final_full_suite_last_started_case": "TestAuthorityReaderGuardSupervisorCrash",
+    "final_full_suite_guard_case_passed": "TestAuthorityReaderGuardDrainAndExit",
+    "metadata_failure_docker_case": "not_reached_in_final_run",
+    "existing_signal_kill_boundaries_passed_in_partial_run": 7,
+    "integration_question_cases_passed_in_partial_run": 15,
+    "full_regression_claimed": false
+  },
+  "runtime_incident": {
+    "docker_recoveries_this_followup": 2,
+    "reproduced_single_process_stall": true,
+    "kernel": "6.10.14-linuxkit",
+    "observations": [
+      "Docker container listing returned HTTP 500.",
+      "The VM kernel recorded RCU scheduler and expedited stalls across CPUs running architecture-te.",
+      "The core and reader-guard fault groups each passed in fresh test processes."
+    ],
+    "root_cause_established": false,
+    "mitigation": "Separate core and reader-guard fault-injection invocations; both are mandatory.",
+    "monolithic_qualification_still_open": true,
+    "physical_gc_enabled": false,
+    "evidence": "testdata/measurements/reader-retention-guard-kernel-excerpt.log"
+  }
+}

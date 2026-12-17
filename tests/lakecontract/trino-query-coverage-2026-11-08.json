@@ -1,0 +1,159 @@
+{
+  "date": "2026-11-08",
+  "gate": "T2.B incomplete-profile/path-ambiguity parity",
+  "status": "pass_compiler_component_gate",
+  "hypothesis": "Native Trino can independently validate referenced paths without treating discovery-profile incompleteness as missing data, losing duplicates, sampling records or moving raw validation into Go/LLMs.",
+  "implementation": {
+    "shared_recoverable_reason_policy": "internal/queryspec/coverage.go",
+    "native_coverage": "internal/execution/trino/query_coverage.go",
+    "shared_oracles": [
+      "internal/queryspec/querytest/coverage.go",
+      "internal/queryspec/querytest/plans.go",
+      "internal/queryspec/querytest/predicates.go"
+    ],
+    "phases": [
+      "all source integrity checks",
+      "all path-coverage checks",
+      "referenced type contracts",
+      "declared transform input checks",
+      "exact summary",
+      "budget admission",
+      "bounded payload"
+    ],
+    "full_syntax_validation_before_lexical_coverage": true,
+    "complete_profile_bypasses_lexical_fold": true,
+    "selected_member_duplicates_reject": true,
+    "unrelated_member_duplicates_preserved_and_allowed": true,
+    "incomplete_profile_does_not_define_field_universe": true,
+    "native_array_coverage": "Ordinal extraction of original JSON members, not duplicate-normalizing ARRAY(JSON) conversion.",
+    "deep_type_contract": "One reducer state with node and valid flag; no recursive expression substitution.",
+    "deep_16_component_contract_sql_bytes": 2064,
+    "new_engine_plugin_or_service": false,
+    "application_foreground_engine_changed": false
+  },
+  "native": {
+    "command": "TRINO_SUMMARY_TEST_ENDPOINT=http://127.0.0.1:18080 TRINO_SUMMARY_TEST_CATALOG=http://127.0.0.1:18181 TRINO_SUMMARY_TEST_OBJECTS=http://127.0.0.1:19000 GOCACHE=/tmp/json-storage-go-cache go test -race ./internal/execution/trino -run '^TestQuery(Coverage|Expressions|Plan|RecoveredPlan)TrinoIceberg$' -count=1 -timeout=300s",
+    "package_elapsed_seconds": 65.976,
+    "engine": "Trino 483",
+    "storage": "Local MinIO / Iceberg REST catalog / Parquet",
+    "cpu_limit": 2,
+    "memory_limit_bytes": 2147483648,
+    "pid_limit": 512,
+    "resource_caps_changed": false,
+    "shared_path_cases": 39,
+    "shared_recovery_reason_cases": 19,
+    "shared_full_plans_complete_profiles": 14,
+    "shared_full_plans_incomplete_profiles": 14,
+    "shared_predicates": 52,
+    "correlated_witness_regressions": 5,
+    "exact_sum_above_int64": 1,
+    "source_guard_regressions": 20,
+    "output_budget_regressions": 4,
+    "additional_controls": [
+      "filter cannot hide type drift",
+      "transform errors distinct from schema drift",
+      "filter cannot hide selected duplicate key",
+      "full query over 513-field document with incomplete profile",
+      "full query over 16-level path with unrelated duplicates"
+    ],
+    "snapshot_behavior": "Coverage gate deletes current rows before reading captured snapshot. Both full-plan gates delete a1 before querying the original cut.",
+    "original_raw_byte_checks": true,
+    "native_source_cases": "Unicode/escaped/control/numeric/empty keys; duplicate ancestors; nonmatching and nested array members; missing/null/nonobject containers; late-wide duplicates; deep paths.",
+    "recovery_policy": "All eight known reasons accepted only with independent path evidence; malformed/empty/null/nonarray/mixed/unknown reasons reject."
+  },
+  "failed_evidence": [
+    {
+      "fixture": "query_coverage_1794123350548660000",
+      "retained": true,
+      "elapsed_seconds": 9.84,
+      "passed": 31,
+      "total": 35,
+      "failure": "Four array/nested-array controls wrongly returned unambiguous because ARRAY(JSON) conversion erased duplicate object members.",
+      "fix": "Traverse array members by ordinal using original JSON extraction before counting selected keys.",
+      "corrected_35_case_elapsed_seconds": 4.99
+    },
+    {
+      "fixture": "query_plan_1794123696154666000",
+      "retained": true,
+      "query_id": "20261108_074208_00821_y6dzx",
+      "failed_statement_bytes": 84075,
+      "failure": "Full 16-level type-contract query exhausted the native Java heap; client saw EOF. All ordinary plans, coverage cases and wide-query control had passed.",
+      "test_elapsed_seconds": 64.97,
+      "deep_control_elapsed_seconds": 38.67,
+      "log_evidence": "Terminating due to java.lang.OutOfMemoryError: Java heap space; container exited 3, OOMKilled=false.",
+      "fix": "Replace recursively substituted ancestor type checks with one reducer state; new standalone 16-component contract statement is 2064 bytes.",
+      "targeted_retest_elapsed_seconds": 13.77,
+      "corrected_deep_control_elapsed_seconds": 2.49,
+      "final_full_gate": "pass under unchanged caps",
+      "recovery": "Restarted only local Trino after its heap-exhaustion exit. Failed table data preserved."
+    }
+  ],
+  "regressions": [
+    {
+      "command": "GOCACHE=/tmp/json-storage-go-cache go test ./... -run '^$' -count=1 -timeout=120s",
+      "result": "pass on final code; root compile check, not a full root test run"
+    },
+    {
+      "command": "CGO_ENABLED=0 GOCACHE=/tmp/json-storage-go-cache go test ./internal/execution/trino ./internal/queryspec/... -run 'TestQuery(PlanValidation|ProgramOutputAdmission|Expressions|DeepContract)' -count=1 -timeout=60s",
+      "result": "pass on final code; no DuckDB/CGO dependency added"
+    },
+    {
+      "command": "GOCACHE=/tmp/json-storage-go-cache go test ./internal/lakerecords -run 'TestShared.*Oracle|TestTypedPredicate' -count=1 -timeout=90s",
+      "result": "pass; shared ordinary/incomplete plan and path oracles",
+      "elapsed_seconds": 2.817
+    },
+    {
+      "command": "GOCACHE=/tmp/json-storage-go-cache go test ./internal/lakerecords ./internal/execution/trino -run 'TestSharedProfileRecoveryReasons|TestQueryPlanValidation' -count=1 -timeout=60s",
+      "result": "pass"
+    },
+    {
+      "command": "GOCACHE=/tmp/json-storage-go-cache go test ./internal/queryspec/... ./internal/lakerecords -run 'Test(Shared|TypedPredicate|Query|LakeQuery|DateFormat|JoinTree|ArrayWitness|FieldShared|PredicateLiteral)' -count=1 -timeout=120s",
+      "result": "pass; unset environment-gated integrations skipped",
+      "lakerecords_elapsed_seconds": 27.319
+    },
+    {
+      "command": "GOCACHE=/tmp/json-storage-go-cache go test -race ./internal/collectionapi ./internal/execution/trino ./internal/queryspec/... -count=1 -timeout=120s",
+      "result": "pass; local HTTP servers, no native environment variables",
+      "collectionapi_elapsed_seconds": 45.783
+    },
+    {
+      "command": "GOCACHE=/tmp/json-storage-go-cache go test -race ./internal/execution/trino ./internal/queryspec/... -count=1 -timeout=120s",
+      "result": "pass again after deep-contract correction",
+      "trino_elapsed_seconds": 1.604,
+      "queryspec_elapsed_seconds": 1.441
+    },
+    {
+      "command": "GOCACHE=/tmp/json-storage-go-cache go vet ./internal/queryspec/... ./internal/execution/trino ./internal/lakerecords",
+      "result": "pass"
+    }
+  ],
+  "remaining": [
+    "T2.C source identity/holds and remote terminal-state integration",
+    "T2.C full payload verification/decoding, signed pagination and application wiring",
+    "T3 proportional capacity/cost qualification",
+    "T4 end-to-end natural-language/model accuracy qualification"
+  ],
+  "limits": [
+    "Tests use trusted test-owned native sources; not production table-identity or retention admission.",
+    "Lexical fallback runs only for incomplete profiles and consumes engine CPU/memory per document/path; no large-volume cost qualification claimed.",
+    "No application cutover, AWS or live-model testing in this gate."
+  ],
+  "primary_references": [
+    {
+      "url": "https://github.com/trinodb/trino/blob/483/core/trino-main/src/main/java/io/trino/operator/scalar/json/JsonInputFunctions.java",
+      "purpose": "Pinned SQL/JSON input representation can discard duplicate keys; cannot establish path uniqueness."
+    },
+    {
+      "url": "https://github.com/trinodb/trino/blob/483/core/trino-main/src/main/java/io/trino/operator/scalar/JsonPathTokenizer.java",
+      "purpose": "Pinned quoted-subscript escape rules used by compiler-owned literal object steps."
+    }
+  ],
+  "operations": {
+    "aws_calls": 0,
+    "model_calls": 0,
+    "resource_caps_increased": false,
+    "failed_fixtures_retained": true,
+    "successful_fixtures_dropped": true,
+    "existing_data_or_volumes_deleted": false
+  }
+}

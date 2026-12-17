@@ -1,0 +1,41 @@
+{
+  "date": "2026-11-16",
+  "status": "repair_complete_growth_pair_rejected",
+  "observed_failures": [
+    "Three derived shards had 319\u2013320 snapshots; cleanup refused more than 256.",
+    "Posting compaction planned 2319 data files / 1370 delete files and could not fit its bounded data selection.",
+    "A restart could strand an expiring shard before a cleanup plan was persisted."
+  ],
+  "changes": [
+    "Exact candidate reachability subtraction across retained snapshots, up to 16 expirations per turn, unchanged work budgets.",
+    "Retain cleanup debt while excess unprotected history remains.",
+    "Use existing bounded, exact tuple-verified position-delete consolidation for posting tables.",
+    "Resume unpersisted cleanup fences with the same generation and existing CAS."
+  ],
+  "verified": [
+    "Full root Go suite passes.",
+    "Default maintenance suite and scoped maintenance race suite pass.",
+    "PostgreSQL field-value recovery/page/legacy race regressions pass.",
+    "Same failed compaction operation succeeds: 64 delete files become one, 1.5668 seconds, exact tuple verification.",
+    "All 26 legacy field repairs finished through normal background workers; no pending field work or active shard fences remained before the growth run."
+  ],
+  "limits": "Writer 1 CPU / 2 GiB; each reader 1 CPU / 1 GiB; shared service limits unchanged. No queue reset or data-volume deletion.",
+  "growth_protocol": "../growth-protocol.json",
+  "initial_compaction_failure": {
+    "error": "maintenance work budget exhausted",
+    "before": 5691175183513571263,
+    "planned_data_files": 2319,
+    "planned_delete_files": 1370,
+    "removed_data_files": 0,
+    "removed_delete_files": 0,
+    "source": "Captured stderr/stdout of the same frozen operation before the code change; retained snapshot and generation 16 were replayed."
+  },
+  "growth": {
+    "small_report": "../growth-small-lifecycle-2026-11-16.json",
+    "large_report": "../growth-large-lifecycle-2026-11-16.json",
+    "pair_report": "../growth-pair-lifecycle-2026-11-16.json",
+    "small": "All 296 records admitted; 30-second setup drain missed with only membership pending. No query measurement.",
+    "large": "All 4736 admitted in approximately 476 seconds; 30-second setup drain missed with 3 field, 1 typed and 1 membership queues pending. No query measurement.",
+    "limits": "Unchanged fixed protocol and resources; valid accounting in both arms."
+  }
+}

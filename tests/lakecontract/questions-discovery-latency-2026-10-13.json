@@ -1,0 +1,98 @@
+{
+  "gate": "P3.S3 discovery/field-handoff latency during controlled writes",
+  "outcome": "Improved but not closed: amended first run passes 4/4; fixed confirmation passes 3/4, with a multi-hop deadline failure. No unchanged retries after confirmation failure.",
+  "protocols": [
+    "questions-discovery-latency-protocol-2026-10-13.json",
+    "questions-discovery-latency-empty-notes-protocol-2026-10-13.json"
+  ],
+  "baseline": "questions-discovery-writes-2026-10-13.json",
+  "implementation": [
+    "Standalone provider-neutral wide-handoff instructions replace contradictory appended scope-only instructions.",
+    "Complete empty description inspections exclude only those description lookup targets, never execution scope. Notes, partial and uninspected candidates remain eligible. Output schema and independent Go validation enforce the same target set.",
+    "Meaning revisions and replayed inspection evidence still guard negative knowledge. Scope, field/type/array, authority, source-vector and exact execution checks remain unchanged.",
+    "Test-only per-stage timing separates provider calls from controlled write/readiness waits, with bounded action/byte/token counts. No new service, engine, model setting or deadline extension."
+  ],
+  "settings": {
+    "model": "gpt-5.4-2026-03-05",
+    "reasoning": "medium",
+    "max_output_tokens": 4096,
+    "provider_deadline_seconds": 28,
+    "whole_question_deadline_seconds": 30,
+    "fixture": "parcels/routes/teams, 180 irrelevant fields per collection; same-element array records, compound multi-hop exact integer sum, zero count and missing-field refusal",
+    "writes": "Public API replacement after every successful provider return, followed by readiness; each accepted result checked against latest published source and exact direct replay"
+  },
+  "scripted": [
+    {"log": "questions-growth-scripted-discovery-latency-preflight-2026-10-13.log", "passed": 4, "calls": 12, "writes": 12},
+    {"log": "questions-growth-scripted-discovery-latency-empty-notes-preflight-2026-10-13.log", "passed": 4, "calls": 12, "writes": 12}
+  ],
+  "live": [
+    {
+      "variant": "standalone prompt only",
+      "log": "questions-growth-live-discovery-latency-first-2026-10-13.log",
+      "exact_supported": 1,
+      "correct_refusals": 1,
+      "deadline_failures": 2,
+      "calls_including_cancelled": 11,
+      "writes": 9,
+      "reported_input_tokens": 18436,
+      "reported_output_tokens": 3540,
+      "cases": {
+        "array": {"outcome": "deadline_exceeded", "elapsed_ms": 30000, "provider_ms": 28099, "write_ms": 1800},
+        "multi-join-sum": {"outcome": "deadline_exceeded", "elapsed_ms": 30000, "provider_ms": 29154, "write_ms": 816},
+        "zero": {"outcome": "exact_answer_and_replay", "elapsed_ms": 20746, "provider_ms": 18058, "write_ms": 2484},
+        "unknown": {"outcome": "correct_insufficient_context", "elapsed_ms": 24462, "provider_ms": 21769, "write_ms": 2534}
+      },
+      "observed": "Array selected description search despite complete empty inspection, consuming 8466ms provider time on an unproductive lookup. Prompt change alone did not close latency."
+    },
+    {
+      "variant": "empty-description evidence amendment, first",
+      "log": "questions-growth-live-discovery-latency-empty-notes-first-2026-10-13.log",
+      "exact_supported": 3,
+      "correct_refusals": 1,
+      "deadline_failures": 0,
+      "calls": 12,
+      "writes": 12,
+      "reported_input_tokens": 29760,
+      "reported_output_tokens": 4247,
+      "cases": {
+        "array": {"outcome": "exact_answer_and_replay", "elapsed_ms": 24218, "provider_ms": 21755, "write_ms": 2215},
+        "multi-join-sum": {"outcome": "exact_answer_and_replay", "elapsed_ms": 25249, "provider_ms": 22566, "write_ms": 2184},
+        "zero": {"outcome": "exact_answer_and_replay", "elapsed_ms": 12739, "provider_ms": 10312, "write_ms": 2221},
+        "unknown": {"outcome": "correct_insufficient_context", "elapsed_ms": 20949, "provider_ms": 18572, "write_ms": 2212}
+      }
+    },
+    {
+      "variant": "identical amendment confirmation, fresh fixture",
+      "log": "questions-growth-live-discovery-latency-empty-notes-confirm-authorized-2026-10-13.log",
+      "exact_supported": 2,
+      "correct_refusals": 1,
+      "deadline_failures": 1,
+      "calls_including_cancelled": 12,
+      "writes": 11,
+      "reported_input_tokens": 24813,
+      "reported_output_tokens": 4068,
+      "cases": {
+        "array": {"outcome": "exact_answer_and_replay", "elapsed_ms": 27573, "provider_ms": 25122, "write_ms": 2231},
+        "multi-join-sum": {"outcome": "deadline_exceeded", "elapsed_ms": 30000, "provider_ms": 28388, "write_ms": 1366},
+        "zero": {"outcome": "exact_answer_and_replay", "elapsed_ms": 12668, "provider_ms": 10295, "write_ms": 2178},
+        "unknown": {"outcome": "correct_insufficient_context", "elapsed_ms": 18673, "provider_ms": 16326, "write_ms": 2182}
+      },
+      "observed": "Multi-hop correctly chose field handoff, but that call alone took 17985ms and reported 1032 output tokens; final query proposal was cancelled after 4101ms. Eliminating the empty prose lookup did not eliminate serial-inference tail latency."
+    }
+  ],
+  "verification": {
+    "component_race": "PASS go test -race ./internal/collectionapi ./internal/queryspec ./internal/schemacatalog",
+    "static": "PASS go vet same three packages; node --check scripts/run-question-growth.mjs",
+    "new_controls": "Notes/partial/unread candidates retained; complete-empty candidates excluded only from lookup, not scope; forged action rejected; changed meaning revision conflicts without execution",
+    "neighboring_bucket_regressions": "PASS sequential race-built TestLakeQuestionConcurrent, TestLakeQuestionDiscovery, TestLakeQuestionDiscoveryHandoff, TestLakeQuestionWideFields, TestLakeQuestionPagedDescriptions, TestLakeQuestions; opaque discovered-array exercised select_descriptions and exact replay in three scripted calls",
+    "opaque_description_live_control": "Not run: confirmation failed; protocol forbids continuing unchanged qualification trials",
+    "sandbox_attempt": "questions-growth-live-discovery-latency-empty-notes-confirm-2026-10-13.log contains only Docker socket permission denial, no fixture/model call. Authorized confirmation has its own non-overwriting log."
+  },
+  "interpretation": {
+    "amended_total": "5/6 exact supported answers/replays, 2/2 correct refusals, one timeout, zero wrong accepted answers; 24 calls including one cancellation and 23 writes",
+    "latency_accounting": "Provider sums include cancelled requests; write_ms includes fixture readiness. Successful elapsed_ms stops before direct replay. Token counters may omit cancelled calls; not a billing total.",
+    "causality": "Observed retrieval choices improved; few development trials with provider variation do not isolate prompt causality or qualify broad tail latency.",
+    "next": "Test removal of the separate wide handoff inference using bounded server-side field candidate retrieval and the existing combined scope/query proposal. Preserve competing candidates, negative/page evidence, scoped meaning and authority; fall back to existing navigation whenever evidence or budgets are incomplete. Freeze a new protocol before live trials; do not enlarge deadlines or change model settings to relabel this failure.",
+    "not_established": "Sustained wide/discovery load, profile-lag availability, added-resource capacity and broad model/provider accuracy"
+  }
+}

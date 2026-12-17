@@ -1,0 +1,74 @@
+{
+  "gate": "prepared matching with selected original-record hydration",
+  "date": "2026-11-10",
+  "result": "pass",
+  "implementation": [
+    "Remove record-mode prepared selection bypass in the Trino compiler and records/pages bypass in foreground admission.",
+    "Match prepared scalar/typed columns, then left-join distinct selected identities to the same protected raw Iceberg snapshot. Check exact bytes/hash, owner, revision, operation, deletion state and duplicate/missing payloads.",
+    "Keep full-matching-selection integrity, including off-page records. Limit payload candidates to rows+1 and preserve contiguous byte-budget pages; no truncated complete answer.",
+    "Report actual prepared strategy for pages; preserve guarded raw fallback and same-cut coverage retry. No new runtime service, artifact version or configuration flag."
+  ],
+  "semantic_run": {
+    "test": "TestPreparedRecordHydrationTrinoInterop",
+    "elapsed_seconds": 32.03,
+    "schema": "prepared_records_1794327803409256183",
+    "paths": ["DuckDB raw oracle", "DuckDB prepared Parquet", "Trino raw Iceberg", "Trino prepared Iceberg using the same writer-produced Parquet"],
+    "complete_result_checks": 12,
+    "page_checks": 24,
+    "historical_replay_checks": 1,
+    "exact_checks_total": 37,
+    "expected_refusals": 7,
+    "cases": [
+      "Constructed prefix join with duplicate peer keys and repeated array witnesses returns each parent once.",
+      "Correlated array filters exclude a decoy with predicates satisfied by different elements.",
+      "Both typed-parent and scalar-peer output retain original whitespace, escaped strings, UTF-8 and unprojected fields.",
+      "Empty selections, tombstones and both row-bound and byte-bound pagination match independent raw execution.",
+      "Four executor fault injections reject missing, corrupt-byte, duplicate-ID and wrong-operation raw payloads despite intact prepared evidence.",
+      "A resume boundary beyond the damaged records cannot hide full-selection corruption.",
+      "A later native raw DELETE does not change byte-identical replay of the old protected snapshot.",
+      "Ordinary and paged oversized requests refuse instead of silently truncating/skipping."
+    ],
+    "prepared_objects": 2,
+    "raw_objects_including_fault_fixture": 3,
+    "registration": "Five native exact pages pass registration/replay and changed receipt/object/UUID/predecessor rejection.",
+    "runner": "1 CPU / 1 GiB; existing shared services unchanged"
+  },
+  "application_run": {
+    "test": "TestPreparedHostHTTP",
+    "elapsed_seconds": 27.67,
+    "tenant": "prepared_host_1794327849392910295",
+    "exact_sequential_answers": 6,
+    "exact_overlapping_reads": 2,
+    "checks": [
+      "Actual Config.Open and ordinary background workers; writes and replacements only through HTTP, no control-state seeding.",
+      "Automatic schema/artifact/native registration; prepared sums, original records and pages for both initial and replaced documents.",
+      "Completed coordinator SQL inventory separately confirms prepared record_keys and page_candidates queries used each ready prepared snapshot.",
+      "Two HTTP sum reads overlap replacement/preparation and return a complete committed answer."
+    ],
+    "runner": "2 CPU / 2 GiB; isolated test host, existing shared services unchanged"
+  },
+  "regressions": {
+    "compiler": "TestPreparedRecordHydrationCompile verifies bounded keys, immutable raw/prepared cuts, no raw field extraction and identical full-selection integrity for pages.",
+    "postgres_admission": "LAKE_INTEGRATION=1 TestTrinoPreparedAdmission passes in 0.06 s; invalid captured bindings cannot be bypassed by record or page admission.",
+    "local_semantics": "TestPreparedRecordHydration passes raw/prepared record and page oracles.",
+    "go_test_all": "pass; final lakerecords run 46.454 s",
+    "go_vet_all": "pass"
+  },
+  "environment": {
+    "docker_context": "colima-json-capacity",
+    "network": "json-storage-count-stream-test_default",
+    "warehouse": "trino_application",
+    "bucket": "trino-application",
+    "runner_image_manifest": "sha256:d23ea18e71ce85f87888329449e4e66d6e64c5a1ef82e5e5a66c9e025457f8df",
+    "image_recipe": "tests/lakecontract/Dockerfile.decision (offline build)",
+    "aws_calls": 0,
+    "model_calls": 0,
+    "cleanup": "Disposable --rm runners removed automatically; isolated fixture data retained. No service restart or user-data deletion. The pre-existing application container is not redeployed; the HTTP gate runs a fresh host from final source."
+  },
+  "limits": [
+    "The same-data compiler oracle substitutes raw fixture transport in DuckDB; native Trino snapshot reads and bucket objects are real. The separate HTTP gate qualifies actual application admission/publication.",
+    "Payload row bounds do not prove ID-based raw-file pruning. Full-selection hash/validity checks still cost work, and SQL optimizers may scan unrelated raw files.",
+    "This semantic gate does not measure natural-language planning, larger-file-count planning cost or sustained multi-replica capacity."
+  ],
+  "next": "fixed-memory increasing-file-count/planning crossover before expensive volume runs or any engine change"
+}

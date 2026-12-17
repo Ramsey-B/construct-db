@@ -1,0 +1,58 @@
+{
+  "schema": "constructdb-ui-u5-acceptance-v1",
+  "date": "2026-11-03",
+  "result": "pass",
+  "gate": "U5 — persisted, result-bound widgets in chat",
+  "implementation": {
+    "host": [
+      "closed render_widget action and VisualizationSpec",
+      "host-issued result and widget ids",
+      "bind checks for bar, line, area, scatter, pie, heatmap, gauge, table, stat and timeline",
+      "exact result snapshot plus versioned query binding persisted in ui.chat_messages.in_chat_widgets",
+      "same-result re-style by prior widget id",
+      "internal needed_shape retained in tool trace and stripped from the v2 QuestionRequest"
+    ],
+    "browser": [
+      "shared WidgetFrame registry with lazily loaded ECharts SVG charts",
+      "TanStack Table current-page sort/filter and virtual row window",
+      "existing v2 cursor continuation for server page fetch",
+      "durable transcript rendering and replacement-by-widget-id after re-style"
+    ]
+  },
+  "checks": {
+    "go": {
+      "packages": ["./internal/uihost", "./cmd/constructdb-ui", "./cmd/ui-chat-fixture"],
+      "result": "pass",
+      "coverage": ["exact grouped binding", "ordered-line refusal", "missing column refusal", "fabricated result id refusal", "closed question wrapper", "scoped field-handle fixture"]
+    },
+    "frontend": {
+      "vitest": {"files": 7, "tests": 23, "failed": 0},
+      "eslint": "pass with zero warnings",
+      "production_build": "pass",
+      "mocked_playwright": {"total": 36, "passed": 13, "failed": 0, "profile_or_live_only_skipped": 23},
+      "focused_production_u5": {"passed": 1, "failed": 0, "project": "desktop"}
+    },
+    "live_api": {
+      "grouped_count": "pie rows and values equal the exact /v2/questions result groups",
+      "grouped_sum": "bar rows and values equal the exact /v2/questions result groups",
+      "persistence": "reload returns both widget definitions from PostgreSQL",
+      "restyle": "same widget_id, result_id and query; zero new ask_constructdb call",
+      "line_shape": "ungrouped count refused with ordered x and numeric y reason",
+      "missing_column": "refused with no widget event",
+      "fabricated_result_id": "refused before any replacement question",
+      "prose_boundary": "ordinary model reply emits no widget",
+      "v2_contract": "proxied request contains only supported QuestionRequest fields and never needed_shape"
+    }
+  },
+  "qualification_provider": "deterministic local fixture; not a production fallback",
+  "initial_failure_and_correction": {
+    "observed": "the first production pie request was correctly refused because the qualification fixture emitted an ungrouped count",
+    "cause": "the scoped question context exposes plan_handles at the top level while the fixture only inspected the discovery envelope",
+    "correction": "resolve both scoped and discovery handle locations; regression-tested before the passing focused rerun"
+  },
+  "limits": [
+    "dashboard pinning, persistence and refresh begin in U6",
+    "the live browser gate is desktop; existing mobile shell/no-pan coverage remains in the U0-U4 evidence",
+    "the deterministic fixture proves orchestration and exact binding, not broad natural-language model accuracy"
+  ]
+}

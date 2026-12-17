@@ -1,0 +1,7 @@
+{
+  "gate": "P3.S3 repeated integrity memory fix",
+  "hypothesis": "Determine whether repeated full raw hashing over the retained Iceberg source grows native memory without the API, schemas or joins. Prior cache-off candidate failed; do not repeat it.",
+  "control": "Generated local-Parquet component: 8192 records, 128 files, 64KiB raw each; four exact pages passed, retained DuckDB allocation 3245568 bytes; physical integrity semijoin builds IDs rather than raw bytes. This is not the retained S3 case or Linux cgroup evidence.",
+  "experiment": "One isolated 2CPU/1GiB container, four serial count/hash checks on current snapshot 2519629685367593235, 33533 records. 256MB engine, 512MB spill, 20s each, 100s harness. Log post-query engine bytes, Go heap and Linux RSS. No joins, data writes, admission changes or maintenance. Stop on first failure.",
+  "decision": "If scan alone grows, investigate scanner/allocator lifetime rather than altering joins. If it remains bounded, inspect the actual compound integrity physical plan. Preserve failures; any correction requires four exact API pages and corruption regressions at unchanged limits."
+}

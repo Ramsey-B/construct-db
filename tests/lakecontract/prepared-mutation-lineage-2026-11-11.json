@@ -1,0 +1,86 @@
+{
+  "date": "2026-11-11",
+  "result": "PASS_LIVE_MUTATION_LINEAGE_BULK_AND_MAINTENANCE_PROOF_PROPAGATION_OPEN",
+  "scope": "Exact cross-file record-ID uniqueness through admitted live mutations, including overlapping ID ranges; not complete publication/read authority or architecture acceptance",
+  "implementation": {
+    "base": "Before changed-record DML, persist the active batch's exact table UUID, source snapshot and proven/unproven state. Empty tables, the exact current lineage proof and exactly bound disjoint-range artifacts are qualified bases. Retries retain the original base.",
+    "transition": "ApplyBatch supplies its existing independently verified immutable result cut. A matching UUID and explicit native direct parent extend the proven source through the distinct-input atomic MERGE. Sequence order and numeric snapshot-ID order are not ancestry.",
+    "recovery": "An all-replayed batch independently rereads its bounded changed IDs at one immutable cut before completing the saved transition. Checkpoint failure leaves the durable batch retryable. Receipt completion deletes the pending base.",
+    "state": "One current source proof and at most one pending base per collection. Prepared roots retain their own exact source-bound proof; no per-record index, snapshot history or ancestry walk.",
+    "prepared_publication": "After existing unit and complete file-set checks, overlapping files may inherit verified-merge-lineage-v1 only for an exact table UUID/source snapshot match.",
+    "cost": "Additional catalog base capture and bounded control transactions. Normal completion reuses Store's existing independent verifier. Recovery verifies affected IDs. This is not a claim that underlying MERGE or ID lookup scans are constant cost.",
+    "bulk_ancestry_fix": "Bulk recovery now uses native parent-snapshot-id rather than guessing the prior row in sequence order. Expired parents remain exact references; missing parent data fails closed instead of choosing another snapshot.",
+    "remaining": "Bulk-load proof seeding and maintenance/compaction propagation are unqualified. Such transitions cannot inherit stale proofs. All existing query guards remain; no data-scan fallback, forced rebuild, engine switch or authority bypass."
+  },
+  "component_checks": {
+    "native_parent_command": "go test ./internal/lakerecords -run 'TestNativeSnapshotParent|TestRESTPublishedSnapshot' -count=1 -timeout=90s",
+    "native_parent_seconds": 0.886,
+    "native_parent_cases": ["branched history", "expired parent", "first snapshot", "nonmonotonic IDs", "self-parent rejection", "negative-parent rejection", "duplicate current snapshot rejection", "unknown ancestry rejection"],
+    "postgres_command": "LAKE_INTEGRATION=1 LAKE_TEST_CONTROL_DSN=<local test database> go test ./internal/lakerecords -run 'TestMutationIdentityLifecycle|TestProjectionDisjointRecordIdentity|TestProjectionFilesInterruptedPublication' -count=1 -timeout=90s",
+    "postgres_seconds": 1.264,
+    "postgres_cases": ["empty bootstrap", "retry retains precommit base", "wrong UUID/parent and unknown parent cannot inherit", "one current proof across nonmonotonic snapshot IDs", "late active-batch worker rejected", "unqualified maintenance transition cannot inherit"],
+    "packages": {"lakerecords_seconds": 54.224, "collectionhost_seconds": 2.485, "collectionapi_seconds": 9.298, "architecture_seconds": 6.268, "result": "all pass"},
+    "vet": "go vet ./internal/lakerecords ./internal/collectionhost passed",
+    "format": "gofmt -l on all changed Go files returned no paths"
+  },
+  "bucket_gate": {
+    "test": "TestLakeProjectionFilesReuseAndReclamation",
+    "image": "sha256:8b79ebad5f46d988fb5f6237451838e3ca8a65cd0c99937591f1ded9bc7830ba",
+    "warehouse": "preflight_1794410364436589962",
+    "seconds": 24.46,
+    "runner": "Disposable local container, 2 CPUs/2 GiB; DuckDB 256 MiB memory and 512 MiB spill limit; existing MinIO/Iceberg/PostgreSQL services",
+    "reuse_arms": [
+      {"unchanged_units": 2, "unchanged_source_or_output_requests": 0, "rewritten_units": 0, "preparation_bucket_requests": 25, "response_bytes": 24550, "preparation_ms": 291},
+      {"unchanged_units": 30, "unchanged_source_or_output_requests": 0, "rewritten_units": 0, "preparation_bucket_requests": 25, "response_bytes": 32420, "preparation_ms": 662}
+    ],
+    "reuse_phase_resources": {"peak_process_rss_kib_including_setup": 171888, "sampled_peak_engine_temp_bytes": 0, "sample_interval_ms": 20, "reclaimed_objects": 5, "maintenance_bucket_requests": 10, "eligible_reclamation_backlog": 0},
+    "interleaved_semantic_arm": {
+      "writer_threads": 1,
+      "reason": "Keep small batches in multi-record Parquet files with actually overlapping ranges. Applied only after the original two-thread reuse/resource measurements; not a performance comparison.",
+      "batches": [["a", "m", "x", "z"], ["b", "y"]],
+      "checks": ["overlapping file ranges carry verified-merge-lineage-v1", "36 records/sum 671 after appends", "36/sum 681 after replacing a", "35/sum 680 after deleting b", "historical pre-replacement cut remains 36/671", "native y=3 committed before injected PostgreSQL proof-checkpoint failure", "reconstructed Admission recovers all-replayed batch", "recovered current 35/682 and previous historical 35/680"],
+      "current_source_proofs": 1,
+      "pending_bases": 0,
+      "fault": "Temporary NOT VALID check constraint rejects only this fixture namespace's proof update after native commit. Removed before reconstructing Admission. This is checkpoint-failure/process-object reconstruction, not an OS process kill."
+    },
+    "measurement_limit": "Reuse resource/traffic/reclamation counters are sampled before the appended semantic arm, not whole-extension peak measurements. Finite oracle, not sustained load or scale-out qualification."
+  },
+  "deployed_http": {
+    "test": "TestPreparedHostHTTP",
+    "seconds": 30.48,
+    "profiles": [
+      {"executor": "duckdb", "seconds": 9.92, "tenant": "prepared_host_1794410668978848579", "exact_query_results": 12},
+      {"executor": "trino", "seconds": 20.56, "tenant": "prepared_host_1794410678903454070", "exact_query_results": 12}
+    ],
+    "checks": "24 exact query results, six HTTP mutations, six direct raw GET checks, concurrent reads/replacement, pinned original JSON after replacement/deletion, current empty membership and zero unreferenced artifact objects in both scopes",
+    "observations": "Trino arm logged one background schema_inventory_prepare retry and passed drain. Shutdown logged context-canceled registration deferrals. Times are whole lifecycle tests, not query latency."
+  },
+  "bulk_restart_regression": {
+    "test": "TestLakeBulkImportRestartAndLazyAdmission",
+    "image": "sha256:6b67cc5cb7e0743058ffa9f94a35980dcdb661e66522bb3f470859ee92158d6e",
+    "warehouse": "preflight_1794410766434637167",
+    "seconds": 1.91,
+    "rows": 3,
+    "segments": 3,
+    "lazy_control_heads": 2,
+    "checks": "One native registration commit, reopen completed checkpoint to simulate lost control completion, reconcile without duplicate append, raw replacement/tombstone semantics, ordinary writes after bulk and no collection-wide control-head backfill",
+    "limit": "Regression of native parent selection and existing bulk recovery, not bulk uniqueness proof seeding."
+  },
+  "failed_attempts_retained": [
+    {"case": "Initial PostgreSQL checkpoint statement", "failure": "SQLSTATE 42P08 inconsistent types deduced for parameter $5", "correction": "Explicit bigint cast in empty-base comparison; corrected PG gate passed"},
+    {"case": "Initial overlapping-range fixture", "warehouse": "preflight_1794410145680924754", "seconds": 22.96, "failure": "Expected lineage marker but received valid disjoint-range marker: two writer threads split a/z into singleton files, so ranges did not overlap", "correction": "One writer thread only for appended semantic arm plus four initial IDs, preserving actual overlap after replacement/delete; no production policy weakened"},
+    {"case": "Bulk fixture endpoint adaptation", "warehouse": "preflight_1794410665394744502", "seconds": 0.46, "failure": "Fixture accidentally appended /catalog twice; REST registration failed before publication", "correction": "Use lakeTestCatalogEndpoint directly; corrected full bulk regression passed"}
+  ],
+  "deployment": {
+    "context": "colima-json-capacity",
+    "container": "json-storage-count-stream-test-collections-trino-1",
+    "deployed_image": "sha256:5b79ec32b9de9fc36e0041321841adf99fc6fd1f747c1a1e7f1ab68ae4560a4b",
+    "application_sha256": "1947b27002b73a30229e0bd06631e8ccb5610afa96acdf352a4215a9addfae40",
+    "host_test_sha256": "4e8707d6fbc4b9d2e13c66c86a479236063a6beb7a43cd05ab16bdc21e7869cf",
+    "lake_test_sha256": "237a14cd015462add97f906ba96bd1c68badd6317e80cd42461144c8327d1fd3",
+    "image_differences": "First bucket gate image predates only bulk fixture environment adaptation; final disposable bulk image additionally fixes that fixture URL. Production runtime code is unchanged between these images.",
+    "default_executor": "duckdb",
+    "aws_or_model_calls": 0,
+    "retained_data_deleted": false
+  }
+}

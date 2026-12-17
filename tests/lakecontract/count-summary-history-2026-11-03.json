@@ -1,0 +1,79 @@
+{
+  "date": "2026-11-03",
+  "gate": "P4.V structural correction step 3: bounded unpublished-generation snapshot/metadata history",
+  "status": "pass_bounded_staging_history_native_capacity_and_integrated_lifecycle",
+  "scope": "Local disposable PostgreSQL/MinIO/Lakekeeper, real native Iceberg and DuckDB. No AWS/model calls, service activation, resource-limit increase or changed query semantics.",
+  "implementation": {
+    "authority": "Required publisher history port runs only with a non-expiring invocation on a building generation, after the entire pending page is acknowledged. One table per coordinator turn. A saved pruned head gates successor pages and final publication. Already published generations return without pruning.",
+    "native": "Native REST UUID/main-head requirements and exact noncurrent snapshot IDs; RemoveSnapshots postCommit=false. No FileIO, bucket deletes, age-based expiry or new storage protocol. Exclusive managed writer authority is required; arbitrary bypass schema/ref changes are not supported.",
+    "bounds": "New generations have at most two snapshots before pruning and one afterward, at most one snapshot-log entry and two metadata-log entries. write.metadata.previous-versions-max=2, write.metadata.delete-after-commit.enabled=false. The adapter verifies the actual bounds before acknowledging. Extra refs, changed UUID/head and more than 16 preexisting snapshots reject; this is not a legacy-history migration.",
+    "recovery": "Lost history replies replay the same recorded UUID/head. Current append summary and parent ID remain unchanged, so append replay still works after the predecessor is removed from current metadata. Abandonment fences acknowledgement while retaining execution protection until exit.",
+    "limits": {"test_host_memory_bytes":4294967296,"test_host_cpus":2,"child_memory_bytes":402653184,"child_swap_bytes":0,"child_pids":128,"child_timeout_seconds":30,"history_context_seconds":15,"catalog_response_bytes":4194304,"catalog_requests":16},
+    "not_reclamation": "Old metadata/manifest objects are intentionally not deleted. Bounded metadata-log references are not bucket-object ownership or deletion permission. Live manifest-list growth and control-row retention remain separate work."
+  },
+  "native_capacity_initial": {
+    "test":"TestBucketRegisterNativeHistoryCapacity",
+    "result":"PASS with race detector, 56.21 seconds test / 57.263 seconds package",
+    "files":4097,"append_pages":33,"exact_rows":4097,"exact_distinct":4097,"exact_sum":8390656,
+    "retained_snapshots":1,"snapshot_log_entries":1,"metadata_log_entries":2,
+    "registration_peak_bytes":26669056,"history_peak_bytes":27004928,
+    "old_captured_metadata_exact_rows":128,
+    "faults":"Concurrent append: exactly one native commit, no rebase. Lost append and pruning acknowledgements replay. Current append replay after predecessor snapshot removal returns the same head without duplicate files.",
+    "rungs":[
+      {"files":128,"elapsed_seconds":2.551,"registrar_catalog_bytes_cumulative":13739},
+      {"files":512,"elapsed_seconds":7.852,"registrar_catalog_bytes_cumulative":41675},
+      {"files":1024,"elapsed_seconds":14.625,"registrar_catalog_bytes_cumulative":72973},
+      {"files":4097,"elapsed_seconds":55.763,"registrar_catalog_bytes_cumulative":268878}
+    ],
+    "registrar_io_cumulative":{"read_bytes":1322996,"metadata_including_manifest_list_bytes":92019,"manifest_list_bytes":92019,"write_bytes":416315},
+    "measurement_boundary":"Tiny-file native metadata test, not realistic payload throughput or LLM accuracy. Registrar IO counters exclude history-command catalog IO, oracle queries, uploads and the rejected competitor's partial IO. Thus the catalog-byte result is not total workload traffic or a total-cost comparison. History and registrar peak values are separate per-child cgroup memory.peak. Initial run already asserted actual history bounds after every page; final adapter additionally enforces those same bounds before acknowledgement."
+  },
+  "native_capacity_final": {
+    "test":"TestBucketRegisterNativeHistoryCapacity",
+    "result":"PASS with race detector, 55.80 seconds, final adapter including enforced history bounds",
+    "files":4097,"append_pages":33,"exact_rows":4097,"exact_distinct":4097,"exact_sum":8390656,
+    "retained_snapshots":1,"snapshot_log_entries":1,"metadata_log_entries":2,
+    "registration_peak_bytes":27578368,"history_peak_bytes":26501120,"old_captured_metadata_exact_rows":128,
+    "rungs":[
+      {"files":128,"elapsed_seconds":2.333,"registrar_catalog_bytes_cumulative":13724},
+      {"files":512,"elapsed_seconds":7.523,"registrar_catalog_bytes_cumulative":41649},
+      {"files":1024,"elapsed_seconds":14.177,"registrar_catalog_bytes_cumulative":72947},
+      {"files":4097,"elapsed_seconds":55.423,"registrar_catalog_bytes_cumulative":268898}
+    ],
+    "registrar_io_cumulative":{"read_bytes":1322982,"metadata_including_manifest_list_bytes":92005,"manifest_list_bytes":92005,"write_bytes":416092},
+    "measurement_boundary":"Same boundary as the initial run: history-command catalog IO is excluded from registrar counters, so not a total-traffic/cost comparison."
+  },
+  "native_pipeline_final": {
+    "test":"TestCountSummaryGenerationRetirementIcebergProcess",
+    "result":"PASS with race detector, 171.77 seconds; combined final capacity/pipeline package 228.739 seconds",
+    "source_files":3,"delete_files":4,"map_tasks":9,"exact_memberships":125,
+    "reduction":{"attempts":40,"budget_subdivisions":6,"final_ranges":6,"healthy_peak_bytes":141844480},
+    "regroup":{"turns":382,"attempts":78,"budget_subdivisions":8,"values":59,"parents":60,"fields":1,"field_measures":[125,264,59,59,3,60,3],"healthy_peak_bytes":148738048},
+    "export":{"accepted_files":5,"attempts":6,"healthy_peak_bytes":41598976},
+    "publication":{"registration_calls":6,"exact_values":59,"field_measures":[125,264,59],"old_new_overlap":59,"final_history_bounds_verified_for_both_tables":true,"old_pinned_read_exact":true,"coordinator_restart_every_turn":true,"pre_and_post_commit_response_loss":true},
+    "retirement":{"tables_removed":2,"accepted_exports_preserved_by_nonpurging_drop":5,"accepted_exports_reclaimed_by_version":5,"active_reader_protected":true,"lost_delete_reply_replayed":true,"replacement_exact":true},
+    "registration_history_retirement_peak_bytes":24326144,
+    "faults":"Existing map/reduction/regroup/export post-upload OOM injections reject receipts and retry without changing hard limits. All history calls run through the required publisher port. Final authoritative tables satisfy one snapshot / at most one snapshot-log entry / at most two metadata-log entries before retirement."
+  },
+  "controls": {
+    "postgres_generation_race":"PASS 20.549 seconds: 4097 descriptors / 128 maximum frame / 34 commits / 35 history calls including one lost reply; next append requires acknowledged pruning; published replay performs no pruning; existing abandonment, unresolved-use and retirement gates pass.",
+    "abandon_during_history_race":"PASS 4.108 seconds package: active pruning excludes another invocation, abandonment fences the stale save, no further history call or publication, source released only after invocation exit.",
+    "maintenance":"Full native adapter module race suite PASS: 3.235 seconds maintenance, 3.778 seconds command. HTTP lost-commit response replay issues no second mutation; wrong head/UUID, tags, automatic deletion and oversized histories reject; current parent/proof preserved.",
+    "root":"Final go test ./... PASS; lakerecords 62.298 seconds. Earlier full run also passed in 59.448 seconds. Opt-in external tests are separately qualified, not counted by this command.",
+    "static":"go vet ./internal/lakerecords and maintenance go vet ./... PASS.",
+    "documentation":"Final check: 183 Markdown files; 3302 local destinations; zero broken local paths. Evidence JSON parses; gofmt clean.",
+    "cleanup":"Removed only json-storage-generation-history-test and the isolated count-task PostgreSQL/MinIO/Lakekeeper containers and network. Reproducible tmpfs test data discarded; application containers and volumes untouched."
+  },
+  "reproduction": {
+    "fixture":"tests/lakecontract/compose.count-summary-tasks.yaml --profile inventory; isolated tmpfs bucket/catalog/PG and a 4-GiB/two-CPU private-cgroup Linux test container, no host mounts. Cached toolchains and extensions, test-only credentials.",
+    "build":"In internal/lakemaintenance: GOPROXY=off go build -o /tmp/count-generation-registrar ./cmd/lake-compact",
+    "run":"COUNT_TASK_REGISTER_CAPACITY=1 COUNT_TASK_CONTROL_TEST=1 COUNT_TASK_CGROUP_TEST=/sys/fs/cgroup/tasks COUNT_TASK_REGISTER_BINARY=/tmp/count-generation-registrar and isolated endpoints: GOPROXY=off go test -race ./internal/lakerecords -run '^TestBucketRegisterNativeHistoryCapacity$|^TestCountSummaryGenerationRetirementIcebergProcess$' -v -count=1 -timeout 12m",
+    "setup":"Private-cgroup controller setup initially refused while compiler/idle child processes remained in the root group. After compilation, moving only the disposable container's idle child and test shell to its supervisor group fixed setup; limits and application containers were unchanged."
+  },
+  "remaining":[
+    "Native physical metadata/manifest ownership and exact-version reclamation; pruning does not delete them.",
+    "Map/shared artifact cleanup and reconciliation of unknown table-creation responses without recorded UUIDs.",
+    "Live manifest-list growth, retained control history, 4-MiB source-vector and empty-generation policy closure.",
+    "Fixed-per-worker 1/2/4-worker and doubled-data/capacity gate before host activation."
+  ]
+}

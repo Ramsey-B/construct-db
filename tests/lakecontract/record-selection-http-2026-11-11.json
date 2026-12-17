@@ -1,0 +1,80 @@
+{
+  "date": "2026-11-11",
+  "gate": "Ordinary HTTP to protected posting index to compiled bucket-backed query; prerequisite within the approved selective-access candidate",
+  "result": "PASS_44_EXACT_HTTP_RESULTS_WITH_FIELD_COVERAGE_BUG_FIXED",
+  "test": "internal/collectionhost/prepared_live_test.go:TestPreparedHostHTTP",
+  "test_sha256": "a47e0833d900545234d858f1bcea2257e4aa2e4b5ac2056f8b42c59f2bc4c075",
+  "seconds": 96.30,
+  "profiles": [
+    {"engine":"duckdb","seconds":24.64,"tenant":"prepared_host_1794455124601988498","exact_results":22},
+    {"engine":"trino","seconds":71.65,"tenant":"prepared_host_1794455149135703821","exact_results":22}
+  ],
+  "accounting": "Per engine: prior 12 CRUD/query/page/pinned/concurrent results plus 10 new equality checks (five before and five after replacement). Eight use actual protected bucket postings; two excluded-integer checks must fall back and still return one. Both historical replays reject the newer posting cut. Direct raw GET and delete-404 checks are additional.",
+  "checks": [
+    "Ordinary Config.Open, real HTTP writes, autonomous inferred schema/artifact/index publication, real MinIO/Iceberg, read-only query identity, both production compilers; no injected candidate capabilities or manual publication rows",
+    "Exact string match, verified empty result, array match and different-member false-positive rejection before and after full replacement",
+    "Unenrolled integer n=7 and n=11 returns one through ordinary execution, not zero from absent postings",
+    "Pinned original raw JSON remains byte-identical after replacement/deletion; a newer field-value source is not admitted for that historical cut",
+    "Two reads overlap replacement; either complete committed sum is accepted",
+    "Per-test delete drain reaches current empty membership, current artifact projection and zero unreferenced artifact objects",
+    "Post-run SQL: zero pending field-value jobs and zero active field-value uses for both successful test tenants"
+  ],
+  "correctness_fix": {
+    "failure": "Initial actual Trino HTTP integer predicate n=7 returned HTTP 200 complete=true count=0 although the raw record matched. Collection-complete posting coverage intentionally excluded the small integer domain.",
+    "publication": "query-fields-v1 metadata atomically records complete enrolled field IDs and the exact raw UUID/snapshot alongside posting coverage. Full dynamic extraction may explicitly cover all fields.",
+    "incremental": "Intersect prior proven coverage with the current selected catalog. Newly eligible fields, legacy publications and unknown descriptors cannot acquire full-field query authority from a partial incremental update.",
+    "capture": "Check exact field enrollment and descriptor source binding in the existing capture transaction before catalog loading/index scanning. Missing coverage falls back; an empty qualified lookup alone may prove an empty candidate set.",
+    "rolling_compatibility": "An older publisher advancing the raw source without updating the new descriptor invalidates its source binding; no forced corpus rebuild or blocked ingestion.",
+    "storage": "One field-metadata descriptor per collection, no record IDs/values in PostgreSQL and no new service"
+  },
+  "measurements": {
+    "kind":"Observed wall time, not a throughput/performance acceptance screen. Lookup includes PostgreSQL capture/release, engine initialization, Iceberg metadata and posting scan.",
+    "columns":["engine","version","case","count","admitted","http_ms","lookup_ms"],
+    "rows":[
+      ["duckdb",7,"unenrolled_integer",1,0,334,15],
+      ["duckdb",7,"string",1,1,1028,762],
+      ["duckdb",7,"absent",0,1,402,275],
+      ["duckdb",7,"array",1,1,527,421],
+      ["duckdb",7,"different_members",0,1,1077,1044],
+      ["duckdb",11,"unenrolled_integer",1,0,301,4],
+      ["duckdb",11,"string",1,1,790,655],
+      ["duckdb",11,"absent",0,1,899,545],
+      ["duckdb",11,"array",1,1,400,277],
+      ["duckdb",11,"different_members",0,1,605,448],
+      ["trino",7,"unenrolled_integer",1,0,1205,3],
+      ["trino",7,"string",1,1,1998,603],
+      ["trino",7,"absent",0,1,1498,600],
+      ["trino",7,"array",1,1,1812,604],
+      ["trino",7,"different_members",0,1,2384,403],
+      ["trino",11,"unenrolled_integer",1,0,1306,4],
+      ["trino",11,"string",1,1,1596,600],
+      ["trino",11,"absent",0,1,1529,599],
+      ["trino",11,"array",1,1,1589,417],
+      ["trino",11,"different_members",0,1,1677,617]
+    ],
+    "bytes":"Not measured in the passing HTTP run. A proposed endpoint proxy conflicted with warehouse configuration and was removed, along with its superseded helper. Prior 270000-row physical-read evidence excludes lookup bytes; do not combine it with these latencies as a total-work result."
+  },
+  "retained_failures": [
+    "An unquoted synthetic DSN containing '?' was rejected by zsh before starting a container; quoted for subsequent runs.",
+    "Initial proxy-backed fixture changed the persisted warehouse endpoint and failed InitLocal for both engines in 0.03 seconds. Subsequent attempt kept InitLocal unchanged but failed DuckDB index readiness after 35.63 seconds and exposed the Trino integer incorrect-zero answer after 12.90 seconds. That run emitted background reclamation/compaction/derivation retries; their individual causes were not established.",
+    "Removed the transport proxy rather than changing warehouse identity rules. Passing test uses the original endpoint and reports lookup latency only; byte accounting remains open."
+  ],
+  "regressions": {
+    "packages":"go test ./internal/lakerecords ./internal/collectionhost ./internal/collectionapi ./tests/architecture -count=1 -timeout=120s: PASS (56.712 / 1.724 / 11.460 / 8.537 seconds)",
+    "postgres":"COUNT_TASK_CONTROL_TEST=1: publication retry, absent/unenrolled field rejection, matching lookup, changed raw snapshot, older publisher with stale field descriptor and no leaked capture/use pins PASS",
+    "coverage_algebra":"Full selected/dynamic extraction, incremental intersection, selected-to-dynamic, dynamic-to-selected, missing legacy evidence and older-source mismatch PASS",
+    "vet":"go vet ./internal/lakerecords ./internal/collectionhost: PASS"
+  },
+  "deployment": {
+    "docker_context":"colima-json-capacity",
+    "image":"json-storage-query-decision:local",
+    "image_id":"sha256:b134ac74ccc968ab80fc1efad57c4ef8b77fa72111a750f089d827cf0645c79a",
+    "service":"json-storage-count-stream-test-collections-trino-1",
+    "change":"Recreated application only with current fix; retained volumes, DuckDB default, 3 CPU / 6 GiB application envelope and existing Trino coordinator/two workers. Successful test ran inside the application cgroup.",
+    "health":"healthy after run",
+    "cost":"Local builds/tests only; zero AWS/model calls"
+  },
+  "background_caveat":"The shared namespace still had three pending field-value jobs after the run; neither successful test tenant had pending work. Reclamation, posting compaction, membership and native registration/recovery retries appeared during the test. Per-test drain does not certify namespace-wide background health; preserve and diagnose that debt before integrated acceptance.",
+  "remaining":["Join-side selective propagation", "Total index plus source read-byte/preparation/storage accounting", "Shared background debt diagnosis", "Frozen candidate comparison and remaining architecture acceptance axes"],
+  "reproduction":"Build tests/lakecontract/Dockerfile.decision, deploy the existing application Compose overlays without changing volumes/resources, then execute prepared-host.test -test.run '^TestPreparedHostHTTP$' -test.v -test.count=1 -test.timeout=300s with PREPARED_HOST_TEST=1 and the existing synthetic local TRINO_SUMMARY_TEST_* / LAKE_TEST_CONTROL_DSN settings. No provider credentials are used."
+}

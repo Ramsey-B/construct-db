@@ -1,0 +1,149 @@
+{
+  "gate": "P4.V architecture acceptance",
+  "accepted": false,
+  "candidate": "Prune shared immutable manifest identities before file proof",
+  "build_receipt": "build-receipt.txt",
+  "validation": {
+    "full_go": "root-tests.log",
+    "postgresql_race": "control-race-final.log",
+    "initial_test_configuration_failure": "control-race.log",
+    "graph_oracles": 48,
+    "bucket_empty_parity": {
+      "old_gets": 527,
+      "new_gets": 92,
+      "old_seconds": 5.098,
+      "new_seconds": 1.28
+    },
+    "bucket_nonempty_parity": {
+      "candidates": 468,
+      "old_gets": 793,
+      "new_gets": 793
+    }
+  },
+  "protocol": "../growth-protocol.json",
+  "pair": "../growth-pair-manifestidentity-2026-11-16.json",
+  "arms": {
+    "small": {
+      "SeedRecords": 296,
+      "SeedAdmitted": 296,
+      "SetupSeconds": 56.597561917,
+      "SetupError": null,
+      "Pass": false,
+      "ExactQPS": 11.333333333333334,
+      "SuccessFraction": 1,
+      "P95MS": 778,
+      "Drained": false,
+      "writes_admitted": 20,
+      "write_visibility_ms": [
+        5574,
+        26900,
+        17389,
+        7270
+      ],
+      "last_backlog": [
+        {
+          "AtMS": 89919,
+          "Schema": 1,
+          "Fields": 1,
+          "Typed": 1,
+          "Counts": 1,
+          "Membership": 0
+        },
+        {
+          "AtMS": 90179,
+          "Schema": 0,
+          "Fields": 0,
+          "Typed": 0,
+          "Counts": 0,
+          "Membership": 0,
+          "Error": "context deadline exceeded"
+        }
+      ],
+      "last_setup_backlog": [
+        {
+          "AtMS": 56324,
+          "Schema": 0,
+          "Fields": 0,
+          "Typed": 0,
+          "Counts": 0,
+          "Membership": 1
+        },
+        {
+          "AtMS": 56587,
+          "Schema": 0,
+          "Fields": 0,
+          "Typed": 0,
+          "Counts": 0,
+          "Membership": 0
+        }
+      ],
+      "accounting": {
+        "SetupCost": {
+          "valid": true,
+          "elapsed_seconds": 57.305900583,
+          "whole_stack_cpu_seconds": 116.842626,
+          "whole_stack_sampled_peak_bytes_including_cache": 4594356224
+        },
+        "MeasurementCost": {
+          "valid": true,
+          "elapsed_seconds": 90.187758209,
+          "whole_stack_cpu_seconds": 259.71392099999997,
+          "whole_stack_sampled_peak_bytes_including_cache": 4863971328
+        }
+      }
+    },
+    "large": {
+      "SeedRecords": 4736,
+      "SeedAdmitted": 4736,
+      "SetupSeconds": 640.601370167,
+      "SetupError": "setup derivation did not drain: {AtMS:640551 Schema:1 Fields:1 Typed:1 Counts:1 Membership:0 Error:}",
+      "Pass": false,
+      "ExactQPS": 0,
+      "SuccessFraction": 0,
+      "P95MS": 0,
+      "Drained": false,
+      "writes_admitted": 0,
+      "write_visibility_ms": [],
+      "last_backlog": [],
+      "last_setup_backlog": [
+        {
+          "AtMS": 640286,
+          "Schema": 0,
+          "Fields": 1,
+          "Typed": 0,
+          "Counts": 1,
+          "Membership": 0
+        },
+        {
+          "AtMS": 640551,
+          "Schema": 1,
+          "Fields": 1,
+          "Typed": 1,
+          "Counts": 1,
+          "Membership": 0
+        }
+      ],
+      "accounting": {
+        "SetupCost": {
+          "valid": true,
+          "elapsed_seconds": 640.513840917,
+          "whole_stack_cpu_seconds": 1479.9100079999998,
+          "whole_stack_sampled_peak_bytes_including_cache": 4950372352
+        },
+        "MeasurementCost": {
+          "valid": null,
+          "elapsed_seconds": null,
+          "whole_stack_cpu_seconds": null,
+          "whole_stack_sampled_peak_bytes_including_cache": null
+        }
+      }
+    }
+  },
+  "diagnosis": {
+    "exact_stored_metadata_reproduction": "budget-stored.log",
+    "failure": "2660 candidate files exceed unchanged 2048 binding limit; repeated plan attempts hold derived-write fence",
+    "catalog_order_replay": "budget-reproduction.log; differs from stored object order; not reproduction",
+    "chronological_selection_replay": "budget-ordered.log; also exceeds budget",
+    "correction": "Track per-snapshot file references and select largest prefix fitting existing binding budget; qualify separately"
+  }
+}

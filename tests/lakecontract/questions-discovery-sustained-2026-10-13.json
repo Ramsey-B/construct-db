@@ -1,0 +1,67 @@
+{
+  "gate": "P3.S3 sustained wide discovery with independent writes",
+  "verdict": "FAIL: supported-answer availability and opaque-description navigation remain unresolved",
+  "protocol": "questions-discovery-sustained-protocol-2026-10-13.json",
+  "review": "questions-discovery-sustained-review-2026-10-13.json",
+  "scope": "Two sequential lanes, each one outstanding discovery reader and one serial timer-driven writer; not multi-reader throughput. Three collections/eight records per lane, 180 distractor fields per record; description lane has 102 notes.",
+  "scripted": {
+    "first_log": "questions-growth-scripted-discovery-sustained-first-2026-10-13.log",
+    "first_loaded_exact": "2/8; two scripted invalid handoffs plus four conflicts retained",
+    "corrected_log": "questions-growth-scripted-discovery-sustained-corrected-2026-10-13.log",
+    "loaded_exact": "4/8",
+    "loaded_schema_not_ready": 4,
+    "quiescent_exact_replays": "4/4",
+    "post_lag_exact_replays": "2/2",
+    "independent_writes": 40,
+    "readiness_ms": {"min": 672, "max": 1277},
+    "model_stub_calls": 38,
+    "literal_metadata": {"schema_reads": 594, "field_page_reads": 101, "exact_field_reads": 0, "catalog_ms": 11026, "cache_hits": 11, "cache_misses": 20, "cache_entries": 20, "cache_bytes": 228797},
+    "description_metadata": {"schema_reads": 565, "field_page_reads": 87, "exact_field_reads": 17, "catalog_ms": 9114, "cache_hits": 1, "cache_misses": 6, "cache_entries": 6, "cache_bytes": 217699}
+  },
+  "live": {
+    "log": "questions-growth-live-discovery-sustained-baseline-2026-10-13.log",
+    "model": "gpt-5.4-2026-03-05",
+    "reasoning": "medium",
+    "provider_deadline_seconds": 28,
+    "api_deadline_seconds": 30,
+    "loaded_exact": "3/8",
+    "loaded_failures": {"schema_not_ready_409": 3, "insufficient_context_refusal": 1, "deadline_504": 1},
+    "literal_loaded": [
+      {"case": "array", "status": 200, "exact": true, "calls": 3, "ms": 15851},
+      {"case": "multi-join-sum", "status": 409, "error": "schema_not_ready", "calls": 3, "ms": 20673},
+      {"case": "zero", "status": 409, "error": "schema_not_ready", "calls": 2, "ms": 9763},
+      {"case": "discovered-array", "status": 200, "exact": true, "calls": 4, "ms": 17068}
+    ],
+    "description_loaded": [
+      {"case": "array", "status": 200, "answer": "abstained", "reason": "insufficient_context", "calls": 2, "ms": 12191},
+      {"case": "multi-join-sum", "status": 504, "error": "deadline_exceeded", "calls": 3, "ms": 30001},
+      {"case": "zero", "status": 200, "exact": true, "calls": 3, "ms": 17910},
+      {"case": "discovered-array", "status": 409, "error": "schema_not_ready", "calls": 3, "ms": 19695}
+    ],
+    "quiescent_exact_replays": "2/4; literal array/sum pass, opaque array refuses and opaque sum times out",
+    "post_lag_exact_replays": "1/2; literal passes, opaque returns no exact answer after empty field-path searches",
+    "accepted_wrong_answers": 0,
+    "independent_writes": 145,
+    "additional_deliberately_unprofiled_writes": 2,
+    "readiness_ms": {"min": 651, "max": 1929},
+    "provider_calls_including_failures": 35,
+    "reported_input_tokens": 90578,
+    "reported_output_tokens": 14304,
+    "usage_caveat": "Canceled provider requests can have unreported usage; these counts are not a billing total.",
+    "literal_metadata": {"schema_reads": 1452, "field_page_reads": 122, "exact_field_reads": 0, "catalog_ms": 24788, "cache_hits": 17, "cache_misses": 41, "cache_entries": 41, "cache_bytes": 245103, "cache_evictions": 0, "cache_expirations": 0},
+    "description_metadata": null,
+    "metadata_caveat": "Counters include fixture setup and readiness polls, not SQL statements or isolated question DB load. Opaque post-lag fatal prevented the end-of-lane counter log; final harness now defers reporting, but this missing baseline measurement is not fabricated.",
+    "worker_observation": "One logged admission commit-verification retry during the opaque lane recovered automatically; that write reached readiness in 1929 ms. No wrong accepted answer was observed; this is retained, not declared fixed."
+  },
+  "profile_lag": "Both lanes return explicit-scope 409 in 14 ms with zero model calls while data is published and profiling deliberately stopped. Automatic profile readiness returns in 748/719 ms after restart. Exact NL recovery is a separate measurement, not guaranteed by profile readiness alone.",
+  "diagnosis": [
+    "Known stale schemas are rejected in discovery selection/preparation; field/execution compatibility only bridges short publication races. Observed readiness often takes 0.7-0.9 seconds. This is an availability boundary, not evidence to remove source/coverage guards.",
+    "When optional metadata preparation is unavailable, literal discovery can fall back from two calls to three/four. No provider-return writer barrier hides these gaps.",
+    "Opaque queries can select path search with words such as measurement/temperature/insured. Multiple complete misses exhaust the field-search allowance before prose-note recovery; this occurs without concurrent writes too.",
+    "Both opaque aggregate timeouts share the unchanged 30-second API deadline; neither is counted as an exact answer. A readiness-only fix cannot close the complete gate."
+  ],
+  "implementation": "Added process-local cache accounting, optional catalog-port instrumentation in the acceptance harness, independent raw-source ledger/oracle, paused-profiler recovery probe and runner profile. No product planner/engine/model/deadline/source semantics changed.",
+  "final_reporting_only_change": "After baseline, defer metadata summary so fatal post-lag controls still report counters, and log post-lag refusal separately from wrong-answer grading. No workload or product behavior change; no unchanged live rerun.",
+  "checks": ["API/queryspec/schemacatalog race tests pass", "Independent large-integer/array/compound/fanout/empty-sum oracle passes with race detector", "API and lakecontract go vet pass", "Final race-built MinIO regressions TestLakeQuestionWideFields (5 cases) and TestLakeQuestionPagedDescriptions (6 cases) pass sequentially, plus TestWideSustainedOracle", "Documentation check: 181 Markdown files, 2520 local destinations, zero broken paths; remote links/anchors not checked"],
+  "next": "Implement bounded shared question-readiness waiting/revalidation without additional inference or stale-data execution; separately preserve a bounded description recovery path after literal misses. Then run one retained regression. Multi-reader and added-resource qualification remain later gates."
+}

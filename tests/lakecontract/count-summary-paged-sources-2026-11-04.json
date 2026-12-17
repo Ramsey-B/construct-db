@@ -1,0 +1,99 @@
+{
+  "date": "2026-11-04",
+  "gate": "P4.V structural correction step 3: versioned paged source bindings, bounded publication metadata and scoped lookup",
+  "result": "PASS local metadata/control and separate native bucket-backed integration gates; qualification-only, not default-host activation",
+  "scope": "Go/PostgreSQL control metadata; existing MinIO/Iceberg/Parquet and DuckDB execution. No new service/dependency, AWS call or model spend.",
+  "contract": {
+    "page_entries": 128,
+    "page_bytes": 1048576,
+    "entry_bytes": 65536,
+    "legacy_inline_limit_bytes": 4194304,
+    "new_path": "BeginPagedCountSummaryGeneration captures the covered-source revision/count. AppendCountSummarySourceBuilds validates sorted unique bindings and source equality in bounded transactions; accepted build holds and rolling proof advance atomically. The set seals only at the complete count under the captured revision. Generation turns load one indexed entry; serving/capture checks a small sealed reference and revision, and pair reads resolve only the requested source bindings.",
+    "compatibility": "Inline arrays remain readable and retain their existing cap. The same sources JSONB column carries an explicit version-2 reference for the new path. Old binaries cannot consume that reference. Bulk records/value payloads and Iceberg/Parquet contracts are unchanged.",
+    "retention": "Source sets are bound to their owning generation's tables. Pins carry the source-set ID. Metadata entries are removed one build per existing export-handoff turn only after protected retirement; the small sealed header remains for replay/audit.",
+    "recovery": "Duplicate begin requests serialize briefly by request identity. Page replay compares accepted ordinals/build IDs. A stale begin retry returns its durable generation identity with ErrConflict so a restarted caller can abandon it. Queue progress/request counters do not advance source revisions; actual coverage/source/identity changes do. No metadata lock spans bucket or engine IO."
+  },
+  "large_metadata_control": {
+    "test": "TestCountSummaryPagedSourcesAboveInlineLimitControl",
+    "result": "PASS",
+    "race_instrumented": true,
+    "seconds": 97.93,
+    "sources": 4097,
+    "canonical_source_bytes": 6046150,
+    "generation_bytes": 192,
+    "serving_reference_bytes": 179,
+    "max_entry_bytes": 1642,
+    "max_page_entries": 128,
+    "restart_each_page": true,
+    "lost_ack_replay_each_page": true,
+    "checks": "Legacy inline enumeration refuses this same above-limit vector. Paged admission seals all sources; generation publication runs to completion; first/last source lookups work without inline hydration. Header/reference bounds are asserted. Unrelated-table reuse of a source set is rejected; pinned use remains valid.",
+    "fixture_limitations": "Synthetic control bindings: 4096 extra collections deliberately have zero export rows and long identifiers; the ordinary fixture contributes two scripted catalog files. This qualifies metadata size/count handling, not 4097 populated Iceberg tables or large data volume. Fixture-only build enumeration is not the future host selector.",
+    "preliminary_run": "153.56s with identical size/header/page measurements before the final owning-generation restriction. Timing differences are not presented as a performance improvement."
+  },
+  "control_and_regressions": {
+    "legacy_and_paged_suite": "PASS 23.958s with race instrumentation: legacy publication, creation recovery, bounded long-key pages, abandonment, consolidation, reader protection and retirement; paged replacement, epoch changes and atomic-page failure controls. Native process tests explicitly skipped in this host run and exercised separately below.",
+    "final_small_suite": "PASS twice, 3.196s, including the final stale-begin recovery identity check",
+    "checks": [
+      "Unsealed generations cannot start publication",
+      "Repeated begin and append acknowledgements remain idempotent",
+      "Wrong page order, gaps and changed replay payloads are rejected; a failed page leaves neither entries nor build associations",
+      "An admitted build cannot be released during construction",
+      "Corrupt entry checksum is an evidence error, not a missing field",
+      "Queue request changes leave source freshness intact",
+      "Newly covered collections, renames and source deletion invalidate the frozen vector",
+      "Changed occurrence snapshots block new stale captures, while old pinned lookups and uses remain exact",
+      "A replacement seals a distinct source set and serves snapshot 99 while the old pin retains snapshot 21",
+      "Expired pin lookup is rejected",
+      "Retirement removes the old source binding and preserves the replacement binding"
+    ],
+    "contract_unit": "PASS fieldvalue paged-reference validation, reordered comparison, duplicate/partial/changed-source rejection and ambiguous inline-plus-reference rejection"
+  },
+  "native_bucket_gate": {
+    "test": "TestCountSummaryGenerationPagedSourcesIcebergProcess",
+    "result": "PASS",
+    "seconds": 70.51,
+    "host": "Disposable worker: 2 CPUs, 4 GiB, no swap; child limits unchanged at 384 MiB / 128 PIDs / 30 seconds",
+    "sources": 1,
+    "descriptor": "Asserted versioned source reference, no inline source slice, and exact scoped source binding",
+    "exact_memberships": 125,
+    "exact_values": 59,
+    "exact_parents": 60,
+    "full_field_measures": [125,264,59,59,3,60,3],
+    "published_field_measures": [125,264,59],
+    "join_overlap": 59,
+    "export_parts": 10,
+    "registration_calls": 13,
+    "native_consolidations": 2,
+    "retained_snapshot_reads": 6,
+    "exact_reads_during_cleanup": 40,
+    "max_staging_progress_bytes": 1450,
+    "orphan_versions_removed": 1,
+    "unknown_uploads_fenced": 1,
+    "remaining_review_rows": 0,
+    "catalog_tables_removed": 2,
+    "accepted_exports_reclaimed_by_version": 10,
+    "registrar_peak_bytes": 22126592,
+    "healthy_reduction_peak_bytes": 130961408,
+    "healthy_regroup_peak_bytes": 137650176,
+    "healthy_export_peak_bytes": 41455616,
+    "checks": "Actual bucket-backed reduction/regroup/export, paged generation publication, old inline-pinned reader compatibility, pre/post-commit loss, deliberate child OOM, native metadata retention and protected-reader retirement pass. The isolated source-set retirement inspection found zero remaining entries in every retired paged fixture.",
+    "final_change_note": "The later narrow stale-begin retry branch returns the prior generation identity with ErrConflict; its final-code behavior was exercised twice in the control suite. The native gate and large confirmation create new request identities and do not exercise that changed retry branch."
+  },
+  "retained_findings": [
+    "The first scoped-read control used a fake metadata path ending in .json, not the required .metadata.json. Cut validation correctly rejected it; the fixture was corrected without weakening validation.",
+    "Inspection identified that cross-generation reuse of a source-set reference would break retirement ownership. Publication now verifies the owning generation's exact table/snapshot bindings; replacement generations must seal their own sets, and the negative test passes."
+  ],
+  "validation": {
+    "affected_packages": "PASS: lakerecords 55.542s, fieldvalue cached; final stale-retry branch additionally passes the repeated control suite",
+    "go_vet": "PASS final code: internal/lakerecords and internal/fieldvalue",
+    "root_compile_only": "PASS go test ./... -run '^$'",
+    "database_memory": "Final disposable PostgreSQL memory.events: max=0, oom=0, oom_kill=0; database directory 190 MiB under unchanged 512-MiB container limit",
+    "cleanup": "Disposable qualification worker and Compose stack removed; original seven application containers remain running. Disposable test data can be regenerated."
+  },
+  "remaining": [
+    "Specify and qualify empty-result serving/non-spinning terminal behavior; no zero-result descriptor is fabricated by this change.",
+    "Integrate these bounded admission ports into the future host selector before default activation; the old inline/local-file worker remains separate.",
+    "Run the fixed-per-worker 1/2/4-worker and doubled-data qualification, including revision-row contention and metadata IO. Metadata correctness and the small native fixture do not replace that experiment.",
+    "The separately measured native whole-manifest-list boundary still requires its existing explicit design decision if further table/range sharding becomes necessary."
+  ]
+}

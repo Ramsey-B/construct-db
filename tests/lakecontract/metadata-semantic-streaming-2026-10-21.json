@@ -1,0 +1,60 @@
+{
+  "version": "metadata-semantic-streaming-v1",
+  "date": "2026-10-21",
+  "roadmap_gate": "weighted-intelligence step 4 streaming semantic refresh",
+  "environment": {
+    "docker_context": "colima-json-qualification",
+    "postgres_image": "pgvector/pgvector:pg16",
+    "provider": "deterministic fixture embedding provider",
+    "raw_records_sent_to_provider": 0
+  },
+  "protocol": {
+    "stream_page_documents": 100,
+    "component_documents": 100101,
+    "component_pages": 1002,
+    "integrated_documents": 100001,
+    "logical_metadata_bytes": 76100761,
+    "former_document_limit": 100000,
+    "former_snapshot_byte_limit": 33554432,
+    "source_snapshot": "PostgreSQL read-only repeatable read",
+    "publication": "staged pages followed by one fenced atomic finalize transaction"
+  },
+  "results": {
+    "component_streaming": "pass",
+    "component_midstream_abort": "pass",
+    "unique_digest_batch_drain": "130 digests in 3 provider batches after 1 inventory refresh",
+    "prior_inventory_visible_during_staging": "pass",
+    "superseded_refresh_commit_rejected": "pass",
+    "concurrent_catalog_publication_excluded_from_inflight_snapshot": "pass",
+    "concurrent_catalog_publication_present_in_next_inventory": "pass",
+    "integrated_documents_published": 100001,
+    "integrated_distinct_digests": 1,
+    "integrated_vectors": 1,
+    "remaining_embedding_jobs": 0,
+    "remaining_refresh_runs": 0,
+    "remaining_staged_documents": 0,
+    "publication_seconds": 10.834920091,
+    "total_test_seconds": 12.71,
+    "prior_repeat_publication_seconds": 12.706891101,
+    "prior_repeat_total_test_seconds": 14.62
+  },
+  "verification": {
+    "compose_tests": [
+      "TestLakeSemanticMetadataNavigation",
+      "TestLakeSemanticStructuralDiversity",
+      "TestLakeSemanticDocumentSnapshotConsistency",
+      "TestLakeSemanticStreamingRefresh"
+    ],
+    "compose_result": "pass",
+    "full_go_test": "pass",
+    "go_vet": "pass",
+    "focused_worker_race": "pass",
+    "post_test_namespace_rows": 0
+  },
+  "limits": [
+    "The large fixture deliberately shares one semantic digest, so this qualifies inventory paging, atomic publication, fencing and digest reuse rather than 100001 unique embedding calls.",
+    "The provider is deterministic and local; this adds no hosted-model recall or answer-accuracy claim.",
+    "The source is synthetic metadata rather than a live estate, and the test is not a sustained concurrent-ingest capacity measurement.",
+    "A repeatable-read scan is coherent but may be stale by commit time; the next automatic refresh observes later publications while queries continue using the previous complete inventory."
+  ]
+}

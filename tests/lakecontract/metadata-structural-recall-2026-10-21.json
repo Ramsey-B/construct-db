@@ -1,0 +1,49 @@
+{
+  "version": "metadata-structural-recall-v1",
+  "date": "2026-10-21",
+  "fixture": "testdata/navigation-structural-recall-v1.json",
+  "provider": "openai",
+  "model": "text-embedding-3-small",
+  "input_policy": {
+    "structural_summaries": 1000,
+    "questions": 12,
+    "raw_records": 0,
+    "examples": 0,
+    "sample_values": 0,
+    "user_descriptions": 0,
+    "answer_mappings_visible_to_retriever": 0,
+    "provider_requests": 17
+  },
+  "protocol": {
+    "domains": 8,
+    "questions": 12,
+    "collection_rungs": [10, 100, 1000],
+    "top_k": 8,
+    "same_domain_distractors": true
+  },
+  "initial_result": {
+    "10": {"semantic": "12/12", "hybrid": "12/12"},
+    "100": {"semantic": "10/12", "hybrid": "10/12"},
+    "1000": {"semantic": "10/12", "hybrid": "10/12"},
+    "failure": "Repeated identical-shape distractor collections consumed the complete semantic candidate window."
+  },
+  "corrections": [
+    "Add a value-free structural diversity key that ignores collection identity, record values and profiler counts.",
+    "Keep only the strongest semantic candidate for each identical structural shape before applying top-k.",
+    "Fuse at collection granularity so multiple documents cannot create multiple candidates or votes.",
+    "Apply the existing bounded question-term filter before lexical substring matching."
+  ],
+  "final_result": {
+    "10": {"lexical": "2/12", "semantic": "12/12", "hybrid": "12/12", "evidence_bytes": 56060},
+    "100": {"lexical": "1/12", "semantic": "12/12", "hybrid": "12/12", "evidence_bytes": 53670},
+    "1000": {"lexical": "1/12", "semantic": "12/12", "hybrid": "12/12", "evidence_bytes": 53420},
+    "wrong_accepted": 0,
+    "pgvector_compose_regressions": "TestLakeSemanticMetadataNavigation and TestLakeSemanticStructuralDiversity pass together"
+  },
+  "limits": [
+    "This is collection/entity recall over frozen synthetic schemas, not complete field, relationship, logical-plan or answer accuracy.",
+    "The same model and fixture were used for diagnosis and confirmation; this is a development regression, not a sealed holdout or cross-model claim.",
+    "The largest development-recall rung is 1000 collections; the separate field/path evidence carries the 10000-collection component rung.",
+    "The pgvector confirmation uses a deterministic fixture embedding provider to isolate SQL diversity, lifecycle and budget behavior; it does not add a hosted-model recall result."
+  ]
+}

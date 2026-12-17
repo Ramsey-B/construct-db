@@ -1,0 +1,134 @@
+{
+  "date": "2026-11-07",
+  "gate": "T1 bounded physical-cut planning and exact paged execution",
+  "result": "pass for automatic planning/enrollment and tested private batch execution; paged serving publication remains open",
+  "environment": {
+    "location": "local colima-json-capacity",
+    "services": ["PostgreSQL", "Trino 483", "Lakekeeper", "MinIO"],
+    "trino_cpu_limit": 2,
+    "trino_memory_bytes": 2147483648,
+    "new_services": 0,
+    "aws_resources_used": false,
+    "model_calls": 0
+  },
+  "implementation": {
+    "cut_index": "One engine CTAS groups the pinned scope inventory into physical table/snapshot cuts, source UUIDs, collection counts and stable ordinals. No repeat grouping of the collection catalog per page.",
+    "admission": "Plan identity derives from the completed durable scope receipt, not caller-supplied tables/snapshots. The index CTAS is separately journaled and recovered through the shared REST ownership/schema/snapshot checks.",
+    "planning": "At most 128 cut rows per indexed-snapshot read. Batch job, cursor and cumulative collection coverage commit together. Complete physical-cut and collection cardinalities seal planning only, never publication.",
+    "replay": "Same-cursor retry reads the checksummed persisted batch without an engine read. Concurrent enrollment resolves to the same job. Worker or caller loss does not release the parent's source holds.",
+    "sql_budget": "A valid long tenant ID can shrink the current batch to fit the 1-MiB SQL transport budget including ownership-comment headroom. The remaining suffix is planned next, not dropped.",
+    "execution": "Existing journaled exact-count SQL consumes each derived batch. No application-managed value aggregation/shuffle was introduced. Outputs remain private Iceberg tables."
+  },
+  "real_bucket_gate": {
+    "namespace": "task_control_1794067745706589000",
+    "test": "TestTrinoSummaryScopeBeyondInlineBudget",
+    "sources": 513,
+    "admission_bytes": 4514604,
+    "scope_job_reference_bytes": 660,
+    "physical_cuts": 2,
+    "planning_page_rows": 1,
+    "automatically_enrolled_batches": 2,
+    "populated_collections": 2,
+    "empty_collections": 511,
+    "scope_ctas_submissions": 1,
+    "cut_index_ctas_submissions": 1,
+    "count_ctas_operations": 6,
+    "inventory_bidirectional_difference_rows": 0,
+    "unadmitted_same_shard_occurrences": 99,
+    "additional_occurrences_after_capture": 1000,
+    "source_head_and_control_revision_advanced_during_planning": true,
+    "expected_statistics_each_batch": {
+      "keyed_records": 2,
+      "occurrences": 7,
+      "memberships": 3,
+      "distinct_values": 2,
+      "duplicate_values": 1,
+      "max_multiplicity": 2,
+      "max_values_per_record": 2
+    },
+    "lost_successful_replies": ["scope CTAS", "cut-index CTAS"],
+    "duplicate_write_submissions": 0,
+    "elapsed_test_seconds": 17.48,
+    "notes": "Actual REST capture, control ownership, engine indexing/planning, MinIO/Iceberg data and exact statistics. The test invokes production planning APIs rather than supplying physical cuts or directly enrolling count jobs. Host scheduling and final publication are not implemented here."
+  },
+  "control_paging_gate": {
+    "test": "TestTrinoSummaryPlanPagingAndRollback",
+    "control": "real PostgreSQL",
+    "index_receipts_and_pages": "scripted; not 257 live engine cuts",
+    "physical_cuts": 257,
+    "batches": 3,
+    "maximum_definition_bytes": 15911,
+    "checks": [
+      "Uncommitted scope or index cannot enroll a consumer",
+      "Page geometry cannot change for the same admission",
+      "Deferred COMMIT failure rolls back executable job and progress",
+      "Concurrent identical enrollment returns one identical job",
+      "Restart replay does not reread the engine index",
+      "Skipped cursor rejects",
+      "Inflated final collection coverage cannot seal planning",
+      "All 257 cuts and collection scopes are covered at the final cursor",
+      "Parent source holds remain protected and no serving projection is created"
+    ],
+    "elapsed_test_seconds": 7.97
+  },
+  "component_checks": [
+    "128 physical cuts with a valid 4096-byte tenant identifier produce two 64-cut batches, with no dropped suffix",
+    "Physical-cut pages reject missing/extra rows, ordinal gaps, foreign catalogs, malformed UUIDs, null snapshots and zero collection counts",
+    "Snapshot integers above 2^53 remain exact",
+    "Index query shape is independent of source cardinality; the binding includes cardinality",
+    "Input/output aliasing is rejected"
+  ],
+  "verification": [
+    {
+      "command": "go test -race ./internal/lakerecords -run '^TestTrinoSummary(Plan|Batch|Scope|Recovery)' -count=1 -v -timeout=180s",
+      "result": "pass on final code with local control/catalog/Trino environment",
+      "package_seconds": 31.602
+    },
+    {
+      "command": "go test -race ./internal/lakerecords -run '^TestTrinoSummary' -count=1 -v -timeout=240s",
+      "result": "pass before the final SQL-budget adaptation; changed gates rerun afterward as recorded above",
+      "package_seconds": 92.727
+    },
+    {
+      "command": "go test -race ./internal/execution/trino -count=1 -timeout=90s",
+      "result": "pass on final code, including PostgreSQL journal tests",
+      "package_seconds": 1.713
+    },
+    {
+      "command": "go test ./internal/lakerecords -count=1 -timeout=180s",
+      "result": "pass on final code; external opt-in integrations covered separately above",
+      "package_seconds": 89.869
+    },
+    {
+      "command": "go vet ./internal/lakerecords ./internal/execution/trino",
+      "result": "pass"
+    }
+  ],
+  "remaining": [
+    "Bounded engine-side assembly of private batch outputs into the shared serving contract",
+    "Versioned scope-ordered paged source-set publication/readback, complete-generation validation and safe source-use release",
+    "All-empty generations, autonomous host routing and unknown-write/scratch cleanup",
+    "Replacement runtime retirement after the full publication gate, then distributed capacity/product qualification"
+  ],
+  "limits": [
+    "No paged serving projection or application cutover",
+    "257-cut test qualifies control behavior using scripted index data; live fixture has two physical cuts",
+    "Real fixture has large metadata but small occurrence volume; timings are not throughput qualification",
+    "Source advancement is controlled within the test, not a sustained concurrent ingestion benchmark",
+    "Private metadata/output tables and execution-owned holds remain retained pending the terminal lifecycle"
+  ],
+  "cleanup": {
+    "local_test_containers": "Trino, catalog, control and objects stopped after final validation",
+    "volumes": "retained",
+    "external_resources": "none created"
+  },
+  "source_sha256": {
+    "internal/execution/trino/summary_cuts.go": "48335bbcbb4ea6f59cf619ddb47da44b07ff96007e49590782ca3b0c8b9bbbc9",
+    "internal/execution/trino/summary_cuts_test.go": "5347c67df30ee140533053012d371978c749e6f180328fa4e61bd10cf5fad7f0",
+    "internal/execution/trino/summary_scope.go": "9bd04bcd94a10baa013664d007adda8f103e407259cf925c264e10b4a5d81cf2",
+    "internal/execution/trino/summary_journal.go": "155c8d72781caa28ca485c0775a27ec79644336cf2b2514fe71d31c3f89240e4",
+    "internal/lakerecords/count_summary_trino_plan.go": "162c1b9aa3bab0fa1c743dde56d6420931db1fec3b06ba52342fbfcd01b1439d",
+    "internal/lakerecords/count_summary_trino_plan_test.go": "2f4e3ad636a5dc681c650db88a1f139512a603e3efa19703ada00ed274615c28",
+    "internal/lakerecords/count_summary_trino_scope_test.go": "2dcfcf55555671b03e7066eee5ba9a0ab2426ab2a9845004d50a1aa05da09d0e"
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "date": "2026-11-11",
+  "scope": "Component qualification within the user-approved follow-on selective-access/grouped-output candidate; not architecture acceptance or a performance rerun",
+  "implemented": [
+    "One Trino matching/aggregate result statement for grouped queries; removed the superseded grouped payload statement",
+    "Exact whole-population totals plus row/byte-bounded partial/final payload reducer",
+    "Single-result decoder verifies repeated receipts, group completeness, typed keys and exact count/sum/UTF-8 bytes",
+    "Empty results and over-budget status preserve refusal semantics; raw-record two-phase hydration unchanged"
+  ],
+  "tests": {
+    "TestQueryPlanTrinoIceberg": {"result":"PASS", "seconds":33.45, "logical_plans":14, "additional_controls":"typed integer/boolean multi-key groups, record/group row and byte budgets, corrupt sources, hidden drift, wide/deep profiles"},
+    "TestQueryGroupReducerTrino": {"result":"PASS", "seconds":0.63, "cases":["UTF-8 exact byte boundary", "partial/final byte overflow", "partial/final row overflow", "100000 groups"], "large_group_final_state_bytes":1},
+    "decoder_controls":"disagreeing receipts, missing/extra/duplicate groups, invalid bodies/types/counts/sums, unfinished results, null payload, wrong shape and unexpected second grouped result",
+    "static_checks":"go vet passes for Trino, lakerecords and trinoapplication",
+    "regression_packages":"Trino, lakerecords, queryspec, trinoapplication and architecture tests; live tests require explicit endpoints"
+  },
+  "retained_failure": {
+    "fixture":"query_plan_1794451949448251000",
+    "description":"Initial live window-based implementation passed query/budget controls but two typed-group test callers attempted an empty obsolete second statement. Updated those callers to require no second statement. Also replaced the window implementation before completion because collecting all group payloads would undermine memory goals. No legacy window path retained.",
+    "performance_screen":"published-query-comparison-2026-11-11.json remains REJECTED and has not been rerun"
+  },
+  "not_proven":["selective field-value access", "native-overhead performance target", "whole-query bounded RSS or out-of-core execution", "added-capacity scaling", "sustained ingestion", "live-model accuracy"],
+  "resource_changes":"None; existing local stack, no AWS/model calls. Live correctness fixtures write synthetic data; successful fixture cleanup is test-owned. Failed fixture retained.",
+  "reproduction":[
+    "TRINO_SUMMARY_TEST_ENDPOINT=http://localhost:18080 TRINO_SUMMARY_TEST_CATALOG=http://localhost:18181 TRINO_SUMMARY_TEST_OBJECTS=http://localhost:19000 go test ./internal/execution/trino -run '^TestQueryPlanTrinoIceberg$' -count=1 -v -timeout=240s",
+    "TRINO_SUMMARY_TEST_ENDPOINT=http://localhost:18080 go test ./internal/execution/trino -run '^TestQueryGroupReducerTrino$' -count=1 -v -timeout=45s"
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "date": "2026-11-05",
+  "gate": "P4.V step 5: retained-volume deployment assembly",
+  "outcome": "PASS local built-image/operator and shared-runtime recovery gates; retained AWS volume exit remains next",
+  "implementation": {
+    "factory": "lakerecords.NewCountSummaryRuntime",
+    "operator": "json-collections supervise-count-summary <immutable-request>",
+    "runner": "scripts/run-volume-v1-questions.sh",
+    "legacy_worker": "Disabled only in qualification via COLLECTION_COUNT_SUMMARY_WORKER=external; application default stays legacy",
+    "credentials": "Minimal bucket-only child environment refreshed per launch; AWS parent uses cached IMDSv2 instance-role credentials",
+    "guards": "Existing supervised kernel lifetime guard and bounded registrar; persistent qualification guard volume preserved on interruption/retry",
+    "completion": "Published generation must match serving descriptor; runner also checks sealed complete-source receipt",
+    "scope": "Durable tenant source enrollment, not fixture collection/build routing"
+  },
+  "acceptance": {
+    "operator_test": "TestCountSummaryDeploymentOperator",
+    "native_operator_seconds": 5.44,
+    "built_image_operator_seconds": 3.58,
+    "image_build": "PASS Dockerfile.collections with --network=none and GOPROXY=off",
+    "image_path": "count-pipeline-entrypoint -> json-collections supervise-count-summary -> guarded count-summary -> production children and lake-compact registrar",
+    "image_resources": {"cpus": 2, "memory_bytes": 2147483648, "swap_extra_bytes": 0, "slots": 2},
+    "oracle": {"values": 59, "memberships": 125, "occurrences": 264, "overlap": 59},
+    "same_request_reuses_generation": true,
+    "active_registrar_uses_after_completion": 0,
+    "shared_factory_recovery_tests": ["TestCountSummaryEnrolledHost", "TestCountSummaryEnrolledRepairHost"],
+    "shared_factory_native_seconds": [10.98, 12.73],
+    "peak_children": [2, 2],
+    "peak_child_bytes": [27586560, 31989760],
+    "repair_children": [0, 2],
+    "recovery_controls": ["Reconstructed host from durable progress", "Foreground Iceberg write and pinned read", "Pre/post publication acknowledgment loss", "Exact old-generation pinned reader", "Source release after publication"],
+    "regression": {"lakerecords": "PASS 66.953s", "collectionhost": "PASS 1.014s", "countworker": "PASS 1.782s", "runtime_assembly_race": "PASS 1.953s", "configuration_credentials_race": "PASS 1.932s", "all_packages_compile": "PASS", "affected_packages_vet": "PASS", "shell_syntax": "PASS"}
+  },
+  "experiment_notes": [
+    "First native suite attempt could not bind a loopback fixture inside the sandbox; unchanged suite passed with local listener permission.",
+    "A recovery invocation overlapped a binary rebuild and is excluded from final evidence; final numbers use the completed binary with no concurrent build.",
+    "Built-image operator fixture copies the logical source snapshot; delete/oversized/recovery controls are exercised separately by the existing shared-factory gates."
+  ],
+  "not_claimed": [
+    "Retained-volume readiness or exact-pair success with this deployment",
+    "Frozen 17-question hosted-model/replay exit",
+    "Live EC2 role credential-refresh qualification",
+    "Default application activation or least-privilege production container packaging"
+  ],
+  "cloud_resources_started": false,
+  "model_calls": 0
+}

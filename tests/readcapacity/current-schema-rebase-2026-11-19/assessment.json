@@ -1,0 +1,78 @@
+{
+  "gate": "P4.V large-collection mutation and readiness",
+  "protocol": "../large-mutation-protocol.json",
+  "previous": "../maintenance-commit-recovery-2026-11-19/assessment.json",
+  "observation": "The previous final burst ran an intermediate schema refresh for 8.854 seconds, then profiled the final snapshot for 3.586 seconds. The schema endpoint also verified its operation receipts.",
+  "implementation": "When a newer published snapshot is ready and the write queue is empty, an unfinished refresh can yield at a durable checkpoint. That releases the old job's ownership, preserves active cut uses and immutable unit evidence, and leaves the newest request pending. A durable marker permits one yield between completions. A fresh incremental refresh can wait for already-admitted writes for no more than five seconds from its fixed ready time.",
+  "controls": {
+    "postgresql": "go-final-focused.log",
+    "cases": "One yield, no acknowledgement or stale completion, retained reader protection, no yield before writes drain, and bounded claim age under sustained writes.",
+    "go_suite": "go-suite.log",
+    "local_suite_overlay": "Existing local overlay for one unrelated relationship adjudication test import cycle.",
+    "harness_corrections": "The first PostgreSQL startup raced the original writer's DDL. Two Compose-only tests use a hard-coded container hostname. The retained logs preserve both setup failures. The focused host rerun uses the real local PostgreSQL endpoint."
+  },
+  "yield_only_retained_burst": {
+    "evidence": "retained",
+    "records": 3145728,
+    "verified_prior_receipts": 12,
+    "zero_based_burst": 4,
+    "outcome": "The 15-second receipt assertion failed. PostgreSQL showed no writes left pending at the next state sample. The exact-query stage was unrun in this attempt.",
+    "pinned_exact_answers": 77,
+    "pinned_p95_ms": 1103.321,
+    "whole_stack_accounting_valid": true,
+    "worker_state": "The in-progress version 18 yielded once to version 19. Version 19 completed and replenished the yield budget.",
+    "latest_refresh_inference_ms": 8723,
+    "read_only_followup": {
+      "same_committed_burst": true,
+      "receipt_bound_schema_ms": 1397.89,
+      "receipt_bound_aggregate_ms": 5809.7,
+      "exact_count": 3145728,
+      "exact_sum": "4722366482869968699422",
+      "exact_replacement_create_delete": 3,
+      "evidence": "current-after-deadline"
+    }
+  },
+  "bounded_wait_retained_burst": {
+    "evidence": "retained-priority",
+    "records": 3145728,
+    "verified_prior_receipts": 15,
+    "zero_based_burst": 5,
+    "limits": "Publisher one CPU and 2 GiB, reader one CPU and 1 GiB, MinIO two CPU and 512 MiB, no swap. Existing exactness and deadline checks.",
+    "scope": "Retained diagnostic with one additional three-record burst on previously untouched fixture IDs. The fresh protocol still requires four bursts and all derivation lanes to drain.",
+    "receipt_publication_ms": 13391,
+    "current_schema_ms": 22482,
+    "latest_refresh_inference_ms": 6206,
+    "current_query_outcome": "The current aggregate reached the 30-second burst deadline. The one reader checkout queued for 1005 ms and the separate physical visibility scan took 2295 ms before matching began.",
+    "pinned_exact_answers": 38,
+    "reader_peak_bytes": 271433728,
+    "publisher_peak_bytes": 612065280,
+    "accounting_valid": true
+  },
+  "single_scan_receipt_check": {
+    "evidence": "retained-single-scan",
+    "control": "single-scan-control.log",
+    "change": "An unfiltered inline integer sum checks the exact required record IDs and physical revisions during the same scan as the value proofs and aggregation. The existing exact-cut identity receipt proves uniqueness. Tombstones participate in visibility, but not the sum.",
+    "result": "REJECTED. The fused scan reached the current query deadline, and one pinned request timed out after the engine checkout was held by that work. The fused SQL and runtime route were removed. The schema scheduling changes and the earlier single reader checkout remain.",
+    "zero_based_burst": 6,
+    "verified_prior_receipts": 18,
+    "receipt_publication_ms": 10867,
+    "current_schema_ms": 19322,
+    "latest_refresh_inference_ms": 5755,
+    "fused_matching_ms_until_cancellation": 9925,
+    "pinned_exact_answers": 14,
+    "pinned_requests_unavailable": 1,
+    "whole_stack_accounting_valid": true
+  },
+  "settled_final_cut": {
+    "build": "The retained scheduler candidate with the earlier separate visibility check.",
+    "same_committed_burst": true,
+    "added_writes": 0,
+    "exact_count": 3145728,
+    "exact_sum": "4722366482869968699448",
+    "receipt_bound_schema_ms": 3209.81,
+    "receipt_bound_query_ms": 9602.03,
+    "exact_replacement_create_delete": 3,
+    "evidence": "final-current-after-deadline"
+  },
+  "qualification": "Open. Both retained bursts on builds with the bounded scheduler cleared the receipt deadline. The current-query and full derivation-drain requirements remain, along with fresh four-burst qualification."
+}

@@ -1,0 +1,29 @@
+{
+  "date": "2026-10-24",
+  "gate": "protected scalar projection artifact reclamation",
+  "result": "pass",
+  "profile": "isolated Docker Compose PostgreSQL + Lakekeeper + MinIO + DuckDB",
+  "protocol": {
+    "build": "publish immutable scalar artifact A, capture a protected query cut using A, replace the record and publish immutable artifact B",
+    "protection": "attempt reclamation while A is named by a live query pin, then execute the historical cut through A",
+    "release": "release the cut, reclaim A by exact immutable S3 URI, and query B",
+    "faults": "component tests cover failed builds, unfinished captures, legacy/fallback pins without an artifact location, released pins with active executions, current-descriptor exclusion, expired deletion leases and stale completion CAS"
+  },
+  "observed": {
+    "protected_old_query": true,
+    "old_descriptor_state_after_replacement": "reclaim",
+    "new_descriptor_state_after_replacement": "current",
+    "reclaim_while_old_cut_live": false,
+    "historical_query_strategy": "snapshot-bound scalar artifact",
+    "exact_old_object_deleted_after_release": true,
+    "current_object_preserved": true,
+    "current_query_strategy": "snapshot-bound scalar artifact"
+  },
+  "commands": [
+    "go test ./...",
+    "cd internal/lakemaintenance && go test ./...",
+    "docker compose -f tests/lakecontract/compose.yaml --profile test run --rm preflight -test.run '^TestLakeProjectionArtifactReclamation$' -test.v -test.timeout 120s",
+    "docker compose -f tests/lakecontract/compose.yaml --profile test run --rm -w /src --entrypoint go preflight test ./internal/lakerecords -run '^TestProjectionArtifact(ReplacementLifecycle|ReclamationHonorsQueryPins)$' -count=1 -v -timeout=60s"
+  ],
+  "scope": "This proves protected local MinIO lifecycle correctness and bounded exact-key retry behavior. It is not an AWS object-lifecycle, 5/50-TB, Aurora, or throughput qualification."
+}

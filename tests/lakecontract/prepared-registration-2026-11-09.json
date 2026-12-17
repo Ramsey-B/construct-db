@@ -1,0 +1,74 @@
+{
+  "date": "2026-11-09",
+  "gate": "P4.V shared prepared-source native registration mechanism prerequisite",
+  "status": "pass_real_bucket_interop; durable_root_registration_integration_pending",
+  "implementation": {
+    "adapter": "NewBulkExistingPageCommand reuses the existing native Iceberg-Go existing_page registrar",
+    "page_limit": 128,
+    "input": "exact immutable bucket object receipts; expected table UUID and predecessor snapshot",
+    "io": "HEAD identity checks and compatible Parquet footer conversion; native metadata commit; no payload copy or old-data-file duplicate enumeration",
+    "retry": "current-head operation/predecessor/receipt proof, now with object identity recheck before acknowledging replay",
+    "empty_units": "zero-row Parquet files are accepted; duplicate source paths reject even with different receipt digests",
+    "retired_test_path": "per-file Trino add_files loop and its catalog enablement removed",
+    "reason": "Trino 483 add_files enumerates existing data-file membership on every append; unsuitable as a repeated per-file publisher",
+    "upstream_source": "https://github.com/trinodb/trino/blob/483/plugin/trino-iceberg/src/main/java/io/trino/plugin/iceberg/procedure/MigrationUtils.java"
+  },
+  "environment": {
+    "docker_context": "colima-json-capacity",
+    "trino_version": "483",
+    "trino_cpus": 2,
+    "trino_memory_limit_bytes": 2147483648,
+    "runner_cpus": 2,
+    "runner_memory_limit_bytes": 3221225472,
+    "trino_query_memory": "256MB",
+    "duckdb_memory": "256MB",
+    "cloud_and_model_calls": 0,
+    "final_catalog_add_files_enabled": false,
+    "cleanup": "Removed this turn's two stopped disposable containers. Restored the three existing services to stopped; volumes, images and retained fixtures preserved."
+  },
+  "final_test": {
+    "command": "go test ./internal/lakerecords -run '^TestProjectionArtifactTrinoInterop$' -count=1 -v -timeout=120s",
+    "schema": "prepared_1794260029027681485",
+    "test_seconds": 21.86,
+    "package_seconds": 21.876,
+    "primary_records": 6,
+    "primary_files": 3,
+    "primary_zero_row_files": 1,
+    "exact_compiled_answers": 8,
+    "checks": [
+      "Actual production profiler/stager and typed artifact writer feed native exact-page registration",
+      "Iceberg file inventory contains exactly the original paths, including the zero-row unit",
+      "Each committed page replay keeps the same table UUID and snapshot, with no duplicate append",
+      "Changed receipt, wrong prepared table UUID, and replay of an old page after advancement reject without changing the head",
+      "A new page with an incorrect object ETag rejects",
+      "Overwriting an isolated probe object after commit makes replay of the unchanged saved request reject",
+      "A second table shares the same three objects; native unregister makes that table unavailable without damaging the first table",
+      "Eight exact production-compiled aggregate/grouped/compound three-collection join answers; no raw relation exists",
+      "Historical integrity guard stays valid across later prepared-table mutations",
+      "Corrupt nonmatching parent and duplicate parent reject; legitimate uncovered row requires fallback",
+      "Existing nested ordinals, missing/null/empty distinction, difficult Unicode and exact BIGINT proofs remain unchanged"
+    ]
+  },
+  "earlier_passing_run": {
+    "schema": "prepared_1794259849988532326",
+    "test_seconds": 20.05,
+    "scope": "same native page/shared-unregister oracle before adding the physical overwrite replay negative"
+  },
+  "regression": {
+    "root": "go test ./internal/queryspec ./internal/execution/trino ./internal/lakerecords ./tests/architecture -count=1 -timeout=180s: pass",
+    "native_contract": "go test . -run 'TestExistingPageContract|TestBulkRegisterModeDefaultsAndValidates' -count=1 -timeout=90s: pass in the maintenance module",
+    "vet": "go vet ./internal/execution/trino ./internal/lakerecords: pass",
+    "root_compile": "go test -p 2 ./... -run '^$' -timeout=90s: pass (compile only)",
+    "focused_race": "go test -race ./internal/lakerecords -run 'TestValidBulk|TestBulkExistingPageCommandBoundsBeforeSpawn' -count=1 -timeout=90s: pass; macOS linker emitted the existing LC_DYSYMTAB warning"
+  },
+  "limits_and_next": [
+    "This qualifies the native registration mechanism, not automatic protected foreground selection. Tests explicitly own tables and receipts.",
+    "Root-bound paged manifest consumption, durable registration checkpoints and publication, remote creation fencing, pins and automatic unregister-before-reclamation still need lifecycle integration.",
+    "Replay tests resend an acknowledged native request as if its response were lost; no process-kill test of this new integration is claimed.",
+    "Caller must ensure disjoint pages. WithoutDuplicateCheck is safe only under that publication invariant, not as a generic duplicate detector.",
+    "The test registers small pages; the 128-file cap is validation-tested, not a 128-wide byte/memory benchmark.",
+    "Native metadata/history still has costs. This is not a sustained registration throughput or large-byte capacity measurement.",
+    "Unregister is tested directly, not through the automatic artifact garbage collector. Shared payloads must never be retired through DROP/expire/orphan cleanup.",
+    "Existing raw fallback and DuckDB default remain unchanged. No new worker service or replacement storage protocol."
+  ]
+}

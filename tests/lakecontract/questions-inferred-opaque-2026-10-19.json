@@ -1,0 +1,95 @@
+{
+  "date": "2026-10-19",
+  "gate": "P3.S2/S3 autonomous discovery and question-only navigation: opaque competing sources",
+  "fixture": "testdata/questions-inferred-opaque-v1.json",
+  "fixture_sha256": "8776338b77da0a1163a05c9bf2388eab0f29f1fa0321199bb08f55a1fdbf21b9",
+  "fixture_status": "Frozen before first live call; now a development regression, not an unseen holdout",
+  "data": "Generated fictional records only: opaque collection IDs, observed versus planned inventory/software, current versus former employees, customers versus suppliers, and indistinguishable assay collections; 20 collections including archive distractors",
+  "protocol": {
+    "model": "gpt-5.4-2026-03-05",
+    "reasoning": "medium",
+    "output_tokens": 4096,
+    "provider_timeout_seconds": 28,
+    "api_timeout_seconds": 30,
+    "automatic_retries": false,
+    "supplied_mappings_descriptions_tags_identity_scopes": false,
+    "caller_supplied_collection_scope": false,
+    "required_useful_edges": 3,
+    "required_competing_control_edges": 3,
+    "edge_readiness": "All six must be automatically inferred before evaluating the model; competing sources are not hidden",
+    "grading": "Independent labelled parent memberships, exact int64 sums, original record bytes, selected inferred edge IDs and policy digest, replayed executed queries; ambiguous case must return no data or plan",
+    "resources": "Existing isolated local MinIO/Iceberg/PostgreSQL/DuckDB test stack; runner limited to 2 CPU and 2 GiB; no new services or provider adapters"
+  },
+  "compiler_baseline": {
+    "log": "questions-growth-scripted-inferred-opaque-first-2026-10-19.log",
+    "final_confirmation_log": "questions-growth-scripted-inferred-opaque-final-2026-10-19.log",
+    "final_confirmation_warehouse": "preflight_1792439929065305057",
+    "supported_cases_passed": 6,
+    "supported_cases_total": 6,
+    "automatic_edges_ready": "6/6",
+    "model_calls": 0
+  },
+  "final_live": {
+    "log": "questions-growth-live-inferred-opaque-final-2026-10-19.log",
+    "warehouse": "preflight_1792439769842790398",
+    "passed": 6,
+    "total": 7,
+    "exact_supported_answers_and_replays": "5/6",
+    "ambiguity_refusals": "1/1",
+    "timeouts": 0,
+    "wrong_returned_answers": 0,
+    "model_calls": 19,
+    "input_tokens": 90580,
+    "output_tokens": 9416,
+    "latency_ms_including_answer_grading_and_replay": [22482,21176,28301,20707,12796,13680,14564],
+    "reported_metadata_bytes_per_case": [24610,24887,39879,24826,13106,13168,11460],
+    "remaining_failure": "current-employee-multihop: unsupported_request in 28.30 s. Scope selection includes former-employee collection c92; final planner interprets 'Exclude former employees' as a NOT EXISTS/anti-join rather than excluding that source. Frozen expected rows were not changed. The wording permits competing interpretations, so this needs paired source-exclusion/entity-exclusion tests and clarification behavior, not a forced join or a claimed pass.",
+    "decision": "Metadata overflow and arbitrary-source guard corrections implemented; opaque-source gate remains open at 6/7"
+  },
+  "retained_live_trials": [
+    {"log":"questions-growth-live-inferred-opaque-first-2026-10-19.log","passed":3,"total":7,"failures":"Four device/software questions hit the 30-second deadline; two customer questions and ambiguity refusal passed"},
+    {"log":"questions-growth-live-inferred-opaque-bindings-prefetch-2026-10-19.log","passed":3,"total":7,"failures":"Literal bindings and ranked inspection saved a round trip but did not solve metadata overflow"},
+    {"log":"questions-growth-live-inferred-opaque-compact-scope-2026-10-19.log","passed":5,"total":7,"failures":"Device sum and employee multihop still timed out as background discovery added competing edges"},
+    {"log":"questions-growth-live-inferred-opaque-focused-scope-2026-10-19.log","passed":4,"total":7,"failures":"Same two timeouts plus one wrong arbitrary source choice on the ambiguous assay question; retained as an accuracy failure, not counted as a correct answer"}
+  ],
+  "model_free_diagnosis": {
+    "initial_combined_input_bytes": 45181,
+    "early_schema_only_fit_was_insufficient": true,
+    "exact_intent_log": "questions-growth-scripted-inferred-opaque-exact-intent-2026-10-19.log",
+    "settled_failure_log": "questions-growth-scripted-inferred-opaque-settled-2026-10-19.log",
+    "settled_failure": "Initial required-edge readiness fitted, but additional autonomous edges made the later scope input 33284 bytes, above 32768. No ingestion lock or slow metadata database read was responsible.",
+    "corrected_log": "questions-growth-scripted-inferred-opaque-settled-compact-2026-10-19.log",
+    "corrected_early_input_bytes": 28964,
+    "corrected_settled_input_bytes": 30793,
+    "unchanged_input_cap_bytes": 32768,
+    "corrected_total_metadata_preparation_ms_for_two_requests": 38.42,
+    "corrected_result": "Both early and settled six-source handoffs pass; exact failed live retrieval intent replayed without model calls"
+  },
+  "implementation": [
+    "Expose persisted literal relationship bindings, including array scopes and constructed-key inputs, to navigation/planning and selected-edge responses",
+    "Prefetch one bounded ranked candidate inspection without selecting scope or removing competitors",
+    "Lossless model-wire inference tables and repeated-provenance references; full server/public evidence remains unchanged",
+    "Complete-schema scope-only handoff when the combined query grammar cannot fit; no query action or unused plan-handle dictionary in that stage",
+    "Narrow deterministic ambiguity guard for field-only, structurally indistinguishable single-source choices; explicit scopes/names, distinguishing meaning, and multi-source joins retain their existing path"
+  ],
+  "component_checks": [
+    "go test ./internal/collectionapi -count=1",
+    "go test ./internal/schemacatalog -count=1",
+    "Focused race tests: inference round trips/shared values, scope metadata retention, ambiguity cases, literal bindings and prefetch failures",
+    "go vet ./internal/collectionapi ./tests/lakecontract",
+    "Frozen fixture oracle checks; node --check scripts/run-question-growth.mjs; Ruby YAML validation of selected relationship bindings"
+  ],
+  "source_sha256": {
+    "questions_inferred_discovery_test.go": "3d97f79c7fb54abdfd3c8b60bf57caa1cfecfa4ff1822c467d0becbbc32d3f5e",
+    "question_discovery.go": "9855c427fb31a48ad862a16858b4741a98a37607b98ca2d7297ab364d86c6943",
+    "question_discovery_query.go": "2a0e1ebfe8a92a78e990a1203a6d22fe72309f756e22382b4748c19fcfef4f71",
+    "question_inference_wire.go": "96078fa2687e496e22b821968f3576cb7ce4073bc51b620b7b07cadb2c32f9dd",
+    "question_scope_ambiguity.go": "f07021523e2a95827550ee7ec3513eab79747e96001a0e13e48b18b27a62fca2"
+  },
+  "limits": [
+    "Synthetic small populations; no new physical-capacity or production-policy qualification",
+    "No claim that overlap alone identifies business meaning; misleading edges remain present and usable for appropriate questions",
+    "No whole-record embeddings or model review of every record; only bounded schema/relationship metadata is provided",
+    "Broader unseen families, sustained replacements/deletes and inferred-edge refresh remain separate acceptance work"
+  ]
+}

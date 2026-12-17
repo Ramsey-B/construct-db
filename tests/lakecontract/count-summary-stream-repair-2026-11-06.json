@@ -1,0 +1,87 @@
+{
+  "date": "2026-11-06",
+  "gate": "P4.V streaming correction: source-bound indivisible-page/dictionary repair",
+  "status": "local component and automatic bucket-backed integration PASS; production factory unchanged",
+  "aws_calls": 0,
+  "model_calls": 0,
+  "implementation": {
+    "routing": "reuse registered repair-group, owner, ready manifest and existing bounded repair kernel; registered routing takes precedence on restart",
+    "unit": "one repair request/reference per coarse unit, bounded by artifact interval; no per-window durable definitions or new queue",
+    "execution": "reuse derivative reader across transient windows; original physical positions preserved for captured deletes; normal stream worker never rewrites or reopens original indivisible source",
+    "verification": "enrollment checks registered source/group/owner/ready proof; executor verifies source-bound manifest and replans complete descriptor; pointer-containing unit values compared by validated content digest",
+    "prefix": "deterministic physical routing boundary may end a complete unit; generic IO failure cannot commit a partial unit",
+    "limits": "normal worker limits unchanged; rewrite remains separately bounded; pages outside repair-class limits still fail explicitly",
+    "factory_enabled": false
+  },
+  "component": {
+    "fixture": "Parquet V2; plain/dictionary encoding crossed with whole-group/windowed repair; 2305 rows with wide values in each of four cases",
+    "whole_group": {"repair_artifacts": 1, "units": 5, "windows": 19},
+    "windowed": {"repair_artifacts": 5, "units": 9, "windows": 22, "repair_row_limit": 513},
+    "checks": ["every value exact", "every original row position exact", "fresh reader per unit", "JSON round-trip and restart preserve descriptor identity", "zero original source opens after repair creation", "wrong source proof rejected", "changed manifest checksum rejected", "physical-limit safe prefix preserved", "generic IO does not change unit geometry"]
+  },
+  "integration": {
+    "path": "real local PostgreSQL + MinIO + Lakekeeper; captured Iceberg inventory discovered automatically; no injected source-file/task list",
+    "oracle": "every membership count equals independent Go expected results AND captured-snapshot Iceberg logical reader after actual updates/deletes; newer head ignored",
+    "recovery": "once per fixture: successful repair upload followed by injected io.ErrUnexpectedEOF/lost acknowledgment; fresh planner and dispatcher recover through existing retry policy",
+    "ordinary": {"original_rows": 128, "inventory_turns": 37, "files": 3, "delete_files": 4, "delete_links": 4, "units": 5, "windows": 18, "repair_units": 4, "prepared_footers": 0, "exact_memberships": 40, "final_seconds": 4.46},
+    "prepared": {"original_rows": 512, "inventory_turns": 363, "files": 3, "delete_files": 4, "delete_links": 4, "units": 68, "windows": 142, "repair_units": 68, "prepared_footers": 2, "footer_bytes_each": 1116403, "exact_memberships": 40, "final_seconds": 34.41},
+    "reference_check": "same enrollment validation helper accepts registered ready reference and rejects substituted manifest checksum",
+    "scope": "repair kernel is in-process inside bounded test container; acknowledgment failure is injected, not an OS kill; no isolated stream child-process, reduction/publication, live-model or proportional scaling claim"
+  },
+  "runs": {
+    "focused_integration_before_reference_guard_test": "PASS 34.64 seconds, ordinary 4.26 and prepared 30.37; component four-case matrix PASS 0.15 seconds",
+    "final_combined_compose": "PASS all tests selected by compose.count-summary-stream.yaml, unchanged 90-second deadline",
+    "container_elapsed_seconds": 88.041047,
+    "automatic_inventory_seconds": 44.20,
+    "repair_inventory_seconds": 38.87,
+    "repair_component_seconds": 0.17,
+    "existing_inventory_counts": "ordinary 3/9, prepared 17/68, native-index 33/132, reconstructed-header 129/516 units/windows; each exact 40 memberships",
+    "existing_executor": "65536 rows, 62084 live, 4096 exact memberships; 8 engine opens/16 outputs in legacy window comparison versus 1/2 streaming; execution-only 0.680135 versus 0.436824 seconds",
+    "existing_durable_control": "65536 physical rows, 8 transient windows, 4 durable units, 2 concurrent hosts; exact results, stale completion fencing and restart PASS",
+    "worker_peak_at_executor_checkpoint_bytes": 203300864,
+    "peak_scope": "cumulative cgroup peak at executor test checkpoint, after inventory fixtures; not a full scale-out measurement",
+    "affected_packages": "go test ./internal/lakerecords ./internal/countworker ./internal/taskprocess -count=1: PASS 74.084 / 1.749 / 0.168 seconds on final runtime code, before final test-only reference check",
+    "final_race": "go test -race ./internal/lakerecords -run '^TestCountSummary(Stream|Repair)' -count=1: PASS 56.791 seconds; external service fixtures run separately in Compose",
+    "final_vet": "go vet ./internal/lakerecords: PASS",
+    "failed_runs_this_change": [],
+    "timing_note": "combined suite finished close to its fixed 90-second limit; this run proves finite correctness, not throughput headroom"
+  },
+  "environment": {
+    "worker_image": "sha256:cb35884ec8c0125d25ee4dab4dd17c3196b216eb30d7774a5c4b6030b6b3adeb",
+    "worker_image_config": "sha256:8ca94a7a748cf4af7746fb315033fe6b8d484c5146bd26e8c5a2d9710b491e71",
+    "worker_cpus": 2,
+    "worker_memory_bytes": 536870912,
+    "swap_enabled": false,
+    "engine_memory_mib": 128,
+    "engine_spill_mib": 256,
+    "normal_window_decoded_bytes": 131072,
+    "normal_window_compressed_bytes": 2097152,
+    "normal_window_rows": 8,
+    "windows_per_unit": 4,
+    "storage": "isolated local disk-backed test volumes; no application/provider credentials",
+    "exit_code": 0,
+    "oom_killed": false,
+    "services_after_test": "stopped; volumes preserved"
+  },
+  "reproduce": [
+    "GOCACHE=/tmp/json-storage-go-cache go test -race ./internal/lakerecords -run '^TestCountSummary(Stream|Repair)' -count=1",
+    "docker --context colima-json-capacity build --network=none -f tests/lakecontract/Dockerfile.count-runtime-test --build-arg COUNT_RUNTIME_IMAGE=count-empty-map:local -t count-stream-control-test:local .",
+    "COUNT_TASK_MINIO_IMAGE=minio/minio:RELEASE.2025-04-22T22-12-26Z COUNT_TASK_POSTGRES_IMAGE=count-capacity-postgres:local docker --context colima-json-capacity compose -f tests/lakecontract/compose.count-summary-stream.yaml up -d --pull never --wait catalog",
+    "COUNT_TASK_MINIO_IMAGE=minio/minio:RELEASE.2025-04-22T22-12-26Z COUNT_TASK_POSTGRES_IMAGE=count-capacity-postgres:local docker --context colima-json-capacity compose -f tests/lakecontract/compose.count-summary-stream.yaml up --no-deps --pull never --abort-on-container-exit --exit-code-from worker worker"
+  ],
+  "source_sha256": {
+    "internal/lakerecords/count_summary_stream.go": "e8423f74e30a552e623e69db47e58a6d9e7836ad492fc40c4f64edaedcd74903",
+    "internal/lakerecords/count_summary_stream_repair.go": "c069547822641b8a601f175ce16ada33ea597f87e656d4068670a2d63e538a6f",
+    "internal/lakerecords/count_summary_stream_source.go": "ee56a480c817dd00baec73efc512e7ab8b6b7a0b22fef8b1e8aed58a520234eb",
+    "internal/lakerecords/count_summary_stream_executor.go": "c1b52d92026ba011f45c8084f25bd592255a747d70e5704c7107fd4da8b901c7",
+    "internal/lakerecords/count_summary_stream_host.go": "2d59dffbf4737a39b4752439e9f57772ca77f3c9ec80de5f5f595e9cc90f7083",
+    "internal/lakerecords/count_summary_stream_store.go": "759eaa01329ea8c20c60cc4663b499e91b460e3dd49e403a23d4f0d9dd406118",
+    "internal/lakerecords/count_summary_repair_handoff.go": "277738a20b0068595b1194d23a4a28b59996108d32d66265c04a005002401ada",
+    "internal/lakerecords/count_summary_inventory.go": "a62aa4dbb2c27a1243df3cb12e02cce4d7dfe78fe72a1e9da97e0acf46887c64",
+    "internal/lakerecords/count_summary_inventory_test.go": "9c13fb463c7f01a60b8dbf0ae1ef0bb2be48ceebe8769e85b088ca66df803cf8",
+    "internal/lakerecords/count_summary_stream_repair_test.go": "fc3d7a3f65fcb8b2735847eef3a615a9633b9f3554e45b01a0dc5f7352e7210b",
+    "internal/lakerecords/count_summary_stream_pages_test.go": "f9efdfc1462ebc65b9f8c66a4cc1239741265684cb7ceefd95a042f518531908",
+    "tests/lakecontract/compose.count-summary-stream.yaml": "cbab938f05142e3c2b9e02c2bb23d0d447337e150f40785a9eca3ad46aadb463"
+  },
+  "remaining": ["bounded runtime split/yield for skew or staging/output exhaustion", "process-isolated streaming host", "stream reduction and complete-generation publication", "comparative 1/2/4-worker and proportional-data/resource ladder with concurrent writes and unchanged frozen question accuracy"]
+}

@@ -1,0 +1,7 @@
+{
+  "gate": "P3.S3 repeated page memory attribution",
+  "baseline": "scaleout-page-memory-2026-10-18-services.json and phase trace: first page 9.205s succeeds, first continuation OOMs during page_integrity. Memory survives first query and grows past 1GiB on second.",
+  "hypothesis": "External-file cache retention across the reused DuckDB engine may contribute to the repeated-page OOM. One variable: SET enable_external_file_cache=false in the host opener. No change to semantics, matching populations, integrity checks, engine reuse, memory or query deadline.",
+  "test": "Exactly the same finite TestLakeScaleoutPageMemory (one start and three replayed continuations), reset primary reader with original guard and fresh process. Other services stay unchanged. Four exact pages with no application cap/OOM required. Capture all interval and terminal evidence.",
+  "decision": "One candidate arm only. On failure remove the candidate runtime setting; it is not an established fix. Keep evidence. On success retain as candidate until bucket and reader regression tests pass; do not claim old-cursor maintenance preservation, cross-host cold headroom or capacity from this single-reader diagnostic."
+}

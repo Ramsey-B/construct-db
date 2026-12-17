@@ -1,0 +1,69 @@
+{
+  "date": "2026-11-07",
+  "gate": "T1 ownership-checked native purge for fully retired unpublished Trino generations",
+  "result": "component, PostgreSQL fault/concurrency and integrated bucket-backed gates pass; automatic host integration remains next",
+  "hypothesis": "After all generation jobs are irreversibly fenced and quiescent, a bounded target cursor can safely reclaim private registered tables without a tenant-sized Go inventory or damage to current/historical readers.",
+  "environment": {
+    "profile": "local PostgreSQL / Trino 483 / Lakekeeper 0.14.0 / MinIO",
+    "docker_context": "colima-json-capacity",
+    "resource_limits_changed": false,
+    "trino_cpu": 2,
+    "trino_memory_gib": 2,
+    "aws_or_model_calls": 0,
+    "test_services_stopped_after_validation": true,
+    "volumes_wiped": false
+  },
+  "implementation": {
+    "control": "One phase/after_cut/slot cursor per retired admission; one target and one bounded job definition per turn. All jobs must already be quiescent and source holds drained. Serving admissions cannot enter.",
+    "ownership": "Targets derive from immutable job definitions. Job binding, deterministic name, catalog/schema, exact field schema, owner marker and UUID must match. The UUID commits before catalog mutation and is rechecked before purge.",
+    "restart": "CAS progress, permanent name fences and native absence evidence support concurrent retry, lost purge reply and failed checkpoint COMMIT. Only structured NoSuchTableException establishes absence.",
+    "native_catalog": "DELETE with purgeRequested=true; no custom Go file deletion or inventory walker.",
+    "upstream_contract": "https://github.com/apache/iceberg/blob/main/open-api/rest-catalog-open-api.yaml",
+    "exclusive_ownership_requirement": "REST DELETE is by name, without UUID compare-and-swap. Private names must never be reused and must not be concurrently renamed/replaced out of band. Sequential replacement UUIDs are rejected.",
+    "scope": "Scope/index tables, each count batch's members/values/fields, and the first assembly step's final pair. Later append jobs have already quiesced. Raw/source and current/historical serving tables are excluded."
+  },
+  "integrated": {
+    "test": "TestTrinoSummaryScopeBeyondInlineBudget",
+    "namespace": "task_control_1794082467304891000",
+    "sources": 513,
+    "admission_bytes": 4513580,
+    "scope_job_bytes": 660,
+    "serving_descriptor_bytes": 976,
+    "count_batches": 2,
+    "private_table_targets": 10,
+    "each_target_verified_absent_after_purge": true,
+    "max_targets_per_turn": 1,
+    "restarts_each_cursor_turn": true,
+    "lost_native_purge_reply_recovers": true,
+    "durable_uuid_retained_after_lost_reply": true,
+    "current_and_historical_protected_snapshot_results_exact": true,
+    "current_and_historical_cleanup_rejected_before_catalog_io": true,
+    "full_suite_fixture_seconds": 41.28,
+    "focused_fixture_seconds": 35.57
+  },
+  "control_tests": {
+    "TestSummaryOutputPurgeOwnership": ["valid multi-snapshot output", "lost purge reply", "foreign owner", "replacement UUID", "wrong schema", "absent table", "unstructured proxy 404", "unauthorized response", "wrong namespace", "unknown output kind"],
+    "TestTrinoSummaryOutputCleanupControl": ["active/retiring admissions rejected", "lost purge reply", "failed UUID checkpoint COMMIT prevents deletion", "failed progress COMMIT resumes", "never-created output", "completed cursor performs no IO"],
+    "TestTrinoSummaryOutputCleanupConcurrent": "Two workers inspect the same target before checkpointing; one wins, one receives conflict, one purge and one cursor advance."
+  },
+  "validation": {
+    "external_lakerecords_race_seconds": 91.277,
+    "external_selector": "^Test(TrinoSummary|FieldValueCaptureCollectionLocalCleanup$|CountSummaryPagedSourcesControl$)",
+    "external_timeout_seconds": 360,
+    "trino_postgres_race_seconds": 2.315,
+    "fieldvalue_race_seconds": 1.819,
+    "full_non_external_lakerecords_seconds": 92.542,
+    "go_vet": "passed for execution/trino, fieldvalue, lakerecords"
+  },
+  "failed_attempts": [
+    "Initial unprivileged HTTP fixture could not bind loopback under sandbox; rerun with authorized local test access.",
+    "First live cleanup run reached successful catalog removal but failed a new serving assertion that incorrectly expected one populated field row. Fixture has two collections. Replaced that assertion with full sorted before/after result comparison and retained the independent exact historical/current snapshot oracle. No production semantics or limits relaxed."
+  ],
+  "remaining": [
+    "Automatic host selection/heartbeat and adoption of qualified submission, retirement and cleanup ports",
+    "Physical bucket-byte reclamation: native purge acceptance does not prove completion of catalog background purge, soft-delete retention or versioned-bucket deletion",
+    "Published-generation scratch/history maintenance and unregistered orphan files",
+    "Process-kill qualification and replacement count-runtime retirement",
+    "T2/T3 query, capacity and real-model product gates"
+  ]
+}

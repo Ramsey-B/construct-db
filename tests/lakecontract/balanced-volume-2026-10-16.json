@@ -1,0 +1,54 @@
+{
+  "gate": "P3.S3 larger physical volume and shared-service resource comparison",
+  "result": "Cold correctness PASS; concurrent capacity FAIL in both arms. Doubling MinIO/PostgreSQL CPU quotas on the same four-core VM did not restore read availability. Do not repeat this pair unchanged.",
+  "protocol": "balanced-volume-protocol-2026-10-16.json",
+  "fixture": {"warehouse":"preflight_1792173213589917989","initial_records":8240,"grown_records":16384,"final_records":16408,"shape":"About1GiB logical JSON:distinct64KiB high-entropy payloads inside an array,compound join plus two additional joins,same-member traps,exact big-integer sums and original-byte oracles. Existing consolidated file and bounded publisher files retained;no compaction or reseed."},
+  "resources": {"physical_vm_cpus":4,"app_cpus":4,"app_memory_bytes":2147483648,"readers":3,"engine_memory":"256MB","engine_threads":2,"engine_seconds":20,"api_seconds":30,"catalog_cpus":1,"catalog_memory_bytes":805306368,"minio_postgres_memory_bytes_each":536870912,"live_model_calls":0,"scope":"Service quotas share the same physical VM;this tests allocation headroom,not additional host CPUs or distributed execution."},
+  "preparation": {
+    "receipt_failure":"matching-balanced-grow-2026-10-16.log:stopped at9968 completed identities because next64-record batch exceeded configured10000-receipt retry-window budget. Existing Configure policy raised to20000 for both arms;24h retry window and pending/query limits unchanged. No records/receipts deleted or artificially expired. This is configurable backpressure,not a lifetime record ceiling.",
+    "population_fix":"Fixture inventory now verifies every durable ID and published revision rather than counting expiring retry receipts.",
+    "verification_failure":"matching-balanced-resume-2026-10-16.log:batch249 committed without a commit error,but immediate verification could not find an expected head.12912 published identities and64 pending receipts retained. Initial visibility cause remains unconfirmed.",
+    "diagnostic":"matching-balanced-publication-diagnostic-2026-10-16.log:filtered/unfiltered reads find all64 IDs;fresh first/last adapter reads match exact bytes.",
+    "recovery":"matching-balanced-publication-recovery-2026-10-16.log:all64 raw bytes/revisions/operation IDs match pending evidence. One existing Step reconciles12976 published heads,pending0,and unchanged snapshot2325717542432227456 and metadata pointer. No duplicate lake commit or new operation tokens.",
+    "worker_continuation":"matching-balanced-worker-resume-2026-10-16.log:remaining3408 records admitted through production Admission.Run;no observed worker errors.223984410 additional raw bytes;103273ms publication,14314ms fixture schema settling,117602ms total. Receipt/raw oracles and unchanged30s batch completion bound retained. No execution readiness wait added."
+  },
+  "cold": {
+    "log":"matching-balanced-cold-2026-10-16.log",
+    "rows":16384,
+    "results":[
+      {"mode":"count","exact":true,"total_ms":11551,"validation_ms":[5494,1852],"matching_ms":3821,"parquet_bytes":1635734445,"requests":2369},
+      {"mode":"sum","exact":true,"total_ms":11396,"validation_ms":[5585,1753],"matching_ms":3812,"parquet_bytes":1635741746,"requests":2376},
+      {"mode":"records","exact":true,"total_ms":10945,"validation_ms":[5684,1697],"matching_ms":3334,"parquet_bytes":1622364998,"requests":2348}
+    ],
+    "scope":"Fresh engine per question,not flushed host disk. Approximately two-thirds of elapsed time is in source checks. Transfer remains about1.6GB even for one returned record. These are phase observations,not a source-check CPU profile or proof that any one service is the sole bottleneck."
+  },
+  "baseline": {
+    "log":"matching-balanced-baseline-2026-10-16.log","service_counters":"matching-balanced-baseline-2026-10-16-services.json",
+    "rows_before":16384,"rows_after":16396,"minio_postgres_cpus_each":0.5,"initial_exact":3,"loaded_exact":0,"loaded_requests":6,"timeouts":6,"writes":12,"overlapping_requests":6,
+    "failure_latency_ms":[20553,20557,20576,20653,20651,20658],"successful_latency_ms":[],"elapsed_ms":32068,"drain_ms":4408,
+    "app_cpu_us":63234940,"app_throttled_us":0,"sampled_memory_bytes":1381498880,"parquet_download_bytes":3509530261,"pending_peak":5,"schema_pending_peak":8,"oldest_observed_schema_ms":26448,
+    "fresh_checks":"Not attempted after loaded failure. The next arm independently passes its initial count/sum/raw queries on16396 records.",
+    "service_deltas":{"app_cpu_us":63237571,"minio_cpu_us":10278176,"minio_throttled_us":7443383,"postgres_cpu_us":12570644,"postgres_throttled_us":10793576,"catalog_cpu_us":751092,"catalog_throttled_us":0}
+  },
+  "treatment": {
+    "log":"matching-balanced-capacity-2026-10-16.log","service_counters":"matching-balanced-capacity-2026-10-16-services.json",
+    "rows_before":16396,"rows_after":16408,"minio_postgres_cpus_each":1,"initial_exact":3,"loaded_exact":0,"loaded_requests":6,"timeouts":6,"writes":12,"overlapping_requests":6,
+    "failure_latency_ms":[20547,20554,20584,20627,20628,20641],"successful_latency_ms":[],"elapsed_ms":27948,"drain_ms":304,
+    "app_cpu_us":67780758,"app_throttled_us":0,"sampled_memory_bytes":1378594816,"parquet_download_bytes":3584065843,"pending_peak":4,"schema_pending_peak":7,"oldest_observed_schema_ms":26396,
+    "fresh_checks":"Not attempted after loaded failure;final control-head publication does not substitute for an exact16408-row query oracle.",
+    "service_deltas":{"app_cpu_us":67783964,"minio_cpu_us":10652457,"minio_throttled_us":1463508,"postgres_cpu_us":11178203,"postgres_throttled_us":0,"catalog_cpu_us":739874,"catalog_throttled_us":0}
+  },
+  "interpretation":"Both arms fail the declared6/6availability criterion. Reduced shared-service throttling and faster queue drain are real but are not successful query-capacity improvement. Failed/canceled scans transfer partial data,so their byte counts cannot be compared as completed-query efficiency. No wrong answer was accepted;timeouts are availability failures. The second arm starts with12more rows(0.073percent),and both share four physical CPUs. Semantic/live-model qualification is unchanged.",
+  "next":"One bounded source-check CPU attribution and targeted correction on the retained16408-record fixture. Reduce repeated raw validation/projection cost while preserving full off-filter integrity/type checks,original bytes,exact sums,array ancestry and protected snapshots. Require3exact cold checks,6/6loaded reads,12writes and3exact fresh checks at fixed deadlines before resuming volume growth. No unchanged service-quota rerun,unverified cache,larger query budget,readiness barrier or backend replacement. Actual additional-physical-capacity qualification remains separate.",
+  "verification":{"local_package":"go test ./tests/lakecontract PASS0.681s","oracle":"TestLayoutLoadOracle includes16384baseline and16396second-arm count/sum deltas;rejects stale answers","vet":"go vet ./tests/lakecontract PASS","runner":"node --check scripts/run-layout-matching.mjs PASS","production_changes":"None in this increment;production publisher/recovery/query behavior exercised unchanged."},
+  "cleanup":{"state":"All four originally stopped qualification containers stopped again;app restored2CPU,MinIO/PostgreSQL0.5CPU,catalog1CPU. No source data,credentials,snapshots or failed evidence removed. Retained fixture receipt policy remains explicitly sized20000.","final_published_heads":16408,"final_pending":0,"oom_events":0,"oom_kills":0,"swap_bytes":0,"all_container_oom_killed":false,"available_disk_kib_before_stop":3979724},
+  "source_sha256":{
+    "internal/lakerecords/query_raw_source.go":"3b3d067c05aa082e11770247443b9eb7ec8e07f2916620770278295896498efb",
+    "internal/lakerecords/query_narrow_span.go":"4fe683ce48e3be76617763924b8e6922dae1d169791b5e3622f734bb65f9e2ac",
+    "tests/lakecontract/balanced_volume_test.go":"6cb8a6c1c0c0c6f462f7ba096f53df5aa34e973299d509cef4aecde4485e6b3f",
+    "tests/lakecontract/balanced_publication_diagnostic_test.go":"175839912577f98363b61dc16a3389363a9d5ba33cb6f2571c5b176f02f6c4ab",
+    "tests/lakecontract/layout_capacity_test.go":"3708010fb5b803973f143bee536e976be2abd008e0ad0bc21f85b74dc9fd70da",
+    "tests/lakecontract/layout_load_test.go":"23069aefd8b8212736e76655907d54c17daf54d49745b02911fd9581efcd5774",
+    "scripts/run-layout-matching.mjs":"188514528a754ddd8fe57187ca0a761e6a825cacbdcc97cffdf36355b0a131c3"
+  }
+}

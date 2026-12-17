@@ -1,0 +1,63 @@
+{
+  "date": "2026-11-11",
+  "gate": "architecture acceptance candidate: reusable constructed-key input validity",
+  "decision": "The two registered constructed-key operators now consume exact source-bound input evidence on both compilers. Integrity/coverage audit removal, broader races and native pruning remain open within the existing architecture acceptance gate.",
+  "implementation": {
+    "contract": "Optional key-inputs-v1 evidence on eligible base scalar-string field summaries, including scalar members of compact groups. Ten invalid bits cover join_segments_v1 and delimiter_prefix_v1 across the five supported separators, with exact UTF-8/NUL and 4096-byte semantics.",
+    "measurement": "One Go UDF evaluation per eligible present string feeds bit_or in the existing changed-unit stage aggregate. Compact scalar extraction uses the staged compact JSON; there is no additional bucket scan, model call or per-record control index.",
+    "reuse": "OR-merge invalid masks across all source units; a missing legacy summary remains unknown, regardless of unit order. Existing field-summary digest and protected historical reload bind evidence to the artifact. No forced backfill or per-relationship derivation.",
+    "admission": "Both compilers use the shared private capability; every selected physical input must be shape/ancestor compatible and valid for the exact operator/separator. Missing/null are nonmatches but cannot hide invalid present siblings. Unsupported operators cannot inherit this authority.",
+    "compatibility": "Old files remain readable with runtime guards. New optional evidence is omitted when absent, preserving old summary digests. This is not a mixed-version rolling-upgrade qualification.",
+    "cost_boundary": "Fixed additional metadata per eligible physical field, independent of relationship count. Changed-unit CPU/string extraction is real work; no matched performance result is claimed. Remaining whole-source integrity/coverage guards still execute."
+  },
+  "component_tests": {
+    "operator_oracle": "PASS: all ten contracts match independent KeyTransform.Evaluate over missing-sibling, empty, NUL, invalid UTF-8, multibyte boundary and separator-position cases",
+    "publication": "PASS: scalar/compact string masks, escaped paths, null/missing/deleted rows, digest mutation, unknown-input refusal, legacy merge in either order, owned-copy merge, unknown version/invalid mask rejection",
+    "compiler": "PASS: binary and join-tree guarded/admitted selection, immutable non-serializable capability, separator/source/physical-selection binding and seven raw/guarded/admitted constructed cases",
+    "full_packages": {
+      "command": "go test ./internal/lakerecords ./internal/collectionhost ./internal/execution/trino ./internal/queryspec ./internal/schemacatalog ./tests/architecture -count=1 -timeout=150s",
+      "result": "PASS",
+      "package_seconds": [54.947, 2.249, 0.405, 0.625, 5.242, 7.710]
+    },
+    "postgres": {
+      "command": "LAKE_INTEGRATION=1 go test ./internal/lakerecords -run '^TestProjection(FileCoverage|Publication|FilesInterrupted|ArtifactReplacement)' -count=1 -v -timeout=90s",
+      "result": "PASS 2.676s",
+      "coverage": "Root key-mask mutation rejected, exact historical key capability reloaded, legacy remains unproven, existing 130-unit/reuse/reclamation regressions retained"
+    },
+    "vet": "PASS: lakerecords, collectionhost, execution/trino, queryspec, schemacatalog"
+  },
+  "same_file_integration": {
+    "command": "/usr/local/bin/query-decision.test -test.run '^TestPreparedConstructedKeysTrinoInterop$' -test.v -test.count=1 -test.timeout=240s",
+    "result": "PASS 11.53s, 7/7 cases",
+    "fixture": "prepared_keys_1794440632458305822",
+    "image": "sha256:055476b7f1917db20ee724c42dc0fa60a79a3029eff9da733b29c621bde0cbda",
+    "checks": ["exact compound/prefix three-way aggregate with correlated array filter", "separator violation", "NUL input", "UTF-8 byte-limit violation", "invalid input despite missing sibling", "invalid prefix excluded by join", "historical replay"],
+    "statement_assertions": "Valid prepared Trino cases have zero transform guard statements instead of two; invalid cases retain the affected guard. Raw, guarded and admitted DuckDB results/refusals agree. This is scripted executor accuracy, not live-model accuracy."
+  },
+  "attempts": [
+    "Initial writer test used a compact projection without the required array member; fixture corrected, focused and full packages pass.",
+    "Added legacy binary compiler test initially supplied both collection and relation; corrected to the existing relation-only request contract, test passes.",
+    "First expanded HTTP assertion used lowercase path instead of the stored Field.Path key. Both arms failed the assertion after valid publication (5.61s and 10.20s). Direct inspection of the synthetic rows confirmed correct key-inputs-v1 mask 744. Assertion corrected; no production behavior or threshold changed. Reader isolation passed 0.35s.",
+    "Second HTTP run passed DuckDB (12.45s) but its Trino arm failed the child-mask assertion after replacement (24.42s). The inspected first child had zero live rows and correctly published mask zero; the root correctly held mask 744. Corrected the fixture to assert zero for empty children and 744 for the live host value. Production code unchanged; failed scopes retained. Reader isolation passed 0.50s."
+  ],
+  "deployed_http": {
+    "result": "PASS",
+    "exact_query_results": 24,
+    "elapsed_seconds": 51.33,
+    "arms": [
+      {"profile": "duckdb", "elapsed_seconds": 12.45, "tenant": "prepared_host_1794441035027770732", "result": "PASS"},
+      {"profile": "trino", "elapsed_seconds": 38.88, "tenant": "prepared_host_1794441047479764630", "result": "PASS"}
+    ],
+    "permission_gate": "PASS 0.55s",
+    "checks": ["exact key-input masks on ordinary published root and live/empty child", "CRUD and exact aggregate/record/page answers", "concurrent replacement/read", "pinned raw replay after replacement/delete", "autonomous delete drain", "zero unreferenced artifact objects in completed scopes", "reader S3 mutations and Trino DML/DDL/procedure/control access denied"],
+    "timing_limit": "Whole fixture arms include ingestion/preparation/cleanup. These are not per-query timings or a matched speed comparison.",
+    "command": "PREPARED_HOST_TEST=1 /usr/local/bin/prepared-host.test -test.run '^TestPrepared(HostHTTP|ReaderIsolation)$' -test.v -test.count=1 -test.timeout=300s",
+    "image": "sha256:6999e7dc9820410689d0b9ad765a8962db1ca48532316911fc840401c0e1f14e",
+    "application_sha256": "4a697d8080f82c5d5e70fa4648c544c20c3525225ee9f8232732f0b6de9acd2e",
+    "http_fixture_sha256": "07418f6539039a0d90d7c69593d5b00b45b037317e840b3ec816828053b8e793",
+    "query_fixture_sha256": "cf1fb1f68bec9ba02f034e7b6f39a44065a33eb62ef24985b8a59103b3b31fc5",
+    "final_test_package": "go test ./internal/collectionhost -count=1 -timeout=90s: PASS 0.892s after HTTP assertion corrections"
+  },
+  "resources": "Existing local colima-json-capacity stack; unchanged app 3 CPUs/6 GiB and Trino coordinator plus two workers 1 CPU/2 GiB each. No AWS/LLM calls or resource increase. Test data and failed scopes retained.",
+  "next": "Qualify writer/reclaimer concurrency and protected-read boundaries, then replace broad audits with ordinary prunable execution and run the integrated acceptance protocol."
+}

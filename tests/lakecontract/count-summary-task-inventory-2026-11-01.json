@@ -1,0 +1,61 @@
+{
+  "gate": "P4.V automatic captured-Iceberg inventory feeding durable physical tasks and the bucket executor",
+  "status": "local_real_iceberg_inventory_execution_pass",
+  "scope": "Real local Lakekeeper, MinIO, PostgreSQL, Iceberg-v2 metadata/manifests/position deletes and DuckDB/Arrow execution. No hand-built input inventory in the integration test. This is not final field-statistics publication, multi-host throughput, large-manifest IO qualification or a live-model test.",
+  "implementation": {
+    "planner": "internal/lakerecords/count_summary_inventory.go",
+    "control": "internal/lakerecords/count_summary_inventory_store.go",
+    "shared_semantics": "schema_inventory.go now exposes the same physical inventory phase machine through a private reader interface; count jobs do not replace schema inventory heads or borrow raw-schema source identities.",
+    "tests": "internal/lakerecords/count_summary_inventory_test.go",
+    "activation": "Connected to durable scheduling and the concrete bucket executor in qualification. Application service activation remains gated on resource qualification, distributed reduction and bounded publication."
+  },
+  "integration_results": {
+    "generated_occurrence_rows_before_mutations": 128,
+    "data_files": 3,
+    "position_delete_files": 4,
+    "applicable_delete_links": 4,
+    "physical_tasks": 3,
+    "exact_memberships": 40,
+    "checkpoint_turns_before_final_seal_turn": 26,
+    "oracle": "All record/value occurrence sums agree with both an independent Go map and unchanged iceberg_scan of the captured snapshot.",
+    "mutations": "Two append commits, an occurrence-count update, and a record delete create the captured real Iceberg cut. A further delete changes the catalog head after the count build starts; the old protected cut remains readable and produces its original exact answer.",
+    "restart": "A fresh coordinator is constructed on every turn; cursor, file/delete descriptors, input bindings and roots reload from PostgreSQL.",
+    "faults": "Removing a sealed applicable delete link makes input binding fail. Skipping the first authoritative input is rejected by enrollment. Sealing before inventory exhaustion is rejected. Tasks remain unclaimable until the full inventory and every file's footer-derived task coverage are sealed."
+  },
+  "control_tests": {
+    "guards": "Missing manifest/data/link descriptors cannot pass phase exhaustion. Stale checkpoint CAS and canceled-planner writes reject. Explicit cancellation removes the build guard but preserves the planner's separate in-flight source use until its callback returns.",
+    "paging": "130 synthetic verified empty-file descriptors span two enrollment pages; coordinator recreation preserves their ordered root and a 128-of-130 partial seal rejects. This is a control-protocol test, not 130 real Iceberg files."
+  },
+  "validation": {
+    "initial_integration": "PASS: real Iceberg test 3.23s, package 4.072s.",
+    "combined_race": "PASS: inventory/omission checks, existing real-bucket subprocess-kill recovery and task fencing/source-use/heartbeat/lease-loss tests, package 21.254s. No race reports.",
+    "final_inventory_race": "PASS after avoiding engine opens for control-only unit sealing: real Iceberg test 3.38s, guard test 0.14s, package 5.497s.",
+    "paging_race": "PASS: 130-descriptor/two-page restart and partial-seal test 0.39s, guard test 0.13s, package 2.495s under -race.",
+    "root_suite": "go test ./... -count=1 -timeout=8m: PASS. Final focused tests additionally cover the control-only engine-open optimization and 130-descriptor paging test added while this suite ran.",
+    "vet": "go vet ./internal/lakerecords ./internal/collectionhost: PASS",
+    "docs": "node scripts/check-doc-links.mjs: PASS, 183 Markdown files, 3139 local destinations, zero broken paths. Evidence JSON parses.",
+    "platform_note": "Race builds emit the existing macOS LC_DYSYMTAB linker warning; tests complete successfully."
+  },
+  "repeat": {
+    "compose": "docker compose --env-file /dev/null -f tests/lakecontract/compose.count-summary-tasks.yaml --profile inventory up -d --wait --wait-timeout 45",
+    "ports": "Read ephemeral loopback ports with compose port control 5432, objects 9000 and catalog 8181.",
+    "environment": "COUNT_TASK_CONTROL_TEST=1; COUNT_TASK_MINIO_ENDPOINT=http://127.0.0.1:<objects-port>; COUNT_TASK_CATALOG_ENDPOINT=http://127.0.0.1:<catalog-port>; LAKE_POSTGRES_DSN=postgres://lake:count-task-local-test@127.0.0.1:<control-port>/lake_control?sslmode=disable; LAKE_EXTENSION_DIRECTORY=<signed DuckDB 1.5.5 extension cache>. Set COUNT_TASK_CATALOG_BOOTSTRAP=1 only on the first integration run of a fresh disposable catalog.",
+    "command": "go test -race ./internal/lakerecords -run '^TestCountSummary(AutomaticIcebergInventory|InventoryGuards|InventoryEnrollmentPages)$' -count=1 -v -timeout=90s",
+    "resources": "Disposable json-storage-count-task-test project on colima-json-qualification. PostgreSQL and MinIO are tmpfs-backed, 1 CPU/512 MiB each; Lakekeeper has 1 CPU/768 MiB. Private metadata engines use 128 MiB and one thread; existing task reducer remains 128 MiB/256 MiB spill/one thread. No AWS or paid-model resources used.",
+    "cached_images": "Used --pull never, COUNT_TASK_MINIO_IMAGE=minio/minio:RELEASE.2025-04-22T22-12-26Z and COUNT_TASK_POSTGRES_IMAGE=sha256:b7777bdf891c085d63413b4d000eacf43ccef926b2f014163aa49dbcb4acd4c6; Lakekeeper v0.14.0 digest remains pinned in compose.",
+    "extensions": {
+      "origin": "https://extensions.duckdb.org/v1.5.5/osx_arm64/",
+      "httpfs_sha256": "10514b4ef19f80bf4ec4bf90c124f5d34625f2606263b40ae8ec7979905bb779",
+      "iceberg_sha256": "b324a24c4c1941d8e11a8a79483ee76ab73e786ef647032f7de491398491228a",
+      "avro_sha256": "70d760068024347b7c766e822ba842a62e6cd01fcee11fc3d7d6439aad4574ae"
+    },
+    "cleanup": "Completed: compose --profile inventory down removed the four disposable test containers and project network. Tmpfs synthetic bucket/database contents were discarded and are not recoverable; fixtures regenerate them. Existing application containers/data were untouched. Temporary downloaded DuckDB extensions are retained for reuse."
+  },
+  "remaining": [
+    "Hard Arrow allocation bounds and oversized-unit subdivision/repacking",
+    "Streaming/reuse of immutable metadata: keyset pages bound Go materialization but may rescan Avro and grouped delete objects; shared occurrence snapshots currently repeat inventory across count builds",
+    "Indexed task-local position-delete handoff: current adapter accepts at most 32 selected delete descriptors and scans bounded selected delete files per task, rejecting rather than truncating oversized plans",
+    "Adaptive full-key ownership, distributed parent/value reductions and bounded verified-manifest publication",
+    "Proven-quiescence orphan cleanup, fixed-resource multi-host scaling and unchanged exact-answer gates"
+  ]
+}

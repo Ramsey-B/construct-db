@@ -1,0 +1,65 @@
+{
+  "gate": "P4.V large-collection mutation and readiness",
+  "protocol": "../large-mutation-protocol.json",
+  "previous": "../large-mutation-count-restart-2026-11-18/assessment.json",
+  "change": "For a pure addition to verified selective field coverage, replay queued record changes using the covered fields and stage just the added paths on the same pinned raw cut. Commit exact combined coverage after all stages complete.",
+  "postgresql": {
+    "result": "PASS",
+    "cases": [
+      "Legacy rebuild scheduling retains earlier coverage and newer pending changes.",
+      "Expansion waits for active native publication and keeps its frozen changes and field set while a later generation queues."
+    ],
+    "evidence": "control.log"
+  },
+  "native_http": {
+    "result": "PASS",
+    "fixture": "Six prior records followed by two ordinary HTTP writes that make an integer path eligible.",
+    "existing_field": "Eight exact occurrences with unique parent IDs. An unchanged row retains its prior raw snapshot origin.",
+    "added_field": "Eight exact occurrences with unique parent IDs. The group stages eight new occurrences and eight postings.",
+    "queries": {"pinned_sum": "21", "current_sum": "36"},
+    "elapsed_seconds": 17.69,
+    "publisher_peak_bytes": 94027776,
+    "oom_kills": 0,
+    "swap_bytes": 0,
+    "evidence": "native-final",
+    "previous_harness_error": "The first attempt stopped at shared PostgreSQL bootstrap DDL deadlock. The isolated retry temporarily paused the unrelated benchmark writer."
+  },
+  "go_suite": "go-suite.log",
+  "build_scope": "The receipted native and retained runs exercise the scoped writer. The Go suite also covers the later compatibility fallback for an added-field list larger than the existing job descriptor budget.",
+  "retained_load": {
+    "scope": "Older isolated 3,145,728-record fixture with intact pre-expansion coverage and one already acknowledged burst.",
+    "limits": "One CPU and 2 GiB publisher, one CPU and 1 GiB reader, 2 CPU and 512 MiB MinIO, all no swap. Existing disk guard and acceptance deadlines.",
+    "setup_seconds": 653.269,
+    "input_shape": "A retained schema build sealed and verified 420 units before permitting expansion. Typed preparation was also pending at startup.",
+    "field_behavior": "Checkpointed one added field without setting collection rebuild mode. Replayed the previous raw record changes before the scoped groups.",
+    "exact_pinned_answers": 91,
+    "pinned_p95_ms": 889,
+    "raw_mutation_result": "The next three operations remained unclaimed at the 15-second receipt deadline. An active maintenance attempt retained the raw publication fence.",
+    "current_query": "unrun",
+    "accounting_valid": true,
+    "oom_kills": 0,
+    "swap_bytes": 0,
+    "evidence": "retained"
+  },
+  "retained_enrollment_drain": {
+    "result": "PASS: generation 3 published and the existing exact population check succeeded.",
+    "protocol": "Restarted the same receipted candidate in the retained test Compose profile at unchanged resource caps. Issued zero new mutations, polled the existing field job checkpoint every five seconds, and bounded the drain to 480 seconds with the existing 512-MiB disk guard.",
+    "elapsed_seconds": 278,
+    "live_records_verified": 3145728,
+    "source_units": 67,
+    "added_fields": 1,
+    "output_bytes": 253306452,
+    "publisher_peak_bytes": 1697615872,
+    "oom_kills": 0,
+    "swap_bytes": 0,
+    "groups": [
+      {"records": 982096, "preparation_seconds": 81.816, "registration_seconds": 1.716, "output_bytes": 79064147},
+      {"records": 984594, "preparation_seconds": 80.979, "registration_seconds": 1.472, "output_bytes": 79353064},
+      {"records": 982268, "preparation_seconds": 83.589, "registration_seconds": 1.519, "output_bytes": 79064831},
+      {"records": 196770, "preparation_seconds": 18.089, "registration_seconds": 0.996, "output_bytes": 15824410}
+    ],
+    "comparison": "The first 1,966,690 records write 158.42 MB compared with 1.29 GB for the first 1,964,115 records of the previous full rebuild on another retained copy of the same corpus. Different retained layouts, work overlap and startup state limit the timing comparison.",
+    "raw_publication": "Three receipts remain pending without a batch. The active native compaction retains a separate-commit fence and has no result snapshot. See raw-write-fence.txt.",
+    "evidence": "enrollment-drain"
+  }
+}

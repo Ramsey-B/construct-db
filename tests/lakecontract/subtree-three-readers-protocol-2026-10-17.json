@@ -1,0 +1,15 @@
+{
+  "gate": "P3.S3 three-reader sustained qualification",
+  "baseline": "subtree-cache-2026-10-17.json",
+  "hypothesis": "Three independent DuckDB query engines can share the same app budget while publication/profiling stays at one worker set, preserving exact answers and backlog recovery",
+  "warehouse": "preflight_1792189264997283105",
+  "initial_records": 33140,
+  "final_records": 33200,
+  "workload": {"writes":60,"write_interval_ms":1000,"first_write_ms":100,"read_waves":15,"queries_per_wave":3,"first_wave_ms":1000,"wave_interval_ms":4000,"historical_reads":45,"fresh_process_current_reads":3,"schedule_lag_limit_ms":250,"admission_timeout_ms":2000,"query_timeout_ms":20000},
+  "oracles": ["same-snapshot count", "exact integer sum", "original JSON bytes", "four-collection compound-key joins and same-member array filters", "current full population after writes"],
+  "resources": {"vm_cpu":8,"vm_memory_gib":16,"app_cpu":6,"app_memory_bytes":2147483648,"reader_engines":3,"engine_memory_mb":256,"engine_threads":2,"publisher_profiler_sets":1,"minio_cpu":1,"minio_memory_bytes":536870912,"minio_explicit_memlimit":"320MiB","postgres_cpu":1,"postgres_memory_bytes":536870912,"catalog_cpu":1,"catalog_memory_bytes":805306368},
+  "acceptance": {"exact_reads":45,"published_writes":60,"fresh_current_exact":3,"max_publication_backlog":16,"max_publication_age_ms":15000,"max_schema_age_ms":30000,"max_drain_ms":15000,"wrong_answers":0,"timeouts":0,"app_cap_or_oom_events":0},
+  "measurement": "Capture service CPU/memory counters, cache work, schema phases, read p95/max and backlog; compare with retained one-reader evidence. No concurrent compiles/component tests during offered load.",
+  "stop_rule": "One offered-load arm. If it fails, preserve evidence and diagnose the failed phase before changing code; do not repeat unchanged load or increase memory/deadlines. Run the separate fresh-process current checks only if all sixty writes were published. No LLM calls. Restore original VM/service allocations afterward.",
+  "limits": "One host and one app cgroup, not independent-host scale-out or fresh live-model accuracy. Initial schema retrieval and snapshot establishment may rebind once on explicit409 conflict, never wait for profiling or retry unavailable/timeouts. No bucket cache clearing."
+}

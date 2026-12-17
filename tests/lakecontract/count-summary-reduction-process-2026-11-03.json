@@ -1,0 +1,123 @@
+{
+  "date": "2026-11-03",
+  "gate": "P4.V structural correction step 3: captured-Iceberg discovery through persistent frontier and bounded reduction processes",
+  "status": "local_integrated_membership_recovery_pass",
+  "scope": {
+    "authority": "Captured Iceberg v2 snapshot, standard Parquet and position deletes in disposable MinIO; Lakekeeper catalog and PostgreSQL control",
+    "inventory": "Automatic captured-snapshot discovery, not registered physical descriptors or manually enqueued reduction jobs",
+    "execution": "Local Linux cgroup-v2 children in a disposable container; no host mounts or application-container changes",
+    "service_activated": false,
+    "aws_or_model_calls": false,
+    "child_memory_bytes": 402653184,
+    "child_pids": 128,
+    "child_timeout_seconds": 20,
+    "child_concurrency": 1,
+    "duckdb_memory_mib": 128,
+    "duckdb_spill_mib": 256,
+    "duckdb_threads": 1,
+    "reduction_row_cap": 32,
+    "reduction_byte_cap": 1048576,
+    "request_bytes_max": 262144,
+    "response_bytes_max": 65536,
+    "scratch_limit": "Existing engine spill and per-work input/output bounds; not a total filesystem quota"
+  },
+  "implementation": {
+    "adapter": "internal/lakerecords/count_summary_reduce_process.go",
+    "protocol": "count-summary-reduction-process-v1",
+    "tests": ["internal/lakerecords/count_summary_reduce_process_test.go", "internal/lakerecords/count_summary_inventory_test.go"],
+    "parent": "Host-selected command, kernel-limited execution, strict receipt decode only after successful exit and empty cgroup, live-attempt-fenced database completion",
+    "child": "Bucket executor receives immutable bounded lease; no PostgreSQL credentials in the integrated test child environment",
+    "budget": "Typed receipt-free rejection maps to ErrQueryBudget so the existing durable frontier subdivides automatically",
+    "source_lifetime": "Worker retains independent source use through child exit/reaping; ordinary release still rejects before final publication"
+  },
+  "fixture": {
+    "data_files": 3,
+    "delete_files": 4,
+    "delete_links": 4,
+    "inventory_turns": 32,
+    "map_tasks": 9,
+    "exact_memberships": 40,
+    "mutations": "Updates create replacement occurrences and position deletes; explicit record deletion; newer catalog head after capture",
+    "oracle": "Independent expected parent/value occurrence map, also checked against iceberg_scan at the captured snapshot before final reduction",
+    "navigation": "Inventory and frontier coordinators recreated on every turn; frontier seed pages vary from one to three",
+    "coverage": "Paged final references cover the entire nine-task interval; sibling prefix folding proves root coverage; duplicate final memberships reject"
+  },
+  "first_nonrace_run": {
+    "test": "TestCountSummaryReductionIcebergProcess",
+    "seconds": 4.47,
+    "package_seconds": 4.499,
+    "frontier_turns": 102,
+    "reduction_worker_attempts": 18,
+    "budget_subdivisions": 2,
+    "final_ranges": 2,
+    "exact_memberships": 40,
+    "healthy_reduction_cgroup_peak_bytes": 16625664,
+    "map_oom_peak_bytes": 402653184,
+    "reduction_oom_peak_bytes": 402653184,
+    "map_oom_kills": 2,
+    "reduction_oom_kills": 2,
+    "map_retries": 1,
+    "reduction_retries": 1
+  },
+  "linux_race_runs": [
+    {
+      "seconds": 42.16,
+      "frontier_turns": 141,
+      "reduction_worker_attempts": 24,
+      "budget_subdivisions": 3,
+      "final_ranges": 3,
+      "exact_memberships": 40,
+      "healthy_reduction_cgroup_peak_bytes": 141205504,
+      "map_retries": 1,
+      "reduction_retries": 1,
+      "oom_peak_bytes_each": 402653184
+    },
+    {
+      "seconds": 44.92,
+      "frontier_turns": 150,
+      "reduction_worker_attempts": 26,
+      "budget_subdivisions": 4,
+      "final_ranges": 4,
+      "exact_memberships": 40,
+      "healthy_reduction_cgroup_peak_bytes": 122204160,
+      "map_retries": 1,
+      "reduction_retries": 1,
+      "oom_peak_bytes_each": 402653184
+    }
+  ],
+  "faults_and_guards": [
+    "Actual verified map upload precedes injected OOM; no task receipt accepted; fresh bounded worker retries exactly once",
+    "Actual verified reduction upload and emitted response precede injected OOM; parent discards all process output",
+    "Running reduction holds an extra source use; premature abandonment and partial-result pagination reject",
+    "After OOM the independent execution use is gone, orphan manifest exists, job is pending without a receipt, and late completion rejects",
+    "Only the fixture retry timer is advanced; source identity, lease/attempt checks, resource bounds and exact oracle are unchanged",
+    "Malformed, trailing, unknown-field, oversized or wrong-version requests/responses reject; altered attempt/build/source/job and incomplete split receipts reject",
+    "Budget rejection cannot carry a usable receipt even if the executor returns partial results"
+  ],
+  "validation": {
+    "linux_nonrace": "PASS; full automatic Iceberg-to-membership path",
+    "macos_protocol_race": "PASS, 1.986s; native linker LC_DYSYMTAB warning, no race finding",
+    "linux_process_boundary_race": "PASS, 6.297s: healthy execution after OOM, nonzero exit, output overflow, descendant rejection/cleanup and deadline cancellation; no race findings",
+    "repository": "PASS: go test ./... with loopback permission; lakerecords 56.944s",
+    "vet_and_format": "PASS: go vet ./internal/lakerecords; gofmt -l empty for the three touched Go files",
+    "linux_race": "PASS, 88.163s total for two integrated runs plus protocol tests; no race findings. Cgroup peaks are kernel-accounted memory, not whole-machine RSS or a throughput comparison."
+  },
+  "reproduction": {
+    "fixture": "tests/lakecontract/compose.count-summary-tasks.yaml with inventory profile, disposable PostgreSQL/MinIO/Lakekeeper; use cached image overrides where needed",
+    "linux_container": "Cached json-storage-lake-preflight-preflight image; private cgroup namespace, no host mounts, 4-GiB container ceiling and two CPUs. Test-only privilege delegates a private subtree with count-task-cgroup-entrypoint.sh, not a production deployment prescription.",
+    "environment": "COUNT_TASK_CGROUP_TEST=/sys/fs/cgroup/tasks COUNT_TASK_CONTROL_TEST=1 COUNT_TASK_MINIO_ENDPOINT=http://objects:9000 COUNT_TASK_CATALOG_ENDPOINT=http://catalog:8181 LAKE_POSTGRES_DSN=<disposable control DSN> LAKE_EXTENSION_DIRECTORY=/opt/duckdb/extensions GOPROXY=off",
+    "bootstrap": "COUNT_TASK_CATALOG_BOOTSTRAP=1 only for the first fresh-catalog run; zero for subsequent repetitions",
+    "race_command": "go test -race ./internal/lakerecords -run '^TestCountSummaryReduction(ProcessProtocol|IcebergProcess)$' -count=2 -timeout=180s -v"
+  },
+  "setup_failures": [
+    "Cached Linux image initially lacked the current AWS SDK archive. Copied the existing local Go dependency cache and current source into the disposable container, with GOPROXY=off; no application change or network dependency download.",
+    "Initial source-copy command nested internal beneath an existing internal directory; corrected the fixture copy destination before any integrated test ran.",
+    "First sandboxed repository run denied loopback test listeners; reran with loopback permission and all packages passed."
+  ],
+  "remaining": [
+    "Distributed value/parent regroupings and exact field statistics from paged membership ranges",
+    "Bounded final generation publication, source release and attempt-object reclamation",
+    "Coordinator throughput, total scratch accounting and added-worker/data capacity qualification",
+    "Service activation and full volume supported-answer/real-model accuracy gates"
+  ]
+}

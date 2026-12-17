@@ -1,0 +1,59 @@
+{
+  "date": "2026-10-12",
+  "scope": "Exact comparison of supplied compound relationship hypotheses; not autonomous discovery or live-model accuracy",
+  "implementation": {
+    "endpoint": "POST /v2/collections/{collection}/relationships/refine",
+    "policy": "compound_refinement_v1",
+    "extensions_max": 8,
+    "tuple_components_max": 4,
+    "validations_max": 9,
+    "new_services": 0,
+    "approval_writes": false,
+    "provider_calls": 0,
+    "source_vector_must_match": true,
+    "partial_success_on_failure": false,
+    "array_improvement": "not claimed without baseline-membership inclusion proof"
+  },
+  "hashes_sha256": {
+    "internal/schemacatalog/relationship_refinement.go": "5665951407d3e80c9b79e22200bd45ab503d89604a054765be26c3f186f875e4",
+    "internal/collectionapi/relationship_refinement.go": "84ffc9edfe2501acebf089014bdffaa128b9d768bf575754a3f6d9a7ceb5770e",
+    "tests/lakecontract/relationship_refinement_test.go": "44ed5de701e054c3238bd793145c6622a169f37290e92428d92e6cc4bbff4866"
+  },
+  "fixture": {
+    "collections": ["shipments", "orders"],
+    "records_per_collection": 32,
+    "baseline": ["number"],
+    "extensions": [["account"], ["account", "region"], ["state"], ["decoy"], ["sparse"]],
+    "oracle": "Independent full-tree JSON tuple grouping/counts; no profiler, SQL, compiler or semantic IDs",
+    "expected_max_matching_fanout": [4, 2, 1],
+    "expected_approved_three_component_query": {"record_count": 8, "sum": "36", "raw_bytes_preserved": true},
+    "guards": ["constant-field no gain", "matching marginals but disjoint tuples", "missing and null components", "same-source comparisons", "no automatic approval", "restart", "delete forces fresh generation", "cross-tenant isolation"]
+  },
+  "bucket_command": "docker --context colima-json-qualification exec -w /src/tests/lakecontract -e LAKE_INTEGRATION=1 -e LAKE_EXTENSION_DIRECTORY=/opt/duckdb/extensions -e GOMAXPROCS=2 lake-maintenance-handoff /tmp/lake-questions-test -test.run '^TestLakeRelationshipRefinement$' -test.v -test.count=2 -test.timeout=180s",
+  "initial_bucket_runs": [
+    {"pass": true, "raw_seconds": 3.66, "projected_seconds": 3.96},
+    {"pass": true, "raw_seconds": 3.18, "projected_seconds": 3.96}
+  ],
+  "final_bucket_runs_after_cancellation_guard": [
+    {"pass": true, "raw_seconds": 3.36, "projected_seconds": 3.79, "warehouses": ["preflight_1791840503757140898", "preflight_1791840507111102654"]},
+    {"pass": true, "raw_seconds": 3.10, "projected_seconds": 3.93, "warehouses": ["preflight_1791840510898496621", "preflight_1791840513992821937"]}
+  ],
+  "regressions": {
+    "TestLakeJoinTree": {"pass": true, "seconds": 6.99, "raw_and_projected": true},
+    "TestLakeQuestions": {"pass": true, "seconds": 3.58, "scripted_not_live_model": true},
+    "TestLakeRelationshipValidation": {"pass": true, "seconds": 3.86},
+    "TestLakeRelationshipValidationProjected": {"pass": true, "seconds": 3.96},
+    "final_full_root_race": "PASS; opt-in integration tests separately run above",
+    "affected_go_vet": "PASS",
+    "openapi_local_references": 123
+  },
+  "retained_environment_failure": "Initial non-escalated package test hit sandbox denial binding a loopback httptest listener; allowed full race run passed. No semantic test failures observed.",
+  "runtime": "Existing local Compose MinIO/catalog/PostgreSQL and Go race test runner. Current-source HTTP hosts in tests; standalone service image not rebuilt. Test volumes retained.",
+  "remaining": [
+    "Bounded metadata-based generation of compound hypotheses, including low-cardinality scope components",
+    "Budgeted autonomous scheduling; no global all-field combination search",
+    "Array baseline-membership inclusion proof for refinement qualification",
+    "Held-out live-model compound-query accuracy and scalable metadata navigation",
+    "Large-data validation cost; up to nine cache-miss scans are bounded work, not a scale qualification"
+  ]
+}

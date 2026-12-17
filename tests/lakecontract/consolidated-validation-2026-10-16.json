@@ -1,0 +1,87 @@
+{
+  "gate": "P3.S3 consolidated physical-layout validation",
+  "status": "JSON syntax/type validation corrected; separate high-entropy native Parquet decoder boundary remains open",
+  "protocol": "consolidated-validation-protocol-2026-10-16.json",
+  "implementation": [
+    "lake_json_valid scans original UTF-8 JSON per record; no vector-wide JSON tree. Syntax matches the existing Go public-write validator.",
+    "lake_query_contract checks original referenced paths and every nested array member before filtering or disposable query projection. Missing/null, literal object-only paths and exact signed-int64 spelling/range remain intact.",
+    "One thread-safe immutable contract cache per engine; no new service, dependency, corpus embedding, snapshot recapture or inference wait.",
+    "Removed old vector-wide subtree-extraction/correlated SQL type-contract helpers. Integrity/coverage failures retain precedence over schema-refresh eligibility.",
+    "Go allocations are outside DuckDB allocator accounting; the unchanged 2GiB enclosing container remains the hard memory boundary."
+  ],
+  "component": {
+    "test": "TestQueryConsolidatedValidation",
+    "log": "consolidated-validation-component-2026-10-16.log",
+    "layout": "2048 records with distinct repeated-MD5 64KiB payloads inside referenced arrays; one local Parquet file/row group; compressible payload, not high-entropy bucket evidence",
+    "seed": "1GB engine creates fixture, then closes before opening a fresh256MB reader;2threads throughout",
+    "results": [
+      {"mode":"count","oracle":2048,"exact":true,"elapsed_ms":6453},
+      {"mode":"sum","oracle":"18446744073709553664","exact":true,"elapsed_ms":6361},
+      {"mode":"records","oracle":"original bytes for record0","exact":true,"elapsed_ms":5055}
+    ],
+    "negative_controls": ["nonmatching type drift rejects with ErrQuerySchemaChanged","nonmatching malformed JSON with matching content hash rejects with ErrQueryCoverage"],
+    "process_peak_rss_kib": 628228,
+    "rss_scope": "Linux VmHWM for entire test process INCLUDING fixture generation, Go and native allocations;not query-only peak or DuckDB allocator usage",
+    "timing_scope": "Component diagnostic,not latency distribution;test-binary compilation briefly shared the container during this confirmation"
+  },
+  "baseline": {
+    "log":"consolidated-validation-baseline-2026-10-16.log",
+    "native_json_valid_alone":"OOM35ms requesting16MiB at239.9/244.1MiB",
+    "profile_only":"pass2ms",
+    "integrity":"pass428ms",
+    "syntax_profile_stage":"OOM43ms"
+  },
+  "intermediate": {
+    "log":"consolidated-validation-syntax-only-2026-10-16.log",
+    "syntax_profile_stage":"pass349ms",
+    "coverage_stage":"pass27ms",
+    "type_stage":"OOM53ms",
+    "decision":"Replace original-document type checks with per-record contract traversal;do not weaken or move validation after filters"
+  },
+  "bucket_semantics": {
+    "log":"consolidated-validation-regressions-2026-10-16.log",
+    "passed":14,
+    "suites":["TestLakeArrayRelationships","TestLakeArrayRelationshipsProjected","TestLakeNestedRootArrays","TestLakeQueryFailureAndRootArray","TestLakeQueryFieldCoverage","TestLakeQueryCoverageEvidence","TestLakeQueryShapes","TestLakeJoinTree","TestLakeRecordPages","TestLakeRelationshipValidation","TestLakeRelationshipValidationProjected","TestLakeProjectionSchemaFallback","TestLakePublishedSchemaNonblocking","TestLakePublishedSchemaProjectedNonblocking"],
+    "scope":"Integrated MinIO/Iceberg semantics;normal-sized fixtures,not a pass of the consolidated high-entropy fixture"
+  },
+  "high_entropy_bucket_failure": {
+    "log":"consolidated-validation-bucket-initial-2026-10-16.log",
+    "warehouse":"preflight_1792170306321284330",
+    "rows":2048,
+    "files":1,
+    "row_groups":1,
+    "raw_column_compressed_bytes":101121338,
+    "raw_column_uncompressed_bytes":134606074,
+    "raw_column_encodings":"PLAIN, PLAIN",
+    "seed":"Direct synthetic single INSERT,not the public bounded publication API;seed engine closed before reader",
+    "reader":"256MB/2threads;2CPU/2GiB container;normal protected QueryReader",
+    "outcome":"Count fails source integrity check0 requesting128MiB at226.3/244.1MiB held;sum/raw not attempted;no wrong answer accepted",
+    "read_only_controls":[
+      {"cache":true,"prefetch":true,"expression":"sum(octet_length(raw_bytes))","elapsed_ms":204,"outcome":"OOM requesting128MiB at225.6/244.1MiB"},
+      {"cache":true,"prefetch":true,"expression":"content_hash versus sha256(raw_bytes)","elapsed_ms":181,"outcome":"OOM requesting128MiB at225.9/244.1MiB"},
+      {"cache":false,"prefetch":true,"expression":"sum(octet_length(raw_bytes))","elapsed_ms":210,"outcome":"OOM requesting128MiB at225.6/244.1MiB"},
+      {"cache":false,"prefetch":true,"expression":"content_hash versus sha256(raw_bytes)","elapsed_ms":220,"outcome":"OOM requesting128MiB at225.9/244.1MiB"},
+      {"cache":false,"prefetch":false,"expression":"sum(octet_length(raw_bytes))","elapsed_ms":5,"outcome":"OOM requesting128MiB at130.0/244.1MiB"},
+      {"cache":false,"prefetch":false,"expression":"content_hash versus sha256(raw_bytes)","elapsed_ms":6,"outcome":"OOM requesting128MiB at130.3/244.1MiB"}
+    ],
+    "conclusion":"Native physical decoding/buffering fails without JSON or hashing;cache/prefetch changes do not clear it. Stop unchanged trials. No production cache setting or memory limit changed."
+  },
+  "validation": {
+    "normal":"go test ./internal/lakerecords -count=1 PASS27.188s",
+    "race":"go test -race ./internal/lakerecords -count=1 PASS319.634s;before final stricter integer-spelling guard",
+    "contract_components":"go test ./tests/lakecontract -count=1 PASS0.685s",
+    "vet":"go vet ./internal/lakerecords ./tests/lakecontract PASS",
+    "final_guard":"Focused integer-spelling/plan-isolation/syntax/31-contract tests PASS0.676s;final focused race PASS1.655s;final bucket TestLakeProjectionSchemaFallback PASS9.42s in warehouse preflight_1792170770729435530. macOS race linker warning LC_DYSYMTAB did not fail tests.",
+    "live_model_calls":0
+  },
+  "next": [
+    "Freeze a byte-aware page/row-group read-unit policy,verify actual publisher/maintenance writer behavior,and compare the same independent oracles on bounded publication and consolidated output. Keep overall files large if practical without oversized internal read units.",
+    "Retain the failed bucket fixture;do not raise reader memory,reduce the record population,disable validation,or silently claim this physical-layout gate passed.",
+    "Then resume physical-volume/concurrent-load qualification and the existing cold-scan amplification work. No Aurora implementation or new live-model accuracy claim."
+  ],
+  "research": [
+    "https://duckdb.org/docs/stable/configuration/overview",
+    "https://duckdb.org/docs/stable/data/parquet/overview"
+  ],
+  "cleanup":"Four qualification containers restored to stopped state and verified exited;all synthetic data, failed fixtures, credentials and earlier evidence preserved. No model calls, data deletions or production cache-setting changes."
+}

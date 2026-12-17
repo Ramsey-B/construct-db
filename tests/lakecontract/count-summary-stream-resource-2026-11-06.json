@@ -1,0 +1,83 @@
+{
+  "date": "2026-11-06",
+  "gate": "P4.V bounded stream execution deadline and engine spill-resource routing",
+  "status": "targeted local component and real bucket/control gates PASS; production factory unchanged",
+  "aws_calls": 0,
+  "model_calls": 0,
+  "implementation": {
+    "execution_timeout_seconds": 15,
+    "split_planning_timeout_seconds": 3,
+    "receipt_verification_timeout_seconds": 2,
+    "policy": "execution/split values are host-owned defaults and maxima; smaller host values allowed; earlier parent deadlines/cancellation always win",
+    "quiescence": "executor returns before split planning starts; split planning uses a new bounded child of the still-live outer context; late execution success is not accepted",
+    "classification": "own execution deadline plus interrupted/late-success outcome is a resource signal; caller/lease cancellation, transport deadline, IO and evidence failures do not trigger splitting",
+    "engine": "typed DuckDB ErrorTypeOutOfMemory from stream aggregation routes to existing ErrQueryBudget split handling; causes retained; no message-text classification; v1/window executor unchanged",
+    "scope": "cooperative Go/engine contexts, not OS-level hard containment; existing durable split, source-use, output ownership and readiness semantics unchanged",
+    "single_window": "existing explicit parked failure retained; no row-level refinement and no partial result",
+    "production_factory_enabled": false
+  },
+  "component": {
+    "deadline_cases": ["own execution deadline", "late success after expiration", "late evidence failure", "late IO failure", "parent cancellation", "parent deadline", "transport timeout without local expiry", "split planning timeout with late result", "single-window resource signal"],
+    "classification_cases": "typed engine memory/spill accepted; typed IO/interrupt/invalid-input/internal and matching error text alone not accepted; canceled context does not reclassify engine error",
+    "real_spill": {
+      "rows": 500000,
+      "engine_memory_mib": 32,
+      "engine_spill_mib": 1,
+      "deadline_seconds": 15,
+      "seconds": 0.07,
+      "result": "actual DuckDB sort exceeded max_temp_directory_size; typed OutOfMemory mapped to resource rejection",
+      "scope": "small engine limits deliberately force failure; not a production configuration or performance recommendation"
+    }
+  },
+  "bucket_control": {
+    "deadline_seconds": 0.72,
+    "spill_seconds": 0.70,
+    "physical_rows_per_case": 65536,
+    "original_units_per_case": 4,
+    "completed_leaf_results_per_case": 5,
+    "exact_record_memberships_per_case": 64,
+    "occurrences_per_record": 1024,
+    "concurrent_hosts": 2,
+    "checks": ["actual source-derived child geometry", "atomic rollback after second child insert collision", "expired/stale attempt rejected", "lost split acknowledgment replay after fresh Admission", "source-use retention", "exact leaf outputs", "no parent receipt", "unfinished leaves prevent readiness"],
+    "fault_scope": "deadline uses a deliberately waiting executor and 5 ms host timeout; spill injects a typed engine outcome through the executor port. Real engine spill is separately exercised above. Source replanning, child execution, object verification and control transactions use real MinIO/PostgreSQL. No OS process kill is claimed."
+  },
+  "regressions": {
+    "staging": "PASS 4.30 seconds; three splits/four leaves, 4096 exact memberships, 65536 physical/62084 live rows; duplicate occurrences, hot key, deletes and foreign scope retained",
+    "output": "PASS 5.50 seconds; one split/two leaves, 62084 exact memberships and live rows, 65536 physical rows",
+    "receipt_verification": "PASS checksum, source/task/attempt/path/count rejection and valid empty/nonempty output checks",
+    "single_window_park": "PASS 0.44 seconds: durable reason, no receipt, no reclaim, no readiness",
+    "go_packages": "go test ./internal/lakerecords ./internal/countworker ./internal/taskprocess -count=1: PASS 81.391 / 1.726 / 0.158 seconds before the final guard excluding late IO/evidence errors from deadline classification",
+    "final_focused": "final guard and all nine deadline cases pass locally and in Compose; all selected bucket/control tests pass within the predeclared 60-second timeout",
+    "final_race": "go test -race ./internal/lakerecords -run '^TestCountSummaryStream(ResourceDeadline|EngineResourceClassification|RealSpillLimit|SplitErrorRouting)$' -count=1: PASS 2.087 seconds",
+    "vet": "go vet ./internal/lakerecords: PASS on final code",
+    "prior_combined_timeout": "previous 90-second combined-suite failure retained in count-summary-stream-split-2026-11-06.json; not rerun, repaired or replaced by this focused gate"
+  },
+  "environment": {
+    "worker_image": "sha256:4aa0c0ef8d635699ca41ba347351ba5dc9db905eab54011d399759ec9557714d",
+    "worker_image_config": "sha256:7db11f193f2cc536c2bc8714bdf4ea4ca4fafd4515f2f670db0ec47a1beaffd3",
+    "worker_cpus": 2,
+    "worker_memory_bytes": 536870912,
+    "swap_enabled": false,
+    "normal_engine_memory_mib": 128,
+    "normal_engine_spill_mib": 256,
+    "peak_at_output_fixture_checkpoint_bytes": 157761536,
+    "peak_scope": "cumulative cgroup peak at this checkpoint, not final suite peak or scale-out measurement",
+    "focused_suite_exit_code": 0,
+    "storage": "isolated local disk-backed MinIO/PostgreSQL/worker volumes; no application/model credentials",
+    "services_after_test": "stopped; volumes preserved"
+  },
+  "reproduce": [
+    "GOCACHE=/tmp/json-storage-go-cache go test ./internal/lakerecords -run '^TestCountSummaryStream(ResourceDeadline|EngineResourceClassification|RealSpillLimit)$' -count=1 -v",
+    "docker --context colima-json-capacity build --network=none -f tests/lakecontract/Dockerfile.count-runtime-test --build-arg COUNT_RUNTIME_IMAGE=count-empty-map:local -t count-stream-control-test:local .",
+    "COUNT_TASK_MINIO_IMAGE=minio/minio:RELEASE.2025-04-22T22-12-26Z COUNT_TASK_POSTGRES_IMAGE=count-capacity-postgres:local docker --context colima-json-capacity compose -f tests/lakecontract/compose.count-summary-stream.yaml up -d --pull never --wait catalog",
+    "docker --context colima-json-capacity compose -f tests/lakecontract/compose.count-summary-stream.yaml run --rm --no-deps --pull never worker -test.run='^TestCountSummaryStream(ResourceControl|ResourceDeadline|EngineResourceClassification|RealSpillLimit|SplitErrorRouting|BlockedWindow|BucketExecution|OutputBucketSplit|ReceiptVerification)$' -test.v -test.timeout=60s"
+  ],
+  "source_sha256": {
+    "internal/lakerecords/count_summary_stream_host.go": "ea6a25dbd4b059b0dd401d549ae3c27c60451a15be94698593d862478ec12259",
+    "internal/lakerecords/count_summary_stream_resource.go": "adacca28c8acf5a2643917282702c35dd2f10f613b9edb6e1f72897dceb95c3d",
+    "internal/lakerecords/count_summary_task_executor.go": "2e88e24ae493b5c21c3fd4ff17b34c223c81b64e66e387e1322623d808a5ee28",
+    "internal/lakerecords/count_summary_stream_resource_test.go": "6bbe2ca57cb599779c7648e77b4d4367f8f9cdb32fa42b4c3be1177e3e612e1c",
+    "internal/lakerecords/count_summary_stream_store_test.go": "ccab7b76958c55533a4ab829e4260809f2f91cfbce2f112ae9c0f3fbfae26cf9"
+  },
+  "remaining": ["single-window refinement", "process-isolated streaming execution", "leaf-aware stream reduction and complete-generation publication", "comparative 1/2/4-worker and proportional-data/resource ladder with concurrent ingestion and unchanged question accuracy"]
+}

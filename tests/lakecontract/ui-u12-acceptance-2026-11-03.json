@@ -1,0 +1,83 @@
+{
+  "schema": "constructdb-ui-u12-acceptance-v1",
+  "date": "2026-11-03",
+  "completed_at_utc": "2026-11-04T06:49:29Z",
+  "result": "pass",
+  "gate": "U12 tenant-local dashboard, skill and chat sharing with private point-in-time chat forks",
+  "implementation": {
+    "identity": "tenant_id and user_id come only from the authenticated bearer mapping; request bodies cannot select either identity",
+    "grants": {
+      "artifact_types": ["dashboard", "skill", "chat"],
+      "principal_types": ["tenant", "group", "user"],
+      "roles": ["viewer", "editor"],
+      "owner_is_separate": true
+    },
+    "shared_chat": "all non-owner access is read-only; Continue copies the readable transcript, in-chat widgets and readable skill attachments into a new private reader-owned thread with origin_thread_id",
+    "concurrency": "dashboard and skill editors retain revision CAS; grant replacement is owner-only and atomic"
+  },
+  "checks": {
+    "go": {
+      "packages": "./...",
+      "result": "pass"
+    },
+    "frontend": {
+      "vitest": {
+        "tests": 29,
+        "failed": 0
+      },
+      "eslint": "pass with zero warnings",
+      "production_build": "pass",
+      "mocked_playwright": {
+        "total": 74,
+        "passed": 41,
+        "failed": 0,
+        "profile_or_live_only_skipped": 33
+      },
+      "sharing_flows": [
+        "owner grant replacement",
+        "inherited group access shown read-only",
+        "shared chat read-only state",
+        "Continue creates an owned fork",
+        "desktop",
+        "390px mobile"
+      ]
+    },
+    "live": {
+      "fixture_baseline": "U1 catalog acceptance passed for all 12 frozen collections",
+      "dashboard_viewer": {
+        "access_role": "viewer",
+        "can_edit": false,
+        "exact_endpoint_count": 4,
+        "mutation_status": 403
+      },
+      "dashboard_editor": {
+        "access_role": "editor",
+        "can_edit": true,
+        "delete_status": 204
+      },
+      "shared_chat": {
+        "turn_status": 403,
+        "fork_owner": "u12-user-b",
+        "origin_preserved": true,
+        "messages_and_widgets_match_at_fork": true,
+        "later_owner_messages_isolated": true
+      },
+      "private_skill": {
+        "owner": "u12-user-c",
+        "reader": "u12-user-b",
+        "read_status": 404
+      },
+      "single_user_local_profile_retained": true
+    }
+  },
+  "controls": [
+    "The local qualification profile configures distinct fixed bearer credentials at both the UI and fixed-tenant collection hosts; production identity remains a verified IdP boundary.",
+    "Unauthorized private artifacts return 404, while a known read-only shared artifact returns 403 for mutation.",
+    "A fork is a transactionally copied snapshot, not a live linkage; later source messages cannot propagate.",
+    "Dashboard viewers execute the retained exact query binding through the ordinary ConstructDB v2 path; no cached or model-authored count is substituted."
+  ],
+  "limits": [
+    "This is a synthetic three-user functional qualification, not a production OIDC deployment or hosted-model accuracy claim.",
+    "The inherited group row is covered in desktop and 390px browser flows; the live three-user flow uses direct user grants."
+  ]
+}

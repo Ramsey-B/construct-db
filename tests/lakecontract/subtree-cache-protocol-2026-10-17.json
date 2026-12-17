@@ -1,0 +1,10 @@
+{
+  "gate": "P3.S3 sustained schema drain",
+  "hypothesis": "128-entry FIFO churns on more than 700 small immutable manifest pages despite an almost empty 8 MiB payload budget",
+  "diagnostic": "Two sequential sweeps of 768 immutable 256-byte pages through actual PostgreSQL cache; separate from bucket-backed qualification",
+  "change_if_confirmed": "Retain the 8 MiB payload ceiling and 64 KiB page admission limit; bound small-row count independently at 4096; no reader barrier or deadline/resource increase",
+  "regressions": ["checksum corruption", "byte and row eviction", "cold adapter restart", "current manifest membership and deletes", "tenant scope", "oversized cache bypass"],
+  "load": {"warehouse": "preflight_1792189264997283105", "initial_records": 33080, "final_records": 33140, "writes": 60, "historical_reads": 45, "current_reads": 3, "schema_age_seconds": 30, "drain_seconds": 15, "app_cpu": 6, "app_memory_bytes": 2147483648},
+  "stop_rule": "One changed-code offered-load run; retain failures and attribute phases. No unchanged repeat or added-reader arm unless this gate passes. No live model calls. Restore runtime allocations/services afterward.",
+  "setup_amendment_before_any_offered_traffic": "First setup failed on generation conflict, corrected with the current-query single-409 rebind. Second setup and one instrumented read failed in projection probe at the unchanged 20s deadline. Pinned MinIO source confirms its startup SetMemoryLimit overrides the environment-only target. Pass --memlimit 320MiB explicitly, retaining the same 512MiB cgroup/CPU/data. Restart only this container on the same named volume; then the still-unrun offered workload and three fresh checks. Preserve setup failures and restart/OOM diagnostic confound."
+}

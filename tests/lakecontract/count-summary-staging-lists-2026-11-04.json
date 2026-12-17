@@ -1,0 +1,67 @@
+{
+  "date": "2026-11-04",
+  "gate": "P4.V structural correction step 3: superseded manifest-list retention during unpublished generation construction",
+  "status": "pass_component_and_native_exact_read_lifecycle",
+  "scope": "Disposable local PostgreSQL/MinIO/Lakekeeper, real Parquet exports and native Iceberg registration, DuckDB exact reads, race-enabled Linux test coordinator. No AWS/model use or service-default activation.",
+  "implementation": {
+    "port": "CountSummaryStagingMetadataCleaner.Native; durable StagingManifestRetention opt-in before the first snapshot",
+    "protection": "Union of all snapshots in the current metadata document and its at-most-two directly retained documents; bounded exact-version reads with ownership/UUID/reference validation. Never interpret just the current snapshot as the complete protected set.",
+    "authority": "Dropped list reference plus existing exact pre-PUT native intent and matching upload token; freeze immutable store/version/ETag/size in the existing native journal before DELETE. Unknown replies replay the binding; abandonment preserves it for retirement.",
+    "bounds": "Three documents, each capped at 4 MiB compressed and expanded and 16 snapshots; at most 48 protected and 48 pending basenames in each of two fixed-size control rows. List-enabled row ceiling 64 KiB, metadata-only 32 KiB. No directory listing, manifest traversal, source-vector reread or additional per-commit cleanup journal.",
+    "non_targets": "Current/referenced lists, manifests, accepted Parquet, unregistered/colliding uploads and all serving/pinned generations. The existing native ownership journal still grows and needs its separate retention gate."
+  },
+  "component": {
+    "command": "COUNT_TASK_CONTROL_TEST=1 LAKE_POSTGRES_DSN=<disposable PG> GOCACHE=/tmp/json-storage-go-cache go test -race ./internal/lakerecords -run '^TestCountStaging' -count=2 -v",
+    "result": "PASS",
+    "package_seconds": 8.723,
+    "arms": [
+      {"exports": 17, "retained_required_lists": 3, "retained_injected_replacements": 1, "list_delete_attempts_including_lost_reply": 8, "control_rows": 2, "max_control_row_bytes": 909, "directory_lists": 0, "repeat_seconds": [0.93, 0.94]},
+      {"exports": 33, "retained_required_lists": 3, "retained_injected_replacements": 1, "list_delete_attempts_including_lost_reply": 16, "control_rows": 2, "max_control_row_bytes": 913, "directory_lists": 0, "repeat_seconds": [1.65, 1.63]}
+    ],
+    "checks": "Every-turn retained metadata and all its snapshot-list references; restarted coordinator/cleaner every turn; metadata and list lost DELETE recovery; newer replacement preserved; native ownership collision/unregistered reference protected; no manifest/Parquet deletion; disabled required port rejected; malformed/foreign/oversized-history and missing retained documents reject.",
+    "limits": "Existing 45-second fixture context, one PostgreSQL connection in lifecycle tests. Native-catalog-only test skipped here because its catalog environment was intentionally absent; native pipeline qualified separately below."
+  },
+  "native": {
+    "test": "TestCountSummaryGenerationStagingListsIcebergProcess",
+    "result": "PASS",
+    "seconds": 164.52,
+    "build": "Offline rebuilt pinned registrar; go test -race -c from current code in disposable Linux worker. Compilation excluded from fixture timing.",
+    "command": "COUNT_TASK_CONTROL_TEST=1 COUNT_TASK_CGROUP_TEST=/sys/fs/cgroup/tasks COUNT_TASK_REGISTER_BINARY=/tmp/count-generation-registrar COUNT_TASK_MINIO_ENDPOINT=http://objects:9000 COUNT_TASK_CATALOG_ENDPOINT=http://catalog:8181 LAKE_POSTGRES_DSN=<disposable PG> LAKE_EXTENSION_DIRECTORY=/opt/duckdb/extensions /tmp/count-list-retention.test -test.run '^TestCountSummaryGenerationStagingListsIcebergProcess$' -test.count=1 -test.v -test.timeout=6m",
+    "limits": "Unchanged two-CPU/4-GiB disposable worker; private child cgroups with 384 MiB/no swap/128 pids, 30-second registrar deadline, five-minute fixture context and six-minute test timeout.",
+    "metadata_versions_deleted_during_build": 4,
+    "manifest_list_versions_deleted_during_build": 1,
+    "retained_metadata_versions": 6,
+    "retained_list_references_present": true,
+    "control_rows": 2,
+    "max_control_row_bytes": 1117,
+    "exact_reads_during_cleanup": 7,
+    "lost_metadata_and_list_delete_replies_recovered": true,
+    "memberships": 125,
+    "values": 59,
+    "parents": 60,
+    "field_measures": [125, 264, 59, 59, 3, 60, 3],
+    "published_field_measures": [125, 264, 59],
+    "current_historical_join_overlap": 59,
+    "accepted_export_files": 5,
+    "registration_calls": 7,
+    "retirement": "Two catalog tables removed, nine native owned versions settled across staging and retirement (including precommit orphan), five exact export versions and 20 map-output versions reclaimed. Active expired-pin reader protected; replacement remains exactly readable.",
+    "registrar_retirer_peak_bytes": 24203264,
+    "healthy_reduction_peak_bytes": 137752576,
+    "healthy_regroup_peak_bytes": 133173248,
+    "healthy_export_peak_bytes": 41459712,
+    "faults": "Expected post-upload OOMs hit the unchanged 402653184-byte child cap. Pre/post-registration lost replies, metadata/list DELETE lost replies, precommit orphan and lost catalog-drop reply are deliberate fault injections, not ignored failures."
+  },
+  "validation": {
+    "affected_packages": "go test ./internal/lakerecords ./internal/fieldvalue -count=1 PASS, 58.593s / 1.375s. Initial sandboxed attempt could not bind a local httptest port; rerun with local networking permitted passed.",
+    "static": "go vet ./internal/lakerecords PASS; all six changed Go files gofmt-clean.",
+    "root_compile": "go test ./... -run '^$' PASS; compilation only, not a full root test run.",
+    "additional_guards": "Missing snapshots, unknown current snapshot, duplicate snapshot member and extra branch controls added after native compilation; local reference test PASS. Product code unchanged between these test-only additions and the native run.",
+    "documentation": "183 Markdown files, 3354 local destinations, zero broken paths; anchors and remote URLs not checked."
+  },
+  "cleanup": "Stopped and removed only count-list-retention-20261104 and the disposable count-task Compose stack. Reproducible tmpfs fixture data and worker build copies discarded; no application containers or volumes changed. No AWS/model resources used.",
+  "remaining": [
+    "Remaining native/retired control-history retention, with late/unresolved upload authority preserved.",
+    "Growth of the current manifest-list contents under fixed resource ceilings; this change does not compact live manifests.",
+    "Source-vector/empty-generation policy closure, fixed-per-worker added-capacity qualification and host activation."
+  ]
+}

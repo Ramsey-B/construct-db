@@ -1,0 +1,52 @@
+{
+  "gate": "prepared scalar and nested-array format validation parity",
+  "date": "2026-11-10",
+  "result": "pass",
+  "implementation": [
+    "Current iso-date and rfc3339-date-time annotations are checked against prepared string columns even when artifacts were built without format annotations.",
+    "Native nested-list traversal validates every referenced member and branch, not only query witnesses. Predicate-excluded records still participate in contract validation.",
+    "The shared full-string calendar grammar matches the existing Go time.Parse contract, including its historical RFC3339 permissiveness. Trino's old backend-cast-based format guard is removed; raw and prepared Trino use the same grammar.",
+    "Existing type, coverage, provenance, population, identity and value-proof guards remain. Scalar missing-state ambiguity still requires raw fallback under ValidateTypes."
+  ],
+  "oracles": {
+    "grammar": "TestFormatPatternMatchesExistingContract checks all day/month combinations across years 0000 through 0400, representation endpoints and clock/offset/fraction boundaries against time.Parse",
+    "sql_edge_cases_per_engine": 106,
+    "semantic_cases": 10,
+    "execution_paths": ["DuckDB raw oracle", "DuckDB prepared Parquet", "Trino raw Iceberg", "Trino prepared Iceberg over the same prepared Parquet objects"],
+    "exact_answer_checks": 16,
+    "schema_drift_refusals": 24,
+    "cases": [
+      "late format annotation on a plain-string artifact; scalar null/delete and typed missing/null/delete semantics",
+      "invalid leap date in a predicate-excluded record",
+      "trailing newline is not a valid full-string date",
+      "invalid timestamp in a nonmatching nested member",
+      "invalid timestamp in a separate nonmatching parent branch",
+      "historical immutable-file replay after later fixtures"
+    ],
+    "exact_sum": "9007199254740993"
+  },
+  "live_run": {
+    "command": "docker --context colima-json-capacity run --rm --name json-storage-prepared-formats-gate --network json-storage-count-stream-test_default --cpus 1 --memory 1g --memory-swap 1g -e TRINO_SUMMARY_TEST_ENDPOINT=http://trino:8080 -e TRINO_SUMMARY_TEST_OBJECTS=http://objects:9000 -e TRINO_SUMMARY_TEST_CATALOG=http://catalog:8181 -e TRINO_SUMMARY_TEST_WAREHOUSE=trino_application -e TRINO_SUMMARY_TEST_BUCKET=trino-application -e LAKE_EXTENSION_DIRECTORY=/opt/duckdb/extensions --entrypoint /usr/local/bin/query-decision.test json-storage-query-decision:local -test.run '^TestPreparedFormatTrinoInterop$' -test.v -test.timeout=250s",
+    "elapsed_seconds": 37.26,
+    "schema": "prepared_formats_1794323528007272790",
+    "image": "sha256:2c63af5ea6d9e3ba873cddfc52a496072f07fd6ce7b7e2626d6d591b4f6ec93e",
+    "prepared_files": 8,
+    "raw_oracle_files": 8,
+    "runner_limit": "1 CPU / 1 GiB; existing engine/shared-service caps unchanged",
+    "registration": "Every immutable page passes native registration, same-page retry and changed-receipt/object/UUID/predecessor rejection",
+    "model_calls": 0,
+    "aws_calls": 0
+  },
+  "failed_evidence": {
+    "schema": "prepared_formats_1794323194500980948",
+    "failure": "The native registrar returned the unchanged initial snapshot as an append result; the existing evidence guard rejected it.",
+    "cause": "The test helper reused a fixed UUIDv7 from an earlier test. Catalog idempotency keys are warehouse-scoped, not table-scoped. A read-only catalog DB check found that key's older record, and direct isolated replay reproduced unchanged before/after IDs.",
+    "fix": "The shared test helper now generates one new UUIDv7 per page, reusing it only for that page's retries. Production already does this. No catalog, source, coverage or evidence guard was weakened."
+  },
+  "regression": {
+    "go_test_all": "passed",
+    "go_vet_all": "passed"
+  },
+  "scope": "Finite compiler/executor semantic gate with real MinIO, native registration and Iceberg reads. Local raw-source transport is substituted in DuckDB's oracle. It does not rerun HTTP admission, natural-language planning or capacity benchmarks, or qualify timestamp comparison precision. Isolated fixtures are retained; the temporary runner is removed.",
+  "next": "selected-record hydration without forcing aggregate/filter/join work back through corpus JSON, followed by fixed-memory increasing-file-count planning crossover"
+}

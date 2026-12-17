@@ -1,0 +1,61 @@
+{
+  "date": "2026-11-08",
+  "gate": "T2.C verified foreground result boundary",
+  "status": "pass_result_component_not_full_T2_C",
+  "hypothesis": "Bounded native query output can be decoded without silent truncation, changed original JSON, merged typed groups or imprecise aggregates, before wiring remote foreground execution.",
+  "implementation": {
+    "decoder": "internal/execution/trino/query_decode.go",
+    "shared_output_types": "internal/queryspec/output.go",
+    "duckdb_wire_shapes_unchanged": true,
+    "checks": [
+      "terminal SELECT response metadata and distinct nonempty statement identities",
+      "canonical DECIMAL(38,0) sums, integer summary fields and empty-result consistency",
+      "raw source content hash matches SHA-256 of returned original bytes",
+      "complete row counts, byte counts, ordered unique record identities",
+      "strict fixed-shape grouped envelopes; no duplicate, extra or case-folded members",
+      "catalog-bound string, boolean and int64 group types; distinct missing/null states",
+      "duplicate semantic groups rejected even with different JSON escapes",
+      "group counts and exact sums reconcile to whole-answer summary",
+      "budgets enforced; no partial answer returned on error"
+    ],
+    "raw_record_duplicates_and_whitespace_preserved": true,
+    "raw_corpus_processed_in_go_or_llm": false,
+    "application_foreground_engine_changed": false,
+    "remote_lifetime_release_authorized_by_decoder": false
+  },
+  "native": {
+    "command": "TRINO_SUMMARY_TEST_ENDPOINT=http://127.0.0.1:18080 TRINO_SUMMARY_TEST_CATALOG=http://127.0.0.1:18181 TRINO_SUMMARY_TEST_OBJECTS=http://127.0.0.1:19000 GOCACHE=/tmp/json-storage-go-cache go test -race ./internal/execution/trino -run '^TestQuery(Coverage|Expressions|Plan|RecoveredPlan)TrinoIceberg$' -count=1 -timeout=300s",
+    "result": "pass",
+    "package_elapsed_seconds": 76.730,
+    "shared_plans_per_profile": 14,
+    "profiles": ["complete", "incomplete with unrelated duplicate members"],
+    "source_head_changed_before_pinned_reads": true,
+    "shared_scalar_cases": 52,
+    "path_cases": 39,
+    "recovery_reason_cases": 19,
+    "typed_group_extension": {
+      "command": "TRINO_SUMMARY_TEST_ENDPOINT=http://127.0.0.1:18080 TRINO_SUMMARY_TEST_CATALOG=http://127.0.0.1:18181 TRINO_SUMMARY_TEST_OBJECTS=http://127.0.0.1:19000 GOCACHE=/tmp/json-storage-go-cache go test -race ./internal/execution/trino -run '^TestQuery(Plan|RecoveredPlan)TrinoIceberg$/typed-' -count=1 -timeout=120s",
+      "result": "pass",
+      "package_elapsed_seconds": 6.340,
+      "cases": "integer/string and boolean/string multi-key grouped counts, each on complete and incomplete profiles; integer beyond float64 exact range; missing/null labels"
+    },
+    "engine": "existing local Trino 483 and MinIO/Iceberg test stack",
+    "resource_limits_increased": false
+  },
+  "regressions": [
+    {"command": "GOCACHE=/tmp/json-storage-go-cache go test -race ./internal/execution/trino ./internal/queryspec/... ./internal/collectionapi -count=1 -timeout=120s", "result": "pass", "collectionapi_seconds": 46.300},
+    {"command": "GOCACHE=/tmp/json-storage-go-cache go test ./internal/lakerecords -run 'Test(Shared|TypedPredicate|Query|LakeQuery|DateFormat|JoinTree|ArrayWitness|FieldShared|PredicateLiteral)' -count=1 -timeout=120s", "result": "pass", "seconds": 21.701},
+    {"command": "GOCACHE=/tmp/json-storage-go-cache CGO_ENABLED=0 go test ./internal/execution/trino ./internal/queryspec/... -run '^Test(QueryDecode|QueryProgramOutput|QueryPlanValidation|Typed|Field)' -count=1 -timeout=60s", "result": "pass"},
+    {"command": "GOCACHE=/tmp/json-storage-go-cache go test ./... -run '^$' -count=1 -timeout=120s", "result": "pass; compile only"},
+    {"command": "GOCACHE=/tmp/json-storage-go-cache go vet ./internal/queryspec/... ./internal/execution/trino ./internal/lakerecords", "result": "pass after converting the shared Record alias construction to keyed fields"}
+  ],
+  "environment_note": "The first unrestricted package attempt was blocked by sandbox denial of httptest localhost listeners. Repeated with local-network permission and passed; not a product failure.",
+  "remaining": [
+    "capture and verify source table identity/snapshot bindings",
+    "durable remote-query registration, restart reconciliation and terminal proof before releasing source holds",
+    "preserve signed record pagination through remote execution",
+    "explicit foreground adapter/profile wiring and API error/schema-replan integration",
+    "T3 distributed capacity and T4 live-model product qualification"
+  ],
+  "aws_or_model_calls": 0
+}

@@ -1,0 +1,56 @@
+# REST Client. Select the "local" environment.
+# A write needs an operation token. Run "Issue" before "Replace". Send Sequence runs them in order.
+# PUT creates a missing ID or replaces its entire JSON. It does not merge fields.
+# 202 means the write was admitted. It does not mean the schema is ready.
+# The last two reads need `make seed`.
+
+### Issue an operation token for a demo device
+# @name issueDevice
+POST {{host}}/v2/collections/devices/records/device-demo/operations
+Authorization: Bearer {{token}}
+
+### Replace that demo device
+PUT {{host}}/v2/collections/devices/records/device-demo
+Authorization: Bearer {{token}}
+Content-Type: application/json
+Idempotency-Key: {{issueDevice.response.body.operation_id}}
+
+{
+  "id": "device-demo",
+  "userId": "user-01",
+  "name": "demo-laptop",
+  "os": "Linux",
+  "serialNumber": "99999999-9999-4999-8999-999999999999",
+  "enrolledAt": "2026-04-01T12:00:00Z",
+  "tags": ["laptop", "demo"]
+}
+
+### Poll the demo write receipt
+GET {{host}}/v2/collections/devices/records/device-demo/operations/{{issueDevice.response.body.operation_id}}
+Authorization: Bearer {{token}}
+
+### Read the demo device back
+GET {{host}}/v2/collections/devices/records/device-demo
+Authorization: Bearer {{token}}
+
+### Read a seeded device
+GET {{host}}/v2/collections/devices/records/device-01
+Authorization: Bearer {{token}}
+
+### Read a seeded user
+GET {{host}}/v2/collections/users/records/user-01
+Authorization: Bearer {{token}}
+
+### Issue a separate operation token to delete the demo device
+# @name issueDeleteDevice
+POST {{host}}/v2/collections/devices/records/device-demo/operations
+Authorization: Bearer {{token}}
+
+### Delete the demo device from the current view (no request body)
+DELETE {{host}}/v2/collections/devices/records/device-demo
+Authorization: Bearer {{token}}
+Idempotency-Key: {{issueDeleteDevice.response.body.operation_id}}
+
+### Poll deletion publication; pinned older snapshots retain their prior view
+GET {{host}}/v2/collections/devices/records/device-demo/operations/{{issueDeleteDevice.response.body.operation_id}}
+Authorization: Bearer {{token}}

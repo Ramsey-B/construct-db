@@ -1,0 +1,141 @@
+{
+  "date": "2026-11-08",
+  "gate": "T2.B native full-plan lowering and source guards",
+  "status": "compiler_component_pass_coverage_parity_still_open",
+  "implementation": {
+    "shared_catalog": "internal/queryspec/catalog.go",
+    "shared_oracle": "internal/queryspec/querytest/plans.go",
+    "compiler": "internal/execution/trino/query_plan.go",
+    "guards": "internal/execution/trino/query_guards.go",
+    "output_admission": "internal/execution/trino/query_output.go",
+    "foreground_application_engine_changed": false,
+    "output_protocol": "Integrity checks, type contracts, transform checks, exact summary, budget admission, bounded payload retrieval from the same source vector.",
+    "raw_bytes_preserved": true,
+    "count_sum_no_payload_query": true,
+    "no_record_or_group_materialization_in_go_for_summary": true
+  },
+  "native": {
+    "command": "TRINO_SUMMARY_TEST_ENDPOINT=http://127.0.0.1:18080 TRINO_SUMMARY_TEST_CATALOG=http://127.0.0.1:18181 TRINO_SUMMARY_TEST_OBJECTS=http://127.0.0.1:19000 GOCACHE=/tmp/json-storage-go-cache go test -race ./internal/execution/trino -run '^TestQuery(PlanTrinoIceberg|ExpressionsTrinoIceberg)$' -count=1 -timeout=240s -v",
+    "engine": "Trino 483",
+    "storage": "Local MinIO / REST Iceberg catalog / Parquet",
+    "cpu_limit": 2,
+    "memory_limit_bytes": 2147483648,
+    "pid_limit": 512,
+    "full_plan_test_elapsed_seconds": 17.53,
+    "expression_test_elapsed_seconds": 3.89,
+    "package_elapsed_seconds": 22.697,
+    "shared_full_plan_cases": 14,
+    "source_guard_cases": 20,
+    "output_budget_controls": 4,
+    "hidden_type_drift_control": true,
+    "transform_error_classification_control": true,
+    "primitive_regressions": {
+      "shared_predicates": 47,
+      "correlated_array_cases": 5,
+      "exact_sum_above_int64": 1
+    },
+    "cases": [
+      "compound multi-hop parent-distinct count",
+      "compound multi-hop exact sum above 2^53",
+      "original raw bytes, including whitespace",
+      "grouped sum with distinct missing/null/value keys",
+      "overlapping OR branches do not double count",
+      "branched incident-edge keys use the same array member",
+      "empty join",
+      "registered segment construction",
+      "registered delimiter prefix",
+      "legacy right-parent output",
+      "empty sum remains null",
+      "empty grouped result",
+      "empty record result",
+      "legacy single-collection filter"
+    ],
+    "source_guards": [
+      "content hash",
+      "malformed JSON",
+      "trailing JSON content",
+      "field type drift",
+      "object ancestor drift",
+      "nonmatching array member type drift",
+      "array container drift",
+      "null is compatible",
+      "missing is compatible",
+      "incomplete profile rejected",
+      "ambiguous duplicate keys rejected",
+      "profile source identity",
+      "duplicate record IDs",
+      "tenant identity",
+      "invalid UTF-8",
+      "missing profile",
+      "unknown profile version",
+      "stale revision profile",
+      "valid tombstone",
+      "invalid tombstone"
+    ],
+    "source_head_advanced_before_plan_reads": "DELETE a1 from assets; compiled reads still return a1 from the captured snapshot.",
+    "fixtures": "Generic assets/people/teams. No provider-specific production logic.",
+    "no_automatic_current_snapshot_fallback": true,
+    "final_container_health": "healthy; OOMKilled=false"
+  },
+  "failed_evidence": [
+    {
+      "fixture": "query_plan_1794122229753895000",
+      "retained": true,
+      "first_passed_plans": 3,
+      "failure": "Grouped output query exhausted native threads within the local 512-PID budget; later queries failed with PAGE_TRANSPORT_TIMEOUT. Logs show pthread_create EAGAIN, SplitRunner and HTTP worker failures.",
+      "test_elapsed_seconds": 180.01,
+      "affected_query_id": "20261108_071729_00039_b4rj9",
+      "interpretation": "Repeated references to inlined output/statistics CTEs duplicated the join graph and increased concurrent work. Splitting exact summary from bounded payload retrieval passed under unchanged resource caps.",
+      "correction": "Removed monolithic output/budget CTE fan-out; QueryProgram.PayloadSQL requires a valid exact summary and rejects excessive row/byte totals before returning payload SQL.",
+      "recovery": "Restarted only the failed local Trino container once; no resource caps changed.",
+      "first_corrected_full_plan_test_seconds": 25.88,
+      "first_corrected_cases": "10 plans, 4 budgets, 12 guards; later expanded to final gate above"
+    }
+  ],
+  "regressions": [
+    {
+      "command": "GOCACHE=/tmp/json-storage-go-cache go test ./... -run '^$' -count=1 -timeout=120s",
+      "result": "pass; root compilation, not a full root test run"
+    },
+    {
+      "command": "GOCACHE=/tmp/json-storage-go-cache go test ./internal/lakerecords ./internal/execution/trino ./internal/queryspec/... -run 'TestSharedLogicalPlanOracle|TestQueryPlanValidation|TestQueryProgramOutputAdmission' -count=1 -timeout=90s",
+      "result": "pass; same 14-plan oracle on DuckDB and compiler/output admission unit controls"
+    },
+    {
+      "command": "GOCACHE=/tmp/json-storage-go-cache go test ./internal/queryspec/... ./internal/lakerecords -run 'Test(SharedLogicalPlanOracle|TypedPredicate|Query|LakeQuery|DateFormat|JoinTree|ArrayWitness|FieldShared|PredicateLiteral)' -count=1 -timeout=120s",
+      "result": "pass; environment-gated integrations with unset variables skipped",
+      "lakerecords_seconds": 19.984
+    },
+    {
+      "command": "GOCACHE=/tmp/json-storage-go-cache go test -race ./internal/collectionapi ./internal/execution/trino ./internal/queryspec/... -count=1 -timeout=120s",
+      "result": "pass; native test variables unset in this separate run",
+      "collectionapi_seconds": 45.783,
+      "trino_seconds": 1.675,
+      "queryspec_seconds": 1.18
+    },
+    {
+      "command": "GOCACHE=/tmp/json-storage-go-cache go vet ./internal/queryspec/... ./internal/execution/trino ./internal/lakerecords",
+      "result": "pass"
+    },
+    {
+      "command": "CGO_ENABLED=0 GOCACHE=/tmp/json-storage-go-cache go test ./internal/execution/trino ./internal/queryspec/... -run 'TestQuery(PlanValidation|ProgramOutputAdmission|ExpressionsReject|ExpressionsBinding)|TestFieldShared|TestPredicateLiteral' -count=1 -timeout=60s",
+      "result": "pass; no DuckDB/CGO dependency introduced"
+    }
+  ],
+  "remaining": [
+    "T2.B remains open: referenced fields currently require complete row-profile evidence. Implement path-specific fallback for valid wide/deep documents and unrelated duplicate keys; distinguish unavailable coverage from corrupt evidence.",
+    "Native compiler tests use trusted test-owned tables/snapshots, not production table-UUID/source-hold admission.",
+    "T2.C must hold the same source vector through guards, summary and payload, and reconcile remote terminal state before releasing it.",
+    "Full payload decoding/completeness checks, public error mapping, signed pagination and foreground profile wiring remain T2.C.",
+    "Summary then payload recomputes matching for records/groups. This reduces observed repeated join fan-out but is not a qualified capacity or latency strategy.",
+    "No real-model/API accuracy, added-worker capacity or full-volume qualification claimed."
+  ],
+  "operations": {
+    "aws_calls": 0,
+    "model_calls": 0,
+    "resource_caps_increased": false,
+    "existing_data_or_volumes_deleted": false,
+    "successful_private_fixtures_dropped": true,
+    "failed_private_fixture_retained": true
+  }
+}

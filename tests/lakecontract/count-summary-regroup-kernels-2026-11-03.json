@@ -1,0 +1,68 @@
+{
+  "date": "2026-11-03",
+  "gate": "P4.V structural correction step 3: exact value/parent regrouping and field-statistics worker algebra",
+  "status": "component_algebra_pass_durable_stage_integration_open",
+  "scope": "Local standard Parquet/DuckDB worker kernels and independent source-minus-deletes oracles. No PostgreSQL/MinIO stage jobs or real-model calls in this gate; the adaptive test driver is not a production scheduler.",
+  "implementation": {
+    "code": "internal/lakerecords/count_summary_regroup.go",
+    "tests": "internal/lakerecords/count_summary_regroup_test.go",
+    "version": "count-statistics-regroup-v1",
+    "stages": ["value", "parent", "field"],
+    "identity": "Stage/version, source proof, frozen ordered inventory proof, adjacent input interval and total input count, binary prefix; full scoped keys remain equality authority",
+    "projection": "One deduplicated membership contributes one to value membership and parent distinct-value counts; occurrence sums remain separate",
+    "merge": "Bounded additive SUM and completed-key MAX, checked BIGINT conversion, no file-local DISTINCT summation",
+    "finalization": "Only complete source-inventory intervals can contribute field cardinalities and maxima; incomplete intervals reject",
+    "splitting": "Two writers, stage-separated SHA-256 framed keys, exact key ownership, both child intervals including empty outputs retained before atomic local install",
+    "export": "Per-range standard Parquet with existing value/field schema and ordering, not generation publication",
+    "authority_boundary": "The upcoming durable scheduler must bind the input proof/ordinal/total to accepted frontier receipts. Local artifact paths and caller-supplied proofs alone are not authorized producers."
+  },
+  "fixture": {
+    "deduplicated_memberships": 294,
+    "typed_values": 149,
+    "parent_groups": 151,
+    "field_summaries": 6,
+    "collections": 2,
+    "membership_input_ranges": 5,
+    "binary_regroup_splits": 10,
+    "worker_row_cap": 160,
+    "worker_byte_cap": 2097152,
+    "batch_rows": 16,
+    "duckdb_memory_mib": 128,
+    "duckdb_spill_mib": 256,
+    "duckdb_threads": 1,
+    "cases": ["hot common value across many parents", "one wide parent with many values", "nested/repeated array occurrences", "differently named fields", "same parent IDs in separate collections", "string/integer type isolation", "explicit omitted/deleted source rows", "uneven final membership prefixes", "empty interval coverage"],
+    "independent_oracle": "Go maps computed from generated source rows minus explicit deletion predicates; no production SQL used to derive expected memberships, value counts, parent counts or seven field measures",
+    "field_measures": ["memberships", "occurrences", "distinct_values", "duplicate_values", "max_multiplicity", "keyed_records", "max_values_per_record"],
+    "metadata_recreation": "Run metadata is JSON-serialized/restored between finite bounded calls. This is wire persistence compatibility, NOT database restart/recovery qualification."
+  },
+  "guards": [
+    "Overlapping/replayed and gapped input intervals, changed stage/source/inventory/version/total and interval overflow reject",
+    "Incomplete value/parent intervals cannot finalize or export; missing parent contributions cannot export field statistics",
+    "Full-key stage-separated routing includes every scoped field, has unambiguous length framing and matches an independently computed Node crypto digest",
+    "Wrong key ownership, invalid prefix, corrupt input bytes and existing output destination reject",
+    "Occurrence sums above BIGINT reject without installing output",
+    "Mixed per-value noise classifications survive intermediate merge, then reject both field finalization and value export",
+    "Empty ranges retain completion coverage without phantom rows",
+    "64 repeated wide keys compress below 128 KiB but exceed expanded-key budget and reject without output"
+  ],
+  "validation": {
+    "component": "PASS, 1.431s initial exact-statistics/guard suite",
+    "macos_race": "PASS, 17.345s for three repetitions; each preserves 294/149/151/6 oracle totals through ten splits. Native LC_DYSYMTAB linker warning, no race finding.",
+    "hash_contract": "PASS, 0.897s for empty/expanded-bound/hash-contract test after adding independently computed routing digest",
+    "repository": "PASS: go test ./...; lakerecords 58.940s, loopback permission enabled",
+    "vet": "PASS: go vet ./internal/lakerecords",
+    "linux_process": "PASS under race detector, 11.860s package / 10.77s boundary test. Kernel child peak 190988288 bytes within 402653184-byte cap, zero OOM kills. This is the finite local kernel suite in one child, not a bucket stage-job integration test."
+  },
+  "reproduction": {
+    "component_command": "go test -race ./internal/lakerecords -run '^TestCountSummaryRegroup' -count=3 -v",
+    "linux_command": "COUNT_TASK_CGROUP_TEST=/sys/fs/cgroup/tasks GOPROXY=off go test -race ./internal/lakerecords -run '^TestCountSummaryRegroupProcessBoundary$' -count=1 -timeout=90s -v",
+    "linux_fixture": "Disposable cached test-image container, no network, no host mounts; private cgroup namespace with test-only delegation via count-task-cgroup-entrypoint.sh. Container ceiling 4 GiB/two CPUs; child ceiling 384 MiB/128 PIDs/30 seconds. These privileges are a test setup, not production deployment requirements."
+  },
+  "remaining": [
+    "Freeze paged accepted membership-frontier producer references in durable value/parent stage inventories",
+    "Schedule and fence projection/merge/split/finalization through the existing bucket/process worker lifecycle",
+    "Integrated captured-Iceberg source/coverage, post-upload loss and retry tests for the new stages",
+    "Final bounded generation publication, source release and attempt-object reclamation",
+    "Added-capacity and full-volume query/metadata-accuracy qualification"
+  ]
+}

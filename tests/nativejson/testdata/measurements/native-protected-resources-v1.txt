@@ -1,0 +1,43 @@
+2026-09-29. Point samples, not peaks or stage attribution.
+Context colima-json-qualification; native data prefix json-storage-native-growth-20260928-v6.
+User explicitly approved interruption of the seven original local containers for this comparison.
+All original app services stopped except distributed PostgreSQL, which supplies control metadata.
+VM verified: 8 CPUs, 16732606464 bytes RAM (16GiB configured), existing 200GiB disk retained.
+Before runs: /dev/vdb1 197G total, 120G used, 69G available.
+FE quota 2 CPUs / 2147483648 bytes; BE1/BE2/BE3 each 2 CPUs / 3221225472 bytes.
+FE heap 1024m; backend native memory limit 2304M; BE4 stopped.
+Fixed-budget comparison: fair mode, 4 write/recovery slots, 32 waiting seats.
+Sixteen closed-loop foreground writers; two readers; two ordinary maintenance workers.
+Seed-phase resource sample during fixed-budget run:
+json-storage-native-replicated-be3-1 42.12% 1.428GiB / 3GiB
+json-storage-native-replicated-be2-1 20.51% 1.468GiB / 3GiB
+json-storage-native-replicated-be1-1 167.19% 1.599GiB / 3GiB
+json-storage-native-replicated-fe-1 59.54% 1.485GiB / 2GiB
+json-storage-distributed-postgres-1 17.38% 293.3MiB / 512MiB
+One shared physical host, retained prior test data and background compaction;
+not a clean-storage repeat or independent-node horizontal scaling result.
+Mixed-traffic fixed-budget sample (first growth round, about 55-70s):
+json-storage-native-replicated-be3-1 164.13% 1.646GiB / 3GiB
+json-storage-native-replicated-be2-1 170.63% 1.679GiB / 3GiB
+json-storage-native-replicated-be1-1 190.51% 1.844GiB / 3GiB
+json-storage-native-replicated-fe-1 144.06% 1.591GiB / 2GiB
+json-storage-distributed-postgres-1 42.54% 393.8MiB / 512MiB
+Disk at sample: 197G total, 129G used, 59G available.
+Protected 4-foreground + 2-background run, first growth round (~70-100s) point sample:
+json-storage-native-replicated-be3-1 132.43% 1.929GiB / 3GiB
+json-storage-native-replicated-be2-1 65.14% 1.891GiB / 3GiB
+json-storage-native-replicated-be1-1 143.94% 1.961GiB / 3GiB
+json-storage-native-replicated-fe-1 123.77% 1.646GiB / 2GiB
+json-storage-distributed-postgres-1 19.54% 416.9MiB / 512MiB
+Before final-revision tests: 197G disk total, 144G used, 45G available.
+Final non-race pressure, mixed-traffic sample:
+json-storage-native-replicated-be3-1 208.51% 2.175GiB / 3GiB
+json-storage-native-replicated-be2-1 168.39% 2.071GiB / 3GiB
+json-storage-native-replicated-be1-1 205.33% 2.103GiB / 3GiB
+json-storage-native-replicated-fe-1 159.64% 1.487GiB / 2GiB
+json-storage-distributed-postgres-1 30.87% 395MiB / 512MiB
+Frontend GC point sample, GC(168): young/mixed pause 67.942ms, 394M->345M(1024M).
+This single point sample is not a complete GC/heap-pressure profile.
+Handoff verified: VM 4 CPUs / 16733491200 bytes RAM; native FE/BE1/BE2/BE3 stopped,
+each restored to one CPU. BE4 remains stopped. Existing 200GiB disk retained.
+All seven original application containers restored and healthy; no volumes pruned.

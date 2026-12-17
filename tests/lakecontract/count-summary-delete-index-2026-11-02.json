@@ -1,0 +1,50 @@
+{
+  "gate": "P4.V bounded exact deletion inventory and bucket-index handoff",
+  "status": "local_bucket_and_actual_iceberg_correctness_pass",
+  "scope": "Qualification-only count-task path. Automatic inventory now reads physical delete groups and hands workers immutable index pages instead of the inline 32-file list. Ordinary schema inventory and legacy inline task inputs retain their previous readers. No service activation, new authoritative data format or new service.",
+  "implementation": {
+    "index": "internal/lakerecords/count_summary_delete_index.go",
+    "planner": "internal/lakerecords/count_summary_inventory.go",
+    "worker": "internal/lakerecords/count_summary_task_executor.go",
+    "tests": "internal/lakerecords/count_summary_delete_index_test.go",
+    "source": "Captured Iceberg snapshot, manifest-established source membership, exact file-length/ETag/version binding, conditional source reads and existing independent planner/worker source-use guards.",
+    "discovery": "Project only file_path and pos from one physical Parquet row group. No writer-statistics dependency. Exact target counts/min/max, total row exhaustion, applicability and live-data bounds generate per-target/group metadata links. Within-group target paging and physical cursor survive restarts; positions stay in source Parquet.",
+    "handoff": "Fold the existing complete per-file link root while writing content-addressed pages of at most 128 links/60 KiB. Cumulative counts and predecessor hashes form an immutable bounded stream. Atomic checkpoint captures the published head; pre-CAS retries are idempotent. Task input holds one head/count, not all delete files.",
+    "execution": "Verify every index page checksum/source/target/count. Stream all links, exclude only groups outside exact target bounds, decode selected groups and verify their exact target count/min/max and physical row count. Index bytes share the cumulative delete-read budget; candidate groups share the row budget. Duplicate positions union exactly.",
+    "bounds": {"discovery_group_rows": 65536, "discovery_projected_uncompressed_bytes": 16777216, "target_page_rows": 128, "target_page_json_bytes": 262144, "index_page_links": 128, "index_page_bytes": 61440, "checkpoint_bytes": 65536},
+    "compatibility": "New inventory identity is count-inventory-v2. Old unfinished v1 inventories require a new build generation rather than reinterpretation of string links. Completed legacy task inputs/receipts remain readable; optional DeleteIndex is omitted when absent, preserving old input identities. No bucket-data migration."
+  },
+  "measurement": {
+    "method": "Real local MinIO range bytes counted through the object-reader port. Worker measurement includes index-page GETs and selected source footers/columns; excludes HEAD, index upload verification, output publication and setup. Discovery source-read bytes reported separately. Full-scan baseline projects file_path,pos across every source file and agrees with the independent generator oracle.",
+    "missing_statistics": {"delete_files": 1, "groups": 32, "source_rows": 131072, "selected_rows": 4096, "exact_positions": 781, "inventory_turns": 35, "inventory_read_bytes": 503548, "binding_turns": 1, "index_links": 16, "baseline_worker_read_bytes": 311999, "indexed_worker_read_bytes": 22404, "worker_read_reduction": 13.93},
+    "forty_files": {"delete_files": 40, "groups": 40, "source_rows": 2560, "exact_positions": 1280, "inventory_turns": 43, "inventory_read_bytes": 25059, "binding_turns": 2, "index_links": 40, "baseline_worker_read_bytes": 25059, "indexed_worker_read_bytes": 97702},
+    "many_targets": {"delete_files": 1, "groups": 1, "source_rows": 384, "distinct_targets": 192, "target_pages": 2, "exact_positions": 2, "inventory_turns": 5, "inventory_read_bytes": 1950, "binding_turns": 1, "index_links": 1, "baseline_worker_read_bytes": 975, "indexed_worker_read_bytes": 1593},
+    "interpretation": "No universal speedup claimed. Missing-statistics selective work is substantially cheaper after indexing; tiny compressed files incur metadata overhead. Long valid object keys deliberately force byte-bounded multi-page handoff in the forty-file arm. The bounded index stream removes the fixed file-count rejection but is not a range-routed tree."
+  },
+  "validation": {
+    "index_race": "TestCountSummaryDeleteIndexBucket PASS under -race in 7.77s: missing statistics 3.97s, forty files 3.43s, many targets 0.38s. Reload checkpoint every turn, replay every pre-CAS index upload, exact independent/full-scan agreement. Read and candidate-row budgets, wrong chain counts, corrupt SHA, wrong source, extra predecessor, invalid group/bounds/counts and cancellation reject.",
+    "group_guards": "TestCountSummaryDeleteIndexGroupGuards PASS under -race in 0.67s: negative positions, foreign source-table paths, 65537-row oversized group, changed ETag, mismatched file rows and cancellation reject.",
+    "iceberg": "TestCountSummaryAutomaticIcebergInventory PASS under -race in 2.35s: 26 turns, 3 data files, 4 delete files, 4 links, 3 tasks, 40 exact memberships. Newer catalog head ignored; coordinator recreation each turn; omitted link and premature enrollment/sealing rejected. This is the real catalog-to-task integration, separate from manually seeded larger component fixtures.",
+    "crash": "TestCountSummaryBucketExecutionAndCrashRecovery PASS under -race in 2.07s: 8 tasks, 1 empty, 45 exact memberships and upload-before-checkpoint process kill with fenced retry. This legacy inline-input regression remains unchanged.",
+    "pruning": "TestCountSummaryDeletePruningBucket PASS under -race in 4.05s: existing footer-statistics path retains 781 positions and 13.70x read reduction.",
+    "suite": "Selected integration/race tests PASS, package 18.279s; group guards separately PASS, package 2.631s. Final Avro plus index race regression PASS in 44.949s, including a missing predecessor-page control. Manifest-list 28.58x/15.94x and entry 15.21x/10.67x read reductions remain unchanged. No race reports; existing macOS LC_DYSYMTAB linker warning only.",
+    "vet_and_docs": "go vet ./internal/lakerecords PASS. Evidence JSON parses; 183 Markdown files / 3154 local destinations / zero broken paths.",
+    "root_suite": "go test ./... -count=1 -timeout=8m PASS; lakerecords 42.703s, records 119.828s, architecture 8.428s. Final added group guards and corrected multi-file test baseline separately passed afterward.",
+    "initial_fixture_failures": "The first larger synthetic fixture was rejected for an invalid metadata suffix and then for mutating a cut without recapturing its source pin. Fixed the fixture through CaptureFieldValueCut. Long flat object keys exceeded S3/MinIO limits; replaced them with valid segmented keys. The first forty-file oracle accidentally invoked an existing single-file baseline only once; corrected it to scan and union all forty. Production safety checks and acceptance accuracy thresholds were not relaxed."
+  },
+  "repeat": {
+    "compose": "docker compose --env-file /dev/null -f tests/lakecontract/compose.count-summary-tasks.yaml --profile inventory up -d --wait --wait-timeout 45",
+    "environment": "COUNT_TASK_CONTROL_TEST=1; COUNT_TASK_MINIO_ENDPOINT=http://127.0.0.1:<objects-port>; COUNT_TASK_CATALOG_ENDPOINT=http://127.0.0.1:<catalog-port>; LAKE_POSTGRES_DSN=postgres://lake:count-task-local-test@127.0.0.1:<control-port>/lake_control?sslmode=disable; LAKE_EXTENSION_DIRECTORY=<signed DuckDB 1.5.5 extension directory>. COUNT_TASK_CATALOG_BOOTSTRAP=1 only for first fresh-catalog integration run.",
+    "command": "go test -race ./internal/lakerecords -run 'TestCountSummary(DeleteIndex|AutomaticIcebergInventory|BucketExecutionAndCrashRecovery|DeletePruningBucket|InventoryGuards)' -count=1 -timeout=3m -v",
+    "runtime": "Local colima-json-qualification; existing cached isolated PostgreSQL/MinIO/Lakekeeper fixture images. No AWS or model calls.",
+    "cleanup": "Removed only the disposable four-container fixture/network and regenerable synthetic tmpfs data after final checks; application containers/data were not targeted."
+  },
+  "remaining": [
+    "Range-routed index lookup rather than streaming every link for each data-file task",
+    "Bounded footer reuse; discovery reopens footers per group and workers per selected link",
+    "Reduce repeated physical-group decoding for multi-page target descriptors and share inventory across collections using the same occurrence snapshot",
+    "Oversized group subdivision and coordinator resource containment; metadata byte/row limits are not a hard RSS cap",
+    "Safe build-scoped reclamation of unreferenced pre-CAS pages; lease expiry alone is insufficient",
+    "Distributed exact reductions, bounded publication and fixed-resource added-worker qualification before service activation"
+  ]
+}

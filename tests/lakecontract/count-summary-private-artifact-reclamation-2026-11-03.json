@@ -1,0 +1,112 @@
+{
+  "date": "2026-11-03",
+  "gate": "P4.V structural correction step 3: build-private data-header and data-repair artifact lifecycle",
+  "status": "pass_component_bucket_and_native_iceberg_lifecycle",
+  "scope": "Local disposable PostgreSQL/MinIO/Lakekeeper and Linux workers only. No AWS/model calls, resource-limit increases, service activation or query-semantic changes.",
+  "implementation": {
+    "registration": "At most two keys registered atomically against the exact durable planning build and owner/source checkpoint before IO, with a separate non-expiring invocation use. Existing terminal-build queue and exact-version reclaimer are reused; no prefix listing/deletion.",
+    "headers": "New private data-header binary index and JSON manifest keys are content-addressed under inventory-owned-v1/header-groups. Both are known and reserved before the first PUT. Legacy header-owner paths remain readable/resumable but are not adopted.",
+    "repairs": "OutputLayout=request-owned-v1 participates in the request digest. The parent reserves data.parquet and manifest.json inside that immutable request directory before child execution. Conditional writes retain SHA-256, schema/order/value/position validation and exact object identities; a receipt without successful child exit is rejected. Unknown layouts and cross-layout receipts reject.",
+    "compatibility": "Omitted OutputLayout preserves legacy request wire and content-hashed paths. Shared physical deletion headers/repairs remain untouched; producer termination does not establish their cross-build reclamation safety.",
+    "control": "Exclusive inventory owner constraint v3 admits data-header/data-repair alongside input/delete-index while retaining build, map-task and reduction-job ownership FKs. Repeated Init and existing ownership conflict/rollback controls pass. No DB transaction spans bucket IO or child execution."
+  },
+  "local_race": {
+    "controls_seconds": 8.179,
+    "tests": ["TestCountPrivateHeaderCancellation", "TestCountSummaryRepairBucketOwnershipRecovery", "TestCountSummaryHeaderRegistrationAndRetention", "TestCountInventoryObjectReclaimMinIO", "TestCountInventoryObjectOwnershipGuards"],
+    "header": "Cancel before the first real PUT, finish the outer planner, and prove the separate upload invocation still blocks cleanup. Lose the successful second PUT reply; reclaim both exact versions afterward and preserve original source. One control DB connection suffices.",
+    "repair": "Legacy and owned layouts each cover cancellation and lost manifest acknowledgment. Owned cases reclaim both versions; legacy cases remain unowned and readable. Ready replay performs zero original-source reads.",
+    "final_guards": "PASS 2.879 seconds, two repetitions of private header cancellation, private repair layout contract and existing inventory ownership guards. Reject legacy adoption, source substitution, changed header owner, unknown repair layouts and cross-layout receipts.",
+    "existing_cleanup_regression": "PASS 8.641 seconds under race: map, shared-map and reduction cleanup, including 17-consumer bounded draining, active/expired reader protection, lost DELETE replies, replacement preservation and the real 24-version reduction cleanup fixture."
+  },
+  "native_process_and_task_gates": {
+    "result": "PASS under race, 69.544 seconds package",
+    "repair_process": {
+      "test": "TestCountSummaryRepairBoundedProcess",
+      "seconds": 3.65,
+      "oom_peak_bytes": 402653184,
+      "oom_kills": 2,
+      "oom_after_upload_receipt_rejected": true,
+      "healthy_peak_bytes": 153550848,
+      "exact_recovered_rows": 4096,
+      "repaired_row_groups": 16,
+      "owned_versions_reclaimed": 2,
+      "cleanup_turns": 4,
+      "original_source_preserved": true
+    },
+    "automatic_repair_handoff": {
+      "test": "TestCountSummaryRepairAutomaticHandoff",
+      "seconds": 58.93,
+      "indexed_seconds": 36.30,
+      "unindexed_seconds": 22.62,
+      "original_rows_per_arm": 256,
+      "tasks_per_arm": 48,
+      "repaired_tasks_per_arm": 32,
+      "repaired_rows_per_arm": 128,
+      "exact_memberships_per_arm": 45,
+      "healthy_repair_peak_bytes": [113324032, 160169984],
+      "unindexed_private_header_versions_reclaimed": 2,
+      "unindexed_private_repair_versions_reclaimed": 2,
+      "unindexed_cleanup_turns": 106,
+      "source_and_delete_objects_preserved": true,
+      "indexed_cleanup_measured": false
+    },
+    "header_handoff": {
+      "test": "TestCountSummaryUnindexedBucketCrashRecovery",
+      "seconds": 5.52,
+      "tasks": 16,
+      "empty_tasks": 2,
+      "exact_memberships": 45,
+      "private_header_versions_reclaimed": 2,
+      "cleanup_turns": 38,
+      "source_and_delete_objects_preserved": true
+    }
+  },
+  "native_iceberg": {
+    "test": "TestCountSummaryRepairIcebergHandoff",
+    "result": "PASS under race",
+    "test_seconds": 34.57,
+    "package_seconds": 35.617,
+    "inventory_turns": 49,
+    "data_files": 3,
+    "delete_files": 4,
+    "delete_links": 4,
+    "tasks": 18,
+    "repaired_tasks": 16,
+    "exact_memberships": 40,
+    "private_header_versions_reclaimed": 4,
+    "private_repair_versions_reclaimed": 4,
+    "cleanup_turns": 66,
+    "healthy_repair_peaks_bytes": [120381440, 102756352],
+    "healthy_map_peak_bytes": 108445696,
+    "injected_map_oom_peak_bytes": 402653184,
+    "injected_map_oom_kills": 2,
+    "coordinator_recreated_each_turn": true,
+    "newer_catalog_head_ignored": true,
+    "authoritative_captured_read_exact_after_cleanup": true,
+    "limits": {"host_memory_bytes": 4294967296, "host_cpus": 2, "child_memory_bytes": 402653184, "child_swap_bytes": 0, "child_pids": 128, "repair_timeout_seconds": 20, "map_timeout_seconds": 30},
+    "measurement_boundary": "Integrated captured-Iceberg inventory, exact execution, crash recovery and private artifact cleanup. Does not qualify shared deletion artifact reclamation or added-worker throughput."
+  },
+  "retained_failures": [
+    "Initial header cancellation fixture used 64 rows with a writer batch minimum of 128; it failed before any cleanup execution. Fixture corrected to 128 rows; limits and production behavior unchanged.",
+    "Existing header registration control used a placeholder input-manifest hash/length, so the current physical-map input validator rejected it before header authorization. Direct header validation succeeded. Fixture now uses its actual serialized input hash/length and directly checks valid header authorization; production validation was not weakened.",
+    "Initial full Go suite inside the sandbox could not bind local httptest listeners. The authorized rerun with loopback access passed. No tests skipped to obtain that result."
+  ],
+  "regression": {
+    "root": "go test ./... PASS; lakerecords 86.596 seconds. External opt-in gates are reported separately above.",
+    "static": "go vet ./internal/lakerecords PASS; gofmt clean.",
+    "documentation": "183 Markdown files; 3331 local destinations; zero broken paths. Evidence JSON parses."
+  },
+  "reproduction": {
+    "fixture": "tests/lakecontract/compose.count-summary-tasks.yaml --profile inventory; disposable tmpfs services with fixture-only credentials.",
+    "local": "COUNT_TASK_CONTROL_TEST=1 COUNT_TASK_MINIO_ENDPOINT=<MinIO> LAKE_POSTGRES_DSN=<PostgreSQL> go test -race ./internal/lakerecords -run '^TestCountPrivate|^TestCountSummaryRepairBucketOwnershipRecovery$|^TestCountSummaryHeaderRegistrationAndRetention$|^TestCountInventoryObject' -count=1 -v -timeout 2m",
+    "native_components": "Private-cgroup cached Linux worker, same hard limits. go test -race ./internal/lakerecords -run '^TestCountSummaryRepairBoundedProcess$|^TestCountSummaryRepairAutomaticHandoff$|^TestCountSummaryUnindexedBucketCrashRecovery$' -count=1 -v -timeout 3m",
+    "native_iceberg": "Set isolated catalog/MinIO/PostgreSQL endpoints, qualified LAKE_EXTENSION_DIRECTORY and COUNT_TASK_CGROUP_TEST. Bootstrap catalog once. go test -race ./internal/lakerecords -run '^TestCountSummaryRepairIcebergHandoff$' -count=1 -v -timeout 3m"
+  },
+  "fixture_cleanup": "Removed the exact disposable count-private-artifact-qualification worker, compose qualification services and test network. Reproducible tmpfs test data was discarded; application containers and volumes were untouched.",
+  "remaining": [
+    "Shared deletion header-index and repair artifacts, with cross-build physical-inventory references.",
+    "Native metadata/manifest ownership and cleanup, including unknown table-creation identity reconciliation.",
+    "Control-history retention, live-manifest-list growth, source-vector and empty-generation policies.",
+    "Fixed-per-worker 1/2/4-worker and doubled-data capacity gate before broad host activation."
+  ]
+}

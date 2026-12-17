@@ -1,0 +1,61 @@
+{
+  "gate": "P3.S3 native inventory readiness and fragmented-query correctness",
+  "protocol": "schema-inventory-cost-protocol-2026-10-14.json",
+  "status": "Fragmented-query memory failure fixed at unchanged resources. Minimum wide-write readiness still fails; not release-qualified.",
+  "resources": "Existing isolated four-container runner, two CPUs, GOMAXPROCS=2, DuckDB SET memory_limit='256MB', unchanged 20-second query timeout, 24 independently offered writes at one write each second, at least three exact late current answers required. No model calls or volume reseed.",
+  "retained_warehouse": "preflight_1792013085180603291",
+  "diagnosis": {
+    "rows": 6000,
+    "raw_bytes": 351716,
+    "profile_bytes": 30255195,
+    "direct_diagnostic_sum": "18011998",
+    "direct_sql_is_product_qualification": false,
+    "before": "Count passes in 8.538s; sum OOM both after count and on a fresh engine. Correlated-array and raw-record queries also OOM. The successful count retains 55345152 external-file-cache bytes and 2016324 object-cache bytes; a fresh-engine sum still fails, so retained cache alone is not the cause.",
+    "diagnostic_seconds": 37.08,
+    "payload_diagnostic_seconds": 8.73
+  },
+  "query_fix": {
+    "implementation": "Extract version, source, coverage_complete and incomplete_reasons together as JSON values before raw-scope materialization. Exclude unrelated profile field summaries/examples and physical projection columns from the intermediate. Preserve profile-byte length for tombstone integrity; unchanged raw digests, duplicate identities, source/version, completeness, recoverable-reason and correlated-path guards. Apply to simple/tree raw execution and projected raw fallback.",
+    "result": "PASS 4/4 exact product queries at unchanged 256MB on the retained replacement/delete fixture",
+    "cases": [
+      {"name":"current-count","count":6000,"seconds":8.513308},
+      {"name":"current-exact-sum","count":6000,"sum":"18011998","seconds":0.406371},
+      {"name":"same-member-decoy","count":0,"seconds":0.472033},
+      {"name":"replacement-raw","count":1,"raw":"{\"n\":9001,\"replacement\":true}","seconds":0.411690}
+    ],
+    "total_seconds": 9.88,
+    "caveat": "First count opens a fresh engine; later cases reuse its warm caches. These are not independent cold-query timings or a saturated capacity measurement."
+  },
+  "inventory_fix": "Batch only consecutive unit-sealing steps in one revision-CAS transaction, retaining 16 total steps per turn and <=128 inserted descriptors; other phases commit dependencies normally. Matching inventory reads and no-op cleanup do not take collection write locks. Mutation/rebuild paths still lock and recheck; incomplete/corrupt roots never authorize inference.",
+  "batching_only_readiness": {
+    "warehouse":"preflight_1792015924701755990","result":"FAIL","seconds":26.60,
+    "offers":24,"accepted":3,"late":2,"unready":87,"conflicts":0,
+    "first_answer_ms":8354,"max_pending":1,"max_schema_pending":5,"max_offer_lag_ms":1,
+    "build_changes":39,"ranges":17,"drain_ms":549,"final_generation":7,
+    "unchanged_cache_rows":104,"final_cost":"9007199254741017","historical_restart":true,
+    "restored":408,"reused_units":426,
+    "phase_ms":{"begin":120,"checkpoint_write":2175,"decode":387,"empty_proofs":20,"encode":1043,"inventory":2295,"merge":62,"profile":2847,"publish":9,"raw_read":1974,"restore":3627,"split":18,"stage":3043,"unit_read":200,"work_read":290}
+  },
+  "final_readiness": {
+    "warehouse":"preflight_1792016165368225685","result":"FAIL; all accepted answers exact","seconds":26.59,
+    "offers":24,"accepted":2,"late":1,"required_late":3,"unready":89,"conflicts":0,
+    "first_answer_ms":8059,"max_pending":1,"max_schema_pending":5,"max_offer_lag_ms":1,
+    "build_changes":39,"ranges":17,"drain_ms":461,"final_generation":8,
+    "unchanged_cache_rows":107,"final_cost":"9007199254741017","historical_restart":true,
+    "restored":89,"reused_units":89,
+    "phase_ms":{"begin":118,"checkpoint_write":2536,"decode":1813,"empty_proofs":19,"encode":1460,"inventory":2231,"merge":98,"profile":2900,"publish":12,"raw_read":1611,"restore":993,"split":17,"stage":3189,"unit_read":781,"work_read":416},
+    "interpretation":"Inventory time barely changes (2285ms previous, 2295ms batching, 2231ms final). Lock/commit reduction did not solve readiness. Random immutable-file order changes prefix reuse; different restored counts are not controlled causal evidence. No unchanged confirmation because the final trial failed."
+  },
+  "checks": {
+    "host":"PASS full lakerecords race suite, targeted schemacatalog/schemapg race tests, go vet; pre-existing macOS linker warning retained",
+    "documents":"181 Markdown files, 2589 local destinations, zero broken paths; evidence/protocol JSON valid",
+    "integrated":"PASS 13 bucket-backed tests: field coverage, corrupt coverage evidence, grouped/nested query shapes, nested root arrays, raw and projected exact queries, 512/2304-field lifecycle, heterogeneous union, contribution reuse, refresh queue, native bucket units, raw/projected pages and four-collection join trees",
+    "coverage_guards":"15 duplicate/path-ambiguity cases, 13 malformed/unsupported profile cases, invalid Unicode rejection, exact sum/join scope guards and retained snapshots pass",
+    "inventory_guards":{"result":"PASS","seconds":1.40,"namespace":"inventory-guards-1792016319761357989","checks":"4097 units/prefixes, restart, stale/superseded CAS, limits/snapshot isolation, corrupt state/unit recovery, missing entry/delete-link refusal, <=128-row cleanup; new 20-file actual unit phase batches commit 8 then 12 units across source recreation, independently verified ordered prefix chain and stale revision rejection"},
+    "wide_lifecycle_seconds":8.39,
+    "native_bucket_units_seconds":1.95,
+    "record_pages_seconds":7.19,
+    "join_trees_seconds":6.97
+  },
+  "next": "Keep the query-memory correction. Readiness needs a new bounded cost design addressing repeated profiling/checkpoint decoding and index staging across source churn, not another unchanged inventory-only trial. Preserve current-cut/complete-coverage semantics. Compatibility-source width and inference-population budgets follow the open readiness gate."
+}

@@ -1,0 +1,83 @@
+{
+  "gate":"P3.S3 matching CPU correction and concurrent 512MiB exact reads/writes",
+  "result":"PASS:3/3cold exact answers,6/6loaded exact reads,12/12writes,and3/3fresh post-write answers. Previous2/6 and0/6 failures retained.",
+  "source_sha256": {
+    "internal/lakerecords/query_narrow.go": "e0f79bd680977d33018ba12adbe245fa810316079e8fbe8866daecf4986ca260",
+    "internal/lakerecords/query_narrow_span.go": "4fe683ce48e3be76617763924b8e6922dae1d169791b5e3622f734bb65f9e2ac",
+    "internal/lakerecords/query_narrow_span_test.go": "61c270ea6560d9de6fe1f41336cf845b299451de9a642b35208c53e23a7d0f25",
+    "tests/lakecontract/layout_capacity_test.go": "f7490f5e1b4e5a8da1b5cd90bd5284c9d0d6a062412cbc9b022e49eccee4b0a6",
+    "tests/lakecontract/questions_volume_test.go": "1695aaee31bbee57d733fc2193c5757abc73070932b4ba3eac126472f7993d53"
+  },
+  "protocols":["matching-profile-protocol-2026-10-16.json","matching-correction-protocol-2026-10-16.json"],
+  "implementation":"Byte-span projection over already syntax/coverage-validated immutable raw JSON. Unselected values are skipped without decoded object trees or payload copies. Object keys and retained-container serialization still use encoding/json;selected literals retain exact numbers,all array occurrences,container types,missing/null and last-duplicate-key behavior. Not a syntax validator or a new storage representation. Full original-source hash,syntax,profile,ambiguity and referenced-type guards remain unchanged.",
+  "attribution":{
+    "profile":"matching-count-before-2026-10-16.pprof",
+    "log":"matching-profile-before-2026-10-16.log",
+    "matching_elapsed_ms":5140,
+    "sampled_cpu_seconds":9.83,
+    "projection_cumulative_seconds":6.89,
+    "projection_percent":70.09,
+    "unmarshal_cumulative_seconds":6.79,
+    "note":"Cumulative stacks overlap;do not sum their percentages. Profiling applies only to matching,not source checks. Background workers remain on. Profiled total-query timing is attribution,not a pure uninstrumented A/B benchmark."
+  },
+  "fixture":{"warehouse":"preflight_1792173213589917989","rows_before":8228,"rows_after":8240,"completed_receipts_after":8240,"shape":"High-entropy64KiB payload inside referenced array,compound join plus two further joins,split-element traps,independent big.Int/count/original-byte oracles. No reseed or compaction;all prior snapshots and failures retained."},
+  "resources":{"application_cpus":4,"gomaxprocs":4,"readers":3,"container_bytes":2147483648,"engine_memory":"256MB","engine_threads":2,"engine_seconds":20,"api_seconds":30,"vm_cpus":4,"minio_cpus":0.5,"postgres_cpus":0.5,"catalog_cpus":1,"live_model_calls":0},
+  "cold":{
+    "log":"matching-spans-cold-2026-10-16.log",
+    "profile_enabled":false,
+    "results":[
+      {"mode":"count","exact":true,"total_ms":4780,"matching_ms":1382,"matching_cpu_us":1720781,"parquet_bytes":820697455},
+      {"mode":"sum","exact":true,"total_ms":4613,"matching_ms":1420,"matching_cpu_us":1744739,"parquet_bytes":820697455},
+      {"mode":"records","exact":true,"total_ms":4812,"matching_ms":1512,"matching_cpu_us":1747625,"parquet_bytes":829621352}
+    ],
+    "note":"Fresh query engine per query,not flushed host filesystem. Matching CPU falls roughly82percent versus profiled baseline9.84-9.94million microseconds;full transfer remains about0.82GB because source validation and matching still read raw data separately."
+  },
+  "loaded":{
+    "log":"matching-spans-capacity-2026-10-16.log",
+    "initial_exact":3,
+    "exact_replays":6,
+    "writes":12,
+    "overlapping_requests":6,
+    "latency_ms":[13090,13091,13214,17847,17865,17975],
+    "elapsed_ms":24979,
+    "parquet_download_bytes":4935577727,
+    "upload_bytes":941329,
+    "app_cpu_us":49879969,
+    "app_throttled_us":0,
+    "sampled_memory_bytes":1727754240,
+    "oom_events":0,
+    "swap_bytes":0,
+    "pending_peak":2,
+    "schema_pending_peak":11,
+    "oldest_observed_schema_ms":14602,
+    "drain_ms":0,
+    "fresh":[{"mode":"count","count":2060,"exact":true,"ms":4922},{"mode":"sum","count":2060,"exact":true,"ms":4643},{"mode":"records","count":1,"exact":true,"ms":4593}],
+    "scope":"Same-process replica simulation through independent protected QueryReaders/API handlers. No new production routing tier. Fresh results are graded against8240records,not the retained8228-row historical answers."
+  },
+  "shared_service_counters":{
+    "file":"matching-spans-capacity-2026-10-16-services.json",
+    "app":{"cpu_us":49890736,"throttled_us":0},
+    "minio":{"cpu_us":10140051,"throttled_us":14589024},
+    "postgres":{"cpu_us":9112996,"throttled_us":5483767},
+    "catalog":"Both exec-based reads failed;no CPU estimate available. Errors retained,not replaced byzero.",
+    "scope":"Async snapshots on workload start/end log markers,not late idle samples. Host sample intervals24.727-24.729s;app monotonic load interval24.979s. Host-vs-VM timestamps differ and each command takes82-213ms;raw timestamps retained. Throttling is observed,not proof of a sole remaining bottleneck. No service resources changed."
+  },
+  "verification":{
+    "reference":"Test-only copy of previous recursive projection;adversarial exact-byte equivalence for escaped/duplicate keys,null/missing,deep containers,root arrays,exact integers,float spelling and large unused payloads.",
+    "fuzz":"FuzzQueryProjectionSpans15s,2workers,180625executions,167newinteresting cases,PASS",
+    "microbenchmark":{"platform":"darwin/arm64 AppleM1Max,500ms each","reference_ns":761755,"spans_ns":2868,"reference_bytes_per_op":223264,"spans_bytes_per_op":1825,"reference_allocs":41,"spans_allocs":26,"scope":"64KiB unused-string array component,not end-to-end throughput"},
+    "components":"go test ./internal/lakerecords PASS19.727s;go test ./tests/lakecontract PASS0.683s with local listener approval",
+    "race":"Focused projection,mask isolation,source fusion and32MiB raw-query tests PASS10.618s;macOS LC_DYSYMTAB linker warning only",
+    "vet":"go vet ./internal/lakerecords ./tests/lakecontract PASS",
+    "bucket":"All14semantic suites pass in one run,including raw/projected stopped-inference tests",
+    "bucket_log":"matching-regressions-2026-10-16.log"
+  },
+  "next":"Freeze the next paired-resource/volume experiment rather than repeat the passed workload unchanged. Account for shared MinIO/PostgreSQL quotas and physical VM CPUs,not only API reader count. Increase actual data volume and offered load within predeclared resource/stop bounds while retaining exact independent historical/current oracles,original JSON and schema access during ingestion. Production multi-process routing/sustained availability remain separate work;one short in-process load gate is not a deployment sizing model.",
+  "cleanup":{
+    "state":"Four qualification containers restored to stopped;runner restored2CPU;all data,credentials and failed evidence preserved.",
+    "disk_available_kib":4258940,
+    "archive":"/private/tmp/jsonstorage-matching-binaries.dqGkIh",
+    "archived_binaries":{"lake-layout-test":"9d47816d8299a0c3e746a3cfa2b54fc0e728b0dd92e5fbefbdc0a897efa4b86d","lake-physical-layout-test":"19da8fe7de6ac4fa8f982fc112087daabcff1fa6d308f2c74762ef202b2c1673"},
+    "archive_note":"Two unused compiled binaries copied to host and SHA256verified before removing only VM copies;recoverable,no source/data removed."
+  }
+}

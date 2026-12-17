@@ -1,0 +1,51 @@
+{
+  "version":"inferred-discovery-v1",
+  "records":{
+    "intune_devices":{
+      "d1":" {\"id\":\"endpoint:a\",\"deviceName\":\"Ramsey laptop\",\"owner\":\"person:ramsey\",\"cost\":9007199254740993} ",
+      "d2":"{\"id\":\"endpoint:b\",\"deviceName\":\"Ada laptop\",\"owner\":\"person:ada\",\"cost\":107}",
+      "d3":"{\"id\":\"endpoint:c\",\"deviceName\":\"Lin workstation\",\"owner\":\"person:lin\",\"cost\":200}",
+      "d4":"{\"id\":\"endpoint:d\",\"deviceName\":\"Unassigned laptop\",\"owner\":\"person:missing\",\"cost\":300}"
+    },
+    "okta_users":{
+      "u1":"{\"id\":\"person:ramsey\",\"displayName\":\"Ramsey\",\"email\":\"ramsey@example.test\"}",
+      "u2":"{\"id\":\"person:ada\",\"displayName\":\"Ada\",\"email\":\"ada@example.test\"}",
+      "u3":"{\"id\":\"person:lin\",\"displayName\":\"Lin\",\"email\":\"lin@example.test\"}"
+    },
+    "intune_software":{
+      "s1":"{\"name\":\"Notepad++\",\"version\":\"8.7\",\"installedOn\":[\"endpoint:a\",\"endpoint:b\",\"endpoint:b\",\"endpoint:deleted\"]}",
+      "s2":"{\"name\":\"Notepad++\",\"version\":\"8.6\",\"installedOn\":[\"endpoint:c\"]}",
+      "s3":"{\"name\":\"Firefox\",\"version\":\"130\",\"installedOn\":[\"endpoint:a\",\"endpoint:d\"]}"
+    },
+    "shipping_routes":{
+      "r1":"{\"routeName\":\"Coastal\",\"region\":\"west\",\"distance\":120}",
+      "r2":"{\"routeName\":\"Mountain\",\"region\":\"west\",\"distance\":250}",
+      "r3":"{\"routeName\":\"Atlantic\",\"region\":\"east\",\"distance\":400}",
+      "r4":"{\"routeName\":\"Offshore\",\"region\":\"islands\",\"distance\":500}"
+    },
+    "distribution_depots":{
+      "p1":"{\"depotName\":\"West Express\",\"serviceArea\":\"west\",\"serviceTier\":\"express\"}",
+      "p2":"{\"depotName\":\"West Backup\",\"serviceArea\":\"west\",\"serviceTier\":\"express\"}",
+      "p3":"{\"depotName\":\"East Standard\",\"serviceArea\":\"east\",\"serviceTier\":\"standard\"}"
+    },
+    "retired_asset_templates":{
+      "t1":"{\"templateKey\":\"endpoint:a\",\"templateName\":\"Old demonstration alpha\",\"cost\":999}",
+      "t2":"{\"templateKey\":\"endpoint:b\",\"templateName\":\"Old demonstration beta\",\"cost\":999}",
+      "t3":"{\"templateKey\":\"endpoint:c\",\"templateName\":\"Old demonstration gamma\",\"cost\":999}",
+      "t4":"{\"templateKey\":\"endpoint:d\",\"templateName\":\"Old demonstration delta\",\"cost\":999}"
+    }
+  },
+  "edges":[
+    {"name":"ownership","left":"intune_devices","left_path":"$[\"owner\"]","right":"okta_users","right_path":"$[\"id\"]"},
+    {"name":"installation","left":"intune_devices","left_path":"$[\"id\"]","right":"intune_software","right_path":"$[\"installedOn\"][]"},
+    {"name":"service_area","left":"distribution_depots","left_path":"$[\"serviceArea\"]","right":"shipping_routes","right_path":"$[\"region\"]"}
+  ],
+  "cases":[
+    {"name":"installed-device-count","question":"How many distinct managed devices have Notepad++ version 8.7 installed?","collection":"intune_devices","mode":"count","ids":["d1","d2"],"scope":["intune_devices","intune_software"],"plan":{"relations":["installation"],"predicates":[{"side":"intune_software","field":"$[\"name\"]","op":"eq","value":"Notepad++"},{"side":"intune_software","field":"$[\"version\"]","op":"eq","value":"8.7"}]}},
+    {"name":"installed-device-cost","question":"What is the total cost of distinct managed devices with Notepad++ version 8.7 installed?","collection":"intune_devices","mode":"sum","sum_field":"cost","ids":["d1","d2"],"scope":["intune_devices","intune_software"],"plan":{"relations":["installation"],"predicates":[{"side":"intune_software","field":"$[\"name\"]","op":"eq","value":"Notepad++"},{"side":"intune_software","field":"$[\"version\"]","op":"eq","value":"8.7"}]}},
+    {"name":"software-device-owner-multihop","question":"Return the original user records for owners of managed devices with Notepad++ version 8.7 installed.","collection":"okta_users","mode":"records","ids":["u1","u2"],"scope":["okta_users","intune_devices","intune_software"],"plan":{"relations":["ownership","installation"],"predicates":[{"side":"intune_software","field":"$[\"name\"]","op":"eq","value":"Notepad++"},{"side":"intune_software","field":"$[\"version\"]","op":"eq","value":"8.7"}]}},
+    {"name":"laptop-software-raw","question":"Return the original software records for software installed on the device named Ramsey laptop.","collection":"intune_software","mode":"records","ids":["s1","s3"],"scope":["intune_devices","intune_software"],"plan":{"relations":["installation"],"predicates":[{"side":"intune_devices","field":"$[\"deviceName\"]","op":"eq","value":"Ramsey laptop"}]}},
+    {"name":"non-id-many-to-many-count","question":"How many distinct shipping routes are in a region served by an express distribution depot?","collection":"shipping_routes","mode":"count","ids":["r1","r2"],"scope":["distribution_depots","shipping_routes"],"plan":{"relations":["service_area"],"predicates":[{"side":"distribution_depots","field":"$[\"serviceTier\"]","op":"eq","value":"express"}]}},
+    {"name":"non-id-many-to-many-raw","question":"Return the original shipping route records for regions served by an express distribution depot.","collection":"shipping_routes","mode":"records","ids":["r1","r2"],"scope":["distribution_depots","shipping_routes"],"plan":{"relations":["service_area"],"predicates":[{"side":"distribution_depots","field":"$[\"serviceTier\"]","op":"eq","value":"express"}]}}
+  ]
+}

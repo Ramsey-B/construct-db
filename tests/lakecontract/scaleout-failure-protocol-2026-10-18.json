@@ -1,0 +1,11 @@
+{
+  "gate": "P3.S3 active-reader failure/restart",
+  "state": "Frozen before execution",
+  "profile": "Passing bucket-cpu variant: primary VM 8 CPU/16 GiB, remote 2 CPU/4 GiB, query replicas 2 CPU/1 GiB each, background 4 CPU/2 GiB, MinIO 2 CPU/512 MiB, same engine memory/spill/20-second deadline and six query slots",
+  "fixture": "Retained preflight_1792189264997283105, 33533 roots plus seven supporting records, no reseeding or guard/cursor recreation",
+  "fault": "Explicit private-meter pause only for remote GET origin. After observing both held S3 IO and registered query uses, SIGKILL the remote test container once. No request retries. Original container/volume restarted after 30-second survivor lane.",
+  "schedule": "Eight waves of count/sum/raw at seconds 1,5,9,13,17,21,25,29, all to survivor; 24 exact results at original four-second baseline cadence. One deliberately interrupted remote request is separate and must explicitly fail within five seconds. This lane adds no writes; preceding 60-write capacity acceptance remains separate.",
+  "acceptance": ["24/24 exact survivor results with unchanged deadlines", "Interrupted request explicitly fails, never counted as exact", "Dead remote uses remain protected while original supervisor is absent", "Original-host restart retires dead owner/uses, retains guard inode", "Pre-crash cursor returns exact second page after remote restart", "Three exact current remote answers after restart", "No application OOM, unchanged resource profile"],
+  "scope": "Cross-kernel local execution/failure isolation, not whole-machine loss, independent physical hardware or LLM accuracy. Existing same-kernel test separately proves live-child protection after supervisor death.",
+  "stop_rule": "Preserve any failure and diagnose before another run. No added memory, queue capacity, deadline or weakened source proof. Restore original VM profiles and services afterward."
+}

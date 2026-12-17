@@ -1,0 +1,102 @@
+{
+  "date": "2026-11-03",
+  "gate": "P4.V structural correction step 3: shared deletion-header and deletion-repair artifact lifecycle",
+  "status": "pass_component_bucket_and_native_iceberg_cleanup_and_regeneration",
+  "scope": "Local disposable PostgreSQL, versioned MinIO, Lakekeeper and bounded Linux children. No AWS or model calls, resource-limit increases, query-semantic changes or service activation.",
+  "implementation": {
+    "prewrite_ownership": "Reserve the two exact header or repair keys against their durable owner/source checkpoint before PUT or bounded child execution. Preserve first uploader ownership on takeover. Every invocation holds its own source use until execution returns.",
+    "consumers": "One FK-bound consumer per physical inventory generation and build protects all reachable artifacts, including references copied into private inputs/tasks. Admission and retirement use the same inventory row lock.",
+    "reclamation": "Existing terminal-build queue checks or drains one indexed consumer per turn. Terminal consumers with active source executions remain protected. With no consumers, retire discovery before exact-version binding/deletion. Late builds create a fresh generation with distinct output paths.",
+    "compatibility": "owned-v2 physical discovery identity separates legacy workers without consumer tracking. Existing bound legacy inventories remain readable by exact ID without adopting their objects. Registry owner constraint v4 preserves prior owner FKs and adds physical-inventory ownership.",
+    "bounded_control": "No database transaction spans bucket IO or subprocess execution. Prewrite registration and invocation release reuse the reserved turn connection; a one-connection pool passes. Physical inventory/control rows are not pruned by this slice. Inventories with no owned artifacts are not swept by this object-driven queue."
+  },
+  "local_race": {
+    "result": "PASS",
+    "package_seconds": 66.525,
+    "header": {
+      "test": "TestCountSummaryDeleteHeaderSharedRecovery",
+      "seconds": 2.82,
+      "exact_delete_rows": 8192,
+      "links": 2,
+      "put_attempts": 4,
+      "lost_successful_put_replies": 1,
+      "versions_reclaimed": 2,
+      "cleanup_turns": 6
+    },
+    "repair": {
+      "test": "TestCountSummaryDeleteRepairSharedRecovery",
+      "seconds": 52.51,
+      "exact_delete_rows_per_arm": 8192,
+      "output_groups_per_arm": 32,
+      "derivative_bytes_per_arm": 135242,
+      "manifest_bytes_per_arm": 1159,
+      "original_source_read_bytes_after_ready": 0,
+      "arms": [
+        {"name": "unindexed_cancel_ready_false", "seconds": 16.50, "source_bytes": 11943, "source_read_bytes_including_retry": 20275, "put_attempts": 4, "versions_reclaimed": 4, "cleanup_turns": 12},
+        {"name": "unindexed_cancel_ready_true", "seconds": 19.75, "source_bytes": 11943, "source_read_bytes_including_retry": 28728, "put_attempts": 6, "versions_reclaimed": 4, "cleanup_turns": 15},
+        {"name": "indexed", "seconds": 16.26, "source_bytes": 11990, "source_read_bytes_including_retry": 18122, "put_attempts": 4, "versions_reclaimed": 2, "cleanup_turns": 7}
+      ]
+    },
+    "guards": [
+      "Registry entries exist before shared header PUTs; canceled uploader takeover preserves original owner and exact keys.",
+      "Live consumers and canceled consumers with non-expiring executions prevent reclamation; source object versions remain unchanged afterward.",
+      "Lost successful DELETE replies replay frozen versions; a late consumer receives a fresh inventory rather than retired references.",
+      "18 consumer references drain in exactly 18 turns; the next turn retires discovery before bucket IO.",
+      "Concurrent admission/retirement and repeated ownership INSERT under contested locks complete without lock inversion.",
+      "Legacy bound inventories remain readable but are not adopted. Repeated Init succeeds.",
+      "Registration and invocation release work with a single control connection. Existing shared-inventory stale/foreign/partial checks pass."
+    ],
+    "existing_cleanup_regression": "Map, shared-map, private header/input/delete-tree and reduction cleanup controls pass in the same race run. The existing real bucket reduction pipeline reclaims 24 versions with exact memberships and unchanged source/delete objects."
+  },
+  "native_iceberg": {
+    "test": "TestCountSummaryDeleteRepairIcebergEndToEnd",
+    "result": "PASS under race",
+    "test_seconds": 99.26,
+    "package_seconds": 100.335,
+    "inventory_turns": 119,
+    "data_files": 2,
+    "deleted_historical_files": 1,
+    "delete_rows": 24584,
+    "repaired_links": 2,
+    "tasks": 4,
+    "live_rows": 28,
+    "exact_memberships": 14,
+    "reduction_levels": 2,
+    "retried_tasks": 1,
+    "shared_versions_reclaimed": 4,
+    "cleanup_turns": 15,
+    "remaining_consumer_refs": 0,
+    "newer_catalog_head_ignored": true,
+    "current_and_historical_authoritative_reads_exact_after_cleanup": true,
+    "post_cleanup_regeneration": {"inventory_turns": 119, "tasks": 4, "exact_memberships": 14, "same_independent_oracle": true},
+    "healthy_repair_peaks_bytes": [327340032, 299499520],
+    "healthy_map_peak_bytes": 106262528,
+    "injected_map_oom_peak_bytes": 402653184,
+    "injected_map_oom_kills": 2,
+    "oom_receipt_rejected_and_retried": true,
+    "limits": {"host_memory_bytes": 4294967296, "host_cpus": 2, "child_memory_bytes": 402653184, "child_swap_bytes": 0, "child_pids": 128, "repair_timeout_seconds": 20, "map_timeout_seconds": 20},
+    "earlier_cleanup_only_run": {"result": "PASS", "test_seconds": 66.34, "package_seconds": 67.415, "shared_versions_reclaimed": 4, "exact_memberships": 14},
+    "measurement_boundary": "Captured native-Iceberg discovery, bounded execution, crash recovery, exact reduction, shared artifact cleanup and subsequent complete regeneration. Not a live-model or added-worker throughput measurement."
+  },
+  "retained_failures": [
+    "Initial shared-inventory control expected ErrEvidence for a foreign bound inventory ID; exact-ID lookup instead returned sql.ErrNoRows. Restored the semantic evidence error while retaining the underlying cause. Corrected control passes.",
+    "Initial admission/retirement race fixture reused the producer's source token. The existing active-source guard correctly deferred cleanup before reaching the inventory lock, so the expected lock wait was not observed. Captured an independent consumer pin to test the intended lock boundary. Two repeated controls and the final combined run pass; production guards were not weakened."
+  ],
+  "regression": {
+    "root": "go test ./... PASS; lakerecords 58.456 seconds. External opt-in gates are reported separately above.",
+    "static": "go vet ./internal/lakerecords PASS; changed Go files are gofmt-clean.",
+    "documentation": "183 Markdown files; 3338 local destinations; zero broken paths. Evidence JSON parses. Anchors and remote URLs were not checked."
+  },
+  "reproduction": {
+    "fixture": "tests/lakecontract/compose.count-summary-tasks.yaml --profile inventory; disposable tmpfs PostgreSQL/MinIO/Lakekeeper with fixture-only credentials.",
+    "local": "COUNT_TASK_CONTROL_TEST=1 COUNT_TASK_MINIO_ENDPOINT=<MinIO> LAKE_POSTGRES_DSN=<PostgreSQL> go test -race ./internal/lakerecords -run '^TestCountSharedArtifact|^TestCountSummarySharedInventoryControl$|^TestCountSummaryDeleteHeaderSharedRecovery$|^TestCountSummaryDeleteRepairSharedRecovery$|^TestCountMap|^TestCountPhysicalMap|^TestCountReductionReclaim|^TestCountInventoryObject|^TestCountPrivate' -count=1 -v -timeout 3m",
+    "native": "Use isolated MinIO/catalog/PostgreSQL endpoints, qualified LAKE_EXTENSION_DIRECTORY and private COUNT_TASK_CGROUP_TEST; bootstrap catalog once. go test -race ./internal/lakerecords -run '^TestCountSummaryDeleteRepairIcebergEndToEnd$' -count=1 -v -timeout 4m. Fixture context remains 3 minutes."
+  },
+  "fixture_cleanup": "Removed the exact count-shared-artifact-qualification worker, disposable compose qualification services and test network. Reproducible tmpfs test data was discarded; application containers and volumes were untouched.",
+  "remaining": [
+    "Native metadata/manifest ownership and cleanup, including unknown table-creation identity reconciliation.",
+    "Physical metadata and control-history retention; live-manifest-list growth under fixed ceilings.",
+    "Source-vector and empty-generation publication policies.",
+    "Fixed-per-worker 1/2/4-worker and doubled-data capacity gate before broad host activation."
+  ]
+}

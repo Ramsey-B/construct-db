@@ -1,0 +1,16 @@
+{
+  "date": "2026-11-13",
+  "original_pair": ["one-2026-11-13.json", "two-2026-11-13.json"],
+  "original_decision": "not qualified: second arm aborted at seed item i167 with HTTP 503",
+  "observed_cause": "Before-insert source-epoch trigger executes even for INSERT ON CONFLICT DO NOTHING. It takes the tenant epoch lock before admission takes the collection lock, opposite field-value publication. PostgreSQL reported the deadlock and aborted admission.",
+  "negative_regression": "TestCollectionNoopAdmissionEpochLock failed before the fix: no-op admission advanced source epoch 1 -> 2",
+  "correction": "AFTER INSERT/UPDATE only for actual collection row changes; BEFORE DELETE retained for old-source invalidation. No lock-order retry, resource increase or engine/compiler change.",
+  "intermediate_pair": ["one-fixed-2026-11-13.json", "two-fixed-2026-11-13.json"],
+  "intermediate_decision": "Not qualified: one-reader seed i203 hit a second deadlock; two-reader arm completed. Do not compare its throughput to the older build's successful baseline.",
+  "second_observed_cause": "Projection file reservation held query-scope/work locks before its object INSERT implicitly requested the collection parent lock through a foreign key. Publication held the collection and requested that work row.",
+  "second_correction": "Explicit collection-first ordering for registration, file reservation, sealing, resume and completion. Real PostgreSQL tests hold the publisher collection lock and prove it can still notify work and lock the query scope while each transition waits; all five pass. Replacement and interrupted-publication regressions pass.",
+  "final_pair": ["one-final-2026-11-13.json", "two-final-2026-11-13.json"],
+  "followup": "One fresh matched pair, identical fixture, mutation trace, duration, limits and numerical targets from protocol.json. Also require derivation drain before each measurement and within its existing 30-second drain allowance. Retain original failed pair.",
+  "harness_accounting_correction": "Original reports captured pending queues at boundaries but did not enforce drain. Follow-up records per-batch backlog and enforces drain. Original Pass=true means foreground checks only, not completed architecture acceptance.",
+  "exclusions_unchanged": "Large-corpus throughput and LLM accuracy are separate gates. No inference or AWS calls."
+}

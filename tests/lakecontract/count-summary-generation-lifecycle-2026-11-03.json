@@ -1,0 +1,98 @@
+{
+  "date": "2026-11-03",
+  "gate": "P4.V structural correction step 3: safe generation abandonment and finite native registration resource qualification",
+  "status": "pass_abandonment_and_4097_native_files_reclamation_and_retained_history_work_remain",
+  "scope": "Local disposable PostgreSQL, MinIO and Lakekeeper; Linux cgroup-v2 children; actual standard Iceberg/Parquet and DuckDB queries. No AWS/model calls, service activation, backend replacement or accuracy-policy changes.",
+  "implementation": {
+    "lifecycle": "Non-expiring generation invocation uses serialize external IO without holding database locks across IO. Abandonment fences publication immediately, drains the exact pending page and uncertain commit, and permits source cancellation only after all active calls exit. It never authorizes object deletion.",
+    "recovery": "Original-file/same-kernel guarded-owner recovery can retire a dead generation invocation. Coordinator restart or lease age alone cannot retire it. Ownerless unresolved invocations deliberately remain protected.",
+    "catalog_fence": "Explicit transaction AssertRefSnapshotID(main) prevents automatic append rebase. Current-head replay still binds the full accepted request and predecessor.",
+    "resources": "NewBucketRegisterProcess uses the existing cgroup runner, preserves inherited lifecycle guard fd, and accepts results only after child exit plus cgroup emptiness. No unbounded fallback. Shared FileIO budget covers footer and commit metadata reads/writes; catalog response byte counters are separate.",
+    "framing": "At most 128 descriptors. Both 256-KiB input and 64-KiB result bounds are checked before catalog IO, reserving 4 KiB for fixed-shape scalar/counter output. The publisher halves an oversized next page before persisting it; it never truncates or changes an already-pending page.",
+    "files": [
+      "internal/lakerecords/count_summary_generation_lifecycle.go",
+      "internal/lakerecords/count_summary_generation.go",
+      "internal/lakerecords/bucket_register_process.go",
+      "internal/lakerecords/query_owner.go",
+      "internal/taskprocess/runner.go",
+      "internal/lakemaintenance/bulk_existing.go",
+      "internal/lakemaintenance/bulk_register.go"
+    ]
+  },
+  "lifecycle_controls": {
+    "race_detector": "PASS",
+    "source_change_during_active_registration": "Source revision advances while registration is blocked; abandonment proceeds without waiting on a catalog-spanning DB lock. Concurrent RunNext and source release reject.",
+    "stale_acknowledgement": "The in-flight catalog call finishes, but the old generation revision cannot acknowledge its result.",
+    "unknown_commit": "An unresolved replay keeps source release blocked. A subsequent exact replay drains the two pending frames without starting another page.",
+    "terminal": "Abandoned generation never becomes the serving descriptor. Explicit source cancellation succeeds after drain. Terminal RunNext is idempotent.",
+    "owner_recovery": "Unguarded retirement rejects; original live kernel lock remains busy; after known test-owner exit, verified guarded recovery removes the stale generation use and unblocks another invocation.",
+    "long_keys": "Real PostgreSQL accepted-receipt fixture automatically reduces a requested 128-descriptor page to 64 before catalog IO; both input and echoed output fit. Unit tests separately reject oversized input and oversized output.",
+    "wide_control": "4097 descriptors, mock catalog, maximum 128/frame, 34 commits and one lost-ack replay. Final Linux race package: 13.624s, including long-key and unresolved-use tests. This arm does not claim native payload capacity."
+  },
+  "native_capacity": {
+    "test": "TestBucketRegisterNativeCapacity",
+    "test_seconds": 59.00,
+    "package_seconds": 60.046,
+    "earlier_run_seconds": 54.17,
+    "race_detector": "PASS",
+    "actual_parquet_files": 4097,
+    "rows_per_file": 1,
+    "successful_append_pages": 33,
+    "memory_limit_bytes_per_child": 402653184,
+    "swap_limit_bytes": 0,
+    "pid_limit_per_child": 128,
+    "timeout_seconds_per_child": 30,
+    "max_observed_child_memory_bytes": 27602944,
+    "rungs": [
+      {"files":128,"exact_rows":128,"peak_child_bytes":25518080,"catalog_bytes_cumulative":13445,"logical_read_bytes_cumulative":38052,"manifest_list_bytes_cumulative":0,"logical_write_bytes_cumulative":12180,"elapsed_seconds":2.464},
+      {"files":512,"exact_rows":512,"peak_child_bytes":26415104,"catalog_bytes_cumulative":41693,"logical_read_bytes_cumulative":159602,"manifest_list_bytes_cumulative":6734,"logical_write_bytes_cumulative":48739,"elapsed_seconds":7.786},
+      {"files":1024,"exact_rows":1024,"peak_child_bytes":26415104,"catalog_bytes_cumulative":108339,"logical_read_bytes_cumulative":322399,"manifest_list_bytes_cumulative":16395,"logical_write_bytes_cumulative":98209,"elapsed_seconds":15.452},
+      {"files":4097,"exact_rows":4097,"peak_child_bytes":27602944,"catalog_bytes_cumulative":1277782,"logical_read_bytes_cumulative":1323100,"manifest_list_bytes_cumulative":92123,"logical_write_bytes_cumulative":415968,"elapsed_seconds":58.590}
+    ],
+    "oracle": "Every rung verifies count, distinct generic string IDs and arithmetic sum of ordinal values. Final: 4097 rows, 4097 distinct IDs, sum 8390656. The first 128-row pinned snapshot remains readable after all 33 append pages.",
+    "concurrent_commit": "A local catalog proxy holds both first-page POSTs until both have reached the same old head. Exactly one succeeds and one is fenced; no rebase or duplicate append. Identical lost-ack replay then returns the existing snapshot.",
+    "measurement_scope": "Peak is cgroup memory.peak per registrar, including both racing attempts, not RSS or parent/catalog/MinIO memory. IO counters sum successful child responses including the initial winning commit and replays; the rejected competitor's partial IO is not returned. FileIO bytes are logical delivered reads/writes, not S3 billed wire bytes or prefetch accounting. Catalog bytes are consumed response bodies. Uploads and oracle queries are outside registrar counters.",
+    "observed_growth": "Sequential 128-file append response bytes increase from 7346 at 256 files to 69644 at 4096. Parent manifest-list reads increase from 2181 to 3478 bytes. The final 1-file append reads a 3519-byte parent list. Tiny-file registrar memory stays below 28 MB, but per-commit history/list cost grows; retained metadata must be managed before either existing byte cap is reached.",
+    "interpretation": "Finite catalog overhead qualification, not realistic ingest throughput or a representative large-payload/LLM workload. No memory or IO ceilings were raised. The generic two-column fixture contains no integration-specific behavior."
+  },
+  "integrated_pipeline": {
+    "test": "TestCountSummaryGenerationIcebergProcess",
+    "test_seconds": 181.51,
+    "package_seconds_with_controls": 182.803,
+    "race_detector": "PASS",
+    "data_files": 3,
+    "delete_files": 4,
+    "map_tasks": 9,
+    "exact_memberships": 125,
+    "value_summaries": 59,
+    "parent_groups": 60,
+    "field_rows": 1,
+    "upstream_field_measures": [125,264,59,59,3,60,3],
+    "registered_field_measures": [125,264,59],
+    "old_new_value_overlap": 59,
+    "registration_calls": 6,
+    "registrar_peak_bytes": 24883200,
+    "checks": "Original accepted export URIs registered exactly once; source updates/deletes match independent Go oracle; pre/post-commit response loss recovers; changed request replay rejects; old pinned reads survive; source release follows publication. Map/reduction/regroup/export post-upload OOMs remain injected and recovered. The registrar now uses the hard-bounded process adapter, not the old command-only adapter."
+  },
+  "validation": {
+    "root": "PASS go test ./...; final lakerecords 58.959s",
+    "root_vet": "PASS go vet ./...",
+    "maintenance": "PASS go test ./... in separately pinned maintenance module; package 1.547s",
+    "maintenance_vet": "PASS go vet ./... in separately pinned maintenance module",
+    "process_boundary": "PASS Linux -race TestLinuxTaskProcessBoundary, 7.362s package: inherited lifetime fd, normal completion, OOM, nonzero exit, oversized output, surviving descendants and cancellation. Test-only OOMs are intentional.",
+    "initial_test_corrections": "New Linux guard fixture initially supplied a hyphenated domain rejected by the existing SQL-identifier validator; corrected to generation_test, then guarded recovery passes. Initial local suite attempts required loopback permission for existing httptest listeners; authorized reruns pass. Capacity fixture reuses the existing Arrow writer dependency; no new library added."
+  },
+  "reproduction": {
+    "fixture": "tests/lakecontract/compose.count-summary-tasks.yaml --profile inventory; cached Linux image, 4-GiB/two-CPU disposable privileged cgroup test container, no host mounts; test-only credentials. Bootstrap isolated catalog once.",
+    "registrar": "In internal/lakemaintenance: GOPROXY=off go build -o /tmp/count-generation-registrar ./cmd/lake-compact",
+    "capacity": "GOPROXY=off COUNT_TASK_REGISTER_CAPACITY=1 COUNT_TASK_CGROUP_TEST=/sys/fs/cgroup/tasks COUNT_TASK_REGISTER_BINARY=/tmp/count-generation-registrar go test -race ./internal/lakerecords -run '^TestBucketRegisterNativeCapacity$' -v -count=1 -timeout 12m",
+    "integrated": "GOPROXY=off COUNT_TASK_CGROUP_TEST=/sys/fs/cgroup/tasks COUNT_TASK_REGISTER_BINARY=/tmp/count-generation-registrar go test -race ./internal/lakerecords -run '^Test(CountSummaryGenerationIcebergProcess|CountSummaryGenerationAbandonDrainsInFlightPage|CountGenerationGuardedRecovery|BucketRegisterFrameBoundsBothDirections)$' -v -count=1 -timeout 8m",
+    "controls": "COUNT_TASK_CONTROL_TEST=1 with isolated LAKE_POSTGRES_DSN: go test -race ./internal/lakerecords -run '^TestCountSummaryGeneration(Adapts|Paged|Unresolved)' -v -count=1"
+  },
+  "remaining": [
+    "Exact-key orphan/intermediate reclamation and retired generation cleanup, including export objects outside table directories; honor published descriptors, pending operations and all reader pins",
+    "Bound retained native history/metadata cost without weakening historical read protection",
+    "Close inherited 4-MiB source-vector and empty-generation publication restrictions before broad activation",
+    "Fixed-per-worker 1/2/4-worker and doubled-data/capacity experiment; qualified host scheduling/activation follows lifecycle gates"
+  ]
+}

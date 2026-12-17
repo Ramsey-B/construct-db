@@ -1,0 +1,109 @@
+{
+  "date": "2026-11-02",
+  "gate": "P4.V/V1 explicit repair lane: shared indivisible deletion groups",
+  "result": "local component, shared bucket/control lifecycle, deletion-tree worker and bounded repair qualification passed",
+  "implementation": {
+    "link_version": "count-delete-repair-v1",
+    "repair_manifest_version": "count-summary-parquet-repair-v1",
+    "owner_kind": "delete-repair-owner",
+    "ready_kind": "delete-repair-ready",
+    "ownership": "shared physical inventory; original owner prefix survives cancellation; independent source use spans executor return; planning fence rejects canceled ready checkpoint",
+    "coordinates": "original deletion object/group/row offset preserved separately from derivative group/offset; target file_path and absolute pos values unchanged",
+    "normal_deletion_limits": {"rows": 65536, "compressed_bytes": 16777216, "decoded_bytes": 16777216},
+    "test_repair_class": {"rows": 16384, "read_bytes": 67108864, "decoded_bytes": 67108864, "output_bytes": 16777216, "footer_bytes": 1048576},
+    "worker_test_read_budget_bytes": 8388608,
+    "control_descriptor_budget": "complete serialized link including repair proof, not just target; existing tree nodes remain at most 60 KiB"
+  },
+  "layout_matrix": {
+    "test": "TestCountSummaryDeleteRepairWindows",
+    "cases": 8,
+    "dimensions": ["offset indexes present/absent", "DataPageV1/DataPageV2", "oversized data page/dictionary"],
+    "original_group": 1,
+    "original_group_first_row": 8192,
+    "exact_rows_per_case": 8192,
+    "selected_target_links": {"page": 32, "dictionary": 4},
+    "checks": [
+      "ordinary lane rejects oversized source work",
+      "all target descriptors account for all original deletion rows",
+      "duplicate positions, window boundaries and final/empty target intervals exact",
+      "unselected deleted-record payload not read",
+      "ready discovery and workers read zero original-source bytes",
+      "altered offset, page cost, source origin, reference or target bounds rejected"
+    ],
+    "component_run_seconds": 4.427,
+    "targeted_race_package_seconds": 49.730
+  },
+  "shared_recovery": {
+    "test": "TestCountSummaryDeleteRepairSharedRecovery",
+    "services": ["disposable PostgreSQL", "disposable MinIO"],
+    "entry_point": "seeded shared physical inventory, not catalog discovery",
+    "checks": [
+      "owner committed and active source uses present before artifact upload",
+      "another protected build resumes canceled owner without changing artifact prefix",
+      "lost manifest-upload acknowledgment retries identical content-addressed objects",
+      "cancellation after complete upload rejects ready checkpoint",
+      "third protected build can recover canceled completion",
+      "ready planner recreated with repair executor disabled",
+      "production bounded deletion-tree builder carries repair references",
+      "worker positions equal independent DuckDB DISTINCT pos scan of original Parquet"
+    ],
+    "exact_delete_rows": 8192,
+    "exact_unique_positions": 4096,
+    "links": 32,
+    "source_bytes_after_ready": 0,
+    "unindexed_source_file_bytes": 11943,
+    "derivative_bytes": 135242,
+    "manifest_bytes": 1124,
+    "output_row_groups": 32,
+    "lost_ack_arm": {"repair_put_attempts": 4, "source_read_bytes_including_retry": 20275},
+    "canceled_completion_arm": {"repair_put_attempts": 6, "source_read_bytes_including_retry": 28728},
+    "unindexed_tree_oracle_race_package_seconds": 31.575,
+    "indexed_arm": {"source_file_bytes": 11990, "source_read_bytes_including_retry": 18122, "race_package_seconds": 15.276, "repair_put_attempts": 4},
+    "interpretation": "Storage grows about 11.3x on this highly compressed source. This proves bounded layout/recovery and source-read reuse, not latency/throughput gains. The exact target-position gate is not complete map/reduction execution."
+  },
+  "bounded_linux_repair": {
+    "test": "TestCountSummaryDeleteRepairBoundedProcess",
+    "race_detector": true,
+    "memory_limit_bytes": 402653184,
+    "charged_peak_bytes": 237510656,
+    "oom_kills": 0,
+    "exact_rows": 8192,
+    "exact_unique_positions": 4096,
+    "seconds": 8.43,
+    "resource_class": "test-host-selected fixed delete-v1 profile; request input cannot expand the child profile"
+  },
+  "actual_iceberg_regression": {
+    "test": "TestCountSummaryRepairIcebergHandoff",
+    "race_detector": true,
+    "seconds": 29.56,
+    "inventory_turns": 49,
+    "data_files": 3,
+    "delete_files": 4,
+    "tasks": 18,
+    "repaired_data_tasks": 16,
+    "exact_memberships": 40,
+    "coordinator_recreated_every_turn": true,
+    "newer_catalog_head_ignored": true,
+    "post_upload_worker_oom_rejected_and_retried": true,
+    "scope": "real captured Iceberg path repairs data groups; it does not yet contain an indivisible deletion group"
+  },
+  "remaining_acceptance": [
+    "oversized deletion repair discovered from actual captured Iceberg through complete map/reduction, including bounded worker restart and unchanged iceberg_scan oracle",
+    "mixed-collection execution reuse and exact distributed reduction/publication",
+    "quiescence-safe artifact reclamation and added-worker throughput before service activation"
+  ],
+  "regressions": {
+    "full_suite": "go test ./... -count=1 -timeout=8m passed",
+    "lakerecords_seconds": 47.737,
+    "records_seconds": 119.947,
+    "vet": "go vet ./internal/lakerecords passed",
+    "documentation": {"markdown_files": 183, "local_destinations": 3199, "broken_paths": 0}
+  },
+  "spend": {"aws": 0, "model": 0},
+  "test_notes": [
+    "Initial dictionary payload guard used data-page offset plus total chunk size, incorrectly overlapping the footer. Corrected to dictionary-page start when present; all eight variants pass without weakening payload exclusion.",
+    "Lost-ACK injection was scoped to repair artifacts so preliminary projected-header ownership remains a separate existing path.",
+    "Initial full-suite sandbox run could not bind local httptest ports; rerun with local listeners permitted passed.",
+    "Initial Linux source copy nested internal/ and failed compilation; corrected source copy, offline race run exited zero."
+  ]
+}

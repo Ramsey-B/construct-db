@@ -1,0 +1,89 @@
+{
+  "version": "integration-inventory-v1-development",
+  "pages": [
+    {"provider":"okta","account":"org-@SITE@","collection":"users","path":[],"id_fields":["id"],"response":[
+      {"id":"00u-ramsey","status":"ACTIVE","profile":{"firstName":"Ramsey","lastName":"Fixture","login":"ramsey@site-@SITE@.example.invalid","email":"ramsey@site-@SITE@.example.invalid"}},
+      {"id":"00u-other","status":"ACTIVE","profile":{"firstName":"Ramsey","lastName":"Other","login":"other@site-@SITE@.example.invalid","email":"other@site-@SITE@.example.invalid"}}
+    ]},
+    {"provider":"entra","account":"directory-@SITE@","collection":"users","path":["value"],"id_fields":["id"],"response":{"value":[
+      {"id":"user-ramsey","displayName":"Ramsey Fixture","userPrincipalName":"ramsey@site-@SITE@.example.invalid","accountEnabled":true,"assignedPlans":[{"service":"exchange","capabilityStatus":"Enabled"}]},
+      {"id":"user-other","displayName":"Ramsey Other","userPrincipalName":"other@site-@SITE@.example.invalid","accountEnabled":true,"assignedPlans":[]}
+    ]}},
+    {"provider":"entra","account":"directory-@SITE@","collection":"devices","path":["value"],"id_fields":["id"],"response":{"value":[
+      {"id":"directory-object-1","deviceId":"aad-device-1","displayName":"RAMSEY-LAPTOP","operatingSystem":"Windows","accountEnabled":true},
+      {"id":"directory-object-2","deviceId":"aad-device-2","displayName":"RAMSEY-DESKTOP","operatingSystem":"Windows","accountEnabled":true}
+    ]}},
+    {"provider":"entra","account":"directory-@SITE@","collection":"groups","path":["value"],"id_fields":["id"],"response":{"value":[
+      {"id":"group-engineering","displayName":"Engineering","members":[{"id":"user-ramsey","objectType":"user"},{"id":"user-other","objectType":"user"}]},
+      {"id":"group-operations","displayName":"Operations","members":[{"id":"user-other","objectType":"user"}]}
+    ]}},
+    {"provider":"intune","account":"directory-@SITE@","collection":"managedDevices","path":["value"],"id_fields":["id"],"response":{"value":[
+      {"id":"managed-1","deviceName":"RAMSEY-LAPTOP","userId":"user-ramsey","azureADDeviceId":"aad-device-1","serialNumber":"SERIAL-@SITE@-1","operatingSystem":"Windows","model":"ThinkPad","complianceState":"compliant","lastSyncDateTime":"2026-09-09T10:00:00Z"},
+      {"id":"managed-2","deviceName":"RAMSEY-DESKTOP","userId":"user-ramsey","azureADDeviceId":"aad-device-2","serialNumber":"SERIAL-@SITE@-2","operatingSystem":"Windows","model":"Desktop","complianceState":"noncompliant","lastSyncDateTime":"2026-09-09T10:00:00Z"},
+      {"id":"managed-3","deviceName":"SHARED-DEVICE","userId":null,"operatingSystem":"Windows","model":"Virtual Machine","complianceState":"unknown"},
+      {"id":"managed-4","deviceName":"UNREPORTED-LAPTOP","userId":"user-other","operatingSystem":"Windows","model":"Laptop"}
+    ]}},
+    {"provider":"intune","account":"directory-@SITE@","collection":"detectedApps","path":["value"],"id_fields":["id"],"response":{"@odata.nextLink":"https://graph.microsoft.com/v1.0/deviceManagement/detectedApps?$skiptoken=synthetic-next","value":[
+      {"id":"app-npp","displayName":"Notepad++","version":"8.6.9","publisher":"Notepad++ Team","deviceCount":99,"sizeInByte":12345678},
+      {"id":"app-firefox","displayName":"Firefox","version":"123.0","publisher":"Mozilla","deviceCount":1,"sizeInByte":98765432}
+    ]}},
+    {"provider":"intune","account":"directory-@SITE@","collection":"detectedApps","path":["value"],"id_fields":["id"],"response":{"value":[
+      {"id":"app-old","displayName":"Notepad++","version":"7.9","publisher":"Notepad++ Team","deviceCount":1},
+      {"id":"app-updater","displayName":"Notepad++ updater","version":"8.6.9","publisher":"Fixture","deviceCount":1}
+    ]}},
+    {"provider":"intune","account":"directory-@SITE@","collection":"detectedAppDevices","parent":"app-npp","path":["value"],"id_fields":["id"],"response":{"value":[{"id":"managed-1"},{"id":"managed-2"}]}},
+    {"provider":"intune","account":"directory-@SITE@","collection":"detectedAppDevices","parent":"app-npp","path":["value"],"id_fields":["id"],"response":{"value":[{"id":"managed-1"}]}},
+    {"provider":"intune","account":"directory-@SITE@","collection":"detectedAppDevices","parent":"app-firefox","path":["value"],"id_fields":["id"],"response":{"value":[{"id":"managed-1"}]}},
+    {"provider":"intune","account":"directory-@SITE@","collection":"detectedAppDevices","parent":"app-old","path":["value"],"id_fields":["id"],"response":{"value":[{"id":"managed-3"}]}},
+    {"provider":"intune","account":"directory-@SITE@","collection":"detectedAppDevices","parent":"app-updater","path":["value"],"id_fields":["id"],"response":{"value":[{"id":"managed-3"}]}},
+    {"provider":"defender","account":"directory-@SITE@","collection":"machines","captured_at":"2026-09-08T10:00:00Z","path":["value"],"id_fields":["id"],"response":{"value":[
+      {"id":"mde-1","aadDeviceId":"aad-device-1","computerDnsName":"ramsey-laptop.example.invalid","osPlatform":"Windows11","lastSeen":"2026-09-08T10:00:00Z","healthStatus":"Active"}
+    ]}},
+    {"provider":"defender","account":"directory-@SITE@","collection":"softwareInventory","captured_at":"2026-09-08T10:00:00Z","path":["value"],"id_fields":["deviceId","softwareVendor","softwareName","softwareVersion"],"response":{"value":[
+      {"deviceId":"mde-1","deviceName":"ramsey-laptop.example.invalid","softwareVendor":"notepad-plus-plus","softwareName":"notepad++","softwareVersion":"8.7.0","diskPaths":["C:\\Program Files\\Notepad++\\notepad++.exe","D:\\Apps\\Notepad++\\notepad++.exe"],"registryPaths":[],"softwareFirstSeenTimestamp":"2026-09-08 09:00:00"},
+      {"deviceId":"mde-1","deviceName":"ramsey-laptop.example.invalid","softwareVendor":"mozilla","softwareName":"firefox","softwareVersion":"123.0","diskPaths":[],"registryPaths":[],"endOfSupportDate":null}
+    ]}},
+    {"provider":"crowdstrike","account":"cid-@SITE@","collection":"devices","path":["resources"],"id_fields":["device_id"],"response":{"meta":{"pagination":{"offset":0,"limit":100,"total":2}},"errors":[],"resources":[
+      {"device_id":"falcon-1","cid":"cid-@SITE@","hostname":"RAMSEY-LAPTOP","serial_number":"SERIAL-@SITE@-1","platform_name":"Windows","status":"normal","last_seen":"2026-09-09T09:00:00Z","tags":["SensorGroupingTags/workstations"]},
+      {"device_id":"falcon-2","cid":"cid-@SITE@","hostname":"RAMSEY-LAPTOP","serial_number":"unknown","platform_name":"Linux","status":"normal","tags":[]}
+    ]}},
+    {"provider":"aws","account":"aws-@SITE@:us-east-1","collection":"instances","path":["Reservations","*","Instances"],"id_fields":["InstanceId"],"response":{"Reservations":[{"ReservationId":"r-fixture","Instances":[
+      {"InstanceId":"i-00000000000000001","Placement":{"AvailabilityZone":"us-east-1a"},"State":{"Code":16,"Name":"running"},"Tags":[{"Key":"Owner","Value":"other@example.invalid"},{"Key":"CostCenter","Value":"ramsey@site-@SITE@.example.invalid"}],"NetworkInterfaces":[{"NetworkInterfaceId":"eni-fixture-1","PrivateIpAddresses":[{"PrivateIpAddress":"192.0.2.10","Primary":true}]}]},
+      {"InstanceId":"i-00000000000000002","Placement":{"AvailabilityZone":"us-east-1b"},"State":{"Code":16,"Name":"running"},"Tags":[{"Key":"Owner","Value":"ramsey@site-@SITE@.example.invalid"}],"NetworkInterfaces":[]}
+    ]}]}},
+    {"provider":"aws","account":"aws-@SITE@:us-east-1","collection":"subnets","path":["Subnets"],"id_fields":["SubnetId"],"response":{"Subnets":[
+      {"SubnetId":"subnet-@SITE@-a","VpcId":"vpc-@SITE@","AvailabilityZone":"us-east-1a","State":"available"},
+      {"SubnetId":"subnet-@SITE@-b","VpcId":"vpc-@SITE@","AvailabilityZone":"us-east-1b","State":"available"}
+    ]}},
+    {"provider":"aws","account":"aws-@SITE@:us-east-1","collection":"scopedAssets","path":["Items"],"id_fields":["LocalKey","Region"],"response":{"Items":[
+      {"LocalKey":"asset-a","Region":"us-east-1","Lifecycle":"active"},
+      {"LocalKey":"asset-a","Region":"us-west-2","Lifecycle":"active"},
+      {"LocalKey":"asset-a","Region":"eu-west-1","Lifecycle":"active"},
+      {"LocalKey":"asset-a","Region":"ap-southeast-2","Lifecycle":"active"},
+      {"LocalKey":"asset-b","Region":"us-east-1","Lifecycle":"active"},
+      {"LocalKey":"asset-b","Region":"us-west-2","Lifecycle":"active"},
+      {"LocalKey":"asset-b","Region":"eu-west-1","Lifecycle":"active"},
+      {"LocalKey":"asset-b","Region":"ap-southeast-2","Lifecycle":"active"}
+    ]}},
+    {"provider":"aws","account":"aws-@SITE@:us-east-1","collection":"scopedReferences","path":["Items"],"id_fields":["ResourceRef","Location"],"response":{"Items":[
+      {"ResourceRef":"asset-a","Location":"us-east-1","Enabled":true},
+      {"ResourceRef":"asset-a","Location":"us-west-2","Enabled":true},
+      {"ResourceRef":"asset-a","Location":"eu-west-1","Enabled":true},
+      {"ResourceRef":"asset-a","Location":"ap-southeast-2","Enabled":true},
+      {"ResourceRef":"asset-b","Location":"us-east-1","Enabled":true},
+      {"ResourceRef":"asset-b","Location":"us-west-2","Enabled":true},
+      {"ResourceRef":"asset-b","Location":"eu-west-1","Enabled":true},
+      {"ResourceRef":"asset-b","Location":"ap-southeast-2","Enabled":true}
+    ]}},
+    {"provider":"aws","account":"aws-@SITE@:us-east-1","collection":"applications","parent":"i-00000000000000002","path":["Entries"],"id_fields":["Name","Version"],"response":{"InstanceId":"i-00000000000000002","TypeName":"AWS:Application","SchemaVersion":"1.1","CaptureTime":"2026-09-09T10:00:00Z","Entries":[
+      {"Name":"Notepad++","Version":"8.6.9","Publisher":"Notepad++ Team","ApplicationType":"64-bit","InstalledTime":"2026-09-08T10:00:00Z"}
+    ]}},
+    {"provider":"gcp","account":"project-@SITE@:us-central1-a","collection":"instances","path":["items"],"id_fields":["id"],"response":{"kind":"compute#instanceList","items":[
+      {"kind":"compute#instance","id":"9007199254740993","name":"build-vm","zone":"projects/project-@SITE@/zones/us-central1-a","status":"RUNNING","labels":{"owner":"ramsey","environment":"test"},"networkInterfaces":[{"name":"nic0","networkIP":"192.0.2.20","accessConfigs":[]},{"name":"nic1","networkIP":"192.0.2.21","accessConfigs":[{"name":"External NAT","natIP":"203.0.113.21"}]}]},
+      {"kind":"compute#instance","id":"9007199254740994","name":"public-vm","zone":"projects/project-@SITE@/zones/us-central1-a","status":"RUNNING","labels":{},"networkInterfaces":[{"name":"nic0","networkIP":"192.0.2.30","accessConfigs":[{"name":"External NAT","natIP":"203.0.113.30"}]}]}
+    ]}},
+    {"provider":"example","account":"lab-@SITE@","collection":"samples","path":["results"],"id_fields":["sample_id"],"response":{"results":[
+      {"sample_id":"sample-1","measurements":[{"analyte":"lead","unit":"ppm","value":0.123456789123456781},{"analyte":"copper","unit":"ppb","value":7}]}
+    ]}}
+  ]
+}

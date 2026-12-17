@@ -1,0 +1,85 @@
+{
+  "gate": "P4.V source-bound count tasks: kernel memory containment and receipt/source-use lifecycle",
+  "status": "local_linux_cgroup_and_real_bucket_oom_retry_pass",
+  "scope": "Qualification-only adapter behind CountSummaryTaskExecutor. Real Linux kernel memory enforcement plus the existing automatic Iceberg inventory/MinIO/PostgreSQL exact oracle, not a synthetic receipt-only success. No AWS resources, model calls or production service activation.",
+  "implementation": {
+    "runner": "internal/taskprocess/runner_linux.go",
+    "executor_and_protocol": "internal/lakerecords/count_summary_task_process.go",
+    "integration": "internal/lakerecords/count_summary_task_process_test.go, optional bounded-process arm in count_summary_inventory_test.go",
+    "limits": "Host-configured dedicated per-attempt cgroup-v2 leaf: read-back-verified memory.max, memory.swap.max=0, memory.oom.group=1, pids.max. Atomic clone3 placement, no unbounded fallback. Supervisor remains outside worker leaf. Host provisions delegation and aggregate CPU/memory/scratch envelope separately.",
+    "protocol": "Host-selected executable only; <=256 KiB stdin lease, <=64 KiB stdout receipt and <=8 KiB stderr. Excess output is drained without growing buffers and invalidates the attempt. Successful exit, empty cgroup, valid exact-attempt receipt and the existing PG attempt/lease fence are all required for completion.",
+    "lifecycle": "Cancellation kills the entire cgroup; Wait and populated=0 precede executor return. Existing task worker holds independent source use until then. Persistent kernel tasks retain source protection and the slot. Parent-crash orphan cleanup is not implemented by this change.",
+    "portability": "Linux cgroup-v2 execution, including Linux containers on macOS. Other platforms reject this adapter rather than silently executing without limits. Existing in-process component executor remains available and is not claimed to enforce process memory. No Iceberg/Parquet contract change."
+  },
+  "kernel_gate": {
+    "command": "COUNT_TASK_CGROUP_TEST=/sys/fs/cgroup/tasks GOPROXY=off go test -race ./internal/taskprocess -count=1 -v -timeout=60s",
+    "memory_limit_bytes": 67108864,
+    "pids_limit": 64,
+    "slots": 1,
+    "timeout_seconds": 5,
+    "result": "PASS, package 6.330 seconds",
+    "oom_peak_charged_bytes": 67108864,
+    "oom_kill_counter": 2,
+    "cases": [
+      "Healthy receipt accepted before and after an OOM",
+      "Committed anonymous allocation exceeding the real limit killed by kernel; output rejected",
+      "Valid-looking output followed by nonzero exit rejected",
+      "Oversized stdout rejected with bounded parent buffering",
+      "Descendant surviving leader exit killed; attempt rejected; cgroup removed only once empty",
+      "Deadline cancellation kills worker and rejects output",
+      "No task leaf remains after any case"
+    ],
+    "measurement_note": "memory.peak is cgroup-charged memory, not RSS or virtual address space. Kernel memory.max permits temporary overage during reclaim/kill. The fresh task leaf's oom_kill counter proves the local OOM; propagated parent counters do not mean the supervisor was killed."
+  },
+  "integrated_gate": {
+    "command": "/tmp/count-records-race-test -test.run '^TestCountSummary(ProcessProtocol|AutomaticIcebergInventory|BucketExecutionAndCrashRecovery)$' -test.v -test.timeout=90s",
+    "memory_limit_bytes": 402653184,
+    "pids_limit": 128,
+    "slots": 1,
+    "task_timeout_seconds": 20,
+    "duckdb_memory_mib": 128,
+    "duckdb_spill_mib": 256,
+    "duckdb_threads": 1,
+    "source_data_files": 3,
+    "source_delete_files": 4,
+    "delete_links": 4,
+    "completed_physical_tasks": 3,
+    "exact_memberships": 40,
+    "failed_attempts_injected": 1,
+    "retry_attempt_two_tasks": 1,
+    "oom_peak_charged_bytes": 402653184,
+    "oom_kill_counter": 2,
+    "successful_task_peaks_charged_bytes": [92160000, 136425472, 120262656],
+    "successful_task_oom_kills": [0, 0, 0],
+    "inventory_and_retry_test_seconds": 8.08,
+    "oracle": "All 40 parent/value occurrence totals match both the independent fixture oracle and the unchanged logical reader at the captured snapshot. Coordinator recreated every inventory turn; newer catalog head ignored; missing-delete/skipped-file/premature-seal negatives retained.",
+    "oom_location": "Actual bucket executor finishes verified artifact upload and emits its receipt, then test-only allocation exhausts the 384-MiB leaf. A separate test marker proves upload/receipt occurred before the kill. Parent accepts neither that output nor a PG completion.",
+    "source_use": "At an explicit after-upload/before-OOM barrier, PostgreSQL shows the live child's extra source use and zero completion receipts. After kernel kill, Wait and cgroup emptiness, that extra use is removed. Build source protection remains for retry.",
+    "retry": "Failed attempt becomes pending with no receipt. Test advances only its retry timer; ordinary worker loop starts a fresh bounded process. Exactly one final task result has attempt=2; unchanged exact results prove complete retry rather than partial publication.",
+    "existing_crash_regression": "PASS under -race in 2.78 seconds: eight tasks, one empty task, 45 exact memberships, real upload-before-completion subprocess kill and fenced recovery. This existing arm uses the original component executor and is not represented as another memory-cap gate.",
+    "measurement_boundary": "Finite correctness/lifecycle qualification, not throughput or user-query latency. Peaks include race instrumentation and depend on shared page-cache accounting; they are not independent-host RAM sizing claims."
+  },
+  "validation": {
+    "root_suite": "go test ./... -count=1 -timeout=8m PASS with local loopback access; internal/lakerecords 45.828s, internal/records 135.039s. Sandbox-only initial run failed because HTTP fixtures could not bind loopback ports, then reran with the required permission.",
+    "race": "Final production runner and adapter plus source-pin barrier/exact retry integration PASS under Linux -race. Protocol, bounded buffers, invalid configuration and admission checks also covered locally.",
+    "initial_failure_retained": "An initial pre-launch check wrote cgroup.kill to an empty leaf; all children were immediately killed before work. Replaced this destructive probe with opening the control file to check access. Subsequent real OOM/success/cancel/descendant gates pass. No memory or accuracy threshold was loosened.",
+    "vet": "go vet ./internal/taskprocess ./internal/lakerecords PASS",
+    "local_targeted_race": "Final protocol, bounded-buffer, invalid-configuration and admission checks PASS under -race on macOS; taskprocess 1.259s, lakerecords 1.970s. Existing macOS LC_DYSYMTAB linker warning only, no race report.",
+    "docs": "node scripts/check-doc-links.mjs PASS: 183 Markdown files, 3145 local destinations, zero broken paths. Evidence JSON parses."
+  },
+  "repeat": {
+    "services": "tests/lakecontract/compose.count-summary-tasks.yaml --profile inventory; isolated tmpfs PostgreSQL and MinIO at 1 CPU/512 MiB each, Lakekeeper at 1 CPU/768 MiB. Cached images from the previous gate.",
+    "linux_fixture": "Create a disposable container from the cached json-storage-lake-preflight-preflight image with --privileged --cgroupns=private --memory 4g --memory-swap 4g --cpus 2 and NO host mounts. Copy count-task-cgroup-entrypoint.sh and current source into it before starting the entrypoint. Connect only to the isolated compose fixture network. The script delegates memory/pids to /sys/fs/cgroup/tasks and places PID1 in a separate supervisor leaf. These privileges are qualification setup, not application deployment requirements.",
+    "build": "GOPROXY=off go test -race -c -o /tmp/count-records-race-test ./internal/lakerecords; cached module archives and signed DuckDB extensions reused.",
+    "environment": "COUNT_TASK_CGROUP_TEST=/sys/fs/cgroup/tasks; COUNT_TASK_CONTROL_TEST=1; COUNT_TASK_MINIO_ENDPOINT=http://objects:9000; COUNT_TASK_CATALOG_ENDPOINT=http://catalog:8181; LAKE_POSTGRES_DSN=postgres://lake:count-task-local-test@control:5432/lake_control?sslmode=disable; LAKE_EXTENSION_DIRECTORY=/opt/duckdb/extensions. Set COUNT_TASK_CATALOG_BOOTSTRAP=1 only on the first fresh catalog run.",
+    "cleanup": "Completed: removed json-storage-count-memory-test and the four compose fixture containers/network. Their synthetic tmpfs records/artifacts were discarded and are not recoverable, but tests regenerate them. All six pre-existing application containers remain untouched and running. No AWS/model spend."
+  },
+  "remaining": [
+    "Large-manifest Avro paging and shared-snapshot inventory reuse; bounded pages currently can reread immutable objects",
+    "Deletion-heavy indexed handoff for missing/broad statistics and >32 applicable delete descriptors",
+    "Oversized indivisible row-group subdivision/failure policy; a memory kill contains failure but repeated retry cannot make such work fit",
+    "Coordinator/inventory and whole-host resource qualification, not just task subprocess limits",
+    "Distributed exact key/parent/value reductions and bounded verified publication",
+    "Proven-quiescence parent-crash orphan reclamation and fixed-resource 1/2/4-host scaling before service activation"
+  ]
+}

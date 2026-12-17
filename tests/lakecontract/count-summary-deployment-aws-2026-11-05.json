@@ -1,0 +1,112 @@
+{
+  "date": "2026-11-05",
+  "gate": "P4.V step 5: actual retained AWS deployment readiness",
+  "outcome": "BLOCKED at large source-footer admission after fixing and recovering qualification lifecycle expiry",
+  "deployment": {
+    "instance": "i-02e8e26c9ed6cae94",
+    "region": "us-west-2",
+    "instance_type": "m7g.2xlarge",
+    "bucket": "json-storage-p4-779131335483-20261030225326013700000002",
+    "approved_bundle_key": "qualification-inputs/count-deployment-20261105.tgz",
+    "bundle_sha256": "71463d2225054c852dffb1936a997f3146121f05270e73d45b8068f09cb90d95",
+    "bundle_scope": "Source and test files only; no .env, credentials or local data",
+    "image": "json-storage-collections:count-deployment-20261105",
+    "image_sha256": "5b586373ea0627105183cc78fb01f24d08117cb7dd74264273ef1b787bbc51ad",
+    "build_note": "Initial offline application build found a stale base image missing locked S3 SDK v1.101.0; rebuilt existing Dockerfile prerequisite, then application build passed offline",
+    "runner": "scripts/run-volume-v1-questions.sh",
+    "request": "volume-v1-bounded-pipeline-v1",
+    "results_directory": "/opt/json-storage-p4/count-deployment-results-20261105",
+    "retained_runtime": "/opt/json-storage-p4/volume-v1-runtime",
+    "count_container": {"cpus": 2, "memory_bytes": 2147483648, "slots": 2},
+    "ready_timeout_seconds": 3600,
+    "limits_relaxed": false,
+    "ssm_commands": {
+      "preparation": "0f42c31c-f14e-4290-8057-4b303032c258",
+      "successful_build": "d9e6cecc-bf8b-4b6d-bee1-3994bc74b84a",
+      "first_attempt": "4913da91-b372-486c-b7b5-13713d6308cc",
+      "first_stop": "7ccf0118-80e0-4081-a38d-d16b32e6225d",
+      "same_request_retry": "99dbc6df-1abc-410d-b36a-7e04a712399f",
+      "final_graceful_stop": "6548bb46-671c-4253-a358-c0524f4fb935"
+    }
+  },
+  "retained_source_control": {
+    "collections": 29,
+    "indexed_records": 33699000,
+    "imports": 29,
+    "checkpoints": 7424,
+    "heads": 0,
+    "receipts": 0,
+    "pending_schema_work": 0,
+    "pending_field_value_work": 0,
+    "corpus_rebuilt": false
+  },
+  "lifecycle_incident": {
+    "first_failure": "All 12 physical inventories remained in metadata with duckdb_http_get; CLI HEAD independently returned 404 for captured metadata",
+    "old_rule": "Bucket-wide current and noncurrent object expiry after two days",
+    "affected_prefix": "collections_volume_v1_aws/",
+    "latest_delete_markers": 22688,
+    "recoverable_versions": 22688,
+    "recoverable_bytes": 145062381425,
+    "marker_times": {"2026-11-03T00:00:00Z": 22579, "2026-11-04T00:00:00Z": 109},
+    "fix": "Terraform and live bucket expiry limited to qualification-scratch/; separate bucket-wide rule only aborts incomplete uploads",
+    "recovery_checks": "Exactly one older data version and one latest marker per key; expected bucket owner and exact prefix; live policy checked; complete version inventory rechecked before mutation; exact marker VersionIds deleted in batches of 500 with response identities checked",
+    "restored_objects": 22688,
+    "restored_bytes": 145062381425,
+    "data_versions_deleted": 0,
+    "snapshots_rewritten": false,
+    "verification": "Recovered metadata HEAD returned its original VersionId and no expiry; prefix listing matched all objects and bytes",
+    "local_inventory": "/tmp/count-deployment-retained-versions.json",
+    "local_recovery_log": "/tmp/count-deployment-recovery.log"
+  },
+  "same_request_retry": {
+    "source_collections_captured": 29,
+    "source_collections_cleaned": 0,
+    "done": false,
+    "generation_published": false,
+    "physical_inventory_ready_at_stop": 6,
+    "physical_inventory_units_at_stop": 6,
+    "logical_inputs_planning_at_stop": 29,
+    "logical_input_files_at_stop": 32,
+    "observed_count_container_memory_mib": [47.39, 51.71],
+    "memory_observations_are_peak_measurements": false,
+    "failure_class": "query_budget",
+    "cause": "Inventory binding calls openParquet with MaxFooterBytes=1048576; real files exceed that cap. Map and repair share the same whole-footer requirement.",
+    "probe": "Read trailing eight bytes only, verified PAR1 magic and decoded footer lengths; row counts/file lengths from captured inventory",
+    "files": [
+      {"file_bytes": 34037901, "rows": 10351822, "footer_bytes": 3770977},
+      {"file_bytes": 7605123, "rows": 3827052, "footer_bytes": 1242342},
+      {"file_bytes": 17029530, "rows": 7612217, "footer_bytes": 2469964},
+      {"file_bytes": 8571353, "rows": 4765630, "footer_bytes": 1516452}
+    ],
+    "logs": ["readiness.log", "count-pipeline-first.log", "readiness-recovered.log", "count-pipeline-recovered.log"]
+  },
+  "local_footer_only_reproducers": {
+    "directory": ".local/count-footer-20261105",
+    "contents": "Exact original-version footer plus eight-byte trailer, downloaded by S3 range; no record pages; not committed as source fixtures",
+    "sha256": {
+      "footer-1242342.bin": "adbd16aed1f6da4a802e8e78de2dcbf7e0b30cc4639e652009bfec60c26b379b",
+      "footer-1516452.bin": "f5786529dadceb9e787b5c3700c7f3fb89d56556e0b17830849b4fac117d8df4",
+      "footer-2469964.bin": "8957c49449c161b42aa4d62c2a284215cfe6243d54adaa8947ca80bb198658c9",
+      "footer-3770977.bin": "85c758ef1f0a9e385226b85f117ba5cfb1d363bd193b5a0def6846cdb8f75c59"
+    }
+  },
+  "checks": {
+    "retention_regression": "PASS TestRetainedLakeCannotExpireByAge",
+    "terraform_fmt_check": "PASS",
+    "terraform_validate": "INCONCLUSIVE: sandbox plugin handshake failed; escalated provider initialization hung and only the validator/provider processes started for this check were terminated. No terraform apply ran.",
+    "live_lifecycle_policy_readback": "PASS",
+    "recovered_original_version_and_prefix_counts": "PASS"
+  },
+  "final_state": {
+    "instance_verified_stopped": true,
+    "services_stopped_gracefully": true,
+    "retained_ebs_s3_and_guard_state_preserved": true,
+    "new_infrastructure_created": false,
+    "model_calls": 0,
+    "readiness_passed": false,
+    "exact_pair_run": false,
+    "frozen_17_questions_run": false,
+    "default_worker_activated": false
+  },
+  "next_acceptance": "Implement bounded incremental large-footer source access/preparation with exact row-group/delete identity, restart safety and fixed memory; regress oversized/malformed/truncated metadata and ordinary/repair exact oracles locally, then resume retained readiness/exact-pair and frozen 17-question/replay gates without raising limits."
+}

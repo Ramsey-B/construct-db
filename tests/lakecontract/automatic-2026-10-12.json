@@ -1,0 +1,56 @@
+{
+  "date": "2026-10-12",
+  "gate": "P3.S2 scoped automatic execution and persistent freshness-bound validation cache",
+  "endpoint": "POST /v2/collections/{collection}/queries/automatic",
+  "policy": "host_identity_scope_exact_reference_v1",
+  "authority": "Immutable host-configured tenant/collection/literal-path/type identity domains. Default deny. One ordinary scalar string/integer pair; exact left-to-unique-right qualification. Declared compound/constructed joins remain supported separately. Requests/models cannot provide grants.",
+  "cache": "256 direct-mapped slots per tenant/namespace in existing control PostgreSQL. Full identity and checksum verification; identity includes both source cuts, all resolved paths/types/operator parameters and semantic version. Scope and declarations rechecked outside cache. Oversized identities bypass caching; collisions/corruption miss, never imply evidence equality.",
+  "declaration_precedence": "Current or historically fenced collection pairs block auto execution in both orientations. Fences for old/new pairs commit with metadata CAS. Final authority read suppresses results when a declaration appeared during execution. No retroactive retraction after this authorization linearization point.",
+  "initial_failed_run": {
+    "warehouse": "preflight_1791830227357261222",
+    "seconds": 3.51,
+    "result": "FAIL in fixture assertion after correct refusal: conflict was wrapped by cleanup errors.Join; output was empty and both authority checks ran",
+    "correction": "Use errors.Is rather than direct sentinel equality; no weakening of production refusal"
+  },
+  "initial_repeated_acceptance": {
+    "raw_seconds": [3.23, 3.37],
+    "raw_warehouses": ["preflight_1791830401616526382", "preflight_1791830432980990417"],
+    "projected_seconds": [3.62, 3.51],
+    "projected_warehouses": ["preflight_1791830404846676744", "preflight_1791830436346701032"],
+    "result": "PASS before adding concurrent data-write case, oversized-cache bypass and early query-plan preflight"
+  },
+  "final_acceptance": {
+    "TestLakeAutomaticExecution": {
+      "seconds": [4.10, 4.18],
+      "warehouses": ["preflight_1791830716081264221", "preflight_1791830724685249850"],
+      "result": "PASS twice"
+    },
+    "TestLakeAutomaticExecutionProjected": {
+      "seconds": [4.35, 4.36],
+      "warehouses": ["preflight_1791830720180566823", "preflight_1791830728865673844"],
+      "result": "PASS twice"
+    },
+    "oracles": ["exact original bytes for eight independent records", "parent count 8", "exact integer sum 36", "filtered count 4 and sum 16", "cold miss then hit on same source/bindings including changed query predicates", "hit after HTTP/reader/worker restart", "corrupt checksum recomputes", "new source never reuses old uniqueness", "stale generation, duplicate/missing target and removed host grant refuse", "wrong path/tenant cannot use valid cached evidence", "concurrent write before response preserves the held validation/query vector; following query validates changed source", "in-flight declaration discards completed data", "revocation and later edit-away cannot bypass historical pair fence"]
+  },
+  "cache_bounds": {
+    "test": "TestLakeValidationCacheBounds",
+    "writes": 600,
+    "concurrent_workers": 6,
+    "occupied_slots": 228,
+    "maximum_slots": 256,
+    "seconds": [0.15, 0.21],
+    "result": "PASS twice: tenant/namespace/source/binding isolation, oversized identity bypass, failed CAS rollback and historical pair priority"
+  },
+  "regressions": {
+    "TestLakeDeclaredRelationships": {"seconds": [3.05, 3.24], "result": "PASS twice"},
+    "TestLakeRelationshipValidation": {"seconds": [3.78, 3.60], "result": "PASS twice"},
+    "TestLakeRelationshipValidationProjected": {"seconds": [4.20, 3.98], "result": "PASS twice"},
+    "TestLakeQueryShapes": {"seconds": [13.33, 13.32], "result": "PASS twice: 14 independent aggregate/nested-array plans"},
+    "root_race": "Final go test -race ./... -timeout 120s PASS; external lake gates run separately",
+    "affected_vet": "PASS",
+    "openapi": "YAML parses; 98 internal references resolve",
+    "documentation": "Local Markdown destination checks pass; anchors/remote URLs not checked"
+  },
+  "deployment": "Existing isolated Compose dependencies and real HTTP/MinIO path; host/env/Compose wiring in source. Standalone service image not rebuilt. No new services, model calls, cloud provisioning or data/volume deletion.",
+  "remaining": ["Background prewarming and bounded concurrent cold-miss coalescing", "Array-valued join qualification", "Broader automatic-policy and conflict granularity qualification", "Provider/model-agnostic NL integration", "Added-capacity and sustained production release gates"]
+}

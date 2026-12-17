@@ -1,0 +1,654 @@
+{
+  "gate": "P3.S3 physical-volume memory correction and paired-resource regression",
+  "date": "2026-10-16",
+  "result": "PASS:32/128MiB at1/2CPUs with256MB engine,all12 initial scripted answers,48/48 loaded exact replays and48/48 admitted writes. Authorized live confirmation at2CPUs passes6/6 exact model answers,24/24 loaded exact replays and24/24 admitted writes; no wrong answers,refusals,timeouts or OOMs.",
+  "protocol": "questions-volume-memory-protocol-2026-10-16.json",
+  "original_failure": "questions-volume-2026-10-16.json",
+  "correction": "Sequential raw integrity/JSON-profile/path/schema checks on the same protected immutable cut; streaming validation scope/base; json_valid before inspecting raw VARCHAR. Main execution materializes only referenced JSON leaves/array containers and object-only traversal ancestors in a deduplicated list, avoiding repeated full-document casts/parses and wide array/hash intermediates. Records fetch exact original bytes after matching; aggregates no longer calculate unused raw-byte totals. Parameter binding handles each generated statement independently. Pagination and exact relationship evidence use the same source checks. No limits,schema waits,model prompts,query meanings,durable format,dependencies or services changed.",
+  "diagnosis": [
+    "512x64KiB component:individual integrity/validity/contract and matching stages passed; combined coverage and unused aggregate raw-byte totals failed at256MB. Inline hints alone did not fix combined execution.",
+    "Sequential validation plus omitted aggregate byte totals passed component,but retained compound count still failed at999ms with16MiB allocation request(240.0/244.1MiB). Narrowed single-parse field values then passed retained512 count/sum/raw at798/389/340ms.",
+    "First corrected ladder passed512 loaded stage,then2048 failed. Retained diagnosis identified source check1(raw validity/profile) at2029ms with16MiB allocation request(258.9/244.1MiB). Streaming scope/base and avoiding eager VARCHAR->JSON casts corrected that separate population-copy stage.",
+    "Retained2048 count/sum/raw confirmation passed at1657/1258/1221ms,graded by independent Go oracle,before the final paired ladders."
+  ],
+  "verification": {
+    "host_race": "go test -race ./internal/lakerecords ./tests/lakecontract -count=1 PASS(8.152s/2.433s);opt-in bucket tests run separately. Existing macOS LC_DYSYMTAB warnings remain.",
+    "vet": "go vet ./internal/lakerecords ./tests/lakecontract PASS",
+    "runner_syntax": "node --check scripts/run-question-growth.mjs PASS",
+    "bucket_tests": [
+      {
+        "test": "TestLakeArrayRelationships",
+        "seconds": 4.96,
+        "result": "PASS"
+      },
+      {
+        "test": "TestLakeArrayRelationshipsProjected",
+        "seconds": 4.6,
+        "result": "PASS"
+      },
+      {
+        "test": "TestLakeProjectionSchemaFallback",
+        "seconds": 9.01,
+        "result": "PASS"
+      },
+      {
+        "test": "TestLakeQueryFieldCoverage",
+        "seconds": 14.85,
+        "result": "PASS"
+      },
+      {
+        "test": "TestLakeQueryCoverageEvidence",
+        "seconds": 6.44,
+        "result": "PASS"
+      },
+      {
+        "test": "TestLakeRecordPages",
+        "seconds": 7.82,
+        "result": "PASS"
+      },
+      {
+        "test": "TestLakeQueryShapes",
+        "seconds": 13.54,
+        "result": "PASS"
+      },
+      {
+        "test": "TestLakeNestedRootArrays",
+        "seconds": 0.79,
+        "result": "PASS"
+      },
+      {
+        "test": "TestLakeQueryFailureAndRootArray",
+        "seconds": 0.91,
+        "result": "PASS"
+      },
+      {
+        "test": "TestLakeJoinTree",
+        "seconds": 7.4,
+        "result": "PASS"
+      },
+      {
+        "test": "TestLakeRelationshipValidation",
+        "seconds": 5.32,
+        "result": "PASS"
+      },
+      {
+        "test": "TestLakeRelationshipValidationProjected",
+        "seconds": 5.87,
+        "result": "PASS"
+      },
+      {
+        "test": "TestLakePublishedSchemaNonblocking",
+        "seconds": 9.5,
+        "result": "PASS"
+      },
+      {
+        "test": "TestLakePublishedSchemaProjectedNonblocking",
+        "seconds": 9.49,
+        "result": "PASS"
+      }
+    ],
+    "worker_retries": "Regression suite retained one automatic PostgreSQL deadlock retry in raw relationship validation and one reconciled committed-head verification retry in projected relationship validation. Suites passed; these are not claimed fixed by this change.",
+    "negative_controls": "Malformed raw with matching hash,corruption despite empty matching set,invalid parameter bindings,cancellation,schema/integrity precedence,ancestor/array object-only traversal,null/missing and escaped paths covered. Bucket suites also cover duplicate fields/nonmatching elements,nested/root arrays,compound joins,groups,exact large integers/raw bytes,protected pages,revocation,replacement/delete/restart and stopped inference."
+  },
+  "resource_comparison": {
+    "memory": "Unchanged2GiB runner,256MB engine,threads2",
+    "datasets": "512 and2048 generated64KiB records;larger live table also includes one excluded heartbeat control.",
+    "larger": {
+      "cpu1_median_ms": 8947,
+      "cpu2_median_ms": 2014,
+      "cpu1_max_ms": 12904,
+      "cpu2_max_ms": 3304,
+      "cpu1_work_cpu_s": 19.777646,
+      "cpu2_work_cpu_s": 20.146987,
+      "cpu1_max_schema_age_ms": 12600,
+      "cpu2_max_schema_age_ms": 3001,
+      "cpu1_sampled_runner_memory_bytes": 632606720,
+      "cpu2_sampled_runner_memory_bytes": 654163968
+    },
+    "interpretation": "Comparable total CPU work with reduced queueing at fixed offered load supports useful CPU capacity gain on this fixture. Median latency is not a4.4x CPU throughput claim; this is one paired trial,not a saturation curve. Warm engine/cache state is explicit;traffic download counters exclude initial questions/seeding and do not establish cold scan amplification. Sequential checks can read sources repeatedly. Large referenced subtrees/root arrays and data beyond cache still require qualification."
+  },
+  "live_status": {
+    "launched": true,
+    "pass": true,
+    "model": "gpt-5.4-2026-03-05",
+    "model_proposals": 12,
+    "origin": "https://api.openai.com",
+    "payload": "Six synthetic questions and bounded derived schemas/relationship metadata,not the corpus or customer records.",
+    "authorization_history": "Initial auto-review denied launch before any process/model calls. User subsequently explicitly approved the six synthetic questions and schema metadata to api.openai.com with normal API charges: yes. run what you need to. Configured credentials unchanged.",
+    "log": "questions-growth-live-volume-streaming-cpu2-2026-10-16.log",
+    "warehouse": "preflight_1792165082780456164",
+    "elapsed_seconds": 160.16,
+    "resources": "2CPU,2GiB runner;256MB DuckDB,2threads;model/provider/API deadlines unchanged. Four qualification containers restored to stopped state;volumes/data retained.",
+    "exact_questions": 6,
+    "exact_loaded_replays": 24,
+    "admitted_writes": 24,
+    "questions": [
+      {"rows":512,"mode":"count","exact":true,"calls":2,"elapsed_ms":14419,"context_bytes":8503},
+      {"rows":512,"mode":"sum","exact":true,"calls":2,"elapsed_ms":15268,"context_bytes":8644},
+      {"rows":512,"mode":"records","exact":true,"calls":2,"elapsed_ms":11526,"context_bytes":8620},
+      {"rows":2048,"mode":"count","exact":true,"calls":2,"elapsed_ms":15229,"context_bytes":8806},
+      {"rows":2048,"mode":"sum","exact":true,"calls":2,"elapsed_ms":18352,"context_bytes":8947},
+      {"rows":2048,"mode":"records","exact":true,"calls":2,"elapsed_ms":12438,"context_bytes":8924}
+    ],
+    "datasets": [
+      {"rows":512,"raw_bytes":33648099,"parquet_compressed_column_bytes":25473866,"live_files":8,"seed_ms":8178,"schema_ms":951,"sha256":"788dc8e830ce33215d44936ed6fbcce1c921e85f3e0cfa01ce8998ecbacf468d"},
+      {"rows":2048,"raw_bytes":134593724,"parquet_compressed_column_bytes":101926706,"live_files":55,"seed_ms":29174,"schema_ms":2908,"sha256":"a2ff696a639a27bc3eb1ec92f1cfd33cce4d8dcb367def70f03fbf232326f532"}
+    ],
+    "traffic": [
+      {"rows":512,"exact_replays":12,"writes":12,"requests_overlapping_admission":12,"latency_ms":[220,221,225,227,429,436,436,438,619,626,642,649],"memory_peak_sampled":374198272,"drain_ms":507,"elapsed_ms":11617,"publication_pending_peak":1,"schema_pending_peak":1,"download_bytes":982696,"upload_bytes":292303},
+      {"rows":2048,"exact_replays":12,"writes":12,"requests_overlapping_admission":12,"latency_ms":[811,992,1161,1416,1571,1727,1917,2131,2231,2481,2674,2945],"memory_peak_sampled":479432704,"drain_ms":1117,"elapsed_ms":12228,"publication_pending_peak":1,"schema_pending_peak":2,"download_bytes":2094085,"upload_bytes":392676}
+    ],
+    "interpretation": "Frozen development regression with supplied approved relationships and question-only scope discovery,not an unseen holdout. Live initial current-data answers graded by independent membership/arithmetic/raw-byte oracles and returned-query replay; timed concurrent load uses no-model historical snapshot replays while writes update an excluded control. No cold-data,changing-current-result freshness or saturation claim. Full counters retained in log."
+  },
+  "next": "Live endpoint gate closed. Freeze and qualify cold/larger-than-cache scan costs and large referenced subtrees with exact oracles;do not repeat this successful warm pair or six-question live regression unchanged.",
+  "trials": [
+    {
+      "log": "questions-growth-scripted-volume-memory-cpu1-2026-10-16.log",
+      "pass": false,
+      "warehouse": "preflight_1792163820707361531",
+      "datasets": [
+        {
+          "cpu": 1,
+          "rows": 512,
+          "raw_bytes": 33648099,
+          "parquet_compressed_column_bytes": 25474010,
+          "live_files": 8,
+          "seed_ms": 12925,
+          "schema_ms": 1170
+        },
+        {
+          "cpu": 1,
+          "rows": 2048,
+          "raw_bytes": 134593724,
+          "parquet_compressed_column_bytes": 101926862,
+          "live_files": 55,
+          "seed_ms": 42500,
+          "schema_ms": 3048
+        }
+      ],
+      "questions": [
+        {
+          "cpu": 1,
+          "rows": 512,
+          "live": "false",
+          "mode": "count",
+          "exact": "true",
+          "calls": 2,
+          "elapsed_ms": 490,
+          "context_bytes": 8515
+        },
+        {
+          "cpu": 1,
+          "rows": 512,
+          "live": "false",
+          "mode": "sum",
+          "exact": "true",
+          "calls": 2,
+          "elapsed_ms": 423,
+          "context_bytes": 8656
+        },
+        {
+          "cpu": 1,
+          "rows": 512,
+          "live": "false",
+          "mode": "records",
+          "exact": "true",
+          "calls": 2,
+          "elapsed_ms": 420,
+          "context_bytes": 8632
+        }
+      ],
+      "traffic": [
+        {
+          "backlog": {
+            "Pending": 1,
+            "PublicationAgeMS": 296.394,
+            "SchemaPending": 1,
+            "SchemaAgeMS": 400
+          },
+          "cpu": "1",
+          "cpu_stat": {
+            "burst_usec": 0,
+            "core_sched.force_idle_usec": 0,
+            "nr_bursts": 0,
+            "nr_periods": 116,
+            "nr_throttled": 50,
+            "system_usec": 935177,
+            "throttled_usec": 6228214,
+            "usage_usec": 6796141,
+            "user_usec": 5860965
+          },
+          "db_wait_ms": 0,
+          "drain_ms": 506,
+          "elapsed_ms": 11616,
+          "exact_replays": 12,
+          "io": {
+            "requests": 492,
+            "download_bytes": 982350,
+            "upload_bytes": 292204,
+            "parquet_download_bytes": 364875,
+            "parquet_read_objects": 23,
+            "avro_read_objects": 44
+          },
+          "latency_ms": [
+            367,
+            384,
+            386,
+            450,
+            841,
+            860,
+            861,
+            870,
+            1183,
+            1242,
+            1277,
+            1341
+          ],
+          "memory_peak_sampled": 554528768,
+          "requests_overlapping_admission": 12,
+          "rows": 512,
+          "writes": 12
+        }
+      ],
+      "outcome": [
+        "--- FAIL: TestLakeQuestionVolume (80.46s)"
+      ]
+    },
+    {
+      "log": "questions-growth-scripted-volume-streaming-cpu1-2026-10-16.log",
+      "pass": true,
+      "warehouse": "preflight_1792164183856632442",
+      "datasets": [
+        {
+          "cpu": 1,
+          "rows": 512,
+          "raw_bytes": 33648099,
+          "parquet_compressed_column_bytes": 25473938,
+          "live_files": 8,
+          "seed_ms": 12643,
+          "schema_ms": 1159
+        },
+        {
+          "cpu": 1,
+          "rows": 2048,
+          "raw_bytes": 134593724,
+          "parquet_compressed_column_bytes": 101926927,
+          "live_files": 55,
+          "seed_ms": 42855,
+          "schema_ms": 3150
+        }
+      ],
+      "questions": [
+        {
+          "cpu": 1,
+          "rows": 512,
+          "live": "false",
+          "mode": "count",
+          "exact": "true",
+          "calls": 2,
+          "elapsed_ms": 490,
+          "context_bytes": 8515
+        },
+        {
+          "cpu": 1,
+          "rows": 512,
+          "live": "false",
+          "mode": "sum",
+          "exact": "true",
+          "calls": 2,
+          "elapsed_ms": 396,
+          "context_bytes": 8656
+        },
+        {
+          "cpu": 1,
+          "rows": 512,
+          "live": "false",
+          "mode": "records",
+          "exact": "true",
+          "calls": 2,
+          "elapsed_ms": 400,
+          "context_bytes": 8632
+        },
+        {
+          "cpu": 1,
+          "rows": 2048,
+          "live": "false",
+          "mode": "count",
+          "exact": "true",
+          "calls": 2,
+          "elapsed_ms": 1805,
+          "context_bytes": 8818
+        },
+        {
+          "cpu": 1,
+          "rows": 2048,
+          "live": "false",
+          "mode": "sum",
+          "exact": "true",
+          "calls": 2,
+          "elapsed_ms": 1496,
+          "context_bytes": 8959
+        },
+        {
+          "cpu": 1,
+          "rows": 2048,
+          "live": "false",
+          "mode": "records",
+          "exact": "true",
+          "calls": 2,
+          "elapsed_ms": 1311,
+          "context_bytes": 8935
+        }
+      ],
+      "traffic": [
+        {
+          "backlog": {
+            "Pending": 1,
+            "PublicationAgeMS": 296.343,
+            "SchemaPending": 1,
+            "SchemaAgeMS": 400
+          },
+          "cpu": "1",
+          "cpu_stat": {
+            "burst_usec": 0,
+            "core_sched.force_idle_usec": 0,
+            "nr_bursts": 0,
+            "nr_periods": 116,
+            "nr_throttled": 54,
+            "system_usec": 1004299,
+            "throttled_usec": 7039977,
+            "usage_usec": 6826448,
+            "user_usec": 5822149
+          },
+          "db_wait_ms": 0,
+          "drain_ms": 506,
+          "elapsed_ms": 11618,
+          "exact_replays": 12,
+          "io": {
+            "requests": 492,
+            "download_bytes": 982344,
+            "upload_bytes": 292198,
+            "parquet_download_bytes": 364878,
+            "parquet_read_objects": 23,
+            "avro_read_objects": 44
+          },
+          "latency_ms": [
+            409,
+            411,
+            421,
+            489,
+            835,
+            837,
+            889,
+            897,
+            1220,
+            1292,
+            1306,
+            1320
+          ],
+          "memory_peak_sampled": 489381888,
+          "requests_overlapping_admission": 12,
+          "rows": 512,
+          "writes": 12
+        },
+        {
+          "backlog": {
+            "Pending": 1,
+            "PublicationAgeMS": 827.556,
+            "SchemaPending": 12,
+            "SchemaAgeMS": 12600
+          },
+          "cpu": "1",
+          "cpu_stat": {
+            "burst_usec": 0,
+            "core_sched.force_idle_usec": 0,
+            "nr_bursts": 0,
+            "nr_periods": 199,
+            "nr_throttled": 195,
+            "system_usec": 1247199,
+            "throttled_usec": 31994387,
+            "usage_usec": 19777646,
+            "user_usec": 18530448
+          },
+          "db_wait_ms": 0,
+          "drain_ms": 0,
+          "elapsed_ms": 19910,
+          "exact_replays": 12,
+          "io": {
+            "requests": 635,
+            "download_bytes": 2093895,
+            "upload_bytes": 392661,
+            "parquet_download_bytes": 627984,
+            "parquet_read_objects": 47,
+            "avro_read_objects": 92
+          },
+          "latency_ms": [
+            1877,
+            3870,
+            5494,
+            5687,
+            7388,
+            8687,
+            9207,
+            9916,
+            10404,
+            11177,
+            11684,
+            12904
+          ],
+          "memory_peak_sampled": 632606720,
+          "requests_overlapping_admission": 12,
+          "rows": 2048,
+          "writes": 12
+        }
+      ],
+      "outcome": [
+        "--- PASS: TestLakeQuestionVolume (110.50s)"
+      ]
+    },
+    {
+      "log": "questions-growth-scripted-volume-streaming-cpu2-2026-10-16.log",
+      "pass": true,
+      "warehouse": "preflight_1792164465637244522",
+      "datasets": [
+        {
+          "cpu": 2,
+          "rows": 512,
+          "raw_bytes": 33648099,
+          "parquet_compressed_column_bytes": 25473901,
+          "live_files": 8,
+          "seed_ms": 8754,
+          "schema_ms": 1034
+        },
+        {
+          "cpu": 2,
+          "rows": 2048,
+          "raw_bytes": 134593724,
+          "parquet_compressed_column_bytes": 101926680,
+          "live_files": 55,
+          "seed_ms": 30481,
+          "schema_ms": 2925
+        }
+      ],
+      "questions": [
+        {
+          "cpu": 2,
+          "rows": 512,
+          "live": "false",
+          "mode": "count",
+          "exact": "true",
+          "calls": 2,
+          "elapsed_ms": 312,
+          "context_bytes": 8515
+        },
+        {
+          "cpu": 2,
+          "rows": 512,
+          "live": "false",
+          "mode": "sum",
+          "exact": "true",
+          "calls": 2,
+          "elapsed_ms": 276,
+          "context_bytes": 8656
+        },
+        {
+          "cpu": 2,
+          "rows": 512,
+          "live": "false",
+          "mode": "records",
+          "exact": "true",
+          "calls": 2,
+          "elapsed_ms": 267,
+          "context_bytes": 8632
+        },
+        {
+          "cpu": 2,
+          "rows": 2048,
+          "live": "false",
+          "mode": "count",
+          "exact": "true",
+          "calls": 2,
+          "elapsed_ms": 1020,
+          "context_bytes": 8818
+        },
+        {
+          "cpu": 2,
+          "rows": 2048,
+          "live": "false",
+          "mode": "sum",
+          "exact": "true",
+          "calls": 2,
+          "elapsed_ms": 692,
+          "context_bytes": 8959
+        },
+        {
+          "cpu": 2,
+          "rows": 2048,
+          "live": "false",
+          "mode": "records",
+          "exact": "true",
+          "calls": 2,
+          "elapsed_ms": 680,
+          "context_bytes": 8935
+        }
+      ],
+      "traffic": [
+        {
+          "backlog": {
+            "Pending": 1,
+            "PublicationAgeMS": 98.102,
+            "SchemaPending": 1,
+            "SchemaAgeMS": 0
+          },
+          "cpu": "2",
+          "cpu_stat": {
+            "burst_usec": 0,
+            "core_sched.force_idle_usec": 0,
+            "nr_bursts": 0,
+            "nr_periods": 116,
+            "nr_throttled": 8,
+            "system_usec": 948798,
+            "throttled_usec": 138784,
+            "usage_usec": 6688896,
+            "user_usec": 5740097
+          },
+          "db_wait_ms": 0,
+          "drain_ms": 506,
+          "elapsed_ms": 11615,
+          "exact_replays": 12,
+          "io": {
+            "requests": 492,
+            "download_bytes": 982418,
+            "upload_bytes": 292249,
+            "parquet_download_bytes": 364924,
+            "parquet_read_objects": 23,
+            "avro_read_objects": 44
+          },
+          "latency_ms": [
+            219,
+            227,
+            227,
+            241,
+            440,
+            446,
+            458,
+            471,
+            630,
+            641,
+            652,
+            661
+          ],
+          "memory_peak_sampled": 481509376,
+          "requests_overlapping_admission": 12,
+          "rows": 512,
+          "writes": 12
+        },
+        {
+          "backlog": {
+            "Pending": 1,
+            "PublicationAgeMS": 485.036,
+            "SchemaPending": 3,
+            "SchemaAgeMS": 3001
+          },
+          "cpu": "2",
+          "cpu_stat": {
+            "burst_usec": 0,
+            "core_sched.force_idle_usec": 0,
+            "nr_bursts": 0,
+            "nr_periods": 121,
+            "nr_throttled": 74,
+            "system_usec": 1417495,
+            "throttled_usec": 3684213,
+            "usage_usec": 20146987,
+            "user_usec": 18729493
+          },
+          "db_wait_ms": 0,
+          "drain_ms": 1012,
+          "elapsed_ms": 12127,
+          "exact_replays": 12,
+          "io": {
+            "requests": 645,
+            "download_bytes": 2094140,
+            "upload_bytes": 392722,
+            "parquet_download_bytes": 627962,
+            "parquet_read_objects": 47,
+            "avro_read_objects": 92
+          },
+          "latency_ms": [
+            809,
+            1092,
+            1394,
+            1598,
+            1807,
+            1880,
+            2148,
+            2311,
+            2576,
+            2595,
+            2925,
+            3304
+          ],
+          "memory_peak_sampled": 654163968,
+          "requests_overlapping_admission": 12,
+          "rows": 2048,
+          "writes": 12
+        }
+      ],
+      "outcome": [
+        "--- PASS: TestLakeQuestionVolume (77.96s)"
+      ]
+    }
+  ],
+  "source_sha256": {
+    "internal/lakerecords/query.go": "fb97b7fd9efabd04c8c3cdde8e89d90e8e8fc6cca69cc468d9096c6c784d063c",
+    "internal/lakerecords/query_tree.go": "7d43396d864021219079cddad83823ef4a498712465497c53363264b4d76a052",
+    "internal/lakerecords/query_coverage.go": "25f1532720d6db0fb1a359bcd10c6bc3f4330f50c58c342508dcdae41a26146a",
+    "internal/lakerecords/query_source_checks.go": "f8dbfa3748f20d50f37e6716985b9715bfc08eae56c0c782d987ecdb034b82fd",
+    "internal/lakerecords/query_raw_values.go": "54508ac0e0d35a7e75165f1e7f16f79db9c3dbb778cab3c719544a8e8fcb92e1",
+    "internal/lakerecords/query_projection.go": "856cd4a08bcecb1d4d65406365207cd002da53305d5775feba080822365cff5a",
+    "internal/lakerecords/query_page.go": "c6485f6f9c537cf16ccca4db5af5cacc61aa46d84e83233b61c0ac65a6a5c273",
+    "internal/lakerecords/relationship_validation.go": "ac811fcda603cbbf4399d5a4a0ecfcde8a0922be431c8aa6049fb891e953dfe3",
+    "internal/lakerecords/query_volume_test.go": "a8463a30c2db05ff80a11c740282332efa9d1cc084bf77aaec5d022510273329",
+    "internal/lakerecords/query_source_checks_test.go": "f7e5c3a9b81eb7d726b0a23b162b0148df6d0d4b07e2ef22d3ab003c78b9b86d"
+  }
+}

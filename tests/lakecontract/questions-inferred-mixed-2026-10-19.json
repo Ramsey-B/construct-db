@@ -1,0 +1,527 @@
+{
+  "date": "2026-10-19",
+  "gate": "P3.S2/S3 semantically competing mixed-catalog navigation",
+  "fixture": "testdata/questions-inferred-mixed-v1.json",
+  "fixture_sha256": "15a7201fcfe3883fdc93afeeecc93aa27d690763500be08bab45e475c44b7a63",
+  "protocol": {
+    "collections": 100,
+    "catalog": "17 core collections plus 83 expanded competitors in 12 schema templates: purchasing, repair, training, endpoint deployment, applicants, shipments, customers, assays, calibration, licensing and planned surveys. Repeated vocabulary and intra-group keys create competing metadata and edges; none are archive padding. Competitor IDs sort before core IDs.",
+    "cases": "Six retained regressions plus one new caller-description control. Existing questions are not fresh holdouts. One genuine ambiguity control; six exact data cases including arrays, non-ID joins, multihop, exact large sums and original bytes.",
+    "input": "Question only. No request scope, expected IDs or reference plans. No tags, identity scopes or declared relationships. Two collection descriptions distinguish validated from simulated thermal surveys; ordinary joins have no descriptions.",
+    "qualification_order": "Independent fixture/oracle checks, then integrated compiler baseline, then first live 100-collection run. Do not run the 1000-collection arm unless the 100-collection failure is understood and corrected.",
+    "grading": "Exact record membership/bytes/sums, selected inferred edge IDs and policy digest, replay; refusals cannot expose data or execution. Separately report initial candidate recall, collections and edge definitions actually exposed to the provider, and whether all required path edges co-occurred in an input. Oracle scopes/edges are diagnostic labels, never model hints.",
+    "model": "gpt-5.4-2026-03-05",
+    "reasoning": "medium",
+    "max_output_tokens": 4096,
+    "provider_timeout_seconds": 28,
+    "api_timeout_seconds": 30,
+    "suite_timeout_seconds": 360,
+    "automatic_retries": false,
+    "changes_to_policy_or_request_budgets": "none",
+    "resources": "Existing isolated MinIO/Iceberg/PostgreSQL/DuckDB stack; runner 2 CPU/2 GiB"
+  },
+  "first_compiler_run": {
+    "log": "questions-growth-scripted-inferred-mixed-first-2026-10-19.log",
+    "warehouse": "preflight_1792442714790316385",
+    "publication_ms": 30430,
+    "readiness_ms_from_start": 90509,
+    "required_edges_ready": "0/9 at the unchanged 60-second discovery deadline",
+    "completed_seed_jobs": 4,
+    "completed_validation_jobs": 21,
+    "handler_seconds_seed": 0.297,
+    "handler_seconds_validation": 2.366,
+    "model_calls": 0,
+    "result": "Failed before any question execution"
+  },
+  "queue_selector_diagnosis": {
+    "warehouse": "preflight_1792442714790316385",
+    "method": "Read-only EXPLAIN (ANALYZE, BUFFERS) of Claim's tenant_heads CTE and joined selection, before and after AS MATERIALIZED. Same retained 248-job namespace; no queue mutations. Timing is a selector micro-measurement, not an end-to-end speedup claim.",
+    "before": {"execution_ms":1839.900,"tenant_head_computations":248,"shared_buffer_hits":592984},
+    "after": {"execution_ms":7.010,"tenant_head_computations":1,"shared_buffer_hits":2872},
+    "implementation": "Materialize tenant-head selection once. No changed priorities, eligibility, lease exclusion, row locking, policy weights, deadlines or memory. Isolated PostgreSQL test executes the actual claim statement inside a rolled-back EXPLAIN transaction and asserts one CTE computation, then tests priority and active-lease ordering."
+  },
+  "corrected_compiler_run": {
+    "log": "questions-growth-scripted-inferred-mixed-claimfix-2026-10-19.log",
+    "warehouse": "preflight_1792442992616320518",
+    "publication_ms": 29569,
+    "readiness_ms_from_start": 89665,
+    "required_edges_ready": "0/9 at the unchanged 60-second discovery deadline",
+    "completed_seed_jobs": 51,
+    "checkpointed_seed_jobs": 5,
+    "pending_seed_jobs": 44,
+    "completed_validation_jobs": 262,
+    "handler_seconds_completed_seed": 5.337,
+    "handler_seconds_completed_validation": 39.644,
+    "model_calls": 0,
+    "result": "Still failed before question execution. Higher-priority validation fan-out processes early competitor collections while core collection seed jobs remain pending; the SQL improvement is not readiness success."
+  },
+  "regressions": {
+    "manufacturing_compiler_log": "questions-growth-scripted-inferred-mixed-claimfix-regression-2026-10-19.log",
+    "manufacturing_warehouse": "preflight_1792443124553157706",
+    "manufacturing_exact_queries": "4/4",
+    "manufacturing_required_edges": "3/3 at 6224 ms from start, including 5829 ms publication",
+    "postgres_claim_plan": "TestBackgroundClaimComputesTenantHeadsOncePostgres passed: 256 jobs; materialized computation once; priority, active-tenant lease and oldest-ready ordering preserved",
+    "durable_work": "TestLakeDurableBackgroundWork passed: coalescing, supersession, tenant lease, stale completion and retries",
+    "local": ["All TestInferred*Oracle and TestInferredNavigationEvidence checks passed", "go test -race ./internal/schemapg ./internal/backgroundwork passed (separate PostgreSQL run above)", "go vet ./internal/schemapg ./internal/backgroundwork ./tests/lakecontract passed", "node --check scripts/run-question-growth.mjs passed"]
+  },
+  "initial_correction_source_sha256": {
+    "internal/schemapg/background_work.go": "297c6a5c37efa791042e9388d7d11a31d71d4c49c8879a4a79d384cbe7911879",
+    "internal/schemapg/background_claim_integration_test.go": "486c9054f98dd775f1ea386beb8236ddc05d932ccb47220a47b64eea1853c24c",
+    "tests/lakecontract/questions_inferred_discovery_test.go": "ce9728edb83151b5269280154d7530105009ac86dd72ca8ba8432f1dff10bc55",
+    "tests/lakecontract/questions_inferred_mixed_test.go": "0ecbc9e4a314b3cf033f4469d54fbfb94d148e9238c328a9f3b59e53ae5f03f7"
+  },
+  "scheduling_followup": {
+    "changes": [
+      "Materialize active-tenant eligibility once as well as tenant heads",
+      "Persist measured handler-work stage shares (nomination/validation 4, context/enrichment 1), collection turns, late-group service-floor admission and FIFO ties",
+      "Preserve tenant lease fencing across simultaneous claimers and atomically charge fenced completion/retry/checkpoint/failure",
+      "Poll only on idle/error; immediately continue ready work without enlarging step budgets",
+      "Prioritize observed-overlap over context-only nominations within groups; upgrade pending duplicate priority without new identity",
+      "Prune provably disjoint complete unsampled typed domains; retain sampled unknowns and continue through empty filtered pages"
+    ],
+    "unchanged": "100-collection fixture/hash, policy/digest, 60-second readiness, one runner, 2 CPU/2 GiB, model/API limits; no scope injection, reordered fixture, removed competitors or automatic retries",
+    "intermediate_failed_runs": [
+      {"log":"questions-growth-scripted-inferred-mixed-fairness-2026-10-19.log","hypothesis":"Fair stage/group turns","required_edges_ready":"0/9"},
+      {"log":"questions-growth-scripted-inferred-mixed-fairness-scanfix-2026-10-19.log","hypothesis":"Materialize repeated active-tenant scan","required_edges_ready":"2/9"},
+      {"log":"questions-growth-scripted-inferred-mixed-costfair-2026-10-19.log","hypothesis":"Allocate measured work instead of unequal-cost job counts","required_edges_ready":"0/9"},
+      {"log":"questions-growth-scripted-inferred-mixed-costfair-drain-2026-10-19.log","hypothesis":"Remove artificial sleeps while work is ready","required_edges_ready":"0/9"},
+      {"log":"questions-growth-scripted-inferred-mixed-weightedfair-2026-10-19.log","hypothesis":"Give core discovery/validation four shares and optional context/enrichment one","required_edges_ready":"4/9"},
+      {"log":"questions-growth-scripted-inferred-mixed-disjoint-2026-10-19.log","hypothesis":"Skip complete-disjoint context pairs without lake probes","required_edges_ready":"3/9"},
+      {"log":"questions-growth-scripted-inferred-mixed-evidence-priority-2026-10-19.log","hypothesis":"Correct context-only priority inversion","required_edges_ready":"0/9"}
+    ],
+    "latest_run": {
+      "log":"questions-growth-scripted-inferred-mixed-group-floor-2026-10-19.log",
+      "warehouse":"preflight_1792445626010995398",
+      "hypothesis":"Late collection groups join current service floor rather than wall-clock arrival time",
+      "publication_ms":31363,
+      "readiness_ms_from_start":91458,
+      "required_edges_ready":"4/9",
+      "ready":["installed","customer","material_capability","planned_asset_install"],
+      "waiting_validation":["owner","authorization","former_owner","supplier","planned_material"],
+      "completed_seed_jobs":92,
+      "checkpointed_seed_jobs":6,
+      "retry_seed_jobs_at_cancellation":2,
+      "completed_validation_jobs":132,
+      "pending_validation_jobs":355,
+      "validation_handler_seconds":21.098,
+      "model_calls":0,
+      "result":"FAIL before question execution; remaining required edges are stored candidates, not rejected",
+      "measurement_note":"A separate PostgreSQL regression suite ran near the end for 3.294 seconds on the same control database. This run is not a clean isolated performance comparison; it remains a failed acceptance result. Source hashes recorded in each run log apply to that run, not later test-only edits."
+    },
+    "regressions": [
+      "PostgreSQL claim single-scan, continuous new/high-priority arrivals, original group progress, explicit late-group floor, weighted cost sharing, restart and parallel tenant lease admission passed",
+      "PostgreSQL context paging: nine complete-disjoint domains skipped; later match, tenant/noise and generation fences passed",
+      "Valid sampled-signature absence remains unknown in either direction",
+      "TestLakeDurableBackgroundWork passed on latest implementation",
+      "TestLakeHybridRelationshipRecovery passed in 3.02s: sampled miss recovers exact 8/5000 array relationship, raw/count execution, sampled negative probe, replacement cache invalidation and deletion; warehouse preflight_1792445731134687032",
+      "go test -race ./internal/backgroundwork ./internal/schemapg passed; go vet on backgroundwork/schemapg/lakerecords/lakecontract passed"
+    ]
+  },
+  "validation_cost_followup": {
+    "baseline_log":"relationship-cost-baseline-2026-10-19.log",
+    "baseline":"24 retained pending pairs: 1555.257 ms first measurement, 516.246 ms cache-hit total. Capture 398.958 ms, source checks 320.921 ms, grouped-key SQL 200.486 ms. Phase timings are nested, not additive CPU measurements.",
+    "comparison_log":"relationship-cost-domain-2026-10-19.log",
+    "same_pair_comparison": {
+      "pairs":24,
+      "pair_cache":"disabled equally in both arms",
+      "sql_total_ms":1508.599,
+      "domain_enabled_total_ms":654.963,
+      "exact_metadata_pairs":22,
+      "sql_fallback_pairs":2,
+      "evidence":"All returned exact evidence structures equal the SQL control, including parent/membership/noise counts. Uses existing private complete domains, not sampled values. This is a component comparison, not integrated readiness."
+    },
+    "accuracy_guard":"Oversized scalar values now make future profiler domains unknown. Independent full-inspection counters reject potentially incomplete legacy domains in the shortcut. Unknown per-key frequencies, array parent unions, mixed types, compounds and transforms retain scanning. Source/cut binding and cache invalidation remain unchanged.",
+    "nomination_logs":["relationship-nomination-baseline-2026-10-19.log","relationship-nomination-stages-2026-10-19.log"],
+    "nomination":"128 fixed metadata lookups return 262 candidates with identical full-response digest 708df2054c7b51e261a8fd156c2ec74d4c510571877978b4cd7a88089c803a68 before/after batched hydration (245/213 ms). Replaying 24 completed seed steps takes 1133 ms: search 211.779, candidate persistence 159.616, enqueue 733.689. Replay coalesces existing work; it does not measure fresh durable inserts under load.",
+    "neighbor_plan_logs":["relationship-neighbor-plan-before-2026-10-19.log","relationship-neighbor-plan-index-2026-10-19.log"],
+    "neighbor_plan":"Retained existing-namespace query falls from 4.152 to 0.177 ms with a right-endpoint index. A new 512-pair fresh-namespace regression still scans 510 unrelated rows with the original OR, so the final SQL uses two independently bounded ordered endpoint seeks and a deduplicated union before payload fetch. Regression verifies both indexes, paging, duplicates, hidden candidate state and other-tenant exclusion. Micro timings do not qualify readiness.",
+    "intermediate_failed_runs":[
+      {"log":"questions-growth-scripted-inferred-mixed-exact-domain-2026-10-19.log","warehouse":"preflight_1792446255830492657","publication_ms":31098,"ready_ms_from_start":91123,"required_edges_ready":"4/9","completed_seed_jobs":100,"completed_validation_jobs":210,"model_calls":0},
+      {"log":"questions-growth-scripted-inferred-mixed-neighbor-index-2026-10-19.log","warehouse":"preflight_1792446652112979721","publication_ms":29771,"ready_ms_from_start":89877,"required_edges_ready":"0/9","completed_seed_jobs":75,"completed_validation_jobs":206,"model_calls":0,"note":"An index alone does not force bounded traversal with fresh-namespace estimates; final SQL regression/correction followed."}
+    ],
+    "preflight":"The bounded-neighbors invocation stopped before execution because a test source had changed after copying. Source was synchronized and the binary rebuilt before the separately tagged final trial. No gate retry was hidden.",
+    "final_run": {
+      "log":"questions-growth-scripted-inferred-mixed-bounded-neighbors-final-2026-10-19.log",
+      "warehouse":"preflight_1792446992355805967",
+      "publication_ms":32852,
+      "readiness_ms_from_start":92861,
+      "required_edges_ready":"7/9",
+      "ready":["installed","customer","material_capability","authorization","planned_asset_install","supplier","planned_material"],
+      "waiting_validation":["owner","former_owner"],
+      "completed_seed_jobs":100,
+      "completed_validation_jobs":338,
+      "pending_validation_jobs":205,
+      "retry_validation_jobs_at_cancellation":1,
+      "handler_seconds_completed_seed":14.303,
+      "handler_seconds_completed_validation":24.824,
+      "model_calls":0,
+      "result":"FAIL before question execution at unchanged 60-second readiness deadline. Both missing edges are stored candidates awaiting validation, not rejected. Final runtime source preflight matched 407 Go files; subsequent changes only correct older regression-test expectations."
+    },
+    "regressions": {
+      "initial_log":"relationship-domain-regressions-2026-10-19.log",
+      "initial_result":"Array relationships, durable work, constructed keys, non-ID measurement, sampled-overlap recovery and frequency-inferred exact queries passed. Validation/refinement families failed older nil-noise expectations; arithmetic matched the independent oracle. SQL fallback produces the same non-nil versioned zero-noise evidence.",
+      "correction_log":"relationship-domain-regressions-corrected-2026-10-19.log",
+      "correction_result":"Raw/projected compound refinement passed with explicit noise assertions. Validation tests exposed an additional test assumption: executable-relation lookup intentionally returns not-found while its candidate awaits validation. The bounded polling correction retains the requirement for verified authority, rather than expecting the fair scheduler to claim that job first.",
+      "identity_mismatch_log":"relationship-domain-regressions-final-2026-10-19.log",
+      "identity_mismatch_result":"Both refinement variants passed; both validation variants still failed after 64 worker steps. Retained candidate state showed internal_only/direct_meaning_unverified, not queue delay: the trusted test candidate used source|source while discovery uses source:generation|source:generation, so discovery superseded its semantic hint under a different input revision. The test now uses the canonical source-generation identity; production supersession policy is unchanged.",
+      "final_log":"relationship-domain-regressions-identity-2026-10-19.log",
+      "final_result":"PASS: raw/projected compound refinement (6.94 s together), raw validation (4.32 s) and projected validation (4.77 s). Exact scalar/compound/constructed/noise counts, NULL/missing, fanout, tenant isolation, stale generations, replacement/delete/restart and verified authority assertions are retained. Earlier failures remain above; these test-only corrections do not rerun or change the 7/9 mixed readiness result.",
+      "local":"Relevant jsonprofile/schemacatalog/schemapg/lakerecords/backgroundwork package tests passed; jsonprofile/schemacatalog/schemapg race checks and relevant vet passed. Exact-domain evidence equals independently constructed DuckDB grouped-key evidence across 14 cases and falls back on unknown coverage/frequency/parent membership. PostgreSQL candidate ordering/digest, fresh-namespace neighbor indexes/pagination/isolation, and queue fairness regressions passed."
+    }
+  },
+  "capture_persistence_followup": {
+    "capture_baseline_log":"relationship-capture-phases-2026-10-19.log",
+    "capture_parallel_log":"relationship-capture-parallel-cost-2026-10-19.log",
+    "diagnosis":"On the same 24 retained candidate pairs, serial catalog loading dominates capture: first pass 542.939 of 616.674 ms, versus registration 48.134 and finalization 18.796 ms. In the cache-disabled domain arm, serial total 899.318 ms and capture 739.930 ms; two concurrent fresh loads total 571.930 ms and capture 463.998 ms. All exact evidence equals the SQL control. Pass-to-pass variance and other local regression activity prevent interpreting this as a controlled general speedup ratio.",
+    "capture_change":"At most two catalog pointer loads run concurrently after the whole vector's durable capture intent. Failure/cancellation drains loaders before release, and discards partial vectors. No cross-job snapshot cache, shared retention lease, longer pin lifetime, changed source identity or weaker validation.",
+    "parallel_only_run": {
+      "log":"questions-growth-scripted-inferred-mixed-parallel-capture-2026-10-19.log",
+      "warehouse":"preflight_1792447933806231499",
+      "publication_ms":31556,
+      "readiness_ms_from_start":91562,
+      "required_edges_ready":"7/9",
+      "waiting_validation":["owner","former_owner"],
+      "completed_seed_jobs":100,
+      "completed_validation_jobs":306,
+      "pending_validation_jobs":238,
+      "capture_catalog_batch_ms":8500.438,
+      "nomination_context_enqueue_ms":3158.401,
+      "nomination_validation_enqueue_ms":6520.625,
+      "candidate_upserts":762,
+      "changed_candidates":450,
+      "model_calls":0,
+      "result":"FAIL before question execution. Read-only queue inspection after cancellation confirms pending work; parallel capture alone does not close readiness."
+    },
+    "persistence_change":"Optional backend-neutral BatchQueue commits up to four seed-nominated jobs together, preserving input order and calling the same enqueue transaction implementation. Port accepts at most 32 jobs of one tenant; execution leases, priorities, source/policy identities, budgets and decisions remain independent. Seed flush precedes checkpoint/completion; errors replay idempotent identities. Non-batch adapters retain single enqueue.",
+    "fresh_insert_measurement":{"test":"TestBackgroundBatchPostgres","jobs_per_arm":128,"groups_per_arm":4,"individual_ms":127.781,"batch_4_ms":84.988,"batch_8_ms":93.910,"batch_16_ms":93.151,"selection":"Four bounds transaction size and was sufficient for the observed benefit; one local diagnostic is not a general optimum or loaded throughput claim."},
+    "final_run": {
+      "log":"questions-growth-scripted-inferred-mixed-capture-batch-2026-10-19.log",
+      "warehouse":"preflight_1792448266246623074",
+      "publication_ms":31149,
+      "readiness_ms_from_start":91159,
+      "required_edges_ready":"8/9",
+      "waiting_validation":["former_owner"],
+      "completed_seed_jobs":100,
+      "completed_validation_jobs":373,
+      "pending_validation_jobs":182,
+      "seed_handler_seconds":10.168,
+      "validation_handler_seconds":25.283,
+      "nomination_enqueue_batch_calls":322,
+      "nomination_enqueue_batch_ms":5371.434,
+      "capture_catalog_batch_calls":428,
+      "capture_catalog_batch_ms":10900.161,
+      "relationship_capture_ms":13970.280,
+      "model_calls":0,
+      "result":"FAIL before question execution at the unchanged 60-second readiness deadline. Owner now qualifies. Read-only retained-state inspection confirms former_owner c17->c92 is a candidate with a pending validation job (priority 1, group c17, no job error), not a rejected association. All 414 source files match the runner. Neither policy nor resources nor fixture changed."
+    },
+    "regressions": {
+      "capture_log":"relationship-capture-parallel-safety-2026-10-19.log",
+      "capture_result":"PASS protected-cut atomic vector, capture intent, release/read races, active cancellation, retained abandoned execution and bounded pin capacity; sampled-overlap recovery; raw/projected exact relationship validation with replacement/delete/restart.",
+      "batch_log":"relationship-enqueue-batch-safety-2026-10-19.log",
+      "batch_result":"PASS durable work, sampled-overlap recovery and frequency-inferred count/sum/raw/replay, replacement/restart and durable user revocation.",
+      "component_result":"PASS bounded loader concurrency/cancellation/discard/freshness race tests; batch flush/fallback/failure race tests; PostgreSQL batch validation/tenant exclusion/idempotence/priority/superseded lease fencing, claim single-computation and stage/group fairness; relevant package tests and vet."
+    }
+  },
+  "metadata_observation_followup": {
+    "change":"Exact complete-domain validation observes both fresh catalog source identities without retention registration or file reads. Cache hits still observe sources. Unknown frequencies, compound/transformed mappings and receipt-bearing requests retain protected cuts. No TTL cache or shared executable cut. Common source-keyed evidence cache, binding, measurement and inference logic is retained.",
+    "safety_log":"relationship-metadata-observation-safety-2026-10-19.log",
+    "safety_result":"PASS TestLakeMetadataRelationshipValidation (2.17s): full evidence equals independent SQL; no file capture; metadata validation succeeds during retention reservation; receipt and unknown-frequency requests cannot bypass capture; cache hits reload both sources; changed/unavailable catalog and other tenants cannot reuse proof; replacements/deletes change counts. Sampled-overlap recovery, frequency-inferred count/sum/raw/replay/revocation and raw/projected validation also pass.",
+    "component_result":"PASS lakerecords, schemacatalog and backgroundwork package tests; focused source-observation/capture/exact-domain race tests. Source observations are tenant-separated, fresh, bounded, canceled/closed-reader aware and cannot expose an executable cut.",
+    "run": {
+      "log":"questions-growth-scripted-inferred-mixed-metadata-only-2026-10-19.log",
+      "warehouse":"preflight_1792449098313173887",
+      "publication_ms":31983,
+      "readiness_ms_from_start":91990,
+      "required_edges_ready":"8/9",
+      "waiting_validation":["former_owner"],
+      "completed_seed_jobs":100,
+      "completed_validation_jobs":386,
+      "pending_validation_jobs":167,
+      "retried_validation_jobs":1,
+      "seed_handler_seconds":11.279347965,
+      "validation_handler_seconds":24.319084977,
+      "relationship_observe_calls":371,
+      "relationship_observe_ms":10351.680,
+      "relationship_capture_calls":16,
+      "relationship_capture_ms":686.606,
+      "relationship_total_calls":387,
+      "relationship_total_ms":15852.620,
+      "nomination_enqueue_batch_ms":5834.682,
+      "model_calls":0,
+      "result":"FAIL before question execution at unchanged 60-second discovery deadline. All 416 runtime source files matched before run. Read-only retained queue inspection confirms c17->c92 is candidate auto.690c2f0474b9991a8c29d822ed20da78a767f554ff2404e3a58eccadcb19af02, pending priority 1, with no job error. Phase sums are nested and must not be added as independent wall time. Later change to relationship_domain_evidence.go is comment-only. No fixture/policy/scheduling/deadline/resource changes."
+    }
+  },
+  "decided_enqueue_followup": {
+    "validation_cost_log":"relationship-validation-setup-cost-2026-10-19.log",
+    "validation_cost":"Same 24 retained pairs, four passes, identical exact evidence. Warm pass: 487.437 ms total, 429.706 ms fresh observation, 29.471 ms schema lookup, 7.043 ms evidence-cache load, 3.881 ms evidence-cache save. Independent SQL arm passes. Nested phases are not additive. A separate read-only retained selector EXPLAIN takes 2.703 ms, with one computation of the materialized heads.",
+    "before_log":"relationship-decided-enqueue-before-2026-10-19.log",
+    "after_log":"relationship-decided-enqueue-after-2026-10-19.log",
+    "nomination_comparison":{"seed_steps":24,"nominations":176,"already_decided":147,"before_transactions":73,"after_transactions":42,"before_ms":621,"after_ms":432,"before_enqueue_ms":313.728,"after_enqueue_ms":154.507},
+    "change":"Structural and trusted explorer nomination skip validation enqueue only when persistence returns an existing decision for identical source/policy inputs. Unchanged candidates still enqueue, repairing failures after candidate persistence. Changed source/policy inputs reset to candidate. No cache lifetime, weights, thresholds, fixture, request budgets, resources or leases changed.",
+    "run": {
+      "log":"questions-growth-scripted-inferred-mixed-decided-enqueue-2026-10-19.log",
+      "warehouse":"preflight_1792449709488979804",
+      "publication_ms":32041,
+      "readiness_ms_from_start":92072,
+      "required_edges_ready":"8/9",
+      "waiting_validation":["former_owner"],
+      "completed_seed_jobs":100,
+      "completed_validation_jobs":374,
+      "pending_validation_jobs":181,
+      "seed_handler_seconds":9.737237590,
+      "validation_handler_seconds":23.927232264,
+      "nomination_enqueue_batch_calls":312,
+      "nomination_enqueue_batch_ms":4699.317,
+      "relationship_observe_calls":360,
+      "relationship_observe_ms":9677.782,
+      "model_calls":0,
+      "result":"FAIL before question execution. Same 60-second readiness deadline. Runtime source preflight matched 417 files; later changes add only policy-change regression assertions. Retained c17->c92 candidate is pending with no job error. The diagnostic speedup did not translate into a readiness improvement; validation completion is lower than the previous run."
+    },
+    "regression_log":"relationship-decided-enqueue-safety-2026-10-19.log",
+    "regression_result":"PASS hybrid sampled-miss recovery (3.33s), frequency-inferred count/sum/raw/replay/replacement/restart/revocation (13.65s), metadata/SQL equivalence and retention/mutation boundaries (1.99s). Full lakerecords/backgroundwork package tests, focused race tests and vet pass. Both nomination entry points test failed-enqueue recovery, all decided outcomes, source changes and policy changes."
+  },
+  "observation_batch_followup": {
+    "change":"Optional RelatedClaimer and ClaimBatchHandler ports lease at most four ready jobs in one existing collection-group turn, with independent attempts/tokens, admissions, input/decision fences and transitions. Stage service weights remain unchanged and each step is charged. A batch-scoped source vector deduplicates at most eight endpoint observations using two loaders, matches exact member inputs/definitions/profile sources and isolates per-source errors. Entire batch has one deadline bounded by step timeout and half the lease; unfinished claims are released and scope discarded. No TTL cache, shared executable cut, fixture prioritization or enlarged resources. SQL/receipt fallbacks retain independent protected cuts.",
+    "safety_logs":["relationship-claim-batch-postgres-2026-10-19.log","relationship-claim-batch-admission-2026-10-19.log","relationship-observation-batch-safety-2026-10-19.log"],
+    "safety_result":"PASS PostgreSQL independent tokens/priority/order, stale first lease refusal, bounded batch size, no second batch expansion, tenant exclusion, member-specific supersession, next-group fairness and shared admission-lock exclusion. Existing selector and parallel fairness tests pass. Bucket sampled-miss/array recovery, frequency-inferred count/sum/raw/replay/replacement/restart/revocation and metadata/SQL/retention/mutation tests pass. Local package, focused race and vet checks pass; scope tests cover source reuse, charging, fresh next-batch observations, definition/tenant/member mismatch, cancellation, cleanup and independent source failure.",
+    "compiler_run": {
+      "log":"questions-growth-scripted-inferred-mixed-observation-batch-2026-10-19.log",
+      "warehouse":"preflight_1792450549364100038",
+      "publication_ms":30939,
+      "readiness_ms_from_start":77556,
+      "discovery_ms":46617,
+      "required_edges_ready":"9/9",
+      "exact_data_cases":"6/6",
+      "relationship_observation_batches":113,
+      "batch_members":362,
+      "deduplicated_source_observations":444,
+      "relationship_observe_ms":6537.961,
+      "relationship_total_ms":10989.972,
+      "model_calls":0,
+      "result":"PASS within unchanged 60-second discovery deadline. 423 source files matched. Phase totals include background work through compiler queries, not only readiness, and are nested. This run predates the additional tenant-admission lock guard, separately tested and included in the subsequent fresh live run."
+    },
+    "dns_failed_live_run": {
+      "log":"questions-growth-live-inferred-mixed-observation-batch-2026-10-19.log",
+      "warehouse":"preflight_1792450723157797079",
+      "publication_ms":30714,
+      "readiness_ms_from_start":83141,
+      "discovery_ms":52427,
+      "required_edges_ready":"9/9",
+      "request_attempts":14,
+      "returned_model_tokens":0,
+      "result":"All seven cases fail provider_unavailable before a model proposal. Container getent/curl reproduces DNS resolution timeout, while host HTTPS reaches the same endpoint. This is not a reasoning-accuracy result. Final tenant-admission guard is included; readiness is independently confirmed on a fresh fixture.",
+      "environment_correction":"Runner-only restart did not repair Docker external DNS. A temporary hosts entry using current host-resolved public api.openai.com addresses restored unauthenticated HTTPS (401). TLS hostname verification and internal Docker DNS remained intact. Original hosts file was restored and compared byte-for-byte after the connected run; only the four containers started for this gate were stopped, with volumes preserved. No product endpoint, provider/model budget or source change."
+    },
+    "connected_live_run": {
+      "log":"questions-growth-live-inferred-mixed-observation-batch-dns-2026-10-19.log",
+      "warehouse":"preflight_1792451025791794973",
+      "publication_ms":31384,
+      "readiness_ms_from_start":76421,
+      "discovery_ms":45037,
+      "required_edges_ready":"9/9",
+      "overall_cases":"2/7",
+      "exact_data_cases":"1/6",
+      "ambiguity_controls":"1/1",
+      "cases":[
+        {"case":"queued-capable-orders-sum","result":"metadata_budget","calls":3,"elapsed_ms":19681,"initial_required_collections":"1/2","exposed_required_edges":"0/1","complete_path":false},
+        {"case":"authorized-technician-originals","result":"metadata_budget","calls":2,"elapsed_ms":17685,"initial_required_collections":"1/3","exposed_required_edges":"0/2","complete_path":false},
+        {"case":"observed-correlated-sum","result":"metadata_budget","calls":2,"elapsed_ms":9997,"initial_required_collections":"2/2","exposed_required_edges":"0/1","complete_path":false},
+        {"case":"employee-source-only-exclusion","result":"metadata_budget","calls":2,"elapsed_ms":13948,"initial_required_collections":"3/3","exposed_required_edges":"0/2","complete_path":false},
+        {"case":"consignee-not-supplier-count","result":"context deadline exceeded","calls":2,"elapsed_ms":30001,"initial_required_collections":"1/2","exposed_required_edges":"0/1","complete_path":false},
+        {"case":"indistinguishable-assays-clarify","result":"PASS correct ambiguous_request","calls":2,"elapsed_ms":18992},
+        {"case":"described-thermal-originals","result":"PASS exact original records and replay","calls":3,"elapsed_ms":17413}
+      ],
+      "diagnosis":"The four metadata refusals occur after an inspect action, before the next model call, at the combined discovery body/instructions/tool-schema byte admission. Explicit inspect appends its evidence without the prefetched inspection's capacity check. None of the five failed join cases exposes a complete required path. This identifies navigation/packing as the next gate; it does not establish whether any unseen edge would have been selected correctly. The separate timeout has no completed second proposal. No scope, fixture, budgets or sources were changed for this manual environment-corrected repeat."
+    }
+  },
+  "navigation_dispatch_followup": {
+    "changes":[
+      "Final discovery dispatch now applies lossless inference-table, repeated grammar-enum and applicable instruction compaction to explicit inspections/field handoffs as well as prepared queries. Existing inference tables are never overwritten. All alternatives and authoritative server evidence remain; uncompressible overflow still refuses.",
+      "When catalog candidates exceed the query-scope ceiling, schema preparation can follow the most recently inspected collection and all its verified endpoints within the existing bounded frontier/deadline. The full candidate list remains discoverable. Combined-query grammar binds only loaded schemas; ordinary select still permits all discovered collections. Overfull neighborhoods are not prefix-truncated. This is not yet general high-degree paging.",
+      "Lossless same-input candidate-match definitions factor repeated literal retrieval properties while retaining each field ID, candidate order, scores and matches. Apply only when savings exceed explanatory instructions; preserve unknown/null/missing and exact numeric tokens. Round-trip regression reduces 15413 bytes to 8612 including instructions."
+    ],
+    "regressions":"Full internal/collectionapi suite passes, including local provider protocol tests. Focused race tests cover full candidate retention, all eight inferred edges, table integrity, uncompressible evidence, scope grammar, navigating outside the prepared view and stale revision rejection. go vet, runner syntax and Markdown links pass.",
+    "compiler_run": {
+      "log":"questions-growth-scripted-inferred-mixed-dispatch-2026-10-19.log",
+      "warehouse":"preflight_1792451515579444623",
+      "publication_ms":31690,
+      "readiness_ms_from_start":79315,
+      "discovery_ms":47625,
+      "required_edges_ready":"9/9",
+      "exact_data_cases":"6/6",
+      "result":"PASS. A publication-worker deadlock retry was logged and recovered. This run includes dispatch compaction, before the neighborhood-focus change."
+    },
+    "dispatch_only_live_run": {
+      "log":"questions-growth-live-inferred-mixed-dispatch-2026-10-19.log",
+      "warehouse":"preflight_1792451603940617999",
+      "publication_ms":33042,
+      "readiness_ms_from_start":82724,
+      "discovery_ms":49682,
+      "required_edges_ready":"9/9",
+      "overall_cases":"1/7",
+      "exact_data_cases":"1/6",
+      "ambiguity_controls":"0/1",
+      "result":"Compaction alone does not clear navigation. Four API deadlines (work-order sum, technician originals, employee originals, assay clarification), one metadata-budget refusal (observed sum), one upstream HTTP 520 (consignee count). Description-guided original records pass. Technician and employee complete required paths are now exposed, but no completed answer. No retries, relaxed deadlines or missing competitors.",
+      "next_hypothesis":"Stage schemas around the inspected neighborhood instead of the entire retrieved candidate catalog, retaining out-of-view discovery and selection."
+    },
+    "focused_preparation_live_run": {
+      "log":"questions-growth-live-inferred-mixed-focus-2026-10-19.log",
+      "warehouse":"preflight_1792451917022863357",
+      "publication_ms":32101,
+      "readiness_ms_from_start":81221,
+      "discovery_ms":49120,
+      "required_edges_ready":"9/9",
+      "overall_cases":"3/7",
+      "exact_data_cases":"3/6",
+      "ambiguity_controls":"0/1",
+      "result":"Employee/device/software originals pass with two selected inferred edges and replay in 26668 ms (four calls); consignee/customer count passes with the intended edge and replay in 12056 ms (three calls); description-guided originals pass in 15043 ms (three calls). Work-order sum, technician originals, observed sum and assay clarification hit the unchanged 30-second API deadline. No metadata-budget refusal. Complete required paths were exposed for technician, observed sum and employee cases; work-order path was not exposed.",
+      "diagnosis":"The first question's focused full-schema scope view loads in 15.9 ms but is discarded at 33695 bytes (25833 body + 5339 instructions + 2523 grammar), 927 bytes beyond 32 KiB. Other focused views also exceed the wire budget. Next test factors repeated candidate-match properties instead of removing competitors or enlarging caps."
+    },
+    "candidate_wire_live_run": {
+      "log":"questions-growth-live-inferred-mixed-candidate-wire-2026-10-19.log",
+      "warehouse":"preflight_1792452209893988246",
+      "publication_ms":32531,
+      "readiness_ms_from_start":82432,
+      "discovery_ms":49901,
+      "required_edges_ready":"9/9",
+      "overall_cases":"3/7",
+      "exact_data_cases":"3/6",
+      "ambiguity_controls":"0/1",
+      "cases":[
+        {"case":"queued-capable-orders-sum","result":"PASS exact aggregate, intended inferred edge and replay","calls":4,"elapsed_ms":27773,"complete_path":true},
+        {"case":"authorized-technician-originals","result":"API deadline","calls":4,"elapsed_ms":30001,"complete_path":false,"diagnosis":"Only one of three required collections initially retrieved. Provider searches description_text work order, then collection text work order; neither recovers the opaque collection through field metadata before deadline."},
+        {"case":"observed-correlated-sum","result":"metadata_budget","calls":3,"elapsed_ms":26250,"complete_path":false,"diagnosis":"Inspect c41, then c17. Accumulated inspection and focused schema view still exceed the cap; scope body reaches 38349 bytes before grammar/instructions. No required edge definition reaches a dispatched input."},
+        {"case":"employee-source-only-exclusion","result":"API deadline","calls":4,"elapsed_ms":30001,"complete_path":true,"diagnosis":"Full path was exposed and the final scoped planner received fields, but its proposal did not finish. The preceding focus-only pass is not reliable-answer qualification."},
+        {"case":"consignee-not-supplier-count","result":"PASS exact count, intended inferred edge and replay","calls":3,"elapsed_ms":14786,"complete_path":true},
+        {"case":"indistinguishable-assays-clarify","result":"API deadline","calls":3,"elapsed_ms":30001,"diagnosis":"Expected ambiguity refusal not returned within deadline."},
+        {"case":"described-thermal-originals","result":"PASS exact originals and replay","calls":3,"elapsed_ms":13290,"complete_path":true}
+      ],
+      "source_preflight_files":429,
+      "result":"Partial improvement over the original 2/7, not gate completion. Whole-neighborhood packing remains insufficient. Stop this finite three-variant sequence; next reproduce dense-inspection overflow and missing-entity retrieval with deterministic traces, implement bounded field/edge pages and better concept coverage before spending another live suite. No competitors, caps, policy thresholds or deadlines were changed.",
+      "cleanup":"Temporary runner-only API DNS mapping removed and hosts compared with the ordinary configuration for the verified post-restart container IP. Only the four task-started containers stopped; volumes and failed evidence retained."
+    }
+  },
+  "inspection_working_set_followup": {
+    "changes": [
+      "Dense retained inspection histories use a request-local directory and four-relation/four-description detail pages. All retained pages remain reachable through advertised tokens. Full definitions stay server-side for existing evidence replay; no cross-request cache or extra model calls to load an already retained page.",
+      "Off-screen revisions/negative evidence still invalidate stale context. Conflicting definitions disable paging; speculative frontier and description batches must still fit in full before admission. Prepared query metadata retains its existing completeness and authority contract.",
+      "Intent retrieval gives output/reference/attribute/predicate roles round-robin coverage instead of selecting the longest eight words. Regular plural suffix normalization broadens candidate retrieval only. A single bounded field-path fallback recovers empty name/prose searches, retaining the original negative result and tenant scope for replay."
+    ],
+    "component_evidence": {
+      "dense_transition": "TestDiscoveryDenseInspectionTransitionAndRevisit: synthetic dense measured-edge replay of c41 -> c17 -> earlier c41 page, not an exact retained-catalog replay and not live accuracy",
+      "input_bytes_per_decision": [30210,26875,25834,26095],
+      "regressions": "All internal/collectionapi tests pass. Focused race tests cover page revisits, off-screen mutation, unissued pages, complete retained edge/note accessibility, conflicting meaning, speculative batch bounds, intent coverage and negative field-recovery replay. go vet, frozen oracle tests, runner syntax and Markdown links pass.",
+      "remaining": "Retained pages do not fetch subsequent source-edge pages or page oversized prepared full-schema neighborhoods. Literal term heuristics are retrieval hints, not general semantic recall qualification."
+    },
+    "compiler_run": {
+      "log": "questions-growth-scripted-inferred-mixed-pages-2026-10-19.log",
+      "warehouse": "preflight_1792453131244876686",
+      "publication_ms": 31990,
+      "readiness_ms_from_start": 85731,
+      "discovery_ms": 53741,
+      "required_edges_ready": "9/9",
+      "exact_data_cases": "6/6",
+      "source_preflight_files": 431,
+      "result": "PASS; zero model calls; fixtures, resources, policy and deadlines unchanged"
+    },
+    "live_run": {
+      "log": "questions-growth-live-inferred-mixed-pages-2026-10-19.log",
+      "warehouse": "preflight_1792453236523398402",
+      "publication_ms": 32601,
+      "readiness_ms_from_start": 83966,
+      "discovery_ms": 51365,
+      "required_edges_ready": "9/9",
+      "overall_cases": "3/7",
+      "exact_data_cases": "2/6",
+      "ambiguity_controls": "1/1",
+      "source_preflight_files": 431,
+      "cases": [
+        {"case":"queued-capable-orders-sum","result":"HTTP 409 conflict after select_fields proposal","calls":3,"elapsed_ms":23799,"complete_path":true},
+        {"case":"authorized-technician-originals","result":"API deadline","calls":3,"elapsed_ms":30001,"initial_required_collections":"2/3","exposed_required_edges":"1/2","complete_path":false},
+        {"case":"observed-correlated-sum","result":"API deadline","calls":3,"elapsed_ms":30000,"initial_required_collections":"2/2","exposed_required_edges":"0/1","complete_path":false},
+        {"case":"employee-source-only-exclusion","result":"API deadline","calls":3,"elapsed_ms":30001,"initial_required_collections":"3/3","exposed_required_edges":"2/2","complete_path":true},
+        {"case":"consignee-not-supplier-count","result":"PASS exact count, intended edge and replay","calls":3,"elapsed_ms":12939,"complete_path":true},
+        {"case":"indistinguishable-assays-clarify","result":"PASS ambiguous_request without execution","calls":2,"elapsed_ms":9056,"complete_path":true},
+        {"case":"described-thermal-originals","result":"PASS exact originals and replay","calls":3,"elapsed_ms":15601,"complete_path":true}
+      ],
+      "diagnosis": "No overall accuracy improvement: still 3/7, with ambiguity passing instead of the sum. The observed-inventory case times out at its first dense c41 inspection before reaching the repeated-inspection paging transition. It sends 19746 bytes of metadata in its final unfinished model call. Technician retrieval improves from one to two required initial collections and exposes one edge, but the remaining path is not reached. Employee path is fully exposed but the next proposal times out. Do not claim paging eliminated live metadata failures based on a run that times out before the old transition.",
+      "conflict_read_only_check": "The work-order input contained eight m12 edges at revision 2 with more_relations=false. After the run, the retained synthetic namespace contained those same eight executable edges at revision 2 plus three new edges (from b0060, b0048 and b0072), shifting the first eight IDs and making the page incomplete. This is consistent with strict inspection replay rejecting additive relationship discovery; the exact 409 return site is not instrumented, so causal attribution still needs deterministic reproduction.",
+      "next_gate": "Reproduce additive-edge page drift and distinguish it from changed/revoked relationships without weakening authority. Add bounded re-evaluation at the existing call/deadline limits where safe. Separately make first-inspection/high-degree navigation and oversized prepared schema handoff useful without another round of whole-neighborhood packing. Retained page directories need enough semantic detail to choose relevant pages; continue source-edge/field navigation under existing caps. No live rerun until these deterministic transitions pass.",
+      "cleanup": "Runner-only DNS override restored from the current-container backup; four task containers stopped, volumes and evidence preserved."
+    }
+  },
+  "observed_view_followup": {
+    "changes": [
+      "Request-observed relation IDs, revisions, definitions, bindings and support replace live relationship-page/path membership equality. Additive discoveries no longer invalidate observed dependencies; changed, removed and revoked observations still fail. Description, collection-search, field and execution guards remain.",
+      "Dense first inspections now expose a directory with every retained edge's literal bindings, description and association score. Question-term coverage selects the default detail page without reordering tokens, discarding candidates or automatically choosing query scope.",
+      "Only the active dense page's verified endpoint schemas are speculatively staged; this bounded working set is not immediately expanded back into a full neighborhood. A trial of eager first-root directory/detail prefetch reduced model calls but did not improve live answers and was subsequently removed. No model, fixture, policy, resource, context or deadline changes."
+    ],
+    "component_evidence": {
+      "stability": "TestDiscoveryRelationshipPageGrowthDoesNotInvalidateRequest: eight-edge request remains executable when three new edges arrive before or after the original IDs; removal, revocation, changed revision and changed content without revision bump fail before execution. Candidate and inspection replay tests retain missing-neighbor and field guards.",
+      "working_set": "First explicit dense-page relevance, alternative key/array/score visibility, bounded field staging, earlier-page revisit, off-screen mutation, forged pages and conflicting definitions pass. All API tests including the full race suite, frozen oracle checks, go vet and doc links pass. The initial eager-prefetch experiment also passed component tests but failed to improve live results and was removed.",
+      "limits": "Question-term ranking is lexical metadata staging, not semantic entailment or a source-identity guarantee. Source-edge continuation and broad path retrieval remain open. No removal of the separate retrieval-intent model call or automatic replan has been implemented."
+    },
+    "compiler_run": {
+      "log":"questions-growth-scripted-inferred-mixed-observed-view-2026-10-19.log",
+      "warehouse":"preflight_1792456210036993608",
+      "publication_ms":31220,
+      "readiness_ms_from_start":82879,
+      "discovery_ms":51659,
+      "required_edges_ready":"9/9",
+      "exact_data_cases":"6/6",
+      "source_preflight_files":432,
+      "result":"PASS, 84.47 seconds, zero model calls; unchanged integrated bucket-backed gate"
+    },
+    "eager_prefetch_live_run": {
+      "log":"questions-growth-live-inferred-mixed-observed-view-2026-10-19.log",
+      "warehouse":"preflight_1792456302888897694",
+      "publication_ms":31902,
+      "readiness_ms_from_start":73823,
+      "discovery_ms":41921,
+      "required_edges_ready":"9/9",
+      "overall_cases":"2/7",
+      "exact_data_cases":"2/6",
+      "ambiguity_controls":"0/1",
+      "source_preflight_files":432,
+      "cases":[
+        {"case":"queued-capable-orders-sum","result":"insufficient_context after literal field phrase misses; not the former 409","calls":2,"elapsed_ms":18606,"complete_path":true},
+        {"case":"authorized-technician-originals","result":"API deadline; selected m39/m28/m85 omits required m12","calls":4,"elapsed_ms":30000},
+        {"case":"observed-correlated-sum","result":"API deadline on first dense prefetched model input","calls":2,"elapsed_ms":30002},
+        {"case":"employee-source-only-exclusion","result":"API deadline on first dense prefetched model input","calls":2,"elapsed_ms":30001},
+        {"case":"consignee-not-supplier-count","result":"PASS exact count, intended edge and replay","calls":3,"elapsed_ms":14413},
+        {"case":"indistinguishable-assays-clarify","result":"API deadline","calls":2,"elapsed_ms":30000},
+        {"case":"described-thermal-originals","result":"PASS exact originals and replay","calls":3,"elapsed_ms":18396}
+      ],
+      "decision":"Remove eager first-root admission: fewer calls did not produce more supported answers. Retain observed-edge stability and explicit dense pages. The work-order trace exposes a separate field-handoff defect: quoted cost/order state literally miss quotedCost/orderState and exhaust the two-empty-search budget. Reproduce and fix that bounded metadata transition before one final unchanged live comparison. This run does not establish that eager prefetch alone caused all regressions."
+    },
+    "field_phrase_correction": {
+      "implementation":"For a complete empty initial lookup containing two to four plain words, retain the original negative page and retrieve one useful component term. At most four extra metadata reads per request within existing field/search/context limits; no extra model call, raw scan, predicate rewriting or exact-description fallback. Issued cursors, punctuation-bearing keys and nonempty results retain literal semantics.",
+      "component_result":"Boundary cases, complete-empty handoff recovery in one query model call, original/fallback provenance and stale-negative rejection pass. Full collection API race suite passes."
+    },
+    "final_live_run": {
+      "log":"questions-growth-live-inferred-mixed-field-phrase-2026-10-19.log",
+      "warehouse":"preflight_1792456654154410820",
+      "publication_ms":29272,
+      "readiness_ms_from_start":78526,
+      "discovery_ms":49254,
+      "required_edges_ready":"9/9",
+      "overall_cases":"3/7",
+      "exact_data_cases":"2/6",
+      "ambiguity_controls":"1/1",
+      "source_preflight_files":434,
+      "cases":[
+        {"case":"queued-capable-orders-sum","result":"API deadline; full required edge definition remains on inactive page, directory binding is visible","calls":3,"elapsed_ms":30001,"complete_path":false,"initial_required_collections":"1/2"},
+        {"case":"authorized-technician-originals","result":"API deadline; proposal selects m39/m28/m85, omitting required work-order collection m12","calls":4,"elapsed_ms":30000,"complete_path":false,"initial_required_collections":"2/3"},
+        {"case":"observed-correlated-sum","result":"API deadline after inspection_page i0:p1 exposes the intended edge","calls":4,"elapsed_ms":30000,"complete_path":true,"initial_required_collections":"2/2"},
+        {"case":"employee-source-only-exclusion","result":"API deadline on first dense inspection; required edge definitions remain off-page","calls":3,"elapsed_ms":30001,"complete_path":false,"initial_required_collections":"3/3"},
+        {"case":"consignee-not-supplier-count","result":"PASS exact count, intended edge and replay","calls":3,"elapsed_ms":14535,"complete_path":true},
+        {"case":"indistinguishable-assays-clarify","result":"PASS ambiguous_request without execution","calls":2,"elapsed_ms":12943,"complete_path":true},
+        {"case":"described-thermal-originals","result":"PASS exact originals and replay","calls":3,"elapsed_ms":26489,"complete_path":true}
+      ],
+      "result":"FAIL in 252.73 seconds. Same 3/7 total as the prior turn; no claim of accuracy improvement. No transport conflict or empty-field refusal occurred, but the sum timed out before reaching its prior field-handoff failure. The phrase correction is component-proven, not independently live-qualified by this run.",
+      "diagnosis":"Question-term page ranking counts excluded planned-source vocabulary as relevance, so the requested observed/certified mapping can remain on page 1 while noisy/planned edges occupy page 0. Directory bindings remain visible but do not count as full authority exposure in the frozen grader. Scope handoff can omit a required concept and terminate discovery too early. Correct requirements-aware navigation and recovery before more paid trials; do not tune storage or silently alter policy/deadlines.",
+      "cleanup":"Runner-only DNS mapping restored and cmp-verified against the pre-test hosts backup. Only the four task-started containers stopped; data volumes, unrelated services and failed evidence preserved."
+    }
+  },
+  "decision": "Finite correction ends at 3/7 live, not an accuracy improvement or completed gate. Eager-prefetch trial was 2/7 and its admission change was removed. Observed-dependency stability, explicit dense-page navigation and phrase fallback have deterministic coverage; exact bucket execution remains 6/6. Next fix requirement-aware retrieval, negative-source semantics and premature scope handoff before another paid suite. Require repeated complete-path exposure plus exact answers/replays at unchanged limits before 1000 collections; never merge passes across runs."
+}

@@ -1,0 +1,70 @@
+{
+  "date": "2026-09-09",
+  "scope": "Opt-in bounded typed queries through registered private reader processes",
+  "image": "sha256:9aa76137ce39363105789fd81eb6176dbce7ed68156916ebb8d3341956bdf072",
+  "runtime": {
+    "duckdb": "v1.4.5",
+    "ducklake": "41255d47",
+    "httpfs": "8f21bb4",
+    "postgres_scanner": "b9fce43",
+    "go_max_procs": 4,
+    "native_threads": 2,
+    "duckdb_memory_decimal_mb": 256
+  },
+  "protocol": {
+    "version": 1,
+    "request_bytes": 262144,
+    "response_bytes": 2097152,
+    "discarded_stderr_allowance_bytes": 16384,
+    "scopes": 16,
+    "explicit_id_references": 1000,
+    "inspections_plus_operations": 64
+  },
+  "verification": {
+    "host_go_race_exit": 0,
+    "changed_package_vet_exit": 0,
+    "split_qualification_exit": 0,
+    "inventory": 33,
+    "top_level_passed": 31,
+    "top_level_helper_skips": [
+      "TestAuthorityCrashProcess",
+      "TestAuthorityGuardReaderProcess"
+    ],
+    "missing_tests": [],
+    "log": "guarded-query-worker-qualification.log",
+    "guarded_query_test_seconds": 3.03
+  },
+  "source_sha256": {
+    "internal/authority/reader_query.go": "fb502a96d438e7d28a061641e36b8b2173c6191122e242d0bdf253ac5f313724",
+    "internal/authority/reader_query_test.go": "823f3c965eb5dc44114df65359f2c1a8d7b0017fdca7f5b138c5ca3334491c03",
+    "internal/authority/reader_process.go": "12cecd1d20fe18376b7abbae965e8cf7dec5674eae68070a214b4e0126e6136e",
+    "tests/architecture/reader_query_test.go": "ad00b6b3217f636a386b6782c2d29e0aa2d0f6349e295199a0dc97b2801cf957",
+    "tests/architecture/reader_guard_test.go": "5b6432d57808bed5c9d9ab8a7b5ce606b88880bae24e0316f04fc136e63af883"
+  },
+  "checks": [
+    "metadata and explicit-ID scopes",
+    "same IDs/selectors across tenants",
+    "single batch snapshot and exact array ordinals",
+    "temporary projection reuse",
+    "compound relationship candidates remain non-executable",
+    "replacement and deletion visible in fresh worker",
+    "drain rejects query admission",
+    "malformed output rejected",
+    "stdout and stderr overflow cancel and reap",
+    "nonzero exit returns no result",
+    "worker query budget failure returns no result",
+    "mismatched request hash rejected",
+    "late failed operation withholds earlier results",
+    "wrong attached authority domain rejected even with matching records",
+    "registration cleanup checked after successful and failed workers",
+    "duplicate JSON keys, extra key-pair elements and case-folded fields rejected"
+  ],
+  "limits": [
+    "Only an internal API and test worker executable; existing reader paths and /v1 are not migrated or enforced.",
+    "Host race tests skip external Compose cases; Docker binary is not race-instrumented.",
+    "No new service, dependency, model call or feature schema.",
+    "Physical GC disabled; durable generation-bound orphan recovery remains open.",
+    "Prior LinuxKit stall remains unresolved; qualification uses separate core and fault processes.",
+    "Not a scale, throughput, HA, live-model accuracy or 50-TB qualification."
+  ]
+}

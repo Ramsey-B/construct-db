@@ -1,0 +1,25 @@
+{
+  "gate": "P4.V first autonomous stream scaling screen",
+  "frozen_before_execution": true,
+  "arms": [
+    {"arm":"pipeline-one", "cpus":1, "worker_slots":1, "container_memory_mib":896, "files":4},
+    {"arm":"pipeline-two", "cpus":2, "worker_slots":2, "container_memory_mib":1280, "files":4},
+    {"arm":"pipeline-four", "cpus":4, "worker_slots":4, "container_memory_mib":2048, "files":4},
+    {"arm":"pipeline-four-double", "cpus":4, "worker_slots":4, "container_memory_mib":2048, "files":8}
+  ],
+  "source": "Frozen countPipelineWindow generator: nine uneven collections, dominant collection, shared hot values, duplicated array occurrences, weighted counts, deleted parent. Four generated windows per registered file; physical groups 8192 rows plus final remainder; unchanged membership oracle across fixed-data arms.",
+  "per_child": {"memory_mib":384,"swap_mib":0,"pids":128,"outer_seconds":20,"duckdb_memory_mib":128,"duckdb_spill_mib":256},
+  "shared_services": "Existing disk-backed MinIO and PostgreSQL each 1 CPU/512 MiB; Lakekeeper 1 CPU/768 MiB. Local VM 6 CPUs/~7.7 GiB. Shared services frozen and can limit 4-worker scaling.",
+  "stream_policy": "Existing streamTestLimits with membership_rows=8192, output_bytes=8 MiB; pipeline reduction policy 4096 rows / 8 MiB / 512-row batches. No limit increases after results.",
+  "runtime": "NewCountSummaryRuntime Stream=true, complete enrollment/inventory/map/reduce/regroup/export/publication; no test-driven advancement between stages",
+  "concurrent_activity": "Four actual Iceberg inserts after all original sources are captured; exact pinned-source count after each write; final exact values, seven field measures and three-way join. This is not raw API ingestion or natural-language testing.",
+  "baseline": "Straightforward DuckDB pinned bucket scan, exact membership aggregation, value and field aggregate materialization at 128-MiB memory / 256-MiB spill; excludes durable catalog publication/recovery overhead",
+  "measurements": ["enrollment-to-publication wall time", "container CPU", "max child memory", "worker launches", "SDK/registrar bucket requests and bytes (not DuckDB metadata reads)", "traced control SQL", "durable tasks and reduction jobs", "owned outputs", "write latency", "exact checks"],
+  "stop_rules": ["180-second fixture deadline / 210-second test timeout per arm", "stop on any wrong answer or resource violation", "one initial pass through 1/2/4 fixed-data arms; weak arm only if the screen has not hit an execution blocker", "repeat only to test a specific diagnosed failure, recording the original failure", "require >=1.5x throughput per doubling to call scale acceptance; otherwise identify the measured shared/serial limit before larger runs"],
+  "not_completion": "This screen is not the full release gate. API ingestion, frozen 17-question/replay suite and broader proportional scaling remain required; do not spend on hosted tests until this compute-first screen is useful.",
+  "diagnostic_amendment_after_initial_four_arms": {
+    "observation": "Fixed-data 1/2/4 readiness was 38.566/29.515/26.845 seconds; four workers issued 55097 control queries including 2804 repair probes and 2804 inventory probes. These counts include productive claims, not only empty results. Double-data readiness was 61.846 seconds with 131755 control queries. Both strong-scaling doublings miss 1.5x.",
+    "hypothesis": "Repeated empty stage polls compete with productive control work. Per-stage exponential empty backoff from configured idle delay to max(idle,100ms), reset on productive work, should lower control traffic without changing results or resource limits.",
+    "bounded_repeat": "One pipeline-four same-data arm with the scheduling change and otherwise unchanged frozen settings. Compare exact outputs, readiness, control calls, CPU and objects. Preserve all original measurements; do not count this single repeat as a passed scaling ladder."
+  }
+}

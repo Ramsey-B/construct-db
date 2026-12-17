@@ -1,0 +1,107 @@
+{
+  "version": "metadata-navigation-qualification-2026-10-18",
+  "limits": {
+    "request_deadline_seconds": 30,
+    "selected_collection_default": 8,
+    "ablation_top_k": 8,
+    "embedding_inputs": "authorized descriptions only"
+  },
+  "frozen_ablation": {
+    "fixture": "testdata/navigation-ablation-v1.json",
+    "collection_scales": [10, 100, 1000],
+    "lexical_collection_recall": "3/4",
+    "semantic_collection_recall": "4/4",
+    "hybrid_collection_recall": "4/4",
+    "field_recall": "1/1",
+    "approved_multihop_path_recall": "1/1",
+    "evidence_bytes_each_scale": 4044,
+    "wrong_accepted": 0
+  },
+  "bucket_scale": {
+    "published_collections": 1004,
+    "elapsed_seconds": 4.966867786,
+    "checks": [
+      "name/path/description ranking",
+      "field-tree traversal",
+      "replacement",
+      "tenant isolation",
+      "namespace isolation"
+    ]
+  },
+  "semantic_lifecycle": {
+    "status": "passed",
+    "checks": [
+      "synonym-only semantic retrieval",
+      "unchanged digest zero re-embed",
+      "tenant and global request/token budget refusal before provider calls",
+      "provider outage lexical fallback",
+      "stale changed digest",
+      "refresh to ready",
+      "side-by-side model migration",
+      "old model remains usable",
+      "metadata deletion",
+      "deleted digest reuse"
+    ]
+  },
+  "live_model": {
+    "provider": "openai",
+    "model": "gpt-5.4-2026-03-05",
+    "reasoning_effort": "medium",
+    "clarified_explicit_scope": {
+      "fixture": "questions-holdout-v2",
+      "passed": 30,
+      "total": 30,
+      "wrong_accepted": 0,
+      "supported_unavailable": 0,
+      "wrong_refusal": 0,
+      "maximum_context_bytes": 9508,
+      "input_tokens": 227806,
+      "output_tokens": 10199
+    },
+    "question_only_navigation": {
+      "fixture": "questions-holdout-v2-metadata-navigation",
+      "cases": [
+        "all-parents",
+        "array-boolean-sum",
+        "compound-count",
+        "chain",
+        "unsupported-average"
+      ],
+      "initial_result": "4/5; valid multi-hop handles were lost at selected-scope handoff",
+      "correction": "preserve the request-local handle map through combined discovery scope selection",
+      "corrected_passed": 5,
+      "corrected_total": 5,
+      "wrong_accepted": 0,
+      "supported_unavailable": 0,
+      "wrong_refusal": 0,
+      "context_bytes_range": [4939, 13135],
+      "latency_ms_range": [7878, 13640],
+      "attempts_range": [3, 4],
+      "input_tokens": 46821,
+      "output_tokens": 3567
+    }
+  },
+  "negative_evidence": {
+    "gpt-4.1-mini_explicit_scope_v1": {
+      "passed": 16,
+      "total": 30,
+      "wrong_accepted": 6,
+      "supported_unavailable": 7,
+      "wrong_refusal": 1,
+      "note": "The model was already unqualified; this is model-baseline evidence, not a navigation-plane regression."
+    },
+    "gpt-5.4_v1": {
+      "passed": 29,
+      "total": 30,
+      "note": "The preserved v1 phrase 'a single package' was correctly treated as ambiguous. The previously versioned v2 wording removes that ambiguity."
+    }
+  },
+  "regression": {
+    "go_test_all": "passed",
+    "metadata_race": "passed",
+    "go_vet_internal": "passed",
+    "plain_postgresql_migrations_without_pgvector": "passed",
+    "preflight_image_build": "passed",
+    "collection_image_build": "passed"
+  }
+}

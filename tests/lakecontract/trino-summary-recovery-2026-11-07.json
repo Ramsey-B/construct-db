@@ -1,0 +1,91 @@
+{
+  "date": "2026-11-07",
+  "gate": "Trino T1 single-source durable recovery and atomic publication",
+  "result": "pass_for_single_source_slice",
+  "application_default_changed": false,
+  "environment": {
+    "execution": "local Docker, Trino 483, PostgreSQL, Lakekeeper REST catalog, MinIO",
+    "trino_container_cpus": 2,
+    "trino_container_memory_mib": 2048,
+    "trino_heap_mib": 768,
+    "trino_query_memory_mib": 256,
+    "aws_or_model_resources_used": false
+  },
+  "integrated_test": {
+    "package": "internal/lakerecords",
+    "command": "go test -race ./internal/lakerecords -run '^TestTrinoSummary' -count=1 -v -timeout=150s",
+    "configuration": "See trino-summary/README.md for disposable local fixture environment variables.",
+    "tests": [
+      "TestTrinoSummarySourceRetention",
+      "TestTrinoSummaryRecoveryAndPublication"
+    ],
+    "fixture": "task_control_1794036120822776000",
+    "package_seconds": 4.220,
+    "recovery_and_publication_seconds": 2.17,
+    "ctas_submissions": 3,
+    "duplicate_ctas_submissions": 0,
+    "published_value_rows": 2,
+    "published_field_rows": 1,
+    "seven_exact_statistics": [2, 7, 3, 2, 1, 2, 2],
+    "checks": [
+      "Durable source use survives capture expiration and prune; immutable enrollment reloads in a fresh Admission.",
+      "Repeated enrollment does not duplicate source protection; changed metadata URL for the same source cut does not change job identity.",
+      "Collection relabeling and fresh enrollment from an expired capture are rejected.",
+      "Actual committed Trino CTAS reply is deliberately lost; a fresh worker recovers from authoritative REST metadata without resubmission.",
+      "Private table ownership, schema, UUID, row count and single committed snapshot are checked before publication.",
+      "Partial execution, stale worker and partial tenant source coverage cannot publish.",
+      "Deferred PostgreSQL COMMIT fault rolls back both publication and source-use release.",
+      "Successful publication and release of source protection commit atomically.",
+      "Source rollover rejects stale publication/current lookup while an existing pinned reader remains valid."
+    ],
+    "fault_model": "Deterministic lost successful reply and deferred database COMMIT error, not process-kill qualification."
+  },
+  "component_tests": {
+    "command": "go test -race ./internal/execution/trino -count=1 -timeout=90s",
+    "result": "pass",
+    "package_seconds": 1.694,
+    "control_database": "real local PostgreSQL",
+    "query_engine_for_journal_fault_tests": "fake client, distinct from the integrated real-Trino test",
+    "checks": [
+      "Lease renewal, stale-fence rejection, ordered operation receipts and completed replay without new queries.",
+      "Unknown uncommitted intent never blindly resubmits CTAS.",
+      "Changed statement/binding and malformed validation/snapshot evidence cannot complete operations.",
+      "REST recovery rejects foreign markers, wrong or duplicate schema fields, invalid snapshots, multiple snapshots, fractional counts, unsupported format, missing table and oversized metadata."
+    ]
+  },
+  "computation_regression": {
+    "test": "TestCountSummaryTrinoIceberg",
+    "result": "pass",
+    "test_seconds": 4.69,
+    "old_snapshot": {"exact_value_rows": 12, "fields": 9},
+    "new_snapshot": {"exact_value_rows": 13, "fields": 9},
+    "all_seven_statistics_match_independent_oracle": true,
+    "staging_statements_per_snapshot": 6
+  },
+  "package_regression": {
+    "vet": "go vet ./internal/execution/trino ./internal/lakerecords: pass",
+    "test": "go test ./internal/lakerecords -count=1 -timeout=120s: pass",
+    "package_seconds": 88.733,
+    "scope": "Regular package tests; opt-in external fixtures skipped without their environment variables. Real integration results are listed separately above.",
+    "environment_retry": "Initial sandboxed package run could not bind an httptest loopback listener. Rerun with local-listener permission passed."
+  },
+  "cleanup": "Stopped the four local test containers; retained volumes and isolated recovery evidence.",
+  "preserved_failure_evidence": [
+    "Initial recovery fixture used uppercase Trino to_hex output; strict digest validation rejected it. Fixture now uses lower(to_hex(...)); production validation was not weakened.",
+    "Trino 483 $manifests diagnostic on DuckDB-produced input remains failing as recorded in trino-summary-2026-11-06.json. Supported recovery uses REST load-table metadata, not that SQL metadata view."
+  ],
+  "remaining_before_runtime_retirement": [
+    "Multi-source and empty-generation integration.",
+    "Autonomous host routing and lease heartbeat.",
+    "Bounded abandonment/new attempts for unknown uncommitted intents, with safe scratch/orphan cleanup.",
+    "Process-kill qualification and replacement/retirement gates before removing the still-active count runtime.",
+    "Distributed capacity and full product-query/real-model acceptance gates."
+  ],
+  "measurement_scope": "Semantic recovery/publication qualification only; elapsed test times are not throughput or user-query latency benchmarks.",
+  "sha256": {
+    "internal/execution/trino/summary_journal.go": "15b3706e0c391f737236e9c2e8a753fba90a2a6b1b3c83521ca174a1b91c8e5e",
+    "internal/execution/trino/summary_recovery.go": "c975accfeff099a8f4f64f87c5614a9873cee12bc77b00c22903fee8b38efeae",
+    "internal/lakerecords/count_summary_trino.go": "070555d9557e239e86371ac94f589afc042798c497a415d462328170ac7c054f",
+    "internal/lakerecords/count_summary_trino_test.go": "26c85dee043f65b51200623fe4473cbd43df042999b5c212a08f2475327d75f2"
+  }
+}

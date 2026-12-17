@@ -1,0 +1,77 @@
+{
+  "version": "p4-added-resource-evidence-v1",
+  "date": "2026-10-23",
+  "result": "failed_throughput_threshold",
+  "protocol": "p4-physical-scale-protocol-2026-10-23.json",
+  "test": "TestLakeP4AddedResourceArm",
+  "unchanged_contract": {
+    "records_per_collection": 512,
+    "collections": 4,
+    "logical_raw_bytes": 134434562,
+    "parquet_compressed_column_bytes_range": [101273976, 101274280],
+    "query_shapes": ["broad_count", "selective_exact_sum", "selective_original_record"],
+    "waves": 2,
+    "schema_compatible_http_replacements": 12,
+    "duckdb_threads_per_reader": 2,
+    "duckdb_memory_bytes_per_reader": 268435456,
+    "minio_cpus": 2,
+    "postgres_cpus": 1
+  },
+  "baseline": {
+    "application_cpus": 2,
+    "independent_readers": 1,
+    "warehouse": "preflight_1792785137673843574",
+    "query_elapsed_ms": 3826,
+    "throughput_queries_per_second": 1.568167,
+    "historical_exact": "6/6",
+    "current_cold_warm_exact": "8/8",
+    "writes": "12/12",
+    "queries_overlapping_admission": 1,
+    "historical_query_latency_ms": [1241, 583, 480, 477, 468, 473]
+  },
+  "added": {
+    "application_cpus": 4,
+    "independent_readers": 2,
+    "warehouse": "preflight_1792785185699805091",
+    "query_elapsed_ms": 2699,
+    "throughput_queries_per_second": 2.222293,
+    "historical_exact": "6/6",
+    "current_cold_warm_exact": "8/8",
+    "writes": "12/12",
+    "queries_overlapping_admission": 2,
+    "historical_query_latency_ms": [1325, 1349, 674, 656, 542, 598]
+  },
+  "comparison": {
+    "required_throughput_ratio": 1.5,
+    "observed_throughput_ratio": 1.417111,
+    "elapsed_time_reduction_percent": 29.456,
+    "wrong_answers": 0,
+    "timeouts": 0,
+    "source_vector_changes": 0,
+    "result": "fail"
+  },
+  "unchanged_added_repeat": {
+    "warehouse": "preflight_1792785287428790511",
+    "query_elapsed_ms": 2776,
+    "throughput_queries_per_second": 2.160668,
+    "historical_exact": "6/6",
+    "current_cold_warm_exact": "8/8",
+    "writes": "12/12",
+    "sample_during_run": {
+      "application_cpu_percent": 284.11,
+      "application_memory": "726.9MiB/2GiB",
+      "minio_cpu_percent": 12.99,
+      "postgres_cpu_percent": 17.37
+    }
+  },
+  "finding": "Adding a second independent reader and two application CPUs improves throughput materially but not by the frozen 1.5x threshold. Both first-wave readers independently pay the fresh Iceberg/Parquet open and scan cost; later queries are faster. A point sample does not show MinIO or PostgreSQL CPU saturation, while the application uses about 2.84 of four CPUs. The current six-request transient is therefore latency/startup dominated and does not yet prove proportional saturated throughput.",
+  "next_diagnostic": "Keep this failed gate. Measure a pre-frozen longer exact queue with cold and steady-state phases separated, bucket request/download counters, per-process CPU, and the same concurrent writes. If steady-state throughput also scales below threshold, optimize shared metadata/file-open work or the reader execution path before claiming horizontal query capacity.",
+  "image": {
+    "id": "sha256:3d07a70f3b309bcda32f635cacebbc70937c1e7eeffd2477bcf6279099e045e1",
+    "created": "2026-10-23T13:51:59.480477275-06:00"
+  },
+  "sha256": {
+    "tests/lakecontract/p4_physical_scale_test.go": "3ad8562184a32a00c9e03734c13cc26a7bf18a58e5a595790855e1e6282d5621",
+    "tests/lakecontract/p4-physical-scale-protocol-2026-10-23.json": "4ac99c16fd345633603fead05a1f234132f4fc475d2152c14686ef95b9b34c38"
+  }
+}

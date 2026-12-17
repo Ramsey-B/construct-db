@@ -1,0 +1,59 @@
+{
+  "version": "field-value-fv1-mutation-local-evidence-v1",
+  "date": "2026-10-24",
+  "result": "pass_select_bounded_position_delete_model",
+  "gate": "FV1 local replacement/delete alternatives",
+  "test": "TestFieldValueFV1MutationModels",
+  "command": "FIELDVALUE_FV1_MUTATION=1 go test ./internal/lakerecords -run '^TestFieldValueFV1MutationModels$' -count=1 -v -timeout 10m",
+  "resources": {
+    "duckdb_memory": "256MB",
+    "duckdb_threads": 2
+  },
+  "population": {
+    "records": 10000,
+    "fields_per_record": 96,
+    "seed_occurrences": 960000,
+    "replaced_records": 96,
+    "deleted_records": 32,
+    "current_occurrences": 956928
+  },
+  "layout_A": {
+    "base_bytes": 22694454,
+    "base_files": 1,
+    "mutation_bytes": 210883,
+    "mutation_files": 2,
+    "current_read_ms": 26.398167,
+    "compacted_bytes": 22667185,
+    "compacted_files": 1,
+    "compaction_seconds": 1.187586166,
+    "exact": true
+  },
+  "layout_B": {
+    "base_bytes": 24584068,
+    "base_files": 16,
+    "mutation_bytes": 313494,
+    "mutation_files": 17,
+    "current_read_ms": 41.192625,
+    "compacted_bytes": 22667185,
+    "compacted_files": 1,
+    "compaction_seconds": 1.312888542,
+    "exact": true
+  },
+  "immutable_delta_negative_control": {
+    "generations": 64,
+    "history_rows": 786432,
+    "rows_examined_for_current_state": 1746432,
+    "current_occurrences": 956928,
+    "read_ms": 121.474292,
+    "exact": true,
+    "current_head_join": true,
+    "bounded_without_compaction": false,
+    "selected": false
+  },
+  "decision": {
+    "selected_current_state": "Iceberg v2 merge-on-read positional deletes plus replacement data files",
+    "compaction_required_for_correctness": false,
+    "immutable_delta_selected": false,
+    "reason": "Replacement/delete bytes stay proportional to changed occurrences and direct table reads are current without an unbounded latest-revision join."
+  }
+}

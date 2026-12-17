@@ -1,0 +1,43 @@
+{
+  "schema": "constructdb-ui-u10-acceptance-v1",
+  "date": "2026-11-03",
+  "completed_at_utc": "2026-11-04T05:14:42Z",
+  "result": "pass",
+  "gate": "U10 bounded per-user memory, cross-thread use, proposal confirmation and forget",
+  "implementation": {
+    "ownership": "every list, create, delete and prompt read is scoped by token-derived tenant_id and user_id",
+    "prompt_bound": {"maximum_memories": 16, "maximum_total_bytes": 4096, "maximum_body_bytes": 1024},
+    "authority": "memory is UI-agent instruction data; exact values still come from /v2/questions and memory actions do not call ConstructDB meaning mutations"
+  },
+  "checks": {
+    "go": {"packages": "./...", "result": "pass"},
+    "frontend": {
+      "vitest": {"files": 8, "tests": 29, "failed": 0},
+      "eslint": "pass with zero warnings",
+      "production_build": "pass",
+      "mocked_playwright": {"total": 66, "passed": 33, "failed": 0, "profile_or_live_only_skipped": 33},
+      "memory_page": ["explicit add", "confirmation-bound forget", "desktop", "390px mobile"]
+    },
+    "live": {
+      "remember": "Intune is the device collection.",
+      "new_thread_exact_count": 2,
+      "remember_this": "bound the preceding user turn exactly",
+      "proposal_before_accept": "pending confirmation and no new memory",
+      "proposal_after_accept": "one atomic proposed-source memory and accepted confirmation",
+      "forget": "removed the injected memory id",
+      "new_thread_exact_count_after_forget": 4,
+      "intune_descriptions_unchanged": true,
+      "intune_relationships_unchanged": true
+    }
+  },
+  "controls": [
+    "The live path used the deterministic local model fixture only for action selection; both counts were executed by the ordinary ConstructDB question path.",
+    "Schema/publication workers were enabled because the qualification seeds fresh endpoint and Intune generations before asking exact questions.",
+    "Agent-proposed memory was reread before and after confirmation to prove that proposal alone did not persist it.",
+    "Descriptions and relationships for Intune were snapshotted through v2 before the memory flow and compared after forgetting."
+  ],
+  "limits": [
+    "This is a synthetic functional qualification, not hosted-model accuracy or a capacity claim.",
+    "The 16-item and 4096-byte injection limits are component-tested; the live flow exercises a smaller prompt set."
+  ]
+}

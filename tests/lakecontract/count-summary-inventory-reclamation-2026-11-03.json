@@ -1,0 +1,83 @@
+{
+  "date": "2026-11-03",
+  "gate": "P4.V structural correction step 3: build-private input manifest and delete-tree ownership/reclamation",
+  "status": "pass_component_bucket_and_native_inventory_lifecycle",
+  "scope": "Local disposable PostgreSQL/MinIO/Lakekeeper and bounded Linux workers. No AWS/model calls, service activation, raised resource limits or changed result semantics.",
+  "implementation": {
+    "prewrite": "Automatic inventory registers each content-addressed input/delete-tree key and a non-expiring upload use in one short transaction before bucket IO. The exact durable planning build is verified; cancellation fences new registrations. Upload use remains through PUT return, including lost replies; the outer planner use independently protects ongoing work.",
+    "ownership": "Existing registry gains input/delete-index owner kinds with a direct build FK and NULL task/job/attempt. Exclusive-owner migration preserves prior map/reduction owners and rejects ownerless, mixed, attempt-bearing or export-marked inventory objects. No fabricated jobs or attempts.",
+    "paths": "New inventory-owned-v1 paths do not adopt legacy objects. Source/header/repair URIs referenced inside JSON confer no cleanup authority. The former standalone unowned input writer now lives only in test code.",
+    "references": "Task enrollment and delete-tree root/child handoff reject cleanup-owned metadata from another build. Legacy/caller-managed untracked objects are neither adopted nor deleted.",
+    "cleanup": "Terminal builds reuse the indexed exact-version reclaimer only after all source uses exit. No bucket listing, prefix sweep or DB lock spanning object IO. Unobserved uploads retain existing late-PUT reconciliation; lost deletes retry the frozen version."
+  },
+  "component_bucket": {
+    "combined_race": "PASS 8.648 seconds: inventory ownership plus existing map/shared-map/reduction reclamation; the real reduction fixture retains its 8-membership oracle and source/delete objects while reclaiming 24 versions.",
+    "focused_race": "PASS 2.919 seconds package, three repetitions of both new inventory tests including final cross-build root/child checks.",
+    "owned_versions_reclaimed_per_fault_fixture": 2,
+    "controls": [
+      "Exact registry ownership and build/planner/upload uses present before PUT.",
+      "Cancellation during PUT cannot admit cleanup; outer planner continues to protect after upload returns.",
+      "Successful upload with lost reply is reclaimed even before input enrollment; lost DELETE reply replays.",
+      "Identical content replay preserves the same immutable bucket version.",
+      "Legacy object beside owned outputs remains unchanged.",
+      "Terminal registration and altered build definitions reject.",
+      "Cross-build input enrollment, delete root and child references reject.",
+      "Conflicting ownership rolls back the new source use; invalid owner shapes reject; repeated Init preserves rows."
+    ],
+    "measurement_boundary": "Fault controls use synthetic JSON payloads for lifecycle, not query accuracy. Real Parquet/delete semantics and independent exact results are covered below."
+  },
+  "delete_index_regression": {
+    "result": "PASS under race, 19.436 seconds package / 17.43 seconds test",
+    "forty_files": {"delete_files": 40, "source_groups": 40, "exact_positions": 1280, "binding_turns": 2, "index_links": 40, "baseline_worker_read_bytes": 25059, "indexed_worker_read_bytes": 99011},
+    "range_tree": {"delete_files": 1, "source_groups": 160, "exact_positions": 16, "wide_exact_positions": 128, "binding_turns": 5, "index_links": 160, "tree_index_bytes": 66111, "legacy_chain_index_bytes": 288888, "tree_total_bytes": 124075, "legacy_chain_total_bytes": 346852},
+    "measurement_boundary": "Correctness/replay regression. Index overhead can exceed a small full scan; these results are not a universal speedup or throughput claim."
+  },
+  "native": {
+    "test": "TestCountSummaryMappedIcebergReclamation",
+    "race_runs": [
+      {"result": "PASS", "test_seconds": 15.52, "package_seconds": 16.564, "healthy_child_peak_bytes": 131813376, "cleanup_turns": 62},
+      {"result": "PASS", "test_seconds": 14.04, "package_seconds": 15.080, "healthy_child_peak_bytes": 128331776, "cleanup_turns": 62}
+    ],
+    "source_data_files": 3,
+    "source_delete_files": 4,
+    "delete_links": 4,
+    "inventory_turns": 26,
+    "collections": 2,
+    "exact_memberships_per_collection": 40,
+    "input_manifests_reclaimed": 6,
+    "delete_tree_nodes_reclaimed": 5,
+    "inventory_versions_settled": 11,
+    "physical_map_versions_reclaimed": 4,
+    "remaining_ready_maps": 0,
+    "remaining_consumer_refs": 0,
+    "ready_maps_reused": 3,
+    "reuse_discovery_reads": 0,
+    "original_data_reads_during_reuse": 0,
+    "original_build_released_before_late_collection": true,
+    "crashed_map_upload_reclaimed": true,
+    "lost_delete_reply_recovered": true,
+    "captured_authoritative_read_after_cleanup_exact": true,
+    "coordinator_recreated_every_turn": true,
+    "limits": {"host_memory_bytes": 4294967296, "host_cpus": 2, "child_memory_bytes": 402653184, "child_swap_bytes": 0, "child_pids": 128, "child_timeout_seconds": 30},
+    "faults": "Each run deliberately OOMs the map subprocess after real upload at the unchanged 384-MiB ceiling. Its receipt rejects, source protection survives until exit and a replacement succeeds. Late collection reuse forbids original-data reads.",
+    "measurement_boundary": "Small integrated lifecycle/exactness gate, not added-machine throughput or live-model accuracy. Shared header/repair and native catalog metadata objects remain outside this cleanup slice."
+  },
+  "regression": {
+    "root": "Final go test ./... PASS after moving the unused production helper into test-only code; lakerecords 57.300 seconds. External opt-in gates are recorded separately above.",
+    "static": "go vet ./internal/lakerecords PASS; gofmt clean.",
+    "documentation": "183 Markdown files, 3328 local destinations, zero broken paths; evidence JSON parses."
+  },
+  "reproduction": {
+    "fixture": "tests/lakecontract/compose.count-summary-tasks.yaml --profile inventory; isolated tmpfs services, test-only credentials.",
+    "controls": "COUNT_TASK_CONTROL_TEST=1 COUNT_TASK_MINIO_ENDPOINT=<MinIO> LAKE_POSTGRES_DSN=<PostgreSQL> go test -race ./internal/lakerecords -run '^TestCountInventoryObject' -count=3 -v -timeout 1m",
+    "delete_indexes": "Same isolated endpoints; go test -race ./internal/lakerecords -run '^TestCountSummaryDeleteIndexBucket/(range-tree|forty-files)$' -count=1 -v -timeout 2m",
+    "native": "Cached Linux image, private cgroup namespace without host mounts; unchanged 4-GiB/two-CPU host and 384-MiB/no-swap/128-pid/30-second child limits. Set isolated endpoints, qualified LAKE_EXTENSION_DIRECTORY and COUNT_TASK_CGROUP_TEST; go test -race ./internal/lakerecords -run '^TestCountSummaryMappedIcebergReclamation$' -v -count=1 -timeout 5m. Bootstrap the catalog once, then disable bootstrap for the confirmation fixture."
+  },
+  "fixture_cleanup": "Disposable native worker, compose test catalog/PostgreSQL/MinIO services and test network removed after completion. Reproducible tmpfs test data discarded; application containers and volumes untouched.",
+  "remaining": [
+    "Data/delete header-index and repair outputs, including shared inventory references; unregistered legacy artifacts.",
+    "Native metadata/manifest ownership and reclamation, including unknown table-creation identity reconciliation.",
+    "Control-history retention, live-manifest-list growth, source-vector and empty-generation policies.",
+    "Fixed-resource 1/2/4-worker and doubled-data capacity gate before service activation."
+  ]
+}

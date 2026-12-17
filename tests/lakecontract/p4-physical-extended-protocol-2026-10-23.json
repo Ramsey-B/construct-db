@@ -1,0 +1,45 @@
+{
+  "version": "p4-physical-extended-v1",
+  "frozen_at": "2026-10-23",
+  "purpose": "Extend the passing combined relationship/query physical rung from 128 MiB to 512 MiB on the same local resource profile before specifying an external-host ladder.",
+  "fixture": {
+    "same_shape_as": "p4-physical-scale-v1",
+    "collections": ["principals", "assets", "packages", "asset_groups"],
+    "records_per_collection": 2048,
+    "deterministic_random_payload_bytes_per_record": 49152,
+    "minimum_logical_raw_bytes": 536870912,
+    "minimum_compressed_parquet_bytes": 402653184,
+    "required_relationships": ["asset-owner", "package-asset", "group-asset"],
+    "negative_controls": ["boolean-enabled-compliant", "boolean-compliant-active", "boolean-approved-enabled"],
+    "queries": ["broad_count", "three_edge_correlated_selective_count", "three_edge_correlated_exact_sum", "three_edge_selective_original_record"]
+  },
+  "resources": {
+    "application_cpus": 4,
+    "application_memory_bytes": 2147483648,
+    "duckdb_threads": 2,
+    "duckdb_memory_bytes": 268435456,
+    "minio_cpus": 2,
+    "postgres_cpus": 1,
+    "relationship_workers": 2,
+    "relationship_scan_bytes_per_step": 536870912,
+    "relationship_deadline_seconds": 90,
+    "query_deadline_seconds": 30,
+    "hosted_model_calls": 0
+  },
+  "acceptance": {
+    "automatic_relationships": "3/3",
+    "executable_negative_controls": "0/3",
+    "cold_and_warm_exact_queries": "8/8",
+    "wrong_memberships_aggregates_or_raw_bytes": 0,
+    "timeouts": 0,
+    "query_trace_per_execution": 1,
+    "memory_oom_events": 0
+  },
+  "decision_rules": [
+    "Stop and retain the warehouse at the first failure.",
+    "Do not raise memory, deadlines, worker count, relationship policy or per-step scan budget after observing the result.",
+    "Measure current Iceberg live-file Parquet compressed bytes; record count is not a byte proxy.",
+    "A pass is local correctness and working-set evidence, not 5-TB or 50-TB proof.",
+    "Use the observed byte, request, memory and latency slope to define the next external-host rung."
+  ]
+}

@@ -1,0 +1,86 @@
+{
+  "date": "2026-11-07",
+  "gate": "T1 automatic host selection, heartbeat and lifecycle routing for admitted Trino generations",
+  "result": "local control/component and integrated bucket-backed gates pass; application dirty-tenant enrollment/startup remains next",
+  "hypothesis": "Independent hosts can discover durable admitted work and advance bounded lifecycle steps without caller-supplied source/job lists, losing protection on failure, or changing exact results.",
+  "environment": {
+    "profile": "PostgreSQL / Trino 483 / Lakekeeper 0.14.0 / MinIO",
+    "docker_context": "colima-json-capacity",
+    "host_instances": 2,
+    "host_processes": 1,
+    "resource_limits_changed": false,
+    "trino_cpus": 2,
+    "trino_memory_gib": 2,
+    "aws_or_model_calls": 0,
+    "test_services_stopped_after_validation": true,
+    "volumes_wiped": false
+  },
+  "implemented": {
+    "entry_points": ["NewTrinoSummaryHost", "TrinoSummaryHost.Run", "TrinoSummaryHost.RunNext"],
+    "enrollment_boundary": "BeginTrinoSummaryAdmission still enrolls a complete tenant request. Application dirty-tenant queue coalescing and startup flags are not implemented by this change.",
+    "routing": "Indexed SKIP LOCKED claim of one due admission in a fixed catalog/schema profile; monotonically increasing host fence; renewable host and engine-job leases; durable per-admission error delay.",
+    "stages": ["source capture page", "scope CTAS", "physical-cut index CTAS", "bounded batch planning", "journaled count batch", "bounded assembly", "verified publication", "published source release", "unpublished retirement", "retired-output native purge"],
+    "submission": "Constructor requires qualified ready Trino 483 client. Every journaled host execution intent retains queued_registration=true.",
+    "safety": "Host expiry is scheduling authority, not terminal-query evidence or deletion authority. Existing journals, source pins and publication/retirement/cleanup gates remain authoritative. Unknown legacy intents are delayed and reported, never completed or unprotected.",
+    "parallelism": "Bounded lanes and independent host instances can claim different admissions. Lifecycle turns serialize within one admission; Trino owns distributed query execution. No worker-growth throughput claim.",
+    "shutdown": "Cancellation joins lanes and heartbeat goroutines, cancels the bounded turn and attempts fenced lease release. No default application engine switch."
+  },
+  "live_gates": {
+    "TestTrinoSummaryHostPublicationParity": {
+      "single_source": "2 value rows, 1 field row; all seven statistics exact",
+      "multiple_sources": "4 collections, 2 physical cuts, repeated IDs, quoted name, empty collection and unadmitted shared-shard rows; 5 value rows, 3 field rows; all seven statistics exact",
+      "restart": "Recreate host after two discovered turns, then run two concurrent host instances to durable completion",
+      "source_holds_automatically_drained": true,
+      "all_journaled_submissions_qualified": true,
+      "focused_seconds_after_heartbeat_fix": 8.95
+    },
+    "TestTrinoSummaryScopeBeyondInlineBudget": {
+      "namespace": "task_control_1794087099115889000",
+      "sources": 513,
+      "admission_bytes": 4514604,
+      "scope_job_bytes": 660,
+      "serving_descriptor_bytes": 976,
+      "automatic_generation_source_holds_released": 513,
+      "automatic_values_and_fields_bidirectional_except_all": 0,
+      "prior_manual_recovery_and_cleanup_assertions_retained": true,
+      "seconds_in_full_suite": 50.79
+    },
+    "TestTrinoSummaryHostCleanupLive": {
+      "cases": ["actual failed CTAS", "actual committed CTAS with lost response"],
+      "discovered_turns_per_case": 9,
+      "source_holds_released_per_case": 1,
+      "target_tables_per_case": 1,
+      "native_terminal_proof_before_release": true,
+      "restart_each_turn": true,
+      "seconds_in_full_suite": 0.86
+    }
+  },
+  "control_gates": [
+    "Concurrent claims select disjoint admissions; an active lease cannot be stolen",
+    "Expired host takeover increases fence and rejects stale heartbeat/completion",
+    "Per-admission failure delay does not starve other due work",
+    "Heartbeat renewals continue during a turn; renewal failure cancels the operation",
+    "Real PostgreSQL engine-job lease remains unclaimable beyond its initial expiration, then releases after completion",
+    "Normal completion cancels an in-flight renewal without falsely reporting a failure",
+    "Unqualified unknown query retains source holds, remains incomplete and gets durable retry delay"
+  ],
+  "validation": {
+    "external_lakerecords_race_seconds": 113.378,
+    "external_selector": "^Test(TrinoSummary|FieldValueCaptureCollectionLocalCleanup$|CountSummaryPagedSourcesControl$)",
+    "external_timeout_seconds": 360,
+    "trino_postgres_race_seconds": 2.493,
+    "fieldvalue_race_seconds": 1.595,
+    "non_external_full_lakerecords_seconds": 96.074,
+    "go_vet": "execution/trino, fieldvalue and lakerecords passed"
+  },
+  "failed_evidence": [
+    "First live multi-source host run reported context canceled during successful turn completion: heartbeat renewal was racing normal shutdown. Added cancellation discrimination plus a deterministic in-flight-renewal regression. No source/query/publication semantics or resource caps relaxed."
+  ],
+  "remaining": [
+    "Application dirty-tenant coalescing and opt-in startup with one count-publisher profile owning a tenant",
+    "True process-kill/restart qualification rather than in-process host recreation",
+    "Physical catalog/bucket reclamation and published scratch/history maintenance",
+    "Replacement count-runtime retirement after cutover gates",
+    "T2/T3 query adapter, added-resource capacity and real-model product qualification"
+  ]
+}

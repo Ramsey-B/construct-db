@@ -1,0 +1,33 @@
+{
+  "date": "2026-10-12",
+  "gate": "P3.S2 weighted statistical relationship proposals",
+  "algorithm": "containment-distinct-support-v1",
+  "formula": "max(M/L,M/R) * M/(M+16) * (sampled ? 0.75 : 1); zero when M=0. L/R/M are common-domain distinct counts.",
+  "semantics": "Heuristic candidate ordering, not a calibrated probability or execution authority. Approved user mappings remain a separate source of intended meaning. Existing approval/current-binding guards are unchanged.",
+  "unit_evidence": [
+    "Exact formula cases: weak vocabulary, high cardinality, sparse overlap, asymmetric subsets and reversal, sampled support and empty common domains",
+    "Monotonicity across 1..128 distinct supports and all 8256 positive-match count combinations; sampled versions rank below equivalent unsampled evidence",
+    "Deterministic tie breaking, stronger contained subset outranks greater but noisier raw intersection",
+    "Malformed evidence rejected; scores derived from integer counts, not NaN or Infinity in ratio fields"
+  ],
+  "bucket_http_acceptance": {
+    "test": "TestLakeWeightedRelationships",
+    "result": "PASS twice",
+    "seconds": [3.92, 3.96],
+    "warehouses": ["preflight_1791825990878659440", "preflight_1791826003149030357"],
+    "inputs": "HTTP JSON writes only; automatic schemas/private signatures; no installed field mappings or signature fixture",
+    "oracle": "Independent exact set arithmetic: 64/64 containment scores 0.8; 80/128 overlap scores 0.5208333333333334; 8/8 containment scores 1/3",
+    "checks": ["ordering differs from raw match count", "20x repeated values add no weight", "deterministic ties", "rank before requested limit", "explicit truncation and retrieved-set scope", "unchanged unverified freshness/multiplicity labels", "no exposed values or hashes", "status/boolean global-search exclusions", "tenant isolation", "restart without reseeding", "replacement and deletion remove obsolete evidence"]
+  },
+  "regressions": {
+    "TestLakeAutomaticRelationshipProposals": {"seconds": [4.73, 4.76], "result": "PASS twice"},
+    "TestLakeRelationshipIndexBounds": {"seconds": [0.37, 0.36], "result": "PASS twice"},
+    "TestLakeDeclaredRelationships": {"seconds": [3.58, 3.25], "result": "PASS twice including approval/refusal, scalar/compound queries, scoped context and in-flight revocation"},
+    "root_race": "go test -race ./... -timeout 120s: PASS; external lake gates run separately",
+    "affected_vet": "PASS",
+    "openapi": "YAML parses and all 78 internal references resolve",
+    "documentation": "180 Markdown files, 2363 local destinations, zero broken paths; anchors and remote URLs not checked"
+  },
+  "deployment": "Existing isolated Compose dependencies and runner; real HTTP handler and MinIO execution; standalone service image not rebuilt. No added services, cloud resources, corpus embeddings or data deletion.",
+  "remaining": ["Exact current-data candidate validation, multiplicity and scope ambiguity", "Host-controlled automatic usability", "Array-key qualification", "Provider/model-agnostic NL selection including approved-over-statistical precedence and conflict handling", "Rank calibration and discovery recall under skew and bounded retrieval"]
+}

@@ -1,0 +1,91 @@
+{
+  "gate": "P3.S3 literal-identifier wide-discovery controlled-write latency",
+  "protocol": "questions-discovery-prefetch-protocol-2026-10-13.json",
+  "baseline": "questions-discovery-latency-2026-10-13.json",
+  "final_review_protocol": "questions-discovery-prefetch-review-protocol-2026-10-13.json",
+  "outcome": "Both frozen four-case live runs and the four-case final-source verification pass (12/12). Three supported questions use two calls instead of three; unknown-field fallback retains three calls. No model, reasoning, deadline, oracle or data changes.",
+  "implementation": "Bounded complete candidate field searches through existing Catalog ports, followed by combined scope/query proposal. One attempt within existing 500ms preparation deadline. CamelCase/underscore hints only; every term searched across all candidates. Partial pages, paged meaning, unmatched terms, errors and limits fall back. No new backend, service or corpus embeddings.",
+  "scripted": {
+    "log": "questions-growth-scripted-discovery-prefetch-preflight-2026-10-13.log",
+    "exact_supported": 3,
+    "correct_refusals": 1,
+    "calls": 9,
+    "writes": 9,
+    "elapsed_ms": {"array": 1826, "multi-join-sum": 1811, "zero": 1762, "unknown": 2397}
+  },
+  "live": [
+    {
+      "log": "questions-growth-live-discovery-prefetch-first-2026-10-13.log",
+      "exact_supported": 3,
+      "correct_refusals": 1,
+      "calls": 9,
+      "writes": 9,
+      "input_tokens": 27225,
+      "output_tokens": 3455,
+      "cases": {
+        "array": {"outcome": "exact_answer_and_replay", "calls": 2, "elapsed_ms": 13881, "provider_ms": 11823, "write_ms": 1760},
+        "multi-join-sum": {"outcome": "exact_answer_and_replay", "calls": 2, "elapsed_ms": 16949, "provider_ms": 14944, "write_ms": 1589},
+        "zero": {"outcome": "exact_answer_and_replay", "calls": 2, "elapsed_ms": 11071, "provider_ms": 9110, "write_ms": 1667},
+        "unknown": {"outcome": "correct_insufficient_context", "calls": 3, "elapsed_ms": 16385, "provider_ms": 13612, "write_ms": 2567}
+      }
+    },
+    {
+      "log": "questions-growth-live-discovery-prefetch-confirm-2026-10-13.log",
+      "exact_supported": 3,
+      "correct_refusals": 1,
+      "calls": 9,
+      "writes": 9,
+      "input_tokens": 27220,
+      "output_tokens": 3717,
+      "cases": {
+        "array": {"outcome": "exact_answer_and_replay", "calls": 2, "elapsed_ms": 12591, "provider_ms": 10736, "write_ms": 1536},
+        "multi-join-sum": {"outcome": "exact_answer_and_replay", "calls": 2, "elapsed_ms": 17980, "provider_ms": 16012, "write_ms": 1547},
+        "zero": {"outcome": "exact_answer_and_replay", "calls": 2, "elapsed_ms": 10789, "provider_ms": 9066, "write_ms": 1421},
+        "unknown": {"outcome": "correct_insufficient_context", "calls": 3, "elapsed_ms": 21211, "provider_ms": 18733, "write_ms": 2286}
+      }
+    }
+  ],
+  "opaque_description_control": {
+    "log": "questions-growth-live-discovery-prefetch-notes-control-2026-10-13.log",
+    "outcome": "exact_answer_and_replay",
+    "calls": 3,
+    "described_lookups": 2,
+    "elapsed_ms": 17262,
+    "input_tokens": 8333,
+    "output_tokens": 986,
+    "behavior": "Opaque paths retain search -> select_descriptions -> query; no literal prefetch. Existing 102-note paged-meaning fixture, no concurrent writes in this control."
+  },
+  "final_source_verification": {
+    "change": "After initial runs, one common prompt sentence now defers to supplied schema actions instead of listing actions without wide-field fallback. Algorithms and output schema unchanged; initial runs retain earlier hash.",
+    "scripted_log": "questions-growth-scripted-discovery-prefetch-review-preflight-2026-10-13.log",
+    "scripted": "PASS 3 exact answers/replays + 1 correct refusal, 9 calls/9 writes",
+    "live_log": "questions-growth-live-discovery-prefetch-review-final-2026-10-13.log",
+    "live": {
+      "outcome": "PASS 3 exact supported answers/replays + 1 correct refusal",
+      "calls": 9,
+      "writes": 9,
+      "input_tokens": 27207,
+      "output_tokens": 3806,
+      "cases": {
+        "array": {"calls": 2, "elapsed_ms": 22015, "provider_ms": 19973, "write_ms": 1757},
+        "multi-join-sum": {"calls": 2, "elapsed_ms": 17302, "provider_ms": 15340, "write_ms": 1620},
+        "zero": {"calls": 2, "elapsed_ms": 8772, "provider_ms": 6816, "write_ms": 1651},
+        "unknown": {"calls": 3, "elapsed_ms": 15152, "provider_ms": 12447, "write_ms": 2535}
+      }
+    }
+  },
+  "verification": {
+    "race": "PASS go test -race ./internal/collectionapi ./internal/queryspec ./internal/schemacatalog",
+    "static": "PASS go vet same packages; node --check scripts/run-question-growth.mjs",
+    "component_controls": "All literal matches retained; missing/truncated/malformed/incorrect-source/incomplete-coverage/cancelled/over-term-budget/paged-meaning preparation discarded; compatible writes retain two calls; field/meaning/post-execution drift and unused negative-page changes rejected; forged IDs refuse; model-selected fallback works",
+    "bucket_neighbors": "PASS six sequential race-built scripted suites: TestLakeQuestionConcurrent, TestLakeQuestionDiscovery, TestLakeQuestionDiscoveryHandoff, TestLakeQuestionWideFields, TestLakeQuestionPagedDescriptions, TestLakeQuestions (before final action-list wording correction)",
+    "root_suite": "Not rerun; retained legacy internal/records timeout issue is unchanged"
+  },
+  "interpretation": {
+    "aggregate": "Including final-source verification: 9/9 exact supported answers with latest-source bindings and exact replay, 3/3 required refusals, 27 calls and 27 writes, no wrong accepted answers or deadline failures. Separate opaque-description control also passes.",
+    "latency": "Elapsed includes controlled write/readiness waits but stops before direct replay. Supported latency 8.772-22.015s across three live runs. Other overhead beyond provider+write sums is 0.170-0.421s, including metadata retrieval/checks and execution; this is not a standalone DB benchmark.",
+    "reduced_inference": "Three supported questions each save one call; full four-case runs use 9 calls rather than 12. Model/context byte caps unchanged; candidate context is larger, not a promise of lower token cost for every question.",
+    "boundaries": "Existing development fixture with explicit identifier hints and supplied approved mappings. Two passing runs close this reproduced controlled-overlap gate, not general discovery recall, arbitrary-model accuracy, sustained wide load, profile-lag availability or added-resource capacity.",
+    "next": "Freeze sustained wide-schema/discovery readers against independent ongoing writes, including description fallback and a profile-lag case. Measure exact source-bound answers, availability, metadata reads/cache churn and readiness; no repeats of this unchanged small gate."
+  }
+}

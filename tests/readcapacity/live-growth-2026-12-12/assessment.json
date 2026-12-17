@@ -1,0 +1,41 @@
+{
+  "decision": "REJECT",
+  "protocol": "../live-growth-protocol.json",
+  "date_mountain": "2026-12-12",
+  "profile": "Local Colima MinIO and Iceberg, DuckDB API readers, Go range publisher and two Spark workers. Each unit adds an API reader and an independent large-query worker. Fresh changing HTTP warehouses, one shared immutable large source. No AWS deployment.",
+  "axes": {
+    "unrelated_growth": {
+      "decision": "FAIL",
+      "evidence": "At two units the HTTP estate grew 345 to 5520 records and 6 to 21 collections. The same selective answer had p95 242 to 540 ms (2.23x, limit 4x). Mixed bucket bytes per in-window completion grew 2.32x (limit 4x). Exact scripted throughput retained 48.71% (minimum 50%). This bucket metric includes background work, aborted large reads and drain and cannot isolate per-query pruning."
+    },
+    "relevant_growth": {
+      "decision": "FAIL",
+      "evidence": "Broad multi-join sums remained exact through 16x growth. All five independent readers of the retained 5767168-record source exceeded 20 s on their first sum (20.672 to 20.725 s including cancellation), before grouped queries. No completed profiles or confirmed spill. Partial reads were 2379 to 2893 Parquet GETs per worker. Source proofs matched. The large source did not itself grow."
+    },
+    "added_capacity": {
+      "decision": "FAIL",
+      "evidence": "One to two units improved in-window scripted throughput 12.817 to 25.800/s (2.013x, minimum 1.5x). Neither completed a large query. The recorded large ratio 0 is a failure sentinel for a zero baseline, not a measured efficiency. The large workers stopped early. Sustained mixed capacity was not demonstrated."
+    },
+    "sustained_reads_and_writes": {
+      "decision": "FAIL",
+      "evidence": "All 60 HTTP operations were visible in bursts within 8.217 s (limit 15 s), 20 per 60 s per arm. All 3081 scripted responses including trailing completions matched, zero errors and maximum arm p95 454 ms (limit 10000). Setup took 81.75, 71.67, 478.47 s (limit 900). Drains took 32.89 and 25.19 s. At 149969 ms in growth both count and membership work were pending, with schema, fields and typed work clear. The last poll timed out and cannot be interpreted as zero. Post-run count watermark was 77/89. Limit 90 s after the 60 s write window."
+    },
+    "intelligence_and_accuracy": {
+      "decision": "FAIL",
+      "evidence": "Available, correct executed plan, verified source and exact result each scored 2/5, 3/5, 3/5. Target 5/5 on each within 20 s. All 15 requests were issued during writes. All seven misses were unsupported_request abstentions, including both sums on all three arms. There were no returned wrong answers. No scopes or expected results were provided. The two core relationships were declared through HTTP. The shipment link was automatically inferred in every arm.",
+      "control": "After measurement TestRetainedShippingExecution searched the relationship API and used the published edge in a known plan with the planner disabled. All three results matched, including duplicate and split array witnesses. This isolates an executable relationship from the live planning failure. The retained run does not identify exactly what the model saw during writes. The first diagnostic reader launch hit a PostgreSQL admission DDL deadlock against the restored stack. The control ran separately with the old writer paused. No graded arm was repeated.",
+      "transport": "The configured OpenAI key was rejected. Gemini rejected constrained decoding of the full union in preflight. Test-only loopback relay used Gemini 2.5 Flash JSON mode with the complete schema in instructions, temperature zero. Production binding and execution validation unchanged. 18 graded model calls, all HTTP 200, 76483 input and 2108 output tokens. Remote inference and the host harness are outside container accounting."
+    }
+  },
+  "publication_repair": {
+    "before": "An earlier launch stopped before measurement after 210.75 s and six failed value registrations. An overlapping write had invalidated the source after native publication. Without a committed manifest, bootstrap tried to add paths already in Iceberg. The unchanged warehouse had count and membership watermarks 0/10.",
+    "after": "The fixed publisher reconciled the pinned native file lists with freshly rebuilt receipts and limited each registration to 64 additions. Attempt 9 brought both watermarks to 10/10 without resetting work. A separate isolated integration test discarded the manifest, verified all three rebuilt tables against occurrences, then verified the pinned prior version. See interrupted/ and recovery/.",
+    "remaining_cost": "A source conflict after native changes can still invalidate the entire reuse manifest. Across setup, work and drain the three arms recorded 4, 5, 16 source conflicts, 25, 30, 104 completed full collection reductions and 1, 1, 3 deltas. The last growth attempt was still rebuilding at shutdown. A reduction is one collection operation, not necessarily one whole tenant."
+  },
+  "accounting": {
+    "evidence": "measurements.json summarizes the three report.json files, worker logs, disk samples and phases. Per-container setup and measurement plus drain CPU, memory, throttle time and bucket counters are in API.SetupCost and API.MeasurementCost. The approved limits were unchanged. No measured reader, writer or Spark OOM kill or swap. Disk minimum 3466420 KiB, safety floor 524288 KiB. Shared disk free space does not isolate scratch high-water usage.",
+    "bucket": "MinIO used 187.47, 170.92 and 294.02 CPU seconds across 94.93, 87.21 and 152.24 s of measurement plus drain with two CPUs. This shows sustained shared storage pressure. It does not establish a sole cause for the large timeouts.",
+    "retention": "inventory.json counts current MinIO objects by warehouse after shutdown and compares digest-stats paths to the latest committed manifest. All referenced stats objects were present. 7, 7 and 20 additional objects remained. Some may be needed for history or interrupted work. No deletion or long-duration retention test. Object versions were not counted."
+  },
+  "consequence": "Keep the correctness repair. Reject promotion of this combined execution profile. Any new design needs an explicit decision on retaining independently verified collection work through publication conflicts and sharing bucket capacity under ingest. Diagnose live aggregate abstentions separately using the successful execution control. No deadline, accuracy or memory concessions."
+}

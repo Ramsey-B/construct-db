@@ -1,0 +1,70 @@
+{
+  "date": "2026-10-19",
+  "scope": "Weighted-intelligence step 1: discovery/evidence foundation, not automatic-use calibration or model accuracy",
+  "record_type": "Summary of executed local tests; not raw benchmark output",
+  "runtime_changes": {
+    "discovery_version": 3,
+    "signals_version": "relationship-signals-v1",
+    "additional_record_scans": 0,
+    "model_calls": 0,
+    "new_runtime_services": 0,
+    "automatic_use_policy_changed": false
+  },
+  "focused_tests": {
+    "command": "GOCACHE=/tmp/json-storage-go-cache go test ./internal/jsonprofile ./internal/schemacatalog ./internal/schemapg ./internal/collectionapi",
+    "result": "pass",
+    "race": "Full focused suites passed; final discovery/relationship tests rerun with -race after case-insensitive noise classification",
+    "vet": "pass"
+  },
+  "postgres": {
+    "test": "TestRelationshipSignalsPostgres",
+    "result": "pass",
+    "seconds": 0.26,
+    "runner_cpu_limit": 1,
+    "runner_memory_mib": 256,
+    "cases": [
+      "single opaque owner repeated across 100 array-bearing records finds 32-ID target",
+      "single UUID source finds single UUID target",
+      "population and array occurrence signals persist across repository reload",
+      "date, constant status and nil-UUID fixtures produce no candidates",
+      "tenant isolation",
+      "invalid signature publication rolls back",
+      "v2 target excluded until republication",
+      "v2 anchor reports not ready until republication",
+      "target replacement removes former shared postings",
+      "public response excludes raw values, hashes and examples"
+    ],
+    "qualification": "Real metadata repository only; no bucket execution or live model in this test",
+    "cleanup": "Unique namespace removed; isolated PostgreSQL restored to its originally stopped state"
+  },
+  "diagnostic_baseline": {
+    "command": "GOCACHE=/tmp/json-storage-go-cache go test ./internal/schemacatalog -run '^TestRelationshipEvidenceBaseline$' -v",
+    "fixture_cases": 12,
+    "related_cases": 5,
+    "related_candidates_retrieved": 4,
+    "unrelated_cases": 7,
+    "unrelated_candidates_retrieved": 2,
+    "note": "Candidate retrieval is broader than relationship-use decisions. These are synthetic diagnostic fixtures, not held-out classifier or answer accuracy.",
+    "retained_gaps": [
+      "Two singleton opaque populations are not both enrolled, so their connection is missed",
+      "Reused high-cardinality code namespace is retrieved and scores 0.666667 under legacy ranking, above a genuine singleton owner at 0.058824",
+      "Two mixed real-UUID/placeholder populations can be retrieved based only on their shared placeholder",
+      "An empty common-cutoff sample remains unknown; bounded selective probes are still needed"
+    ]
+  },
+  "signature_microbenchmark": {
+    "command": "GOCACHE=/tmp/json-storage-go-cache go test ./internal/jsonprofile -run '^$' -bench '^BenchmarkDiscoverySignatures$' -benchtime=1s -count=3",
+    "host": "darwin arm64 Apple M1 Max",
+    "fixture": "1000 already-profiled records, four scalar fields",
+    "nanoseconds_per_operation": [6613, 6909, 6625],
+    "bytes_per_operation": 5968,
+    "allocations_per_operation": 39,
+    "qualification": "Signature construction only; excludes ingestion, profiling, PostgreSQL publication, load and queue recovery. Not an ingest throughput claim."
+  },
+  "broader_regression": {
+    "command": "GOCACHE=/tmp/json-storage-go-cache go test ./internal/...",
+    "result": "not fully passing",
+    "remaining_issue": "Stopped legacy internal/records test after approximately 129 seconds with SIGQUIT. Stack shows TestReclaimedCopyVerificationFailures in reclamationFixture/OpenWithOptions/initMaintenance DuckDB execution. Other internal packages completed successfully.",
+    "action": "No storage changes made; retained as a separate existing release issue."
+  }
+}

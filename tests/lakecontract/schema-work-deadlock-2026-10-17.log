@@ -1,0 +1,19 @@
+2026-10-17 20:25:48.650 UTC [93] ERROR:  deadlock detected
+2026-10-17 20:25:48.650 UTC [93] DETAIL:  Process 93 waits for ShareLock on transaction 3698070; blocked by process 95.
+	Process 95 waits for ShareLock on transaction 3698086; blocked by process 93.
+	Process 93: UPDATE lake_admission.schema_work
+	SET completed=CASE WHEN $5 THEN GREATEST(completed,$3) ELSE completed END,
+	lease_until='-infinity', ready_at=clock_timestamp()+$6::bigint*interval '1 microsecond',
+	audit_at=CASE WHEN $5 THEN clock_timestamp()+interval '5 minutes' ELSE audit_at END
+	WHERE namespace=$1 AND scope=$2 AND attempt=$4 AND requested>=$3 AND lease_until>clock_timestamp()
+	Process 95: INSERT INTO lake_admission.schema_work(namespace,scope) VALUES($1,$2)
+	ON CONFLICT(namespace,scope) DO UPDATE SET requested=schema_work.requested+1,
+	ready_at=CASE WHEN schema_work.requested=schema_work.completed THEN clock_timestamp() ELSE schema_work.ready_at END
+2026-10-17 20:25:48.650 UTC [93] HINT:  See server log for query details.
+2026-10-17 20:25:48.650 UTC [93] CONTEXT:  while locking tuple (336,116) in relation "collections"
+	SQL statement "SELECT 1 FROM ONLY "lake_admission"."collections" x WHERE "namespace" OPERATOR(pg_catalog.=) $1 AND "scope" OPERATOR(pg_catalog.=) $2 FOR KEY SHARE OF x"
+2026-10-17 20:25:48.650 UTC [93] STATEMENT:  UPDATE lake_admission.schema_work
+	SET completed=CASE WHEN $5 THEN GREATEST(completed,$3) ELSE completed END,
+	lease_until='-infinity', ready_at=clock_timestamp()+$6::bigint*interval '1 microsecond',
+	audit_at=CASE WHEN $5 THEN clock_timestamp()+interval '5 minutes' ELSE audit_at END
+	WHERE namespace=$1 AND scope=$2 AND attempt=$4 AND requested>=$3 AND lease_until>clock_timestamp()

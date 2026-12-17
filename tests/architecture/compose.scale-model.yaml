@@ -1,0 +1,22 @@
+# Opt-in only: transfers synthetic field metadata/questions to the configured
+# model. Uses existing .env values, never modifies credentials or app volumes.
+services:
+  probe:
+    image: ${SCALE_PROBE_IMAGE:?resolved qualification image required}
+    environment:
+      ARCHITECTURE_SCALE: "1"
+      SCALE_PROFILE: large
+      SCALE_LIVE_MODEL: "1"
+      SCALE_MODEL_PREFLIGHT: ${SCALE_MODEL_PREFLIGHT:-0}
+      PLANNER_PROVIDER: ${PLANNER_PROVIDER:-disabled}
+      PLANNER_MODEL: ${PLANNER_MODEL:-}
+      PLANNER_BASE_URL: ${PLANNER_BASE_URL:-}
+      PLANNER_ALLOW_REMOTE: ${PLANNER_ALLOW_REMOTE:-false}
+      PLANNER_MAX_OUTPUT_TOKENS: ${PLANNER_MAX_OUTPUT_TOKENS:-2048}
+      PLANNER_REASONING_EFFORT: ${PLANNER_REASONING_EFFORT:-}
+      PLANNER_REQUEST_TIMEOUT_SECONDS: ${PLANNER_REQUEST_TIMEOUT_SECONDS:-}
+      PLANNER_API_KEY: ${PLANNER_API_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_BASE_URL: ${OPENAI_BASE_URL:-https://api.openai.com/v1}
+    pids_limit: 256
+    command: ["-test.run=^TestScaleAccuracy$", "-test.v", "-test.timeout=500s"]

@@ -1,0 +1,101 @@
+{
+  "version": "automation-intelligence-v1",
+  "freeze": "2026-10-18; authored before relationship-autopilot and structured-clarification implementation",
+  "policy": {
+    "max_clarification_rounds": 1,
+    "max_clarification_choices": 5,
+    "record_only_embedding_jobs": 0,
+    "cardinality_only_embedding_jobs": 0,
+    "unrelated_schema_embedding_jobs": 0
+  },
+  "relationship_cases": [
+    {
+      "name": "direct-uuid-reference",
+      "kind": "direct",
+      "left": {
+        "collection": "devices",
+        "path": "$[\"owner_id\"]",
+        "type": "string",
+        "format": "uuid",
+        "distinct": 60
+      },
+      "right": {
+        "collection": "users",
+        "path": "$[\"id\"]",
+        "type": "string",
+        "format": "uuid",
+        "distinct": 64
+      },
+      "matched_distinct": 60,
+      "source_coverage": "complete",
+      "target_unique": true,
+      "expected": "auto_use",
+      "clarifications": 0
+    },
+    {
+      "name": "constructed-cpe-reference",
+      "kind": "constructed",
+      "left": {
+        "collection": "software_inventory",
+        "paths": [
+          "$[\"vendor\"]",
+          "$[\"product\"]",
+          "$[\"version\"]"
+        ]
+      },
+      "right": {
+        "collection": "vulnerabilities",
+        "path": "$[\"cpe\"]",
+        "type": "string"
+      },
+      "operator": "join_segments_v1",
+      "operator_inputs_complete": true,
+      "source_coverage": "complete",
+      "target_unique": true,
+      "semantic_evidence": "software vendor/product/version constructs the vulnerability CPE identifier",
+      "expected": "auto_use",
+      "clarifications": 0
+    },
+    {
+      "name": "ambiguous-name-prefix",
+      "kind": "heuristic",
+      "left": {
+        "collection": "devices",
+        "path": "$[\"name\"]",
+        "observed_pattern": "ATP-*"
+      },
+      "right": {
+        "collection": "groups",
+        "path": "$[\"name\"]",
+        "observed_value": "ATP"
+      },
+      "source_coverage": "unproven",
+      "target_unique": false,
+      "expected": "clarify_when_queried",
+      "clarifications": 1
+    },
+    {
+      "name": "accidental-partial-uuid-overlap",
+      "kind": "direct",
+      "left": {
+        "collection": "audit_events",
+        "path": "$[\"request_id\"]",
+        "type": "string",
+        "format": "uuid",
+        "distinct": 500
+      },
+      "right": {
+        "collection": "jobs",
+        "path": "$[\"id\"]",
+        "type": "string",
+        "format": "uuid",
+        "distinct": 500
+      },
+      "matched_distinct": 8,
+      "source_coverage": "partial",
+      "target_unique": true,
+      "expected": "internal_only",
+      "clarifications": 0
+    }
+  ]
+}

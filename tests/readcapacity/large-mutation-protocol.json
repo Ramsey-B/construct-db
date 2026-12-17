@@ -1,0 +1,23 @@
+{
+  "gate": "P4.V large-collection mutation and readiness",
+  "source": "Copy the 3145728 live asset records and 775421952 raw JSON bytes from the retained external_memory_v1_20261113 native snapshot using the supported bulk planner and publisher. Verify every source hash, revision, total and frozen source identity. Use an isolated fresh API tenant and verify the source pointer remains unchanged.",
+  "setup": "3 CPU / 4 GiB no-swap seed, 64 bounded 32 MiB spool partitions with 3 workers, 15 minute seed deadline. Account the real Docker processes and bucket. The ordinary publisher must then drain schema, fields, typed, count and membership queues within 15 minutes. Grade exact initial count and decimal sum through the API before mutations.",
+  "measurement": "One 1 CPU / 2 GiB publisher and one 1 CPU / 1 GiB API reader, no swap. MinIO 2 CPU / 512 MiB, 256 MiB Go budget and bounded pools, same shared services as combined capacity. One 60 second measurement window and 90 second final drain. Four bursts 15 seconds apart, each with one replace, create and delete on existing large assets. Independently check snapshot-bound count and decimal sum using original fixture and acknowledged changes. One closed-loop pinned reader starts alongside the writer. Fixed old cut must remain exact throughout.",
+  "pacing_and_oracle": "Schedule each burst independently of read checks. Time schema, aggregate, and raw receipt-bound checks against that burst's scheduled start. After accounting ends, resolve returned content identities in the native catalog and verify only the changed record IDs on each corresponding snapshot. Apply their verified deltas to the seed oracle, including any subset of later writes that the answer captured. An unresolved source or a missing required operation fails the check.",
+  "acceptance": {
+    "write_visibility_seconds_maximum": 15,
+    "current_schema_and_exact_query_seconds_maximum_from_burst": 30,
+    "individual_query_seconds_maximum": 20,
+    "mutation_bursts": 4,
+    "operations_per_burst": 3,
+    "all_receipts_published": true,
+    "exact_current_raw_bytes_and_delete": true,
+    "wrong_or_unavailable_pinned_answers": 0,
+    "final_derivation_drain_seconds_maximum_after_measurement": 90,
+    "accounting_valid_for_seed_setup_and_measurement": true,
+    "no_oom_or_swap": true
+  },
+  "disk": "Require 2.3 GiB before the fork and monitor the isolated VM disk. Stop the finite attempt below 512 MiB free. Preserve all durable files and test evidence.",
+  "decision": "One end-to-end qualification. Stop on seed or readiness failure and mark the later stages unrun. Keep the first result. Correct proven harness faults and retain their evidence. No remeasurement of an unchanged performance failure.",
+  "scope": "Large collection CRUD, snapshot replay and exact aggregate. The separate multi-join scale-out evidence remains applicable to its own workload. This gate makes no new model inference."
+}

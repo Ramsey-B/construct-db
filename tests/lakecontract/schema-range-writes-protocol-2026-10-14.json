@@ -1,0 +1,15 @@
+{
+  "gate": "P3.S3 wide-schema readiness during independently scheduled writes",
+  "hypothesis": "Durable field-range work can publish complete schemas during continuing source changes, not only drain after writes stop, with unchanged worker/model budgets.",
+  "fixture": "2304 noise fields plus cost and correlated member fields per record; four matching stable records, four same-array-member decoys, one hot record; native bucket path, two initial immutable files",
+  "load": "24 offers at one/second, absolute schedule, maximum 250ms offer lag. Start while the initial range build is pending. Replacements alternate matching/nonmatching members; every fifth cycle explicitly deletes the hot record. No writer waits for schema readiness.",
+  "checks": [
+    "Observe initial pending range work, split-plan/source churn and durable unit cache reuse",
+    "Sample exact current queries during writes; retain each successful query cut, independently inspect original bytes and calculate its exact integer sum, then compare same-cut aggregate",
+    "At least three successful current-query samples in the second half of the write window; report all stale/missing/refused samples rather than hiding them",
+    "Finish all writes, drain publication/schema queues within 20 seconds, require final current schema and exact latest-record oracle",
+    "Restart worker/API/reader and replay the first retained answer and final current query; no enlarged schema/model/turn limits"
+  ],
+  "trial_budget": "One baseline. Diagnose any failure before at most one implementation correction and one unchanged corrected trial in this increment. No live-model calls: this isolates schema readiness, execution accuracy and source-progress behavior.",
+  "boundaries": "Small finite workload, not sustained capacity or broad NL accuracy. Cache CAS reuse is reported separately from physical bucket bytes; existing native byte-reuse test supplies the latter evidence. No new backend/service."
+}

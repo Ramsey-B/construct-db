@@ -1,0 +1,222 @@
+{
+  "gate": "P4.V architecture acceptance",
+  "candidate": "Exclusive reusable read-only discovery engine",
+  "hypothesis": "Hundreds of domain/posting/membership scans repeat engine/catalog initialization; a single tenant-scoped native session amortizes setup and immutable file reads while fresh pins remain mandatory.",
+  "validation": {
+    "root": "PASS root.log",
+    "postgres_race": "PASS session-race.log; isolation/scratch cleanup/cancellation recovery/close-drain and fresh/old protected cut correctness",
+    "bucket": "PASS bucket-parity.log; all six nomination results identical on retained MinIO/Iceberg; writer paused and restarted; no fixture/control edits"
+  },
+  "bucket_timings": [
+    {
+      "reuse": false,
+      "turn": 0,
+      "references": 3,
+      "elapsed": "817.423709ms",
+      "engine_opens": 2
+    },
+    {
+      "reuse": false,
+      "turn": 1,
+      "references": 3,
+      "elapsed": "818.228501ms",
+      "engine_opens": 4
+    },
+    {
+      "reuse": false,
+      "turn": 2,
+      "references": 3,
+      "elapsed": "900.407376ms",
+      "engine_opens": 6
+    },
+    {
+      "reuse": true,
+      "turn": 0,
+      "references": 3,
+      "elapsed": "492.582709ms",
+      "engine_opens": 1
+    },
+    {
+      "reuse": true,
+      "turn": 1,
+      "references": 3,
+      "elapsed": "52.406541ms",
+      "engine_opens": 1
+    },
+    {
+      "reuse": true,
+      "turn": 2,
+      "references": 3,
+      "elapsed": "49.135666ms",
+      "engine_opens": 1
+    }
+  ],
+  "build": {
+    "source_archive_sha256": "57287357734f1ab4950214f6426383d0876707e53911ee0daae35f62198c34f8",
+    "api_sha256": "6e8f6df0ac33023f0051abf55d1804975b7aa8b61795245d5323ef0c92d90ba0",
+    "builder_image": "sha256:43fcc9c259c47e433837c10fc9336a5a0ef1774584d967fb7ef799bd0b69d777",
+    "source_copy": "full_inventory_and_byte_comparison_passed",
+    "build_directory": "/build/source",
+    "command": "go build -o /tmp/capacity-app ./cmd/json-collections",
+    "lake_test_sha256": "d31f760e4754c70e5b2764e6abb3718460ab55f2943d23782058f8b97f2d0fe4",
+    "maintenance_sha256": "e1a127fe111d787ae955f0dbf31e779b69e36d745951ef3e8857551d47d85194"
+  },
+  "integrated_growth": {
+    "decision": "REJECT",
+    "both_arms_executed": true,
+    "arms": {
+      "small": {
+        "report": "tests/readcapacity/growth-small-discoverysession-2026-11-17.json",
+        "pass": true,
+        "admitted": 296,
+        "expected_records": 296,
+        "setup_seconds": 53.823790875,
+        "setup_error": "",
+        "queries": 1192,
+        "exact": 1192,
+        "wrong": 0,
+        "errors": {},
+        "qps": 19.8,
+        "p95_ms": 456,
+        "visibility_ms": [
+          10434,
+          7623,
+          13946,
+          9549
+        ],
+        "all_queues_drained": true,
+        "setup_cost_valid": true,
+        "measurement_cost_valid": true,
+        "phase_ms": {
+          "source_domain": {
+            "count": 28,
+            "sum": 5201,
+            "max": 1103
+          },
+          "membership_scan": {
+            "count": 12,
+            "sum": 817,
+            "max": 200
+          },
+          "posting_scan": {
+            "count": 14,
+            "sum": 10896,
+            "max": 4997
+          },
+          "membership_build": {
+            "count": 19,
+            "sum": 47448,
+            "max": 9598
+          },
+          "membership_publish": {
+            "count": 15,
+            "sum": 6376,
+            "max": 1289
+          },
+          "field_reclaim_plan": {
+            "count": 10,
+            "sum": 36279,
+            "max": 10374
+          },
+          "field_compaction_execute": {
+            "count": 0,
+            "sum": 0,
+            "max": 0
+          },
+          "field_value_incremental_replace": {
+            "count": 19,
+            "sum": 35591,
+            "max": 6902
+          }
+        }
+      },
+      "large": {
+        "report": "tests/readcapacity/growth-large-discoverysession-2026-11-17.json",
+        "pass": false,
+        "admitted": 4736,
+        "expected_records": 4736,
+        "setup_seconds": 745.590840833,
+        "setup_error": "",
+        "queries": 904,
+        "exact": 904,
+        "wrong": 0,
+        "errors": {},
+        "qps": 15,
+        "p95_ms": 576,
+        "visibility_ms": [
+          13437,
+          17243,
+          19847,
+          25040
+        ],
+        "all_queues_drained": true,
+        "setup_cost_valid": true,
+        "measurement_cost_valid": true,
+        "phase_ms": {
+          "source_domain": {
+            "count": 449,
+            "sum": 92545,
+            "max": 1489
+          },
+          "membership_scan": {
+            "count": 259,
+            "sum": 38320,
+            "max": 1800
+          },
+          "posting_scan": {
+            "count": 161,
+            "sum": 94822,
+            "max": 1990
+          },
+          "membership_build": {
+            "count": 66,
+            "sum": 185243,
+            "max": 8077
+          },
+          "membership_publish": {
+            "count": 48,
+            "sum": 24952,
+            "max": 1171
+          },
+          "field_reclaim_plan": {
+            "count": 17,
+            "sum": 86389,
+            "max": 10593
+          },
+          "field_compaction_execute": {
+            "count": 10,
+            "sum": 24369,
+            "max": 4643
+          },
+          "field_value_incremental_replace": {
+            "count": 79,
+            "sum": 105953,
+            "max": 4394
+          }
+        }
+      }
+    },
+    "selective_p95_growth": 1.3181818181818181,
+    "qps_retention": 0.7575757575757576,
+    "pair_report": "tests/readcapacity/growth-pair-discoverysession-2026-11-17.json",
+    "passed": "Both query phases complete, 2096 exact answers, zero wrong answers or query errors, latency/QPS growth bounds pass, all queues drain and cost accounting is valid.",
+    "failure": "Large arm burst visibility is 13.437/17.243/19.847/25.040s against the unchanged 15s maximum. Small arm passes all requirements."
+  },
+  "resources_or_deadlines_changed": false,
+  "aws_or_model_calls": false,
+  "diagnostic": {
+    "evidence": "refresh-trace.log",
+    "type": "Retained fixture, one item replacement with four-reader load, original JSON restored via CRUD",
+    "verified_refresh_ms": 2490,
+    "result": "PASS independent raw-data oracle",
+    "limitation": "One item replacement does not reproduce the frozen five-operation multi-collection burst. It does not change the rejected growth result."
+  },
+  "decision": "REJECT full architecture acceptance. Discovery session reuse preserves exactness and reduces repeated scan cost; query availability and growth checks pass. Large-arm burst visibility remains above 15 seconds. Preserve the failure, do not rerun unchanged or loosen thresholds.",
+  "axes": {
+    "unrelated_growth": "Latency/QPS and query availability PASS in small corpus; full gate FAIL burst visibility",
+    "relevant_out_of_core": "NOT RUN",
+    "added_capacity": "NOT RUN on this candidate",
+    "sustained_reads_and_writes": "Exactness/availability/drain PASS; large burst visibility FAIL",
+    "live_model_accuracy": "NOT RUN; scripted query plans only"
+  }
+}

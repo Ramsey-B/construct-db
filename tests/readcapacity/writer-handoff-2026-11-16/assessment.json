@@ -1,0 +1,285 @@
+{
+  "gate": "P4.V architecture acceptance",
+  "accepted": false,
+  "candidate": "Atomic paired index writer admission and durable bounded handoff after maintenance",
+  "build_receipt": "build-receipt.txt",
+  "protocol": "../growth-protocol.json",
+  "pair": "../growth-pair-writerhandoff-2026-11-16.json",
+  "validation": {
+    "full_go": "root-tests.log",
+    "postgresql_race": "control-race.log",
+    "cases": [
+      "atomic occurrence/posting lease acquisition",
+      "no partial lease on maintenance conflict",
+      "waiting pair prevents competing maintenance on the other shard",
+      "active maintenance replay remains allowed",
+      "handoff survives process reconstruction",
+      "active writer blocks maintenance",
+      "served writer releases subsequent maintenance",
+      "expired abandoned waiter does not block cleanup",
+      "compaction content-revision preservation",
+      "reclamation reference proof and restart"
+    ]
+  },
+  "preflight": {
+    "disk_stop": "preflight-disk-stop.log",
+    "measurement_started_before_disk_stop": false,
+    "cleanup": "unused-image-cleanup.log",
+    "data_volumes_modified": false
+  },
+  "arms": {
+    "small": {
+      "SeedRecords": 296,
+      "SeedAdmitted": 296,
+      "SetupSeconds": 45.485498125,
+      "SetupError": null,
+      "Pass": true,
+      "ExactQPS": 19.233333333333334,
+      "SuccessFraction": 1,
+      "P95MS": 389,
+      "Drained": true,
+      "writes_admitted": 20,
+      "write_visibility_ms": [
+        5606,
+        7629,
+        10036,
+        4940
+      ],
+      "completed_queries": 1158,
+      "exact_queries": 1158,
+      "last_backlog": [
+        {
+          "AtMS": 85229,
+          "Schema": 0,
+          "Fields": 0,
+          "Typed": 1,
+          "Counts": 0,
+          "Membership": 0
+        },
+        {
+          "AtMS": 85488,
+          "Schema": 0,
+          "Fields": 0,
+          "Typed": 0,
+          "Counts": 0,
+          "Membership": 0
+        }
+      ],
+      "last_setup_backlog": [
+        {
+          "AtMS": 45211,
+          "Schema": 0,
+          "Fields": 0,
+          "Typed": 0,
+          "Counts": 1,
+          "Membership": 0
+        },
+        {
+          "AtMS": 45474,
+          "Schema": 0,
+          "Fields": 0,
+          "Typed": 0,
+          "Counts": 0,
+          "Membership": 0
+        }
+      ],
+      "accounting": {
+        "SetupCost": {
+          "valid": true,
+          "elapsed_seconds": 46.377071292,
+          "whole_stack_cpu_seconds": 105.64092499999998,
+          "whole_stack_sampled_peak_bytes_including_cache": 4764700672
+        },
+        "MeasurementCost": {
+          "valid": true,
+          "elapsed_seconds": 85.505611584,
+          "whole_stack_cpu_seconds": 274.32534599999997,
+          "whole_stack_sampled_peak_bytes_including_cache": 4986253312
+        }
+      }
+    },
+    "large": {
+      "SeedRecords": 4736,
+      "SeedAdmitted": 4736,
+      "SetupSeconds": 553.521295417,
+      "SetupError": "setup derivation did not drain: {AtMS:553491 Schema:0 Fields:1 Typed:0 Counts:1 Membership:1 Error:}",
+      "Pass": false,
+      "ExactQPS": 0,
+      "SuccessFraction": 0,
+      "P95MS": 0,
+      "Drained": false,
+      "writes_admitted": 0,
+      "write_visibility_ms": [],
+      "completed_queries": 0,
+      "exact_queries": 0,
+      "last_backlog": [],
+      "last_setup_backlog": [
+        {
+          "AtMS": 553222,
+          "Schema": 0,
+          "Fields": 1,
+          "Typed": 0,
+          "Counts": 1,
+          "Membership": 1
+        },
+        {
+          "AtMS": 553491,
+          "Schema": 0,
+          "Fields": 1,
+          "Typed": 0,
+          "Counts": 1,
+          "Membership": 1
+        }
+      ],
+      "accounting": {
+        "SetupCost": {
+          "valid": true,
+          "elapsed_seconds": 553.476213334,
+          "whole_stack_cpu_seconds": 1284.400551,
+          "whole_stack_sampled_peak_bytes_including_cache": 5105934336
+        },
+        "MeasurementCost": {
+          "valid": null,
+          "elapsed_seconds": null,
+          "whole_stack_cpu_seconds": null,
+          "whole_stack_sampled_peak_bytes_including_cache": null
+        }
+      }
+    }
+  },
+  "successful_index_phase_timings_ms": {
+    "field_value_claim": {
+      "count": 175,
+      "total": 7819,
+      "max": 387
+    },
+    "field_value_open_job": {
+      "count": 173,
+      "total": 11645,
+      "max": 781
+    },
+    "field_value_route": {
+      "count": 173,
+      "total": 0,
+      "max": 0
+    },
+    "field_value_ensure_shards": {
+      "count": 173,
+      "total": 1519,
+      "max": 277
+    },
+    "field_value_enrollment": {
+      "count": 67,
+      "total": 11396,
+      "max": 1194
+    },
+    "field_value_query_coverage": {
+      "count": 67,
+      "total": 1803,
+      "max": 172
+    },
+    "field_value_derivation_mode": {
+      "count": 67,
+      "total": 0,
+      "max": 0
+    },
+    "group_stage": {
+      "count": 3,
+      "total": 1608,
+      "max": 1188
+    },
+    "group_publish": {
+      "count": 3,
+      "total": 5828,
+      "max": 2761
+    },
+    "field_value_derive": {
+      "count": 67,
+      "total": 7893,
+      "max": 4390
+    },
+    "field_value_final_checkpoint": {
+      "count": 26,
+      "total": 921,
+      "max": 304
+    },
+    "field_value_source_count": {
+      "count": 26,
+      "total": 3007,
+      "max": 493
+    },
+    "field_value_population_check": {
+      "count": 26,
+      "total": 0,
+      "max": 0
+    },
+    "field_value_load_outputs": {
+      "count": 26,
+      "total": 1586,
+      "max": 297
+    },
+    "field_value_finish": {
+      "count": 26,
+      "total": 2690,
+      "max": 359
+    },
+    "field_value_read_changes": {
+      "count": 64,
+      "total": 10246,
+      "max": 813
+    },
+    "field_value_incremental_extract": {
+      "count": 64,
+      "total": 453,
+      "max": 82
+    },
+    "field_mutation_stage": {
+      "count": 42,
+      "total": 1646,
+      "max": 193
+    },
+    "field_mutation_open": {
+      "count": 42,
+      "total": 10429,
+      "max": 800
+    },
+    "field_mutation_delete_occurrences": {
+      "count": 41,
+      "total": 146950,
+      "max": 8112
+    },
+    "field_mutation_delete_postings": {
+      "count": 41,
+      "total": 41519,
+      "max": 10813
+    },
+    "field_mutation_insert_occurrences": {
+      "count": 41,
+      "total": 4126,
+      "max": 301
+    },
+    "field_mutation_insert_postings": {
+      "count": 41,
+      "total": 25800,
+      "max": 2205
+    },
+    "field_mutation_commit": {
+      "count": 41,
+      "total": 10293,
+      "max": 521
+    },
+    "field_value_incremental_replace": {
+      "count": 41,
+      "total": 243011,
+      "max": 16100
+    },
+    "field_value_change_checkpoint": {
+      "count": 41,
+      "total": 2770,
+      "max": 443
+    }
+  },
+  "remaining_failure": "Larger arm admits all 4736 records but misses readiness; owners field indexing holds count and membership catch-up. Incremental replacement pages reach 16100ms, posting delete 10813ms, occurrence delete 8112ms; extraction is about 1ms in the retained tail. Do not substitute another scheduling adjustment or retry for bounded index mutation work.",
+  "resource_or_deadline_changes": false,
+  "promotion": "Not promoted to normal production image; local candidate retained for diagnosis."
+}

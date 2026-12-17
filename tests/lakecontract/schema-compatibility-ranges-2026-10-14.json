@@ -1,0 +1,48 @@
+{
+  "gate": "P3.S3 compatibility-layout bounded schema inference",
+  "protocol": "schema-compatibility-ranges-protocol-2026-10-14.json",
+  "decision": "PASS: real identity-partitioned Iceberg layouts now use bounded field-range inference, not a whole-profile width ceiling. Next gate is remaining inference-population ceilings.",
+  "implementation": {
+    "adapter": "Complete durable logical-partition inventories become 16 ordered source units. Unit versions bind algorithm, partition, ordered ID/version digest and exact count.",
+    "coverage": "Each partition/range checkpoint atomically retains cursor, field evidence and incremental digest. EOF requires exact count/digest; completed and empty reuse proofs are checked. Missing, extra, reordered, duplicate, changed-version and wrong-partition records fail closed.",
+    "dispatch": "After native paged inventory reports an unsupported layout, go directly to the exact partition fallback. Do not re-enumerate a legacy whole-file native inventory.",
+    "budgets": "Unchanged: 256 fields/range, 16 range steps/turn, four raw pages/turn, 128 records/4MiB per raw page; runner 2 CPUs/2GiB, DuckDB 256MB. No new service, bucket format or live-model calls."
+  },
+  "initial_integrated": {
+    "wide": [
+      {"fields": 512, "warehouse": "preflight_1792018083339568241", "seconds": 5.65, "historical_fields": 521, "session_bytes": 3559, "partition_digest_checkpoints": 38, "result": "PASS"},
+      {"fields": 2304, "warehouse": "preflight_1792018088992637543", "seconds": 8.69, "historical_fields": 2313, "session_bytes": 3560, "partition_digest_checkpoints": 64, "result": "PASS"}
+    ],
+    "multipage": {"warehouse": "preflight_1792018167713874046", "records_in_one_partition": 530, "cold_turns": 5, "partial_checkpoint_observed": true, "exact_count": 530, "seconds": 6.22, "result": "PASS"}
+  },
+  "final_dispatch_confirmation": {
+    "reason": "Code inspection found duplicate legacy native inventory discovery after paged capability rejection; removed it and added a dispatch regression. One final bounded confirmation, no workload benchmark rerun.",
+    "wide": [
+      {"fields": 512, "warehouse": "preflight_1792018257702014375", "seconds": 4.27, "historical_fields": 521, "session_bytes": 3560, "partition_digest_checkpoints": 38, "followup_ms_including_replay": [180,70,59], "result": "PASS"},
+      {"fields": 2304, "warehouse": "preflight_1792018261847060027", "seconds": 7.10, "historical_fields": 2313, "session_bytes": 3560, "partition_digest_checkpoints": 64, "followup_ms_including_replay": [233,64,65], "result": "PASS"}
+    ],
+    "multipage": {"warehouse": "preflight_1792018268943451820", "records_in_one_partition": 530, "cold_turns": 5, "partial_checkpoint_observed": true, "exact_count": 530, "seconds": 5.52, "result": "PASS"}
+  },
+  "wide_oracles": {
+    "current": "Exact sum 9007199254741000 for two parent assets; correlated member filtering returns one exact original raw record, without duplicate join fan-out.",
+    "retained_followups": "Three scripted answers and exact replays at each width: same exact historical sum, both related original people records, and one same-member-filtered asset after replacements/deletes and API/repository restart.",
+    "schema": "Full bounded historical field pagination, type-changing replacement, source isolation, fixed retention/expiry and current schema preservation. Two collections have durable compatibility inventories; per-range membership digests are persisted.",
+    "context": "At most eight fields / 6121 bytes; two scripted proposal calls per follow-up. No live-model accuracy or performance inference."
+  },
+  "regressions": {
+    "native_wide": "PASS 512/2304 fields, 9.43s combined",
+    "heterogeneous": "PASS 578 to 387 paths, exact sums 21 to 29, 2.05s",
+    "contribution_reuse": "PASS restart, changed/deleted/missing contributions, source/range/limits/CAS/corruption/expiry/cache pressure, 0.46s",
+    "checkpoint_cache": "PASS durable corruption/deletion and cold validation, 0.05s, checkpoint-cache-1792018167667140879",
+    "native_inventory": "PASS 4097 ordered units/prefixes, restart, stale/superseded/corrupt/missing rows and cleanup, 1.45s, inventory-guards-1792018191931313977",
+    "race": "PASS internal/jsonprofile (51.901s), internal/schemacatalog and internal/schemapg; final catalog/persistence rerun PASS (2.264s/cached)",
+    "vet": "PASS internal/schemacatalog, internal/schemapg, tests/lakecontract",
+    "non_integration": "PASS tests/lakecontract in runner with LAKE_INTEGRATION=0 and package working directory"
+  },
+  "retained_test_setup_failures": [
+    "Host sandbox denied httptest listener binding; package tests moved to the isolated runner.",
+    "Direct binary launch from /src failed relative retained-fixture lookup; package directory then exposed only two of nine fixture JSONs in the runner. Synced the nine retained data-only JSON fixtures and package tests passed. No retired backend code restored.",
+    "New dispatch component test initially compared a joined sentinel error by equality. Corrected assertion to errors.Is; route itself was correct."
+  ],
+  "remaining": "Compatibility inventory still applies Limits.Records to the complete population (default 1M, configured max 10M). Hash-prefix pages may rescan unrelated row groups; no physical pruning guarantee. Wide per-cut rebuild cost and sustained current-answer availability remain separate release gates. This finite work does not change provider/model support."
+}

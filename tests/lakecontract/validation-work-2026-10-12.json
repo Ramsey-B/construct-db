@@ -1,0 +1,69 @@
+{
+  "date": "2026-10-12",
+  "gate": "P3.S2 bounded concurrent validation coalescing and demand-driven automatic prewarming",
+  "implementation": {
+    "coalescing": "Per CollectionAPI instance, full tenant/both-source/resolved-key identity; at most 32 tracked distinct in-flight validations, excess returns HTTP 429. Identities over 60000 encoded bytes bypass this optimization and remain subject to ordinary host admission. Each waiter retains its own protected cut. Waiter cancellation is independent; leader failure propagates without evidence. Completed flights are removed. Persistent cache remains the source of reuse.",
+    "prewarming": "Successful scoped automatic queries enroll at most 32 logical mappings per serving instance, LRU replacement and 15-minute idle expiry. Existing RunWorkers lifecycle revisits one per five-second pause, twenty-second attempt deadline, separate protected reader from inference and foreground queries. Each attempt rechecks current fields, host scope, declaration fence and exact source identity.",
+    "authority": "Background evidence is never approval. Foreground automatic execution retains same-cut exact qualification and pre/post declaration checks. A duplicated target may be cached as disqualifying evidence.",
+    "restart": "Process-local interest and in-flight optimization state reset; PostgreSQL exact evidence persists. Successful subsequent questions enroll demand again. No new persistent queue or service."
+  },
+  "acceptance": {
+    "TestLakeValidationWork": {
+      "seconds": [15.71, 15.73],
+      "warehouses": ["preflight_1791831786299314805", "preflight_1791831826845019058"],
+      "result": "PASS twice"
+    },
+    "TestLakeValidationWorkProjected": {
+      "seconds": [15.80, 15.78],
+      "warehouses": ["preflight_1791831802006870716", "preflight_1791831842571617347"],
+      "result": "PASS twice"
+    },
+    "per_trial": {
+      "forced_concurrent_cold_misses": 8,
+      "exact_validation_scans_and_cache_saves": 1,
+      "expected_parent_count": 8,
+      "automatic_changed_source_refreshes": 3,
+      "oracles": [
+        "Every concurrent validation returns exact pair count 8 and the captured left/right source identities",
+        "Read-only cache polling proves background refresh after a write without another query/validation request",
+        "Next foreground query hits the changed-source cache and returns exact count 8",
+        "Duplicated target produces cached disqualifying evidence; automatic query refuses with 409",
+        "Restoring the target automatically refreshes evidence; next query hits and returns 8",
+        "HTTP/reader/worker restart loses interest but retains an exact evidence hit"
+      ]
+    }
+  },
+  "automatic_regressions": {
+    "TestLakeAutomaticExecution": {
+      "seconds": [4.71, 4.31],
+      "warehouses": ["preflight_1791831777046161926", "preflight_1791831817804783419"],
+      "result": "PASS twice"
+    },
+    "TestLakeAutomaticExecutionProjected": {
+      "seconds": [4.55, 4.73],
+      "warehouses": ["preflight_1791831781753033855", "preflight_1791831822117616646"],
+      "result": "PASS twice"
+    }
+  },
+  "other_regressions": {
+    "TestLakeDeclaredRelationships": {"seconds": [3.30, 3.23], "result": "PASS twice"},
+    "TestLakeQueryShapes": {"seconds": [13.30, 13.27], "result": "PASS twice: 14 independent grouped/nested-array plans"},
+    "TestLakeRelationshipValidation": {"seconds": [3.96, 3.69], "result": "PASS twice"},
+    "TestLakeRelationshipValidationProjected": {"seconds": [4.01, 3.98], "result": "PASS twice; second trial logged a recoverable schema-worker transaction-already-finished retry"}
+  },
+  "unit_checks": {
+    "race": "Full root go test -race ./... -timeout 120s PASS; external lake gates run separately",
+    "coordinator": "One leader plus 20 forced waiters; independent cancellation, failed leader cannot return evidence, source/binding/tenant separation, 32-flight capacity, completed-flight removal",
+    "interest": "100 observed mappings retain 32; fair visitation, generation-insensitive demand, oldest replacement, expiry not renewed by worker visits, defensive request/return copies",
+    "vet": "Affected semantic, adapter, host, API and acceptance packages PASS",
+    "documentation": "180 Markdown files; 2373 local destinations; zero broken paths (not heading/remote checks). OpenAPI parses and 98 internal references resolve; evidence JSON parses.",
+    "initial_environment_failure": "Unprivileged host test run could not bind httptest listener; rerun with local listener permission passed. No product acceptance failure."
+  },
+  "environment": "Existing isolated Docker Compose dependencies and current-source HTTP/MinIO tests. No service image rebuild, model calls, new dependency/service, cloud provisioning or data/volume deletion. Cleared only regenerable runner Go compiler cache when disk had 32 MiB free, then rebuilt offline.",
+  "remaining": [
+    "Array-valued join-key semantics and qualification",
+    "Provider/model-agnostic natural-language workflow",
+    "Cross-host cold scan coordination and incremental exact evidence for large changing collections",
+    "Broader supported-query availability, sustained capacity and release gates"
+  ]
+}

@@ -1,0 +1,67 @@
+{
+  "version": "release-sustained-v1",
+  "frozen_at": "2026-10-22",
+  "purpose": "Qualify exact natural-language answers and returned-query replay while existing relationship-bearing records are replaced on the bucket-backed release path.",
+  "implementation": {
+    "test": "TestLakeQuestionsReleaseSustainedLive",
+    "storage": "MinIO/S3-compatible Iceberg/Parquet through the production admission and DuckDB execution path",
+    "catalog": "PostgreSQL control and schema catalog",
+    "relationships": "system_inferred only; no tags, descriptions, identity scopes, approved mappings, or reference plans are sent to the model",
+    "catalog_sizes": [100, 1000],
+    "domains": ["security", "commerce", "research"]
+  },
+  "first_rung": {
+    "domain": "security",
+    "collections": 100,
+    "duration_seconds": 45,
+    "replacement_rate_per_second": 1,
+    "question_waves": 2,
+    "questions_per_wave": 4,
+    "wave_offsets_seconds": [0, 12],
+    "recovery_questions": 2,
+    "question_semantics": [
+      "local exact sum",
+      "correlated-array original records",
+      "three-edge exact sum",
+      "two-edge original records"
+    ]
+  },
+  "mutation": {
+    "selection": "all core records in stable collection and record-ID order",
+    "operation": "whole-record replacement through issued idempotency operation and public PUT endpoint",
+    "change": "advance a neutral __loadEpoch integer while preserving every relationship and predicate value",
+    "reason": "force new raw bytes, revisions, Iceberg snapshots, profile sources, and schema-refresh work without invalidating the fixture's independently labeled memberships"
+  },
+  "independent_oracle": {
+    "membership": "frozen hand-labeled release fixture",
+    "raw_bytes_and_revision": "original admitted test bytes keyed by collection, record, and receipt revision",
+    "snapshot_binding": "resolve each response collection source vector to an observed immutable native Iceberg metadata location and snapshot ID",
+    "minimum_visibility": "each returned collection snapshot must include at least every completed receipt observed immediately before that question began",
+    "relationships": "every selected edge must be system_inferred, carry the frozen policy digest, and lie in the independently labeled relationship topology",
+    "replay": "both quiescent recovery answers' returned logical queries must replay to the exact original result; loaded answers are graded from their immutable response snapshots because a later replacement intentionally makes an older generation non-current"
+  },
+  "fixed_stop_bounds": {
+    "offer_schedule_lag_ms": 250,
+    "admission_request_timeout_seconds": 2,
+    "pending_receipts": 32,
+    "oldest_pending_publication_ms": 10000,
+    "oldest_pending_schema_work_ms": 10000,
+    "post_load_drain_seconds": 20,
+    "whole_test_seconds": 150,
+    "oracle_seconds": 45
+  },
+  "pass": [
+    "all 45 scheduled replacements are admitted",
+    "all eight loaded questions overlap at least one admitted replacement and return HTTP 200 answered",
+    "all eight loaded answers and both recovery answers match the independent membership, exact aggregate, original-byte, revision, source-vector, and inferred-edge oracles; both recovery answers also pass exact returned-query replay",
+    "no fixed backlog or deadline bound is exceeded"
+  ],
+  "progression": [
+    "Run the 100-collection security rung once on the declared capacity profile.",
+    "Diagnose first failure without retrying or changing this protocol.",
+    "After a pass, repeat commerce and research unchanged.",
+    "After all three 100-collection domains pass, repeat at 1000 collections on the same declared profile.",
+    "Do not claim physical 50-TB throughput from this small-byte correctness and availability gate."
+  ],
+  "data_transfer": "The live arm sends synthetic derived schema, descriptions absent, relationship evidence, questions, and structured proposals to the configured hosted model; it does not send credentials or raw stored records. Run only with explicit authorization."
+}

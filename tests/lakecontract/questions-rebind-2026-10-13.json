@@ -1,0 +1,75 @@
+{
+  "gate": "P3.S3 compact explicit-scope questions during sustained compatible writes",
+  "result": "pass",
+  "implementation": "Provider-neutral referenced-field compatibility checks and deterministic current-generation rebinding. At most three publication-race checks. One fresh proposal for verified structural incompatibility, never for ordinary data changes. Existing executor source/coverage/receipt and meaning/revocation checks retained. No storage-engine, model, prompt or deadline change.",
+  "baseline": "questions-sustained-2026-10-13.json: 0/6 hot answers",
+  "protocol": "questions-sustained-protocol-2026-10-13.json; workload, memberships and success criteria unchanged",
+  "oracle_correction": {
+    "retained_failed_preflight": "questions-growth-scripted-sustained-rebind-preflight-2026-10-13.log",
+    "issue": "Empty exact sum oracle incorrectly expected decimal zero; existing documented API contract and both query compilers return null for zero matched parents. This became reachable when hot answers stopped being rejected before execution.",
+    "change": "holdoutOracle emits a sum only when there is at least one expected parent. No executor change. TestQuestionsHoldoutEmptySumContract requires null for empty and decimal zero for a matched numeric zero, rejecting both opposite encodings. Nonempty missing/rounded/wrong sums remain rejected.",
+    "corrected_oracle_sha256": "70b88b4dbcf5b67d1abcc24b41a5c26341cba5deff0166ed58be6e32bdeec3ef"
+  },
+  "scripted": {
+    "log": "questions-growth-scripted-sustained-rebind-preflight2-2026-10-13.log",
+    "hot_exact": 6,
+    "cold_exact": 6,
+    "recovery_exact_and_replay": 3,
+    "writes": 20,
+    "load_ms": 20313,
+    "conflicts": 0
+  },
+  "live": {
+    "log": "questions-growth-live-sustained-rebind-first-2026-10-13.log",
+    "model": "gpt-5.4-2026-03-05",
+    "reasoning": "medium",
+    "max_output_tokens": 4096,
+    "provider_deadline_seconds": 28,
+    "api_deadline_seconds": 30,
+    "hot_exact": 6,
+    "cold_exact": 6,
+    "recovery_exact_and_replay": 3,
+    "wrong_accepted": 0,
+    "conflicts": 0,
+    "unexpected_refusals": 0,
+    "writes": 56,
+    "load_ms": 56647,
+    "write_ready_ms": {"min": 163, "median": 244, "max": 365},
+    "hot_latency_ms": {"min": 4263, "median": 7691, "max": 10376},
+    "cold_latency_ms": {"min": 6336, "median": 8413.5, "max": 11301},
+    "provider_calls": 15,
+    "input_tokens": 85405,
+    "output_tokens": 7117,
+    "whole_test_seconds": 80.79
+  },
+  "cache": {
+    "scope": "Per Server, tenant/collection/generation/full field-search key",
+    "max_entries": 128,
+    "max_encoded_bytes": 8388608,
+    "ttl_seconds": 60,
+    "policy": "LRU, private-copy decode, no examples or error entries. Successful empty pages are generation-bound. No cached freshness, grants, meaning, relationship authority or answers.",
+    "component_check": "20 same-generation page requests cause one catalog Fields read; tests cover tenant/filter/generation isolation, mutation isolation, byte/entry eviction, expiry, parallel warm hits, cancellation and fresh-header rejection.",
+    "limitations": "No production cache hit-rate/DB-load claim. Generation churn misses. Exact-ID lookups uncached; concurrent cold misses not coalesced. Cache is not a structural-version catalog."
+  },
+  "controlled_overlap": {
+    "log": "questions-growth-scripted-compatible-overlap-2026-10-13.log",
+    "mode": "scripted reference provider with model-return barrier",
+    "exact_answers_and_replays": 8,
+    "model_calls_per_question": 1,
+    "cases": "insert/replace/delete each during model return plus fresh follow-up; unrelated write; API/worker restart",
+    "whole_test_seconds": 2.79
+  },
+  "regressions": {
+    "root": "go test -race and go vet pass for internal/collectionapi, internal/queryspec, internal/schemacatalog and internal/modelwire. Final additional compatibility/cache tests pass with race checks.",
+    "bucket": [
+      "TestLakeCollectionHTTPWorkflow: pass (6.32s), raw fidelity, receipt/source fencing, exact numbers, arrays, cardinality, scoped examples, tenant isolation, restart/delete",
+      "TestLakeDeclaredRelationships: pass (3.49s), compound/scalar mappings, drift, stale approval and in-flight revocation",
+      "TestLakeJoinTree: pass (7.39s), raw and projected four-collection joins, grouped exact sums, source vectors and revocation",
+      "TestLakeQuestionWideFields: pass (4.57s), scripted normal navigation and discovery handoff, not concurrent-write availability",
+      "TestLakeQuestions: pass (4.10s), scripted cross-domain questions, compatible-write answer/replay and explicit stale direct-query rejection"
+    ],
+    "updated_obsolete_assertion": "The first combined regression invocation failed only the old TestLakeQuestions mutation assertion (expected 409; received exact current count=6 with attempts=1). Updated to assert current-generation exactness and one inference, plus an explicit 409 for replay of the prior direct query. Targeted rerun passes; no production change made in response.",
+    "not_rerun": "Full root legacy suite; previously retained internal/records timeout and overlapping startup-DDL/query-pin contention remain separate issues. Integration processes ran sequentially."
+  },
+  "scope_limits": "Six collections and 22 initial records; two readers and one writer. Explicit small schemas, supplied approved mappings. Wide/discovery navigation still fences generations. Current complete profile must match execution cut; no arbitrary-ingest-rate or added-resource qualification. Direct query requests remain strict."
+}

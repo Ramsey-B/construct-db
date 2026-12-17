@@ -1,0 +1,92 @@
+{
+  "date": "2026-11-18",
+  "gate": "U14 context compaction",
+  "status": "passed",
+  "scope": "UI queue only; no core roadmap, query authority, storage contract or execution-profile changes",
+  "implementation": {
+    "state": "Existing ui.thread_state, deterministic incremental folds with atomic checkpoints",
+    "bindings": "Exact widget definitions, queries, snapshots and results stay in durable transcript JSON; compact state uses thread-scoped binding references, resolved by the host",
+    "approvals": "Live pending-card metadata in context; original CAS request remains server-side. Repeated approve/revoke/delete proposals reuse the existing card",
+    "forks": "State and transcript copied atomically, checkpoint remapped to copied message IDs; approval authority is not transferred",
+    "metering": "source=compaction, model=host, zero tokens and provider_called=false; optional LLM rewriting is not enabled",
+    "ui": "Expandable Earlier context condensed notice; full transcript remains scrollable"
+  },
+  "frozen_bounds": {
+    "fold_batch_messages": 64,
+    "fold_deadline_seconds": 2,
+    "recent_tail_messages": 8,
+    "tail_message_excerpt_bytes": 1024,
+    "intent_excerpts": 8,
+    "intent_excerpt_bytes": 768,
+    "selected_and_artifact_references": 32,
+    "stored_widget_references": 128,
+    "prompt_widget_references": 16,
+    "prompt_pending_confirmations": 32,
+    "serialized_history_budget_bytes": 24576
+  },
+  "qualification": [
+    {
+      "name": "Host component regression",
+      "command": "GOCACHE=/tmp/json-storage-go-cache go test ./internal/uihost ./cmd/ui-chat-fixture",
+      "result": "passed",
+      "covers": "Bounded history, exact-reference selection, missing-target refusal, existing host behavior and updated scripted-provider context"
+    },
+    {
+      "name": "Scripted model plus real PostgreSQL",
+      "test": "TestChatCompactionPostgresLongThreadPinApprovalForkAndCancellation",
+      "result": "passed",
+      "historical_turns": 97,
+      "retained_messages_before_pin": 194,
+      "folded_messages_before_pin": 186,
+      "prompt_history_bytes": 10992,
+      "compaction_events": 95,
+      "compaction_provider_calls": 0,
+      "covers": ["old line chart pinned with unchanged encoding and query", "stale approval returns HTTP 409 with original expected revision 7", "owner and tenant isolation", "fork references resolve independently and do not carry pending approvals", "canceled fold leaves prior state and checkpoint unchanged", "fold timeout preserves usable previous state and eight-message tail", "fabricated widget ID refused", "old tool result payloads absent from prompt", "ordinary null tool traces supported"]
+    },
+    {
+      "name": "Separate configured-model check",
+      "command": "UI_COMPACTION_REAL_MODEL=1 UI_DASHBOARD_TEST_DSN=<existing local DSN> ui-compaction.test -test.run TestChatCompactionPostgresLongThreadPinApprovalForkAndCancellation -test.v",
+      "result": "passed after explicit target-format correction",
+      "request": "Pin that line chart",
+      "historical_turns": 97,
+      "duration_seconds": 6.4,
+      "boundary": "Real UI model resolved a saved exact line-chart reference, with real PostgreSQL persistence. Chart source and stale-CAS upstream are controlled fixtures, not a new lake-query or broad model-accuracy qualification"
+    },
+    {
+      "name": "Frontend components",
+      "commands": ["npm run lint", "npm test", "npm run build"],
+      "result": "passed; 43 Vitest tests, zero lint warnings, production build",
+      "known_build_note": "Existing Vite chunk-size advisory remains"
+    },
+    {
+      "name": "Mocked browser checks",
+      "files": ["ui/e2e/chat-compaction.spec.ts", "ui/e2e/chat-history.spec.ts"],
+      "result": "4 applicable desktop/mobile flows passed",
+      "covers": "194-message transcript still scrolls from first to last after compaction notice and reload; existing concurrent-chat history and isolated drafts remain working"
+    },
+    {
+      "name": "Deployed browser persistence",
+      "command": "UI_COMPACTION_LIVE=1 UI_LIVE_BASE_URL=http://127.0.0.1:8092 npx playwright test e2e/chat-compaction.spec.ts --project=desktop --grep 'live context'",
+      "result": "passed",
+      "covers": "12 host-only turns, 24 retained messages, 16 folded messages, context notice and full transcript survive reload; temporary chat deleted",
+      "visual_review": "Reviewed the deployed chat notice and explanation beside the retained transcript"
+    }
+  ],
+  "retained_failures": [
+    "Initial PostgreSQL test compared an empty optional map with an omitted map using Go DeepEqual; JSON-equivalent definitions were unchanged. The oracle now compares serialized components and exact query bindings.",
+    "First configured-model request chose pin_widget but omitted a required target. Host refused without pinning. Instructions now explicitly place saved widget IDs in dashboard.widget_id; host also accepts an explicit artifact_id and fills only an omitted destination from the open dashboard. The same request then passed.",
+    "Docker Desktop was initially unresponsive and local dependencies were stopped. Desktop was restarted and existing PostgreSQL/MinIO/catalog containers restored without deleting volumes. The separate Colima core-test engine was not changed."
+  ],
+  "deployment": {
+    "ui_image": "sha256:ff594e4eccb0374f0b805c066c50d8349d06eb4e2bbd36f9fc05e028cf7d1bf2",
+    "url": "http://127.0.0.1:8092",
+    "services": "UI, collections, PostgreSQL, MinIO and catalog healthy",
+    "migration": "No new schema migration; existing thread_state table reused"
+  },
+  "limits": [
+    "History is bounded independently of fresh screen, skills, memory and upload budgets.",
+    "Old widget references outside the bounded index are explicitly omitted; users can select the original card. Original bindings and transcript messages are not deleted.",
+    "Large legacy histories fold incrementally; a delayed fold retains previous state and a shorter raw tail, with an explicit delayed flag.",
+    "Intent excerpts are quoted and may be truncated; this is not semantic long-term memory or an LLM summary."
+  ]
+}

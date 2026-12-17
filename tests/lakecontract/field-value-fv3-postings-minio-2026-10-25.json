@@ -1,0 +1,89 @@
+{
+  "version": "field-value-fv3-posting-evidence-v1",
+  "date": "2026-10-25",
+  "gate": "FV3 bucket-backed value-posting nomination and relationship workflow",
+  "status": "correctness_pass_capacity_requalification_open",
+  "environment": "Docker Compose PostgreSQL + Lakekeeper + MinIO, DuckDB 1.5.5, Iceberg v2",
+  "implementation": {
+    "occurrences": "shared scope-sharded Iceberg tables partitioned by field ID hash",
+    "postings": "paired Iceberg sidecars partitioned by tenant-keyed value digest hash",
+    "posting_rows": "one typed digest membership per record/field/value with duplicate occurrence count",
+    "eligible_types": ["string", "exact_signed_int64"],
+    "excluded_by_construction": ["boolean", "null", "decimal", "wide_integer", "known_placeholder"],
+    "excluded_after_schema_hydration": ["date", "date_time", "mixed_or_unsupported_type"],
+    "large_domain_behavior": "deterministic lowest tenant-keyed HMAC digest sample; exact observed cardinality and sampled status returned; candidate remains unprivileged",
+    "authority": "current source-bound schemas are rehydrated and every pair receives full-population exact validation before policy can make it executable",
+    "raw_values_in_postings": false,
+    "llm_calls": 0
+  },
+  "tests": {
+    "TestLakeFieldValueFV2Writer": {
+      "result": "pass",
+      "current_occurrence_rows": 1,
+      "current_posting_rows": 1,
+      "replacement_and_delete_exact": true,
+      "stale_posting_membership_retained": false
+    },
+    "TestLakeFieldValueFV3Reader": {
+      "result": "pass",
+      "statistics_exact": true,
+      "probe_exact": true,
+      "pair_exact": true,
+      "signed_int64_pair_exact": true,
+      "known_noise_exact": true,
+      "differently_named_posting_nomination_exact": true,
+      "common_value_group_truncated": true,
+      "large_domain_sampling_explicit": true,
+      "incomplete_coverage_failed_closed": true
+    },
+    "TestLakeFieldValueFV3PostingRelationshipWorkflow": {
+      "result": "pass",
+      "schema_sample_candidates_before": 0,
+      "posting_nomination_calls_last_observed": 2,
+      "posting_nomination_calls_requirement": ">=1",
+      "indexed_exact_measurement_calls": 1,
+      "matched_distinct_values": 8,
+      "target_distinct_values": 5000,
+      "differently_named_fields": true,
+      "automatic_relationship_verified": true,
+      "count_exact": true,
+      "raw_record_exact": true,
+      "executed_query_returned": true,
+      "executed_query_replay_exact": true,
+      "elapsed_seconds_last_observed": 7.04
+    },
+    "TestLakeFieldValueFV2AutonomousLifecycle": {
+      "result": "pass",
+      "protected_occurrence_cut": true,
+      "protected_posting_cut": true,
+      "released_old_occurrence_snapshot_removed": true,
+      "released_old_posting_snapshot_removed": true,
+      "current_occurrence_rows": 517,
+      "current_posting_rows": 517,
+      "posting_reclaim_generations": 2
+    }
+  },
+  "capacity_requalification": {
+    "fixture_records": 1024,
+    "occurrences_each_arm": 2048,
+    "postings_each_arm": 2048,
+    "pair_1": {
+      "one_worker_records_per_second": 390.606,
+      "two_worker_records_per_second": 416.153,
+      "scale_factor": 1.065
+    },
+    "pair_2": {
+      "one_worker_records_per_second": 402.964,
+      "two_worker_records_per_second": 594.910,
+      "scale_factor": 1.476
+    },
+    "minimum_scale_factor": 1.5,
+    "result": "fail",
+    "interpretation": "all arms were exact with zero retries, but the new dual-table layout has not yet repeated the prior occurrence-only added-resource threshold; do not cite the prior FV2 scale factor as current-layout evidence"
+  },
+  "remaining_fv3": [
+    "posting nomination batching and scan/request cost qualification across large catalogs",
+    "representative deceptive/noise relationship and question accuracy gate",
+    "current-layout added-resource capacity threshold"
+  ]
+}

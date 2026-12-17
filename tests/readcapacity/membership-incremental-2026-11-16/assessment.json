@@ -1,0 +1,77 @@
+{
+  "date": "2026-11-16",
+  "status": "candidate_implemented_growth_pair_rejected",
+  "active_gate": "ROADMAP P4.V architecture acceptance; unchanged frozen concurrent growth protocol",
+  "build_receipt": "build-receipt.txt",
+  "changes": [
+    "Collection-owned membership artifacts reuse exact unchanged bucket receipts. Changed collections alone are captured, reduced and uploaded.",
+    "Durable pending S3-only native requests recover lost commit replies and lease changes independently of local scratch. Working ownership metadata is distinct from query authority.",
+    "Expected-snapshot native file replacement preserves the single Iceberg table contract, old read snapshots, exact full-source publication checks, and rejects stale/changed replay.",
+    "Native I/O guard prohibits opening unselected old Parquet payloads. Superseded membership whole-table publisher removed; shared count-summary replacement remains.",
+    "Failed cleanup HEAD responses no longer dereference nil; null-version physical deletion safeguards remain unchanged."
+  ],
+  "fixture_repair": {
+    "objects": 19,
+    "method": "Conditional self-copy of current unversioned legacy local fixture objects; streamed SHA-256 before/after equals; no queue resets or payload changes. Both fenced shards resumed through normal workers.",
+    "evidence": [
+      "legacy-fixture-version-migration.json",
+      "legacy-fixture-version-migration-second.json"
+    ],
+    "remaining_latest_unversioned_objects": 0,
+    "unused_build_images_removed": true,
+    "volumes_deleted": false
+  },
+  "validation": {
+    "root_go_suite": "passed",
+    "ownership_postgresql_race": "passed",
+    "native_transaction_and_version_race": "passed",
+    "real_bucket_replacement_deletion_replay_and_old_snapshots": "passed; with native I/O guard refusing unchanged payload opens",
+    "retained_ownership_comparison": "owners files changed; groups/items receipts exactly reused"
+  },
+  "diagnostics": {
+    "timing_before_fixture_repair": "failed at 90s; nil-HEAD crash and null-version fixture fence retained in logs",
+    "bootstrap": {
+      "raw_visible_ms": 2352,
+      "caught_up_ms": 43469,
+      "note": "Legacy mixed-owner projection rebuilt once; one build conflicts with concurrent source advance."
+    },
+    "incremental": {
+      "raw_visible_ms": 717,
+      "field_ready_ms": 10996,
+      "membership_ready_ms": 17655,
+      "caught_up_ms": 21253
+    },
+    "prior_diagnostic_caught_up_ms": 43071,
+    "limits": "Retained-fixture diagnostics, no concurrent query load; not acceptance arms."
+  },
+  "limitations": [
+    "Changed collections are still reduced in full. This is collection-level reuse, not bounded record/unit incremental reduction for a TB-scale collection.",
+    "Native replacement still processes file metadata; no claim of metadata cost independent of file count.",
+    "Ownership state and pending intents retain explicit metadata/frame budgets; wide-catalog chunked publication is not qualified by these small fixtures.",
+    "Scripted exact queries are distinct from real-model reasoning accuracy."
+  ],
+  "growth": {
+    "small": "../growth-small-ownedmembership-2026-11-16.json",
+    "large": "../growth-large-ownedmembership-2026-11-16.json",
+    "pair": "../growth-pair-ownedmembership-2026-11-16.json",
+    "status": "Both arms failed setup readiness; all records admitted; neither reached query measurement.",
+    "small_result": {
+      "SeedRecords": 296,
+      "SeedAdmitted": 296,
+      "SetupSeconds": 65.423159541,
+      "SetupError": "setup derivation did not drain: {AtMS:65327 Schema:0 Fields:1 Typed:1 Counts:1 Membership:0 Error:}",
+      "Pass": false,
+      "accounting_valid": true
+    },
+    "large_result": {
+      "SeedRecords": 4736,
+      "SeedAdmitted": 4736,
+      "SetupSeconds": 599.930248958,
+      "SetupError": "setup derivation did not drain: {AtMS:599853 Schema:0 Fields:2 Typed:0 Counts:0 Membership:0 Error:}",
+      "Pass": false,
+      "accounting_valid": true
+    }
+  },
+  "aws_or_model_resources_used": false,
+  "next_observed_defect": "Completed final field-index page was not checkpointed until coverage publication succeeded. A publication fence/notifier failure could therefore repeat the applied page. A targeted PostgreSQL fault regression and durable final-page checkpoint correction are in progress; no unchanged candidate rerun."
+}

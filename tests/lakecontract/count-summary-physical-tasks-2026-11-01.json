@@ -1,0 +1,66 @@
+{
+  "gate": "P4.V physical task and exact membership reduction components",
+  "status": "local_components_pass_host_integration_open",
+  "scope": "Local Parquet and DuckDB. No AWS resources or paid model calls were used.",
+  "implementation": {
+    "task_contract": "internal/lakerecords/count_summary_tasks.go",
+    "physical_reader": "internal/lakerecords/count_summary_task_parquet.go",
+    "membership_kernel": "internal/lakerecords/count_summary_reduction.go",
+    "production_integration": "The existing collection reducer uses the shared membership SQL algebra. The physical-task worker path is not enabled or wired into the service."
+  },
+  "checks": [
+    {
+      "test": "TestCountSummaryPhysicalTasksBoundedAndRestartable",
+      "row_groups": 10001,
+      "rows": 1000100,
+      "planned_tasks": 3334,
+      "page_sizes": [1, 2, 17, 128],
+      "result": "Identical tasks and final inventory root for every page size; constant-size cursor and bounded descriptor pages. Metadata-only synthetic inventory, not a payload benchmark."
+    },
+    {
+      "test": "TestCountSummaryPhysicalParquetReadsAssignedGroupsOnly",
+      "physical_files": 1,
+      "physical_tasks": 64,
+      "rows": 1024,
+      "interior_task_rows": 16,
+      "planning_bytes_read_after_footer_loaded": 0,
+      "local_reader_counts": [1, 2, 4],
+      "result": "Interior task reads less than one quarter of file bytes; every physical row is read exactly once across all tasks at each reader count. Coverage check, not a throughput or multi-host claim."
+    },
+    {
+      "test": "TestCountSummaryMembershipTreeExactAcrossPhysicalTasks",
+      "input_tasks": 8,
+      "input_occurrence_rows": 296,
+      "merge_fan_in": 2,
+      "merge_levels": 3,
+      "engine_memory_mib": 128,
+      "engine_spill_mib": 256,
+      "result": "Full membership multiset and occurrence sums match an independent Go oracle across repeated parents/values, multiple collections/fields, string/integer types and a common value."
+    },
+    {
+      "tests": [
+        "TestCountSummaryPhysicalTaskBoundsAndIdentity",
+        "TestCountSummaryPhysicalTaskEmptyAndBadCursor",
+        "TestCountSummaryMembershipMergeFences",
+        "TestCountSummaryMembershipEmptyIntervalsAndOverflow"
+      ],
+      "result": "Wrong identities, malformed ranges, oversize work, overlap/replay, gaps, corruption, cancellation and arithmetic overflow reject. Empty completed intervals preserve coverage; conflicting noise extrema survive merges."
+    }
+  ],
+  "validation": {
+    "root_suite": "go test ./... -count=1 -timeout=8m: PASS with local loopback permissions; initial sandbox run could not bind httptest ports",
+    "focused_suite": "go test ./internal/lakerecords -run 'TestCountSummary|TestBuildCountSummary' -count=1 -timeout=3m: PASS",
+    "race": "go test -race ./internal/lakerecords -run 'TestCountSummary(Physical|Membership)' -count=1 -timeout=3m: PASS",
+    "vet": "go vet ./internal/lakerecords ./internal/collectionhost: PASS",
+    "docs": "node scripts/check-doc-links.mjs: 0 broken paths"
+  },
+  "required_before_service_enablement": [
+    "Authoritative paged Iceberg file/delete inventory and durable source protection",
+    "Apply applicable deletes before accepting physical reader output as logical evidence",
+    "Durable task claims, atomic cursor/task commits, winning-attempt fences and bucket handoff",
+    "Actual allocation, scratch/output budgets and oversized row-group streaming/repacking",
+    "Adaptive full-key partitioning and distributed value/parent tree reductions",
+    "Bounded verified manifest publication without coordinator-wide data scans or re-upload",
+    "Failure/retry qualification and fixed-budget multi-host 1/2/4-worker throughput gates"
+  ]
+}

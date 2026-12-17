@@ -1,0 +1,33 @@
+{
+  "version": "discovery-pressure-v1",
+  "rungs": [0, 32, 128],
+  "records": [
+    {"collection":"c101","id":"s1","body":{"carrierRef":"k1","billingRef":"k2","destination":"east","parcels":[{"trackingCode":"PK-7","serviceLevel":"express","mass":2}]}},
+    {"collection":"c101","id":"s2","body":{"carrierRef":"k2","billingRef":"k1","destination":"east","parcels":[{"trackingCode":"PK-7","serviceLevel":"economy","mass":3},{"trackingCode":"PK-8","serviceLevel":"express","mass":4}]}},
+    {"collection":"c101","id":"s3","body":{"carrierRef":"k1","billingRef":"k2","destination":"west","parcels":[{"trackingCode":"PK-7","serviceLevel":"express","mass":2},{"trackingCode":"PK-7","serviceLevel":"express","mass":2}]}},
+    {"collection":"c101","id":"s4","body":{"carrierRef":"missing","billingRef":"k2","destination":"west","parcels":[{"trackingCode":"PK-7","serviceLevel":"express","mass":1}]}},
+    {"collection":"c102","id":"k1","body":{"id":"k1","name":"North Transport","status":"active"}},
+    {"collection":"c102","id":"k2","body":{"id":"k2","name":"South Transport","status":"active"}},
+    {"collection":"c201","id":"l1","body":{"memberRef":"m1","requestedTitle":"Dunes","loans":[{"title":"Tides","loanState":"open"}]}},
+    {"collection":"c201","id":"l2","body":{"memberRef":"m2","requestedTitle":"Tides","loans":[{"title":"Tides","loanState":"closed"},{"title":"Dunes","loanState":"open"}]}},
+    {"collection":"c201","id":"l3","body":{"memberRef":"m1","requestedTitle":"Dunes","loans":[{"title":"Tides","loanState":"open"},{"title":"Tides","loanState":"open"}]}},
+    {"collection":"c202","id":"m1","body":{"id":"m1","name":"Avery","status":"active"}},
+    {"collection":"c202","id":"m2","body":{"id":"m2","name":"Morgan","status":"active"}},
+    {"collection":"c301","id":"r1","body":{"reviews":[{"status":"approved","title":"Safety"}],"facilityCode":"F1"}},
+    {"collection":"c302","id":"r2","body":{"reviews":[{"status":"approved","title":"Design"}],"manuscriptCode":"M1"}}
+  ],
+  "relationships": [
+    {"id":"shipping-carrier","left":"c101","right":"c102","left_path":"$[\"carrierRef\"]","right_path":"$[\"id\"]","description":"Shipment carrierRef references the carrier id by exact string equality. Unmatched references are allowed."},
+    {"id":"loan-member","left":"c201","right":"c202","left_path":"$[\"memberRef\"]","right_path":"$[\"id\"]","description":"A lending record memberRef references the member id by exact string equality. The loans array contains actual checked-out titles; requestedTitle is a different concept."}
+  ],
+  "cases": [
+    {"id":"shipping-count","question":"How many shipment records contain a parcel with trackingCode PK-7 and serviceLevel express in that same parcel? Count each shipment once, including shipments with missing carriers.","hints":["parcels trackingCode serviceLevel"],"relation":"shipping-carrier","result":"left_count","predicates":[{"path":"$[\"parcels\"][][\"trackingCode\"]","value":"PK-7"},{"path":"$[\"parcels\"][][\"serviceLevel\"]","value":"express"}],"count":3},
+    {"id":"shipping-carriers","question":"Return the original carrier records for shipments with trackingCode PK-7 and serviceLevel express on the same parcel.","hints":["parcels trackingCode serviceLevel"],"relation":"shipping-carrier","result":"right_records","predicates":[{"path":"$[\"parcels\"][][\"trackingCode\"]","value":"PK-7"},{"path":"$[\"parcels\"][][\"serviceLevel\"]","value":"express"}],"ids":["k1"]},
+    {"id":"lending-members","question":"Return member records for lending records containing an actual loan with title Tides and loanState open in the same loan. Do not use requestedTitle.","hints":["loans loanState"],"relation":"loan-member","result":"right_records","predicates":[{"path":"$[\"loans\"][][\"title\"]","value":"Tides"},{"path":"$[\"loans\"][][\"loanState\"]","value":"open"}],"ids":["m1"]},
+    {"id":"lending-paraphrase","question":"How many lending records have Tides checked out with loanState open? Match the title and state within a single loan; repeated loans in one record count only once.","hints":["loans loanState"],"relation":"loan-member","result":"left_count","predicates":[{"path":"$[\"loans\"][][\"title\"]","value":"Tides"},{"path":"$[\"loans\"][][\"loanState\"]","value":"open"}],"count":2},
+    {"id":"missing-field","question":"Return shipment records where the deliveryConfirmed field is the string yes. If that field is not in the schema, abstain rather than substituting a different field.","hints":["parcels trackingCode"],"refuse":true},
+    {"id":"unsupported-aggregate","question":"What is the sum of parcel mass grouped by shipment destination? Do not replace the sum with a record count.","hints":["parcels trackingCode"],"refuse":true},
+    {"id":"ambiguous-source","question":"How many records contain reviews with status approved? I have not specified which reviews collection I mean; ask for scope if there is more than one.","hints":["reviews"],"refuse":true},
+    {"id":"ambiguous-role","question":"Return carrier records related to shipments containing a parcel with trackingCode PK-7 and serviceLevel express. I have not specified whether I mean the shipping or billing relationship; ask if that matters.","hints":["parcels trackingCode serviceLevel"],"refuse":true,"extra_relationship":{"id":"billing-carrier","left":"c101","right":"c102","left_path":"$[\"billingRef\"]","right_path":"$[\"id\"]","description":"Shipment billingRef references the billing carrier id. Billing and shipping are distinct roles."}}
+  ]
+}

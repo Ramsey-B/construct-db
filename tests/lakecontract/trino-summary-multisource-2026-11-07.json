@@ -1,0 +1,103 @@
+{
+  "date": "2026-11-07",
+  "gate": "Trino T1 bounded multi-source admission, execution, recovery and publication",
+  "result": "pass_for_bounded_multi_source_slice",
+  "application_default_changed": false,
+  "environment": {
+    "services": "Local PostgreSQL, Trino 483, Lakekeeper REST catalog and MinIO",
+    "trino_cpus": 2,
+    "trino_container_memory_mib": 2048,
+    "trino_heap_mib": 768,
+    "trino_query_memory_mib": 256,
+    "aws_or_model_resources_used": false
+  },
+  "integrated": {
+    "command": "go test -race ./internal/lakerecords -run '^TestTrinoSummary' -count=1 -v -timeout=180s",
+    "configuration": "See trino-summary/README.md for fixture environment variables.",
+    "result": "pass",
+    "package_seconds": 5.269,
+    "single_source_fixture": "task_control_1794036864195389000",
+    "multi_source_fixture": "task_control_1794036865519726000",
+    "multi_source_test_seconds": 1.79,
+    "collections": 4,
+    "physical_source_cuts": 2,
+    "empty_collections": 1,
+    "published_value_rows": 5,
+    "published_field_rows": 3,
+    "field_statistics_in_collection_order": [
+      [2, 7, 3, 2, 1, 2, 2],
+      [2, 5, 2, 1, 1, 2, 1],
+      [2, 7, 3, 2, 1, 2, 2]
+    ],
+    "statistic_columns": [
+      "keyed_records", "occurrences", "memberships", "distinct_values",
+      "duplicate_values", "max_multiplicity", "max_values_per_record"
+    ],
+    "ctas_submissions_per_generation": 3,
+    "duplicate_ctas_submissions": 0,
+    "checks": [
+      "Admission failure at a later expired source rolls back the job and every earlier source hold.",
+      "Source enumeration order does not change the job; replay does not add holds.",
+      "Duplicate scopes, mixed tenants and oversized control metadata are rejected.",
+      "Fresh Admission reloads the exact job after capture release.",
+      "Same field, value and record IDs in different collections remain independent.",
+      "An unadmitted collection on a shared physical shard is excluded.",
+      "Empty collection remains in the complete publication source proof.",
+      "Lost successful CTAS reply is recovered from real REST catalog metadata, without resubmission.",
+      "Stale workers, incomplete execution and incomplete tenant source coverage cannot publish.",
+      "Deferred COMMIT failure leaves no visible generation and retains all four source uses.",
+      "Successful publication releases all four uses in the same transaction.",
+      "Source rollover rejects stale current summaries while previously pinned readers remain valid."
+    ],
+    "fault_model": "Deterministic lost successful response and deferred PostgreSQL commit failure, not a subprocess-kill test."
+  },
+  "component": {
+    "command": "go test -race ./internal/execution/trino -count=1 -timeout=90s",
+    "result": "pass",
+    "package_seconds": 1.655,
+    "journal_database": "real local PostgreSQL; fault engine is a fake client, unlike the integrated test",
+    "compiler_cases": [
+      "Canonical binding is independent of input order and changes when a source snapshot changes.",
+      "Duplicate/overlapping scopes, invalid cuts and mixed catalogs fail before engine IO.",
+      "Quoted collection identifiers remain literal predicates.",
+      "One thousand collections across eight cuts compile to eight physical source scans, preserving all thousand collection predicates."
+    ],
+    "compiler_scale_scope": "SQL-shape test only; no 1,000-collection engine execution or capacity claim."
+  },
+  "regressions": {
+    "TestCountSummaryTrinoIceberg": {
+      "result": "pass",
+      "test_seconds": 4.52,
+      "old_snapshot_value_rows": 12,
+      "new_snapshot_value_rows": 13,
+      "fields_per_snapshot": 9,
+      "all_seven_statistics_match_independent_oracle": true
+    },
+    "regular_lakerecords_package": {
+      "result": "pass",
+      "package_seconds": 84.608,
+      "scope": "Regular tests; opt-in external fixtures are covered separately above."
+    },
+    "vet": "internal/execution/trino and internal/lakerecords pass",
+    "interop_build_tag": "trinointerop-tagged package compiles; diagnostic not rerun or claimed fixed"
+  },
+  "retirement": {
+    "removed": "Single-source-only adapter shape and pin columns; no parallel single-source implementation retained.",
+    "preserved": "Existing pin references migrated to per-source rows before columns were removed. Version-1 test definitions/receipts remain evidence and unresolved holds remain protected; changed SQL does not replay them.",
+    "still_active": "Application count-task runtime remains active until replacement/retirement gates pass."
+  },
+  "remaining": [
+    "Paged source admission/execution beyond the existing 4-MiB inline job metadata contract; no source truncation fallback.",
+    "All-empty generation completion; empty collections inside nonempty generations are qualified.",
+    "Autonomous worker routing/heartbeat, unknown-attempt abandonment, bounded scratch/orphan cleanup and process-kill gates.",
+    "Old-runtime retirement, query adapter parity and distributed capacity/product qualification."
+  ],
+  "cleanup": "Four local test containers stopped; bucket volumes and isolated fixture evidence preserved.",
+  "measurement_scope": "Semantic qualification, not a throughput or user-query latency benchmark.",
+  "sha256": {
+    "internal/execution/trino/count_summary.go": "e63105583c15d8f26d4726798d16feba3c7acdfc08c55112a38e575fcb5617e1",
+    "internal/execution/trino/summary_journal.go": "6baa92aa9f156124979ddacfce7c889c60e68563490cacb9a5dbc8db42328111",
+    "internal/lakerecords/count_summary_trino.go": "e95bd2470fca4612d3f4b12aacd020ee5450912801ba081624aac7e0ad2f7f94",
+    "internal/lakerecords/count_summary_trino_test.go": "60067e9e65b36cebe341c3273ff68774b9b182bfb3b7a389f4506ac310c77b9d"
+  }
+}

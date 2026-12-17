@@ -1,0 +1,108 @@
+{
+  "date": "2026-11-15",
+  "gate": "P4.V architecture acceptance: selective-result correctness dependency",
+  "decision": "incremental completeness defect reproduced and fixed; architecture acceptance remains rejected pending repair and a new frozen growth pair",
+  "observed_cause": {
+    "original_tenant": "growth_small_visibility_20261115",
+    "original_raw_records": 256,
+    "historical_posting_snapshot": 5511445160109360932,
+    "historical_posting_records_per_field": [
+      192,
+      192,
+      192,
+      192
+    ],
+    "label_digest_counts": [
+      48,
+      48,
+      48,
+      48
+    ],
+    "mechanism": "claimFieldValueWork read LIMIT 128 changes; finish deleted every queued change through the claimed generation and published the full raw-source count. Pending changes beyond the first page were silently dropped.",
+    "physical_replay_limit": "Original raw/typed query session was cleaned before diagnosis. Historical index data independently shows the missing 64 records and 48 matches for each label; the control regression reproduces the premature publication deterministically."
+  },
+  "fix": [
+    "Persist one 128-key page and a record-hash cursor per immutable source job; checkpoint until all pages finish.",
+    "Keep at most one job-needed older revision/deletion flag alongside the newest revision in each existing coalesced queue row. No new service/table or raw JSON in PostgreSQL.",
+    "Reject incremental completion until paging is exhausted; retain newer queued revisions on publication.",
+    "Advance coverage to query-fields-v2; withdraw old complete v1 claims and schedule normal bounded rebuilds. Legacy parked incremental jobs also rebuild, including empty field catalogs."
+  ],
+  "validation": {
+    "before_control": "page-regression-before.log fails: unfinished page advertised complete coverage: <nil>",
+    "after_control": "257 keys in pages 128/128/1, one captured source, restarted workers, repeated concurrent replacements and deletes, one newer key; all old revisions preserved and all 258 newer keys remain queued after completion.",
+    "control_race": "final-control-race.log PASS",
+    "full_go_suite": "final-root.log PASS",
+    "bucket": {
+      "log": "bucket-pages-final.log",
+      "pass": true,
+      "seconds": 6.36,
+      "base_records": 64,
+      "queued_changes": 192,
+      "incremental_pages": 2,
+      "indexed_records": 256,
+      "exact_selected_ids": 64,
+      "first_page_keeps_prior_coverage": true,
+      "worker_restarted_between_pages": true,
+      "limits": "1 CPU / 1 GiB test process; existing 512-MiB engine setting; no increased limits"
+    },
+    "http": {
+      "pass": false,
+      "log": "http-disk-recovered-final.log",
+      "failure": "30-second diagnostic setup drain: three field-index collections pending during legacy repair",
+      "elapsed_seconds": 84.41,
+      "query_phase_executed": false,
+      "original_unavailable_attempt": "http-final.log: first PUT HTTP 503; PostgreSQL reported No space left on device",
+      "environment_recovery": "Removed disposable build cache and two stopped diagnostic containers; binaries/source/logs retained on host, no volumes deleted; free space 1.3 GiB. Reader2 restarted after startup catalog-discovery failure, before query phase."
+    }
+  },
+  "diagnostic_runs_before_fix": {
+    "sequential": "24 exact checks",
+    "concurrent": "105 exact checks; owner/group typed artifacts absent in captured source",
+    "ready_concurrent": "100 exact checks, 5 capacity_exhausted responses; zero wrong returned answers",
+    "stable": "9 exact HTTP checks; raw, typed, indexed physical replay each returns 64; both indexed hops exercised",
+    "cold": "99 exact checks; did not reproduce intermittent backlog truncation",
+    "invalid_replay": "paths-stable-before.log reused prior container witness after copy failed; not counted as stable-cut evidence",
+    "fixture_setup_failures": [
+      "ready-before.log: existing relationship PUT lacked revision; restore now fetches approved versions",
+      "bucket-pages-after.log: missing collection/index provisioning",
+      "bucket-pages-provisioned-after.log: fixture submitted 192 records in one call above API max128; split into 128/64 without stepping index worker"
+    ]
+  },
+  "build": {
+    "source_archive_sha256": "1ab087119493e88c0e010dd8c62ee55beb0dca650ba07e56099c1e865f47c762",
+    "api_sha256": "40dafea2bc1579fe6510c21c5c17fecaef123dbd3ef0d057a3399cf49a088ef6",
+    "builder_image": "sha256:43fcc9c259c47e433837c10fc9336a5a0ef1774584d967fb7ef799bd0b69d777",
+    "source_copy": "full_inventory_and_byte_comparison_passed",
+    "build_directory": "/build/source",
+    "command": "go build -o /tmp/capacity-app ./cmd/json-collections",
+    "lake_test_sha256": "5eda16deb4ebf1a6cb2be78d41feef17b392f33143f7fc6acb93ec6d5e191bc4",
+    "maintenance_sha256": "d6d690bbb82cd5da1b205496e905eaa9546451eae0679c5f646dad20c0bd7109",
+    "maintenance_source": "unchanged_posting_pack_v2_20261115"
+  },
+  "deployment": "local capacity writer/readers use final API; maintenance unchanged",
+  "cost_scope": {
+    "aws_calls": 0,
+    "model_calls": 0,
+    "resource_increases": false
+  },
+  "next": "Allow normal repair to finish and measure both unchanged growth arms on the fixed build. Preserve the original failed pair and current readiness failure; no performance acceptance is inferred from the correctness regression.",
+  "repair_followup_2026_11_16": {
+    "observation": "read-only live PostgreSQL and container inspection",
+    "affected_tenants": [
+      "growth_small_visibility_20261115",
+      "selective_fixed_disk_20261115"
+    ],
+    "affected_collections": "all six have requested=completed, complete coverage, query-fields-v2",
+    "namespace_coverage": {
+      "complete": 267,
+      "incomplete": 26,
+      "pending_field_jobs": 26
+    },
+    "remaining_logs": [
+      "field-value derivation backpressure",
+      "posting compaction retries",
+      "reclamation evidence errors"
+    ],
+    "new_http_or_growth_test_run": false
+  }
+}

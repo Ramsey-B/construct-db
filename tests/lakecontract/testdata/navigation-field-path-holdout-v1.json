@@ -1,0 +1,111 @@
+{
+  "version": "metadata-field-path-holdout-v1",
+  "scales": [10, 100, 1000],
+  "top_k": 12,
+  "max_evidence_bytes_per_question": 65536,
+  "domains": [
+    {
+      "id": "security",
+      "collections": [
+        {"id": "endpoint_assets", "fields": ["machineKey", "assignedIdentityRef", "platformName", "complianceState"]},
+        {"id": "workforce_accounts", "fields": ["directoryObjectKey", "principalName", "accountEnabled"]},
+        {"id": "software_presence", "fields": ["endpointRef", "packages[].productName", "packages[].releaseVersion", "packages[].packageKey"]},
+        {"id": "vulnerability_catalog", "fields": ["productName", "releaseVersion", "vulnerabilities[].cveIdentifier", "vulnerabilities[].severity"]}
+      ],
+      "relations": [
+        {"id": "security-install", "left": "endpoint_assets", "right": "software_presence", "left_fields": ["machineKey"], "right_fields": ["endpointRef"]},
+        {"id": "security-owner", "left": "endpoint_assets", "right": "workforce_accounts", "left_fields": ["assignedIdentityRef"], "right_fields": ["directoryObjectKey"]},
+        {"id": "security-package-vulnerability", "left": "software_presence", "right": "vulnerability_catalog", "left_fields": ["packages[].productName", "packages[].releaseVersion"], "right_fields": ["productName", "releaseVersion"], "key_mode": "element_tuple_v1"}
+      ],
+      "questions": [
+        {
+          "text": "Which workforce accounts own endpoints where Notepad++ release 8.6.2 is present?",
+          "collections": ["software_presence", "endpoint_assets", "workforce_accounts"],
+          "fields": {"software_presence": ["endpointRef", "packages[].productName", "packages[].releaseVersion"], "endpoint_assets": ["machineKey", "assignedIdentityRef"], "workforce_accounts": ["directoryObjectKey", "principalName"]},
+          "path": {"from": "software_presence", "to": "workforce_accounts", "relations": ["security-install", "security-owner"]}
+        },
+        {
+          "text": "Return critical CVE identifiers for vulnerable installed product names and release versions.",
+          "collections": ["software_presence", "vulnerability_catalog"],
+          "fields": {"software_presence": ["packages[].productName", "packages[].releaseVersion"], "vulnerability_catalog": ["productName", "releaseVersion", "vulnerabilities[].cveIdentifier", "vulnerabilities[].severity"]},
+          "path": {"from": "software_presence", "to": "vulnerability_catalog", "relations": ["security-package-vulnerability"]}
+        },
+        {
+          "text": "Show principal names assigned to noncompliant endpoints and include each platform name.",
+          "collections": ["endpoint_assets", "workforce_accounts"],
+          "fields": {"endpoint_assets": ["assignedIdentityRef", "complianceState", "platformName"], "workforce_accounts": ["directoryObjectKey", "principalName"]},
+          "path": {"from": "endpoint_assets", "to": "workforce_accounts", "relations": ["security-owner"]}
+        }
+      ]
+    },
+    {
+      "id": "commerce",
+      "collections": [
+        {"id": "fulfillment_shipments", "fields": ["accountScope", "orderNumber", "expectedDeliveryAt", "actualDeliveryAt", "shipmentStatus"]},
+        {"id": "purchase_orders", "fields": ["accountScope", "orderNumber", "supplierRef", "lineItems[].partNumber", "lineItems[].quantity"]},
+        {"id": "supplier_directory", "fields": ["supplierKey", "legalName", "riskTier"]},
+        {"id": "part_catalog", "fields": ["partNumber", "partDescription", "hazardousMaterial"]}
+      ],
+      "relations": [
+        {"id": "commerce-shipment-order", "left": "fulfillment_shipments", "right": "purchase_orders", "left_fields": ["accountScope", "orderNumber"], "right_fields": ["accountScope", "orderNumber"]},
+        {"id": "commerce-order-supplier", "left": "purchase_orders", "right": "supplier_directory", "left_fields": ["supplierRef"], "right_fields": ["supplierKey"]},
+        {"id": "commerce-order-part", "left": "purchase_orders", "right": "part_catalog", "left_fields": ["lineItems[].partNumber"], "right_fields": ["partNumber"], "key_mode": "element_tuple_v1"}
+      ],
+      "questions": [
+        {
+          "text": "Which high-risk suppliers have purchase orders whose shipments arrived after their expected delivery time?",
+          "collections": ["fulfillment_shipments", "purchase_orders", "supplier_directory"],
+          "fields": {"fulfillment_shipments": ["accountScope", "orderNumber", "expectedDeliveryAt", "actualDeliveryAt"], "purchase_orders": ["accountScope", "orderNumber", "supplierRef"], "supplier_directory": ["supplierKey", "legalName", "riskTier"]},
+          "path": {"from": "fulfillment_shipments", "to": "supplier_directory", "relations": ["commerce-shipment-order", "commerce-order-supplier"]}
+        },
+        {
+          "text": "Find hazardous catalog parts referenced by purchase-order line items and return their quantities.",
+          "collections": ["purchase_orders", "part_catalog"],
+          "fields": {"purchase_orders": ["lineItems[].partNumber", "lineItems[].quantity"], "part_catalog": ["partNumber", "partDescription", "hazardousMaterial"]},
+          "path": {"from": "purchase_orders", "to": "part_catalog", "relations": ["commerce-order-part"]}
+        },
+        {
+          "text": "Count shipment statuses by supplier legal name within each account scope.",
+          "collections": ["fulfillment_shipments", "purchase_orders", "supplier_directory"],
+          "fields": {"fulfillment_shipments": ["accountScope", "orderNumber", "shipmentStatus"], "purchase_orders": ["accountScope", "orderNumber", "supplierRef"], "supplier_directory": ["supplierKey", "legalName"]},
+          "path": {"from": "fulfillment_shipments", "to": "supplier_directory", "relations": ["commerce-shipment-order", "commerce-order-supplier"]}
+        }
+      ]
+    },
+    {
+      "id": "research",
+      "collections": [
+        {"id": "assay_runs", "fields": ["runKey", "specimenRef", "qcOutcome", "measurements[].analyteCode", "measurements[].measurementValue"]},
+        {"id": "specimen_inventory", "fields": ["specimenKey", "custodianRef", "studyCode"]},
+        {"id": "researcher_directory", "fields": ["personKey", "displayName", "labRef"]},
+        {"id": "study_registry", "fields": ["studyCode", "principalInvestigatorRef", "studyTitle"]}
+      ],
+      "relations": [
+        {"id": "research-assay-specimen", "left": "assay_runs", "right": "specimen_inventory", "left_fields": ["specimenRef"], "right_fields": ["specimenKey"]},
+        {"id": "research-specimen-custodian", "left": "specimen_inventory", "right": "researcher_directory", "left_fields": ["custodianRef"], "right_fields": ["personKey"]},
+        {"id": "research-specimen-study", "left": "specimen_inventory", "right": "study_registry", "left_fields": ["studyCode"], "right_fields": ["studyCode"]},
+        {"id": "research-study-investigator", "left": "study_registry", "right": "researcher_directory", "left_fields": ["principalInvestigatorRef"], "right_fields": ["personKey"]}
+      ],
+      "questions": [
+        {
+          "text": "Who is the custodian of specimens used by assay runs that failed quality control?",
+          "collections": ["assay_runs", "specimen_inventory", "researcher_directory"],
+          "fields": {"assay_runs": ["specimenRef", "qcOutcome"], "specimen_inventory": ["specimenKey", "custodianRef"], "researcher_directory": ["personKey", "displayName"]},
+          "path": {"from": "assay_runs", "to": "researcher_directory", "relations": ["research-assay-specimen", "research-specimen-custodian"]}
+        },
+        {
+          "text": "Return analyte codes and measurement values from failed assay runs with the related study title.",
+          "collections": ["assay_runs", "specimen_inventory", "study_registry"],
+          "fields": {"assay_runs": ["specimenRef", "qcOutcome", "measurements[].analyteCode", "measurements[].measurementValue"], "specimen_inventory": ["specimenKey", "studyCode"], "study_registry": ["studyCode", "studyTitle"]},
+          "path": {"from": "assay_runs", "to": "study_registry", "relations": ["research-assay-specimen", "research-specimen-study"]}
+        },
+        {
+          "text": "List principal investigators and study titles for studies represented in the specimen inventory.",
+          "collections": ["specimen_inventory", "study_registry", "researcher_directory"],
+          "fields": {"specimen_inventory": ["studyCode"], "study_registry": ["studyCode", "principalInvestigatorRef", "studyTitle"], "researcher_directory": ["personKey", "displayName"]},
+          "path": {"from": "specimen_inventory", "to": "researcher_directory", "relations": ["research-specimen-study", "research-study-investigator"]}
+        }
+      ]
+    }
+  ]
+}

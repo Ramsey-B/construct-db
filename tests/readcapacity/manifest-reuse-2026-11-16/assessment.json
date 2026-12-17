@@ -1,0 +1,51 @@
+{
+  "date": "2026-11-16",
+  "status": "pair_rejected",
+  "hypothesis": "Repeated immutable manifest content scans across historical posting snapshots prolong cleanup fencing and compete with publication. Inspecting each complete manifest once per candidate/retained phase removes redundant work without changing deletion authority.",
+  "change": "Reuse the existing exact keyset-paged Avro proof. Separate completion caches for candidate and retained phases; cache is bounded to 8 MiB and overflow causes exact rescans. Unchanged 524288 total observation bound, object/frame bounds, protected snapshots, commit fence and object deletion proof. No new service or engine.",
+  "verification": [
+    "Full root Go suite passed before the final cache-size bound.",
+    "Final focused cleanup/reclamation race suite passes.",
+    "321-snapshot regression inspects three distinct manifest contents, preserving a path referenced only by the final retained snapshot.",
+    "Shared manifests are inspected separately in candidate and retained phases; truncated reads return no deletion proof."
+  ],
+  "resources": "Same growth-protocol.json, container CPU/memory/spill and deadlines. No AWS or model calls.",
+  "build_receipt": "build-receipt.txt",
+  "prior_pair": "../growth-pair-membership-2026-11-16.json",
+  "query_accuracy": "Small arm returns 1334 exact completed scripted answers. Large arm fails readiness before query phase; no large-query or live-model accuracy claim.",
+  "small_arm": {
+    "pass": false,
+    "setup_seconds": 53.424191208,
+    "setup_passed": true,
+    "exact_answers": 1338,
+    "wrong_answers": 0,
+    "exact_qps": 22.233333333333334,
+    "p95_ms": 355,
+    "max_write_visibility_ms": 12710,
+    "drained": false,
+    "failure": "Final 30-second drain deadline; last valid queue observation retained one count-summary job. Query phase passed answer, success-rate, latency and write-visibility bounds.",
+    "report": "../growth-small-manifestreuse-2026-11-16.json"
+  },
+  "large_arm": {
+    "pass": false,
+    "seed_admitted": 4736,
+    "seed_records": 4736,
+    "setup_seconds": 550.374659625,
+    "setup_error": "setup derivation did not drain: {AtMS:550318 Schema:0 Fields:1 Typed:1 Counts:1 Membership:1 Error:}",
+    "query_phase_executed": false,
+    "report": "../growth-large-manifestreuse-2026-11-16.json"
+  },
+  "pair": "../growth-pair-manifestreuse-2026-11-16.json",
+  "accounting": {
+    "small_setup_valid": true,
+    "large_setup_valid": true
+  },
+  "followup_observation": {
+    "owners_field_completion_utc": "2026-11-16T16:27:25.962481Z",
+    "large_test_end_utc": "2026-11-16T16:27:13.616885Z",
+    "field_queues": "All three current tenant field queues subsequently complete through ordinary workers; no queue edits.",
+    "publisher_trace": "publisher-large.log",
+    "old_count_job": "growth_large_transport_20261114 has a retained retiring admission and repeated failures; not cleared or marked successful."
+  },
+  "decision": "Retain exact lifecycle, selected-source and manifest reuse corrections with their tests. Architecture remains unaccepted. Do not repeat this build unchanged. Attribute the terminal field/typed/count dependency delay before another candidate or matched pair; no deadline, oracle, resource or engine change."
+}

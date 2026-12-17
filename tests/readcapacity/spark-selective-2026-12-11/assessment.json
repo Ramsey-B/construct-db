@@ -1,0 +1,170 @@
+{
+  "protocol": "../spark/selective-protocol.json",
+  "baseline": "../spark-counts-2026-12-11/assessment.json",
+  "scope": "Local MinIO and Iceberg. Private Spark probes only, no production publication, foreground API traffic or hosted model requests.",
+  "mutation_control": {
+    "decision": "PASS selective previous-count reads on the two measured shapes. All current and original value and field counts matched independent distinct aggregates after separate compaction.",
+    "wall_seconds": 206,
+    "resource_counters": {
+      "worker1": {
+        "cpu_seconds": 87.357631,
+        "oom_kills": 0,
+        "peak_including_file_cache_bytes": 1187291136,
+        "final_swap_bytes": 0
+      },
+      "spark-master": {
+        "cpu_seconds": 0.933071,
+        "oom_kills": 0,
+        "peak_including_file_cache_bytes": 177098752,
+        "final_swap_bytes": 0
+      },
+      "driver": {
+        "cpu_seconds": 53.823182,
+        "oom_kills": 0,
+        "peak_including_file_cache_bytes": 782360576,
+        "final_swap_bytes": 0
+      },
+      "bucket": {
+        "cpu_seconds": 199.108651,
+        "oom_kills": 0,
+        "peak_including_file_cache_bytes": 539688960,
+        "final_swap_bytes": 0
+      },
+      "worker2": {
+        "cpu_seconds": 85.765922,
+        "oom_kills": 0,
+        "peak_including_file_cache_bytes": 1389920256,
+        "final_swap_bytes": 0
+      }
+    },
+    "measurements": "changes/lookup.json",
+    "method": "Compare identical 100-record mutation batches at 100000 and 1000000 untouched records. The sparse batch contains 100 replacements and references a previously untouched singleton. The wide batch retains the original 99 replacements and deletion of the 32768-extra-value parent. Before and after images are supplied as complete synthetic inputs.",
+    "counters": "Range totals include prior-count Parquet data and footer requests during refresh on both executors. Node counters include all MinIO S3 GETs and sent bytes during refresh. Spark task rows include cache reads. The RangeReadable calls bypass some Spark byte counters. Use the range and node measurements for physical transfer.",
+    "cost": "The wide refresh at one million untouched records dropped from 1013956 to 97227 task rows. Elapsed increased from 4350 to 10181 ms and task CPU from 1291 to 1533 ms. The new probes run the sparse control first and timing includes JVM and catalog effects. These timings describe one sample per shape.",
+    "limits": "The test bounds driver digests to 129 per tier. Dense requests above 128 distinct probes can scan the entire affected tier. The synthetic unrelated records have one common value and many singletons. Arbitrary repeated-value populations, wide insertion batches, source binding, incremental image extraction and long overlay chains remain unqualified. Separate consolidation rewrites full value state."
+  },
+  "timed_method": "One submission per worker count. Both independent algorithms consume the same unaggregated projection of the retained Iceberg occurrence cut on executor disk. Build elapsed includes source reading, disk cache creation and three Iceberg commits. The direct distinct aggregates, signed multiset comparisons and known total checks run inside the same 600 second submission. Spark spill counters exclude cached blocks and shuffle files. Worker memory peaks include OS cache. No application publication is included.",
+  "diagnostics": [
+    {
+      "log": "double-read/1_counts.log",
+      "decision": "The first revised build took 297.742 s and the independent verifier re-read the source. The command returned 124 at 600 s. Periodic samples survived but final cgroup receipts were unavailable. The final harness caches the original projection before either calculation and collects final counters before teardown."
+    },
+    {
+      "log": "unbounded/2_changes.log",
+      "decision": "Stopped after excessive transfer on the smaller controls. Sparse and wide refresh sent 8610041 and 25572065 bytes. The command returned 143 on interruption."
+    },
+    {
+      "log": "interrupted/2_changes.log",
+      "decision": "Rejected after host clock discontinuity and loss of both Spark executor heartbeats. The coarse read window still transferred too many bytes for wide edits at the smaller size. Stopped after observing the larger sparse case. The command returned 143."
+    }
+  ],
+  "1_counts": {
+    "metrics": [
+      {
+        "phase": "build",
+        "ms": "347436",
+        "spill_bytes": "0",
+        "input_bytes": "3839769947",
+        "input_rows": "20451953",
+        "executor_cpu_ms": "171102",
+        "shuffle_bytes": "2741654880"
+      },
+      {
+        "phase": "audit",
+        "ms": "165175",
+        "spill_bytes": "223982957",
+        "input_bytes": "2364119826",
+        "input_rows": "7343578",
+        "executor_cpu_ms": "132088",
+        "shuffle_bytes": "4223431748"
+      }
+    ],
+    "wall_seconds": 521,
+    "resources": {
+      "spark-master": {
+        "cpu_seconds": 2.634643,
+        "oom_kills": 0,
+        "peak_including_file_cache_bytes": 191557632,
+        "final_swap_bytes": 0
+      },
+      "bucket": {
+        "cpu_seconds": 499.968321,
+        "oom_kills": 0,
+        "peak_including_file_cache_bytes": 539688960,
+        "final_swap_bytes": 0
+      },
+      "worker1": {
+        "cpu_seconds": 353.712325,
+        "oom_kills": 0,
+        "peak_including_file_cache_bytes": 2147926016,
+        "final_swap_bytes": 0
+      },
+      "driver": {
+        "cpu_seconds": 26.407114,
+        "oom_kills": 0,
+        "peak_including_file_cache_bytes": 568942592,
+        "final_swap_bytes": 0
+      }
+    },
+    "exact_pass": true
+  },
+  "2_counts": {
+    "metrics": [
+      {
+        "phase": "build",
+        "ms": "193117",
+        "spill_bytes": "0",
+        "input_bytes": "3862438995",
+        "input_rows": "20451951",
+        "executor_cpu_ms": "151332",
+        "shuffle_bytes": "2745395150"
+      },
+      {
+        "phase": "audit",
+        "ms": "99216",
+        "spill_bytes": "220219361",
+        "input_bytes": "2362909890",
+        "input_rows": "7343574",
+        "executor_cpu_ms": "131026",
+        "shuffle_bytes": "4227317901"
+      }
+    ],
+    "wall_seconds": 302,
+    "resources": {
+      "bucket": {
+        "cpu_seconds": 289.652968,
+        "oom_kills": 0,
+        "peak_including_file_cache_bytes": 539688960,
+        "final_swap_bytes": 0
+      },
+      "worker1": {
+        "cpu_seconds": 185.937861,
+        "oom_kills": 0,
+        "peak_including_file_cache_bytes": 2148110336,
+        "final_swap_bytes": 0
+      },
+      "driver": {
+        "cpu_seconds": 26.007918,
+        "oom_kills": 0,
+        "peak_including_file_cache_bytes": 575746048,
+        "final_swap_bytes": 0
+      },
+      "spark-master": {
+        "cpu_seconds": 1.70137,
+        "oom_kills": 0,
+        "peak_including_file_cache_bytes": 186494976,
+        "final_swap_bytes": 0
+      },
+      "worker2": {
+        "cpu_seconds": 177.18764,
+        "oom_kills": 0,
+        "peak_including_file_cache_bytes": 2150141952,
+        "final_swap_bytes": 0
+      }
+    },
+    "exact_pass": true
+  },
+  "build_speedup": 1.7991,
+  "executor_task_cpu_ratio": 0.8845,
+  "timed_decision": "PASS"
+}

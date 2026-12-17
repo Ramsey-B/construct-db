@@ -1,0 +1,37 @@
+{
+  "decision": "PASS",
+  "date_mountain": "2026-12-13",
+  "protocol": "../live-growth-protocol.json",
+  "protocol_sha256": "6a663114e02288cea9267201c052b2e3faeb5c2e57bf028c162dcd68fe4be6b9",
+  "baseline": "../live-growth-2026-12-13-planning/assessment.json",
+  "profile": "Fresh local MinIO/Iceberg warehouses, DuckDB, Go publisher, Spark preparation, test-only Gemini 2.5 Flash JSON relay. The 16x change is the HTTP corpus, 345 to 5520 records. Each independent large reader still queried the same 5767168 records under 512 MiB and one CPU. Model inference and host harness are outside Docker accounting.",
+  "changes": [
+    "Compare tenant, collection and deletion status together on prepared scans across multiple files without record ID selection. User filters remain independently eligible for pushdown. Existing source proof, pins, publication and authorization checks still apply.",
+    "Isolated controls in diagnostics/README.md show the request versus byte tradeoff. Only the fresh three-arm comparison below counts toward the integrated gate."
+  ],
+  "axes": {
+    "unrelated_growth": {
+      "decision": "PASS",
+      "evidence": "Scripted throughput retained 1618/2300 (70.35%, minimum 50%). Selective record p95 rose from 198 to 436 ms (2.202x, maximum 4x). Mixed bucket traffic per completion was 1.438x (maximum 4x). This cannot certify isolated physical pruning."
+    },
+    "relevant_growth": {
+      "decision": "PASS",
+      "evidence": "Finite spill screen only. 37/37 large queries correct within 20 seconds including trailing work. Longest 9.859 s. The large source is identical in each arm."
+    },
+    "added_capacity": {
+      "decision": "PASS",
+      "evidence": "Scripted 1164 to 2300 in-window (1.976x). Independent large queries 8 to 12 (1.500x, minimum 1.5x). Two-reader sums used 2341 to 2343 GETs and 370056282 mean response bytes. Prior in-window sums used 4135 GETs and 313121142 bytes. The 16x arm completed 12 large queries in-window."
+    },
+    "sustained_reads_and_writes": {
+      "decision": "PASS",
+      "evidence": "Short windows only. 5092/5092 scripted responses exact, all 60 writes visible in at most 11.480 s per burst. All five queues cleared within 3.181, 1.031, 3.959 s after the windows respectively. Long-duration retention remains open."
+    },
+    "intelligence_and_accuracy": {
+      "decision": "PASS",
+      "evidence": "15/15 complete correct plans, source identities and answers across 17 provider attempts. Maximum question duration 3599 ms."
+    }
+  },
+  "accounting": "Valid setup and measurement accounting in each arm. Peak independent reader memory 447520768 bytes and peak spill 237928448 bytes. Minimum free 3065072 KiB. See inventory.json for manifest coverage. No deletion of old objects inferred safe.",
+  "consequence": "Qualification applies only to this local integrated screen. Isolate selective physical pruning and long-duration retention separately.",
+  "cost_comparison": "Two units, small estate, including trailing work and drain. Whole stack CPU 304.88 to 304.55 seconds and object service CPU 82.51 to 74.13 seconds. Mixed bucket traffic rose from 3.15 to 5.20 GB with 10 to 14 total large responses, including trailing queries. These are local counters. Transfer costs depend on deployment."
+}

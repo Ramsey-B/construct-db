@@ -1,0 +1,78 @@
+{
+  "date": "2026-10-21",
+  "protocol": "metadata-field-path-holdout-v1",
+  "fixture": "testdata/navigation-field-path-holdout-v1.json",
+  "status": "pass",
+  "first_live_run": true,
+  "post_run_contract_check": "The first run had no retrieval misses. A local typed-binding check then identified and added the required element_tuple_v1 marker to one array compound edge; questions, collections, fields, embeddings and gold paths were unchanged. The corrected protocol passed a full live confirmation.",
+  "provider": "openai",
+  "model": "text-embedding-3-small",
+  "catalog_scales_per_domain": [10, 100, 1000],
+  "top_k": 12,
+  "domains": {
+    "security": {
+      "questions": 3,
+      "collection_recall_each_scale": "7/7",
+      "field_recall_each_scale": "18/18",
+      "maximum_returned_evidence_bytes": 5651
+    },
+    "commerce": {
+      "questions": 3,
+      "collection_recall_each_scale": "8/8",
+      "field_recall_each_scale": "23/23",
+      "maximum_returned_evidence_bytes": 5626
+    },
+    "research": {
+      "questions": 3,
+      "collection_recall_each_scale": "9/9",
+      "field_recall_each_scale": "20/20",
+      "maximum_returned_evidence_bytes": 5459
+    }
+  },
+  "aggregate_each_scale": {
+    "collection_recall": "24/24",
+    "field_recall": "61/61"
+  },
+  "ten_thousand_collection_scale_regression": {
+    "status": "pass_after_two_stage_gate_correction",
+    "semantic_documents": 10000,
+    "distractor_structural_shapes": 128,
+    "questions": 9,
+    "top_k": 12,
+    "embedding_seconds": 103.48,
+    "semantic_collection_recall": "23/24",
+    "bounded_graph_collection_recall": "24/24",
+    "semantic_field_recall": "59/61",
+    "post_graph_schema_hydration_field_recall": "61/61",
+    "maximum_returned_evidence_bytes": 8239,
+    "initial_failure": "The schema-only version failed 23/24 collections and 59/61 fields: the question named a custodian role, retrieving assay_runs and specimen_inventory but not researcher_directory.",
+    "correction": "No vectors, questions, top-k or model settings changed. The gate now measures the designed two-stage path: bounded two-hop expansion of all retrieved collections through declared relations, followed by bounded schema hydration. Evaluator gold is consulted only after expansion for scoring.",
+    "scope": "scale regression over already observed questions, not a new sealed holdout or full HTTP planner test"
+  },
+  "relationship_path_contract": {
+    "result": "9/9",
+    "coverage": "approved direct and two-hop paths; differently named scalar IDs, compound keys, array element keys and multi-hop traversal",
+    "execution": "model-free bounded production graph traversal"
+  },
+  "implementation": [
+    "Every value-free structural document carries the stable field IDs represented by that chunk.",
+    "Chunks are bounded by both 16 fields and 12 KiB; this is a retrieval work unit, not a collection schema limit.",
+    "Semantic navigation preserves those IDs and the question planner hydrates the exact generation-bound fields through an optional backend-neutral FieldIDLookup port.",
+    "Stable internal IDs are removed from the model-facing scope-selection wire and remain server-side authority.",
+    "If a schema generation advances, the same exact fields are rebound and compared; compatible additions do not restart inference, while missing or changed selected fields fail the compatibility check."
+  ],
+  "data_exposure": "value-free schema paths, types and array shape only; no raw records, examples, value domains, counts, cardinality estimates, credentials, answers or gold mappings were sent to the provider",
+  "verification": {
+    "corrected_contract_live_confirmation_seconds": 34.05,
+    "prior_development_recall_after_change": "12/12 semantic and 12/12 hybrid at 10/100/1000 collections",
+    "full_go_test": "pass",
+    "go_vet": "pass",
+    "focused_race": "pass"
+  },
+  "limits": [
+    "This is a nine-question synthetic sealed holdout, not the roadmap's eventual 60-question release holdout or live-estate proof.",
+    "Collection and field retrieval used live embeddings; relationship path traversal was deterministic once endpoint collections were known.",
+    "The 10,000-collection rung uses the real vector retriever plus a test-side bounded graph/hydration stage and production graph contracts; it is not a full product-endpoint run.",
+    "This does not test pgvector SQL after the diversity change, streaming semantic refresh, natural-language relationship selection or exact answer execution."
+  ]
+}

@@ -1,0 +1,183 @@
+{
+  "gate": "P4.V architecture acceptance",
+  "accepted": false,
+  "candidate": "Early retirement of obsolete unpublished count-summary stages",
+  "build_receipt": "build-receipt.txt",
+  "changes": [
+    "Check the existing logical source epoch before each unpublished engine stage. Abandon undispatched obsolete generations; retire executing ones through the existing fenced quiescence protocol.",
+    "Use the host claim fence for publication-conflict retirement as well as early retirement. Published snapshots and readers remain valid."
+  ],
+  "validation": {
+    "full_root_go_suite": "root-tests.log",
+    "postgresql_race": "control-race.log",
+    "cases": [
+      "capturing/sealed obsolete input starts no engine work",
+      "executing obsolete input retains holds until quiescent",
+      "unknown execution remains protected",
+      "host claim/renewal/fencing",
+      "queue restart, empty-source and completion semantics"
+    ]
+  },
+  "protocol": "../growth-protocol.json",
+  "pair": "../growth-pair-obsoletesummary-2026-11-16.json",
+  "arms": {
+    "small": {
+      "SeedRecords": 296,
+      "SeedAdmitted": 296,
+      "SetupSeconds": 49.915686084,
+      "SetupError": null,
+      "ExactQPS": 20.8,
+      "SuccessFraction": 1,
+      "P95MS": 353,
+      "Pass": true,
+      "Drained": true,
+      "completed_queries": 1252,
+      "exact_queries": 1252,
+      "wrong_answers": 0,
+      "writes_admitted": 20,
+      "write_visibility_ms": [
+        11333,
+        6440,
+        4859,
+        5253
+      ],
+      "last_backlog": [
+        {
+          "AtMS": 86934,
+          "Schema": 0,
+          "Fields": 0,
+          "Typed": 0,
+          "Counts": 1,
+          "Membership": 0
+        },
+        {
+          "AtMS": 87195,
+          "Schema": 0,
+          "Fields": 0,
+          "Typed": 0,
+          "Counts": 0,
+          "Membership": 0
+        }
+      ],
+      "setup_accounting": {
+        "valid": true,
+        "elapsed_seconds": 50.437194791,
+        "whole_stack_cpu_seconds": 112.291504,
+        "whole_stack_sampled_peak_bytes_including_cache": 4908232704,
+        "minio_s3_counter_deltas": {
+          "minio_api_requests_total{name=\"CopyObject\",server=\"127.0.0.1:9000\",type=\"s3\"}": 0,
+          "minio_api_requests_total{name=\"DeleteMultipleObjects\",server=\"127.0.0.1:9000\",type=\"s3\"}": 12,
+          "minio_api_requests_total{name=\"DeleteObject\",server=\"127.0.0.1:9000\",type=\"s3\"}": 34,
+          "minio_api_requests_total{name=\"GetBucketVersioning\",server=\"127.0.0.1:9000\",type=\"s3\"}": 1,
+          "minio_api_requests_total{name=\"GetObject\",server=\"127.0.0.1:9000\",type=\"s3\"}": 19962,
+          "minio_api_requests_total{name=\"HeadObject\",server=\"127.0.0.1:9000\",type=\"s3\"}": 2223,
+          "minio_api_requests_total{name=\"ListObjectVersions\",server=\"127.0.0.1:9000\",type=\"s3\"}": 0,
+          "minio_api_requests_total{name=\"ListObjectsV2\",server=\"127.0.0.1:9000\",type=\"s3\"}": 62,
+          "minio_api_requests_total{name=\"PutBucket\",server=\"127.0.0.1:9000\",type=\"s3\"}": 0,
+          "minio_api_requests_total{name=\"PutObject\",server=\"127.0.0.1:9000\",type=\"s3\"}": 428,
+          "minio_api_requests_traffic_received_bytes{server=\"127.0.0.1:9000\",type=\"s3\"}": 2503793,
+          "minio_api_requests_traffic_sent_bytes{server=\"127.0.0.1:9000\",type=\"s3\"}": 79145410
+        }
+      },
+      "measurement_accounting": {
+        "valid": true,
+        "elapsed_seconds": 87.264804625,
+        "whole_stack_cpu_seconds": 276.45081700000003,
+        "whole_stack_sampled_peak_bytes_including_cache": 5230587904,
+        "minio_s3_counter_deltas": {
+          "minio_api_requests_total{name=\"CopyObject\",server=\"127.0.0.1:9000\",type=\"s3\"}": 0,
+          "minio_api_requests_total{name=\"DeleteMultipleObjects\",server=\"127.0.0.1:9000\",type=\"s3\"}": 27,
+          "minio_api_requests_total{name=\"DeleteObject\",server=\"127.0.0.1:9000\",type=\"s3\"}": 86,
+          "minio_api_requests_total{name=\"GetBucketVersioning\",server=\"127.0.0.1:9000\",type=\"s3\"}": 3,
+          "minio_api_requests_total{name=\"GetObject\",server=\"127.0.0.1:9000\",type=\"s3\"}": 30670,
+          "minio_api_requests_total{name=\"HeadObject\",server=\"127.0.0.1:9000\",type=\"s3\"}": 15080,
+          "minio_api_requests_total{name=\"ListObjectVersions\",server=\"127.0.0.1:9000\",type=\"s3\"}": 0,
+          "minio_api_requests_total{name=\"ListObjectsV2\",server=\"127.0.0.1:9000\",type=\"s3\"}": 103,
+          "minio_api_requests_total{name=\"PutBucket\",server=\"127.0.0.1:9000\",type=\"s3\"}": 0,
+          "minio_api_requests_total{name=\"PutObject\",server=\"127.0.0.1:9000\",type=\"s3\"}": 594,
+          "minio_api_requests_traffic_received_bytes{server=\"127.0.0.1:9000\",type=\"s3\"}": 4176257,
+          "minio_api_requests_traffic_sent_bytes{server=\"127.0.0.1:9000\",type=\"s3\"}": 140323105
+        }
+      }
+    },
+    "large": {
+      "SeedRecords": 4736,
+      "SeedAdmitted": 4736,
+      "SetupSeconds": 648.222801916,
+      "SetupError": "setup derivation did not drain: {AtMS:648190 Schema:1 Fields:2 Typed:1 Counts:0 Membership:0 Error:}",
+      "ExactQPS": 0,
+      "SuccessFraction": 0,
+      "P95MS": 0,
+      "Pass": false,
+      "Drained": false,
+      "completed_queries": 0,
+      "exact_queries": 0,
+      "wrong_answers": 0,
+      "writes_admitted": 0,
+      "write_visibility_ms": [],
+      "last_backlog": [
+        {
+          "AtMS": 647920,
+          "Schema": 1,
+          "Fields": 2,
+          "Typed": 1,
+          "Counts": 0,
+          "Membership": 0
+        },
+        {
+          "AtMS": 648190,
+          "Schema": 1,
+          "Fields": 2,
+          "Typed": 1,
+          "Counts": 0,
+          "Membership": 0
+        }
+      ],
+      "setup_accounting": {
+        "valid": true,
+        "elapsed_seconds": 648.167245584,
+        "whole_stack_cpu_seconds": 1471.409199,
+        "whole_stack_sampled_peak_bytes_including_cache": 4978847744,
+        "minio_s3_counter_deltas": {
+          "minio_api_requests_total{name=\"CopyObject\",server=\"127.0.0.1:9000\",type=\"s3\"}": 0,
+          "minio_api_requests_total{name=\"DeleteMultipleObjects\",server=\"127.0.0.1:9000\",type=\"s3\"}": 141,
+          "minio_api_requests_total{name=\"DeleteObject\",server=\"127.0.0.1:9000\",type=\"s3\"}": 479,
+          "minio_api_requests_total{name=\"GetBucketVersioning\",server=\"127.0.0.1:9000\",type=\"s3\"}": 24,
+          "minio_api_requests_total{name=\"GetObject\",server=\"127.0.0.1:9000\",type=\"s3\"}": 240612,
+          "minio_api_requests_total{name=\"HeadObject\",server=\"127.0.0.1:9000\",type=\"s3\"}": 39822,
+          "minio_api_requests_total{name=\"ListObjectVersions\",server=\"127.0.0.1:9000\",type=\"s3\"}": 0,
+          "minio_api_requests_total{name=\"ListObjectsV2\",server=\"127.0.0.1:9000\",type=\"s3\"}": 511,
+          "minio_api_requests_total{name=\"PutBucket\",server=\"127.0.0.1:9000\",type=\"s3\"}": 0,
+          "minio_api_requests_total{name=\"PutObject\",server=\"127.0.0.1:9000\",type=\"s3\"}": 5224,
+          "minio_api_requests_traffic_received_bytes{server=\"127.0.0.1:9000\",type=\"s3\"}": 40311258,
+          "minio_api_requests_traffic_sent_bytes{server=\"127.0.0.1:9000\",type=\"s3\"}": 1013491412
+        }
+      },
+      "measurement_accounting": {
+        "valid": null,
+        "elapsed_seconds": null,
+        "whole_stack_cpu_seconds": null,
+        "whole_stack_sampled_peak_bytes_including_cache": null,
+        "minio_s3_counter_deltas": null
+      }
+    }
+  },
+  "selective_p95_growth": null,
+  "exact_qps_ratio": null,
+  "scope": "Frozen 296-to-4736-record, three-collection concurrent CRUD/query screen at fixed per-service limits. Results apply to this operating envelope; retained larger-volume/out-of-core and real-model gates are separate.",
+  "postflight": {
+    "publisher_exit": 2,
+    "oom_killed": false,
+    "finished_at": "2026-11-17T02:39:58.392345Z",
+    "cause": "Uncaught native DuckDB HTTP exception: MinIO RequestTimeTooSkewed, followed by SIGABRT. Occurred after completed large-arm measurement; not an excuse to discard that failure.",
+    "log": "publisher-postflight.log",
+    "recovery": "Publisher restarted with same image, data and limits; no queue edits.",
+    "normal_field_recovery": "Items 141/141, owners 15/15, groups 7/7 through ordinary workers after restart; see recovery-state.json. This is post-deadline recovery, not a passed gate.",
+    "guarded_diagnostic": "Posting fence resolved before diagnostic dispatch. Probe guard refused to run; publisher restarted in finally. No manual compaction or queue edits. See posting-fence-runner.log."
+  },
+  "remaining_blocker": {
+    "observed": "Owners/groups indexing blocked by occurrence-shard expiration and posting-shard compaction fences at s000f / s000f_p. No PostgreSQL blocking PIDs observed in postflight.",
+    "count_fix_scope": "Small arm now passes; large count/membership queues caught up at the failed readiness deadline. No claim that count correction fixes maintenance.",
+    "next": "Bound and qualify maintenance fence duration and restart recovery under ordinary ingestion before another unchanged-protocol paired qualification."
+  }
+}

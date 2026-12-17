@@ -1,0 +1,19 @@
+{
+  "gate": "P3.S3 independent writes during wide discovery, with observable metadata churn and profile-lag recovery",
+  "freeze": "Before first scripted or live run; reuses the qualified wide-field questions, not fresh-domain accuracy evidence",
+  "fixture": "Three collections, eight records, 180 irrelevant fields per record; same-element array filter, compound and two-hop joins, duplicate route fanout, exact integers above 2^53",
+  "lanes": "Run literal-prefetch and opaque/paged-description fallback sequentially; one outstanding reader and one independent serial writer per lane. This isolates sustained discovery from multi-reader capacity. Opaque lane has 102 descriptions.",
+  "readers": "Four loaded discovery requests per lane: array, multi-join-sum, zero, array. Two quiescent recovery/replays per lane: array and sum. No request retries. Recovery is not credited as loaded availability.",
+  "writer": "One-second ticker independent of provider progress; rotates parcel cost/array truth, route team key, team predicate. API whole-record replacement and ordinary automatic publication/profile readiness. Slow writes drop ticker ticks, never create an unbounded queue. At least six completed writes per lane; 180-second loaded bound per lane. No writes during recovery/replay controls.",
+  "oracle": "Raw-state ledger keyed by reported collection source and generation. Independent array/member/compound/semi-join evaluation and arbitrary-precision sum, deduplicating parents. Require exact raw bytes, count/sum and executed-plan provenance; reject unknown, duplicate, missing or pre-request source versions. Loaded answers use the source ledger; generation-bound historical API replay is not promised. Quiescent controls replay the returned query through the API.",
+  "metadata": "Actual catalog-port Schema/Fields/FieldByID read counts and cumulative time, including fixture setup/readiness polling; these are not SQL statement counts. Process-local immutable-page cache hits/misses, capacity evictions, access-time expirations and resident size. No questions, keys or raw records in metrics.",
+  "profile_lag": "After loaded and recovery questions, stop automatic workers, publish one replacement through Admission.Step without profiling, require stale schema and explicit-scope 409 without data, resume automatic workers and require exact discovery answer/replay. This is a readiness-boundary/safety test: intentional lag 409 is reported as blocked availability, not counted as a successful supported answer. No LLM calls should be needed for the stale explicit-scope request.",
+  "model": "gpt-5.4-2026-03-05",
+  "reasoning": "medium",
+  "output_tokens": 4096,
+  "provider_deadline_seconds": 28,
+  "api_deadline_seconds": 30,
+  "scripted": "Reference provider pauses 1.6 seconds per call to permit independent writes. Scripted tests validate harness/safety, not natural-language accuracy. Same availability target as live.",
+  "success": "All eight loaded answers exact and available, four quiescent answers/replays exact, two lag safety checks and two post-lag exact recovery/replays. Zero accepted wrong answers. Separately report any failure and profile-lag unavailability. Bound cache to 128 entries/8 MiB.",
+  "decision": "Retain first failure; no unchanged retry-until-green. If profiling/source races block ordinary loaded answers, diagnose readiness/rebinding before prompt or model changes. Cache misses alone do not justify a new service. Multi-reader discovery and added-resource capacity remain subsequent gates. No changes to source/coverage/meaning guards, engines, model or deadlines."
+}

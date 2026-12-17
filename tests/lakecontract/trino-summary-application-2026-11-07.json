@@ -1,0 +1,97 @@
+{
+  "date": "2026-11-07",
+  "gate": "T1 built application HTTP-ingestion to automatic Trino count publication",
+  "result": "two full application runs and both no-reseed restart verifications pass; final repeat is race-enabled and requires automatic lifecycle cleanup",
+  "application_image": "sha256:389c313b5c541d26d5c7eec8df03c2724b59d85d3566156346700334d6c4b9e6",
+  "trino_application_image": "sha256:27c2dd2da841dcf630405359fc16c053035609580fa56a2c5be02d67304fedb7",
+  "environment": {
+    "docker_context": "colima-json-capacity",
+    "backend": "Trino 483, Lakekeeper 0.14.0, MinIO, PostgreSQL",
+    "application_cpus": 2,
+    "application_memory_gib": 2,
+    "trino_cpus": 2,
+    "trino_memory_gib": 2,
+    "engine_caps_increased": false,
+    "local_vm_build_disk_gib_before": 30,
+    "local_vm_build_disk_gib_after": 40,
+    "warehouse": "trino_application",
+    "bucket": "trino-application",
+    "existing_volumes_removed": false,
+    "aws_or_model_calls": 0,
+    "application_or_trino_oom_reported": false,
+    "five_test_services_stopped_after_validation": true,
+    "images_and_volumes_preserved": true
+  },
+  "boundary": "Actual built json-collections supervisor and serve child. Independent Go HTTP client writes raw JSON and retries every operation. Production background workers derive schemas and occurrences, enroll the tenant dirty queue, execute Trino and publish exact summaries. PostgreSQL and Trino assertion connections perform reads only. No prepared occurrence tables, manual admission, source lists, queue repair or lease edits.",
+  "oracle": {
+    "collections_per_run": 2,
+    "initial_records_per_run": 5,
+    "replacements_per_run": 1,
+    "deletes_per_run": 1,
+    "final_records_per_run": 4,
+    "indexed_string_fields_per_generation": 4,
+    "statistics_per_field": ["keyed_records", "occurrences", "memberships", "distinct_values", "duplicate_values", "max_multiplicity", "max_values_per_record"],
+    "method": "Independent raw JSON decoder and per-parent/value counters; no production extraction, digest or count builder used in the oracle",
+    "arrays": "Repeated values count multiple occurrences but one parent membership; empty arrays create no scalar occurrence",
+    "nonindexed_types": "Booleans/null and fixture integers below the eight-value enrollment floor are absent from relationship statistics but preserved in exact raw/API results",
+    "scope": "Shared record IDs across collections; complete v3 source descriptor covers both collections",
+    "api_assertions": "Raw bytes, complete record/count query results, explicit executed-query trace, delete returns 404 and idempotent retries retain revision",
+    "final_code_lifecycle_assertions": "Dirty requested revision equals completed revision; every admitted attempt host_done; observed published and retired source holds fully released"
+  },
+  "runs": [
+    {
+      "tenant": "trino-application",
+      "prefix": "app_gate_20261107",
+      "full_seconds": 181.11,
+      "client": "independent cross-compiled test executable, HTTP over container network",
+      "race_detector": false,
+      "initial_generation": "trino_228fb21c1ecb852042a7a6a4e850b7fd751d45a8c97a98aa9372f87fd6f83d9b",
+      "replacement_generation": "trino_9deb74194b499dd867dc61af4434fe96f7487f1f861758cefdf2288ff4e7a08c",
+      "restart_seconds": 3.66,
+      "restart_client": "final race-enabled test through host API, no writes, exact expected generation retained"
+    },
+    {
+      "tenant": "trino-application-final",
+      "prefix": "app_final_20261107",
+      "full_seconds": 205.33,
+      "go_test_package_seconds": 206.641,
+      "client": "final race-enabled test through host API",
+      "initial_verification_seconds": 116.772,
+      "replacement_verification_seconds": 87.039,
+      "initial_generation": "trino_42bf6d9287aa0fe32e6e83b2cbcff2962315cd1062826ebd81037f98d7d2a592",
+      "replacement_generation": "trino_4472cb34243ce1b6cebfbce3b478db743c4cfed0789e1d5fb1b4e37f822c45f4",
+      "queue_requested": 3,
+      "queue_completed": 3,
+      "published_attempts": 2,
+      "retired_attempts": 1,
+      "all_host_done": true,
+      "published_holds_released_per_attempt": 2,
+      "retired_holds_released": 1,
+      "restart_seconds": 4.94,
+      "restart_package_seconds": 6.348,
+      "restart_generation_unchanged": true,
+      "restart_records_written": 0
+    }
+  ],
+  "regressions": {
+    "fixture_oracle_unit_test": "pass",
+    "application_test_package_race_without_external_gate_seconds": 1.366,
+    "trino_client_compiler_recovery_package_race_seconds": 1.584,
+    "go_vet_application_fixture": "pass",
+    "application_build": "offline Docker build from cached preflight base; lake-compact and both application binaries rebuilt"
+  },
+  "observations_and_failed_attempts": [
+    "The prior application build exhausted the 30-GiB local VM data disk. Expanded that disk to 40 GiB; existing images, evidence and volumes were preserved and engine CPU/RAM caps unchanged.",
+    "Reusing the component warehouse name trino-summary failed application identifier validation. A separate trino_application warehouse and non-overlapping trino-application bucket corrected the test fixture without relaxing production validation.",
+    "A host source bind mount was unavailable in this VM. Packaged the test warehouse route in a derived Trino image instead.",
+    "Host port 18091 was occupied by a separate Docker Desktop runtime; the initial HTTP test timed out before admitting records. First full run used the Docker network. Final runs use the unoccupied port 18093.",
+    "The existing one-minute schema-prerequisite backoff dominates much of these tiny-fixture catch-up times. It was not shortened or manually bypassed. These durations are lifecycle measurements, not acceptable product-latency claims. Event-driven prerequisite wake-up remains a latency improvement to evaluate without whole-catalog polling."
+  ],
+  "remaining": [
+    "Native physical reclamation and published scratch/orphan/snapshot-history maintenance",
+    "Broader in-flight/assembly process-kill coverage",
+    "Remove superseded count runtime only after remaining replacement gates pass",
+    "T2 query adapter and T3 added-capacity/product workload qualification; foreground queries and occurrence derivation still use DuckDB",
+    "Schema-prerequisite wake-up latency; this test does not change production backoff policy"
+  ]
+}

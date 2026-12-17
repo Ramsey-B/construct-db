@@ -1,0 +1,92 @@
+{
+  "gate": "P4.V step 5: reduce nonmatching-consumer and process-launch amplification",
+  "date_utc": "2026-11-06",
+  "outcome": "Implemented compatible-lease batching and authenticated ready-map empty receipts without child launches. Physical-window granularity and binding costs remain the next scaling constraint; no retained-volume retry authorized.",
+  "aws_started": false,
+  "model_calls": 0,
+  "production_image": "count-empty-map:local@sha256:e99c6c0f9f96c58ec80aa1bb03d0f40f3a38d581a2f7daffcce691db4c6cc171",
+  "test_image": "count-empty-map-test:local@sha256:e0dd9ff5c91b700287b3f00acb39028be8eec2b9aeef3b37e1b7196c9bcf15d8",
+  "implementation": [
+    "Runtime uses the existing up-to-eight compatible collection lease batch port, with the existing durable singleton fallback on combined-budget rejection.",
+    "Only already published physical maps can support host-side all-negative completion. Cold or possibly matching windows still use the guarded child.",
+    "Every input manifest and source proof is verified, physical routing is recomputed, and every group bound is checked against the authenticated complete footer before negative evidence is accepted.",
+    "Host proof work reads bounded metadata only, never occurrence/deletion payloads or DuckDB; deletions cannot add rows to an absent scope.",
+    "Ordinary attempt-scoped output manifests and receipts preserve full input interval coverage. Task/claim/coverage/ownership/publication protocols are unchanged.",
+    "Both the 256-KiB batch input bound and 64-KiB output bound remain enforced on child-free completion. A failed batch exposes no partial receipts.",
+    "Two execution slots, 384-MiB/20-second children, 128-MiB DuckDB, and singleton aggregate IO/output ceilings are unchanged. Batching does not multiply resource allowances."
+  ],
+  "full_window_fixture": {
+    "physical_rows": 8192,
+    "collection_consumers": 4,
+    "nonempty_consumers": 3,
+    "empty_consumers_in_mixed_batch": 1,
+    "foreign_rows": 1,
+    "distinct_deleted_positions": 2,
+    "delete_file_rows_including_duplicate": 3,
+    "expected_live_rows": 8189,
+    "late_absent_consumers": 3,
+    "features": ["opaque high-cardinality parent/value identifiers", "hot value", "repeated array memberships", "weighted occurrences", "uneven scope population", "independent deletion plans"],
+    "oracle": "Independently generated membership-to-occurrence map for every scope; verified against actual child-produced Parquet, not just row counts.",
+    "qualification_boundary": "Real MinIO and guarded executable with explicit trusted inputs and a test ready-map store. Automatic enrollment, source changes and PG fencing are separate integrated gates below."
+  },
+  "final_full_window_and_recovery": {
+    "log": ".local/count-empty-map-final-full-20261106.log",
+    "result": "PASS",
+    "full_window_test_seconds": 1.57,
+    "mixed_batch_child_launches": 1,
+    "late_absent_child_launches": 0,
+    "empty_proof_payload_reads": 0,
+    "authenticated_footer_bytes": 17306,
+    "three_empty_receipts_seconds": 0.019196,
+    "peak_mixed_child_bytes": 58200064,
+    "container_peak_bytes": 91799552,
+    "oom_kills": 0,
+    "reduction_frontier_recovery": "PASS: restart every turn, killed after upload, 10 attempts, 8 exact memberships, unchanged 12-row control-fixture worker cap",
+    "interpretation": "The empty-proof timing includes metadata validation and durable bucket uploads but not PG claim/completion. It is not full task throughput or a retained-population forecast."
+  },
+  "final_host": {
+    "log": ".local/count-empty-map-final-host-20261106.log",
+    "result": "PASS",
+    "test_seconds": 23.01,
+    "export_ready_seconds": 20.063260,
+    "map_attempts": 9,
+    "map_executor_seconds": 2.09397,
+    "reduction_attempts": 359,
+    "reduction_executor_seconds": 22.817726,
+    "known_budget_rejections_without_worker": 53,
+    "exact_values": 30720,
+    "exact_memberships": 32767,
+    "exact_weighted_occurrences": 131077,
+    "exact_overlap": 30720,
+    "peak_children": 2,
+    "peak_child_bytes": 89546752,
+    "container_peak_bytes": 330825728,
+    "oom_kills": 0,
+    "checks": ["real Iceberg and bucket enrollment", "full-size groups", "replacement/deletion", "foreground write and pinned old read", "host recreation", "exact reduction/export/publication", "pre/post-commit lost-acknowledgment recovery"],
+    "interpretation": "Exact regression, not a matched-key speedup estimate. This is a single-collection source; it does not measure batch fanout gains. Summed executor times overlap across slots and are not CPU time."
+  },
+  "final_control_and_inventory": {
+    "log": ".local/count-empty-map-final-gates-20261106.log",
+    "passed_before_later_fixture_failure": ["BatchSchedulingAndFallback", "BatchConcurrentWorkers", "BatchCancellationKeepsSourceUses", "BatchIndependentCompletion", "BatchInvalidReceiptsAreNotPartiallyAccepted", "MappedIcebergInventory", "MappedBatchIcebergInventory", "PhysicalMapOwnership"],
+    "automatic_batch": {"shared_process_calls": 18, "independently_completed_tasks": 36, "exact_memberships_per_collection": 40},
+    "intentional_fault": "The two mapped inventory gates deliberately OOM a post-upload child; replacement attempts retain exact results and source ownership. These expected child OOMs are distinct from the later MinIO fixture failure."
+  },
+  "local_checks": {
+    "packages": "go test ./internal/lakerecords ./internal/countworker ./internal/taskprocess: PASS; lakerecords 72.788 seconds",
+    "package_log": ".local/count-empty-map-go-final-20261106.log",
+    "race": "RuntimeAssembly, FullWindowEmptyMap, MappedProcessProtocol, BatchProcessProtocol: PASS, 12.527 seconds",
+    "race_log": ".local/count-empty-map-race-final-20261106.log",
+    "vet": "go vet ./internal/lakerecords ./internal/countworker ./internal/taskprocess: PASS",
+    "guards": ["corrupt footer", "self-consistent modified bounds", "wrong source/task/attempt", "duplicate scope", "late upload failure", "cancellation after upload", "matching-scope fallback", "batch input budget", "no DuckDB or worker launch for proven-empty cohort"]
+  },
+  "failed_experiments_retained": [
+    {"log": ".local/count-empty-map-full-20261106.log", "cause": "An extra test-oracle source reread contaminated the reuse IO counter after exact child answers had passed. Removed that redundant reread; independent membership oracle retained."},
+    {"log": ".local/count-empty-map-final-gates-20261106.log", "cause": "Accumulated disposable bucket fixtures OOM-killed MinIO (Docker OOMKilled=true, exit 137, fixed 536870912-byte limit, /data tmpfs). Stopped the repeated worker failures, cleared only disposable tmpfs state, and reran final host/full cases separately at unchanged limits. The combined run is NOT a pass."}
+  ],
+  "remaining": [
+    "Logical task/receipt cardinality remains at least 2714369 for the retained source; cold physical-window cardinality remains at least 929541. This change does not authorize another one-hour retained run.",
+    "Measure actual retained selectivity and successful reduction/binding costs; four saved source footers are not representative population evidence.",
+    "Bounded multi-window execution is the next amortization comparison. Any material change to task/claim/coverage contracts requires design review and explicit agreement.",
+    "No new real-model accuracy claim is made; this gate changes metadata-build execution, not LLM planning."
+  ]
+}

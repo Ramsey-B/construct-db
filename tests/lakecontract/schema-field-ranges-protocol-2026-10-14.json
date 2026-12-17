@@ -1,0 +1,21 @@
+{
+  "gate": "P3.S3 whole-profile width ceiling",
+  "increment": "Bounded field-range inference and complete-domain coverage primitive; not integrated publication",
+  "hypothesis": "The same existing parser and statistical evidence can cover arbitrarily many canonical paths by disjoint ranges, without increasing per-worker field/sketch/metadata budgets or treating one range as a complete collection.",
+  "fixtures": [
+    "512-field individual records, compared field-for-field and signature-for-signature with the existing profiler using an explicit larger reference-only budget",
+    "4096-field individual records with default 256-field worker budget, exact expected IDs/types/populations",
+    "64 heterogeneous documents with 64 distinct fields each: union 4096 fields with a 64-field worker budget",
+    "Correlated nested arrays, null/missing/mixed types, numeric spellings, escaped property names, formats, long scalars and private cardinality/example evidence"
+  ],
+  "controls": [
+    "Private evidence checkpoint/restart, disjoint record-page merge and source-unit merge, without whole-schema materialization in workers",
+    "Missing, overlapping, duplicate, out-of-order, incomplete, changed-source, changed-limits and different-population ranges cannot complete publication coverage",
+    "Duplicate keys or invalid JSON/Unicode outside the selected range still invalidate evidence",
+    "Metadata-byte overflow splits rather than widening budgets; an individual field that cannot fit fails explicitly",
+    "Old whole-profile encoding remains readable; partial-range evidence cannot pass current catalog readiness/publication guards"
+  ],
+  "execution": "Finite Go component tests, race regression and vet. No hosted model calls or new containers required.",
+  "remaining_acceptance": "Durable field-range worker scheduling, immutable indexed generation staging/atomic publication, removal of 2048-field and whole-payload publisher caps, and bucket-backed current/historical query acceptance at 512 and >2048 fields remain required. These tests are not default wide-ingestion support or end-to-end query evidence.",
+  "cost_boundary": "A selected range still parses all bytes of each supplied record. Splitting/replaying a unit adds parse work. Immutable-source-unit reuse and a bounded durable reduction/publication path must be wired and measured before claiming efficient large-corpus support. Existing record/token/path/depth limits are unchanged."
+}

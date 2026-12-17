@@ -1,0 +1,21 @@
+{
+  "gate": "P3.S3 sustained multi-collection mutation: exactness AND answer availability",
+  "freeze": "Before any hosted sustained run; existing breadth library fixture reused as a regression workload, not fresh held-out evidence",
+  "fixture": "questions-breadth-v1.json sha256 cb57607f82d475b4b2df9a9af281aca7ea41fcec029b00dab8bb6c960e6df77d; library subset cloned into hot_ and cold_ prefixes",
+  "collections": 6,
+  "records": 22,
+  "queries": ["loan-array: correlated title/edition/returned filter with exact raw output", "loan-chain-sum: compound loan/member and member/branch joins, distinct-parent exact large sum", "loan-group-sum: grouped exact sum with missing/null kept separate"],
+  "scope": "Explicit scope, no discovery; isolate write-related invalidation from retrieval recall",
+  "writer": "Single serial publisher; one-second ticker rotates hot_loans/l1 amount and array truth, hot_members/m3 branch key, hot_branches/b1 staffed predicate. Whole-record replacements, automatic schema readiness after each. No model-return barrier, no paused writer during in-flight questions. Ticker can drop ticks when publication is slow; actual writes/readiness/lag logged. At least six publications required. Writes do not extend beyond the finite six reader waves; 180-second load bound.",
+  "readers": "Two simultaneous questions per wave, one hot and one cold; three query shapes repeated twice for 12 loaded requests. No retries. Six exact reference queries preflight without a model; three fresh hot questions/replays after writes stop are recovery only, never credited to loaded availability.",
+  "oracle": "Raw-state ledger keyed by each published collection source and schema generation. Independently compute same-element matches, compound membership/branch joins, parent dedup, arbitrary-precision sums and groups from reported sources. Reject unknown/duplicate/missing source versions, wrong raw bytes/counts/sums/groups or absent executed-query plan. A 409 must not leak results or executed queries. No dependence on model-proposed predicates or production SQL for expected results.",
+  "live_success": "All 6 cold and all 6 hot loaded requests return exact supported answers; zero wrong accepted answers, unexpected refusals or transport failures; three exact recovery answers/replays. Any supported conflict fails availability and is reported separately, never scored as success.",
+  "scripted_success": "Harness/safety preflight only: deterministic reference provider waits 3.2 seconds per call to exercise drift, all accepted data exact, cold and recovery questions succeed, conflicts counted separately. Passing scripted mode does NOT qualify hot-write availability.",
+  "model": "gpt-5.4-2026-03-05",
+  "reasoning": "medium",
+  "output_tokens": 4096,
+  "provider_deadline_seconds": 28,
+  "api_deadline_seconds": 30,
+  "decision_rule": "If cold/recovery succeed but hot requests conflict, inspect schema/source binding before more model tuning or storage benchmarks. Do not weaken current-source checks or redefine the gate. A changed snapshot/freshness contract requires explicit agreement. Stop after one complete live baseline unless a concrete bug fix justifies a separately retained regression.",
+  "limits": "Small finite conflict stress, one writer, two model requests at once; not throughput capacity or an endurance test. No claim about new-domain accuracy or live discovery under writes."
+}

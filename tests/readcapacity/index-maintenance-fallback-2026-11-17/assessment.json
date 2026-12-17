@@ -1,0 +1,215 @@
+{
+  "gate": "P4.V architecture acceptance",
+  "candidate": "Optional index maintenance fallback and scope-statistics preservation",
+  "hypotheses": [
+    "Temporary inability to capture an optional index during expiration must not be combined with an integrity error that prevents exact raw/typed fallback.",
+    "Compaction must preserve ingestion scope/digest statistics so future selective work prunes unrelated files."
+  ],
+  "checks": {
+    "root": "pass: root.log",
+    "maintenance_scoped": "pass: maintenance.log",
+    "postgres_race": "pass: postgres.log; actual expiring shard permits optional fallback; simultaneous UUID mismatch remains strict; old pin preservation, compaction and writer handoff pass"
+  },
+  "build": {
+    "source_archive_sha256": "f0dc02efcfc336a29c18c709c17e55e01ea3b1452657765108170721458fd811",
+    "api_sha256": "3febabf06cd8e149f0999bd796b84021de0a48d56247d272787c884c251caf07",
+    "builder_image": "sha256:43fcc9c259c47e433837c10fc9336a5a0ef1774584d967fb7ef799bd0b69d777",
+    "source_copy": "full_inventory_and_byte_comparison_passed",
+    "build_directory": "/build/source",
+    "command": "go build -o /tmp/capacity-app ./cmd/json-collections",
+    "lake_test_sha256": "33eb15e49a0bf7203562429c8bcd1dfcfc48dbaaa8d7b574209e66ee0bf3419c",
+    "maintenance_sha256": "13707fa7e4a61b44a1ab686aa48adba7a1937154f1a8f9868b008f665e927af5"
+  },
+  "growth_pair": {
+    "decision": "REJECT",
+    "both_arms_run": true,
+    "arms": {
+      "small": {
+        "report": "tests/readcapacity/growth-small-indexmaintenancefallback-2026-11-17.json",
+        "pass": true,
+        "admitted": 296,
+        "expected": 296,
+        "setup_seconds": 87.700597,
+        "setup_error": "",
+        "setup_requests": {
+          "POST": {
+            "Calls": 6,
+            "TotalSeconds": 3.476433084,
+            "MaxSeconds": 2.490169417
+          },
+          "PUT": {
+            "Calls": 298,
+            "TotalSeconds": 35.17504662099996,
+            "MaxSeconds": 0.899411917
+          },
+          "operation_token": {
+            "Calls": 296,
+            "TotalSeconds": 9.362120963000002,
+            "MaxSeconds": 1.211034625
+          },
+          "schema_visibility": {
+            "Calls": 45,
+            "TotalSeconds": 15.494693501999999,
+            "MaxSeconds": 1.542115042
+          }
+        },
+        "queries": 1090,
+        "exact": 1090,
+        "wrong": 0,
+        "qps": 18.1,
+        "p95_ms": 399,
+        "visibility_ms": [
+          8940,
+          9654,
+          9862,
+          11449
+        ],
+        "drained": true,
+        "setup_cost_valid": true,
+        "measurement_cost_valid": true,
+        "phase_ms": {
+          "source_domain": {
+            "count": 65,
+            "sum": 54814,
+            "max": 1412
+          },
+          "membership_scan": {
+            "count": 37,
+            "sum": 28889,
+            "max": 1509
+          },
+          "membership_build": {
+            "count": 20,
+            "sum": 42309,
+            "max": 4984
+          },
+          "posting_scan": {
+            "count": 12,
+            "sum": 38624,
+            "max": 5590
+          },
+          "field_compaction_execute": {
+            "count": 0,
+            "sum": 0,
+            "max": 0
+          },
+          "field_reclaim_plan": {
+            "count": 10,
+            "sum": 26685,
+            "max": 7385
+          },
+          "field_value_incremental_replace": {
+            "count": 16,
+            "sum": 35791,
+            "max": 4460
+          },
+          "field_mutation_delete_occurrences": {
+            "count": 16,
+            "sum": 7801,
+            "max": 1224
+          },
+          "field_mutation_delete_postings": {
+            "count": 16,
+            "sum": 16825,
+            "max": 3260
+          }
+        }
+      },
+      "large": {
+        "report": "tests/readcapacity/growth-large-indexmaintenancefallback-2026-11-17.json",
+        "pass": false,
+        "admitted": 4656,
+        "expected": 4736,
+        "setup_seconds": 900.035222166,
+        "setup_error": "Post \"http://127.0.0.1:19093/v2/collections/groups/records/s06g0/operations\": context deadline exceeded",
+        "setup_requests": {
+          "PUT": {
+            "Calls": 4656,
+            "TotalSeconds": 373.6576496019996,
+            "MaxSeconds": 0.914905458
+          },
+          "operation_token": {
+            "Calls": 4657,
+            "TotalSeconds": 52.542832393999944,
+            "MaxSeconds": 0.967520875
+          },
+          "schema_visibility": {
+            "Calls": 1024,
+            "TotalSeconds": 234.86268016399995,
+            "MaxSeconds": 1.353760375
+          }
+        },
+        "queries": 0,
+        "exact": 0,
+        "wrong": 0,
+        "qps": 0,
+        "p95_ms": 0,
+        "visibility_ms": [],
+        "drained": false,
+        "setup_cost_valid": true,
+        "measurement_cost_valid": null,
+        "phase_ms": {
+          "source_domain": {
+            "count": 337,
+            "sum": 252493,
+            "max": 2006
+          },
+          "membership_scan": {
+            "count": 229,
+            "sum": 121137,
+            "max": 1295
+          },
+          "membership_build": {
+            "count": 53,
+            "sum": 208802,
+            "max": 15958
+          },
+          "posting_scan": {
+            "count": 93,
+            "sum": 300521,
+            "max": 9824
+          },
+          "field_compaction_execute": {
+            "count": 13,
+            "sum": 36135,
+            "max": 6808
+          },
+          "field_reclaim_plan": {
+            "count": 7,
+            "sum": 60146,
+            "max": 13676
+          },
+          "field_value_incremental_replace": {
+            "count": 69,
+            "sum": 116913,
+            "max": 4993
+          },
+          "field_mutation_delete_occurrences": {
+            "count": 69,
+            "sum": 22984,
+            "max": 1397
+          },
+          "field_mutation_delete_postings": {
+            "count": 69,
+            "sum": 24419,
+            "max": 1662
+          }
+        }
+      }
+    },
+    "pair_report": "tests/readcapacity/growth-pair-indexmaintenancefallback-2026-11-17.json",
+    "failure": "Large arm admitted 4656/4736 before the unchanged 900s setup deadline; no large-arm queries executed. Small arm passes accuracy, availability, latency, visibility and drain.",
+    "interpretation": "The optional maintenance error classification is fixed and exact fallback is regression-tested. This run cannot establish removal of the 13 prior large-arm HTTP 429s because the large query phase did not execute."
+  },
+  "resources_changed": false,
+  "thresholds_changed": false,
+  "aws_model_calls": false,
+  "decision": "REJECT: source fixes and the small integrated arm pass; larger admission/preparation capacity remains insufficient. Preserve this genuine failure without an unchanged rerun or relaxed deadline.",
+  "axes": {
+    "unrelated_data_growth": "FAIL setup; large query comparison NOT RUN",
+    "relevant_out_of_core": "NOT RUN",
+    "added_capacity": "NOT RUN",
+    "sustained_read_write": "PASS small; large NOT RUN",
+    "real_model_accuracy": "NOT RUN; scripted plans only"
+  }
+}

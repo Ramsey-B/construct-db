@@ -1,0 +1,433 @@
+{
+  "gate": "P4.V architecture acceptance",
+  "candidate": "Independent schema/projection preparation sessions and true-idle derived-cut rebinding",
+  "build": {
+    "source_archive_sha256": "eaed869b8e2c8ae6d1d17fec41f22a55efe14c4880d6921d9e97381cf0f0d05d",
+    "api_sha256": "dd960fe15106f3e26e84cef5c0030dfc318d5a48eeb4af9cde189298979421b3",
+    "builder_image": "sha256:43fcc9c259c47e433837c10fc9336a5a0ef1774584d967fb7ef799bd0b69d777",
+    "source_copy": "full_inventory_and_byte_comparison_passed",
+    "build_directory": "/build/source",
+    "command": "go build -o /tmp/capacity-app ./cmd/json-collections",
+    "lake_test_sha256": "5443c3fff8f3bee11fd2647ebec83608fe6199bfb26344d14b02112cc759801e",
+    "maintenance_sha256": "626a7760bca9e0b75fc56de97c11c0852237158af80f9d26e4029ba6f7e80fe3"
+  },
+  "validation": {
+    "root": "PASS idle-rebind-root.log",
+    "compaction_race": "PASS idle-rebind-tests.log",
+    "cross_scope_publication_race": "PASS pending-publication-ready-tests.log",
+    "before_fix": "FAIL pending-rebind-before.log; a pending incremental descriptor advanced from snapshot 7 to 5 before publishing its new coverage",
+    "sanitized_classes": "PASS query-class-tests.log",
+    "doc_links": "PASS doc-links.log",
+    "final_authority_fixtures": "PASS complete-authority-tests.log; complete source/version policy and pending backfill covered"
+  },
+  "diagnostic": {
+    "evidence": "idle-rebind-ready-trace.log",
+    "type": "Four real-changing five-operation bursts on a retained completed fixture, four concurrent readers, independent raw-JSON oracle; original records restored through CRUD",
+    "exactness_and_availability": "PASS",
+    "verified_refresh_ms": [
+      8982,
+      6149,
+      11272,
+      18807
+    ],
+    "visibility": "FAIL final burst exceeds 15000ms; diagnostic does not substitute for frozen growth"
+  },
+  "retained_failures": {
+    "before-trace.log": "One reader HTTP503",
+    "independent-trace.log": "One reader HTTP503 classified posting_selection:evidence",
+    "index-stages-trace.log": "One reader HTTP503, posting_selection with unclassified error-string leaf; not attributed conclusively",
+    "staged-trace.log": "Exploratory pass included no-op group writes, excluded from qualification",
+    "pending-publication-tests.log": "Invalid test row omitted required source authority; corrected fixture passes",
+    "pending-publication-corrected-tests.log": "One test interrupted by local Docker disk exhaustion; rerun after disposable image cleanup passes",
+    "idle-rebind-trace.log": "No mutations executed: publisher startup failed due Docker disk exhaustion; ready trace is separately named"
+  },
+  "integrated_growth": {
+    "decision": "REJECT",
+    "both_arms_executed": true,
+    "arms": {
+      "small": {
+        "report": "tests/readcapacity/growth-small-idlerebind-2026-11-17.json",
+        "pass": false,
+        "admitted": 296,
+        "expected_records": 296,
+        "setup_seconds": 64.228083166,
+        "setup_error": "",
+        "queries": 1056,
+        "exact": 1056,
+        "wrong": 0,
+        "errors": {},
+        "qps": 17.533333333333335,
+        "p95_ms": 425,
+        "visibility_ms": [
+          9346,
+          7946,
+          18349,
+          19347
+        ],
+        "all_queues_drained": true,
+        "setup_cost_valid": true,
+        "measurement_cost_valid": true,
+        "cost": {
+          "SetupCost": {
+            "elapsed_seconds": 64.869598583,
+            "whole_stack_cpu_seconds": 104.627704,
+            "max_clock_discontinuity_seconds": 0.007379668,
+            "minio_s3_counter_deltas": {
+              "minio_api_requests_total{name=\"CopyObject\",server=\"127.0.0.1:9000\",type=\"s3\"}": 0,
+              "minio_api_requests_total{name=\"DeleteMultipleObjects\",server=\"127.0.0.1:9000\",type=\"s3\"}": 22,
+              "minio_api_requests_total{name=\"DeleteObject\",server=\"127.0.0.1:9000\",type=\"s3\"}": 79,
+              "minio_api_requests_total{name=\"GetBucketVersioning\",server=\"127.0.0.1:9000\",type=\"s3\"}": 0,
+              "minio_api_requests_total{name=\"GetObject\",server=\"127.0.0.1:9000\",type=\"s3\"}": 4860,
+              "minio_api_requests_total{name=\"HeadObject\",server=\"127.0.0.1:9000\",type=\"s3\"}": 750,
+              "minio_api_requests_total{name=\"ListObjectVersions\",server=\"127.0.0.1:9000\",type=\"s3\"}": 0,
+              "minio_api_requests_total{name=\"ListObjectsV2\",server=\"127.0.0.1:9000\",type=\"s3\"}": 88,
+              "minio_api_requests_total{name=\"PutBucket\",server=\"127.0.0.1:9000\",type=\"s3\"}": 0,
+              "minio_api_requests_total{name=\"PutObject\",server=\"127.0.0.1:9000\",type=\"s3\"}": 649,
+              "minio_api_requests_traffic_received_bytes{server=\"127.0.0.1:9000\",type=\"s3\"}": 3449773,
+              "minio_api_requests_traffic_sent_bytes{server=\"127.0.0.1:9000\",type=\"s3\"}": 41707125
+            }
+          },
+          "MeasurementCost": {
+            "elapsed_seconds": 84.645561667,
+            "whole_stack_cpu_seconds": 279.729825,
+            "max_clock_discontinuity_seconds": 0.004821583,
+            "minio_s3_counter_deltas": {
+              "minio_api_requests_total{name=\"CopyObject\",server=\"127.0.0.1:9000\",type=\"s3\"}": 0,
+              "minio_api_requests_total{name=\"DeleteMultipleObjects\",server=\"127.0.0.1:9000\",type=\"s3\"}": 47,
+              "minio_api_requests_total{name=\"DeleteObject\",server=\"127.0.0.1:9000\",type=\"s3\"}": 99,
+              "minio_api_requests_total{name=\"GetBucketVersioning\",server=\"127.0.0.1:9000\",type=\"s3\"}": 1,
+              "minio_api_requests_total{name=\"GetObject\",server=\"127.0.0.1:9000\",type=\"s3\"}": 16120,
+              "minio_api_requests_total{name=\"HeadObject\",server=\"127.0.0.1:9000\",type=\"s3\"}": 9618,
+              "minio_api_requests_total{name=\"ListObjectVersions\",server=\"127.0.0.1:9000\",type=\"s3\"}": 0,
+              "minio_api_requests_total{name=\"ListObjectsV2\",server=\"127.0.0.1:9000\",type=\"s3\"}": 149,
+              "minio_api_requests_total{name=\"PutBucket\",server=\"127.0.0.1:9000\",type=\"s3\"}": 0,
+              "minio_api_requests_total{name=\"PutObject\",server=\"127.0.0.1:9000\",type=\"s3\"}": 977,
+              "minio_api_requests_traffic_received_bytes{server=\"127.0.0.1:9000\",type=\"s3\"}": 5012960,
+              "minio_api_requests_traffic_sent_bytes{server=\"127.0.0.1:9000\",type=\"s3\"}": 104216051
+            }
+          }
+        },
+        "phase_ms": {
+          "source_domain": {
+            "count": 48,
+            "sum": 21094,
+            "max": 1504
+          },
+          "membership_scan": {
+            "count": 28,
+            "sum": 6111,
+            "max": 1122
+          },
+          "membership_build": {
+            "count": 23,
+            "sum": 51661,
+            "max": 8515
+          },
+          "membership_publish": {
+            "count": 23,
+            "sum": 11018,
+            "max": 987
+          },
+          "field_value_incremental_replace": {
+            "count": 31,
+            "sum": 43048,
+            "max": 4812
+          },
+          "posting_scan": {
+            "count": 16,
+            "sum": 16872,
+            "max": 7202
+          },
+          "field_compaction_execute": {
+            "count": 11,
+            "sum": 40601,
+            "max": 20012
+          },
+          "field_reclaim_plan": {
+            "count": 1,
+            "sum": 1486,
+            "max": 1486
+          }
+        }
+      },
+      "large": {
+        "report": "tests/readcapacity/growth-large-idlerebind-2026-11-17.json",
+        "pass": false,
+        "admitted": 4736,
+        "expected_records": 4736,
+        "setup_seconds": 731.510538917,
+        "setup_error": "",
+        "queries": 416,
+        "exact": 416,
+        "wrong": 0,
+        "errors": {},
+        "qps": 6.866666666666666,
+        "p95_ms": 1016,
+        "visibility_ms": [
+          14449,
+          15709,
+          25896,
+          30259
+        ],
+        "all_queues_drained": false,
+        "setup_cost_valid": true,
+        "measurement_cost_valid": true,
+        "cost": {
+          "SetupCost": {
+            "elapsed_seconds": 733.241640625,
+            "whole_stack_cpu_seconds": 1296.4604329999997,
+            "max_clock_discontinuity_seconds": 0.021046459,
+            "minio_s3_counter_deltas": {
+              "minio_api_requests_total{name=\"CopyObject\",server=\"127.0.0.1:9000\",type=\"s3\"}": 0,
+              "minio_api_requests_total{name=\"DeleteMultipleObjects\",server=\"127.0.0.1:9000\",type=\"s3\"}": 313,
+              "minio_api_requests_total{name=\"DeleteObject\",server=\"127.0.0.1:9000\",type=\"s3\"}": 1316,
+              "minio_api_requests_total{name=\"GetBucketVersioning\",server=\"127.0.0.1:9000\",type=\"s3\"}": 13,
+              "minio_api_requests_total{name=\"GetObject\",server=\"127.0.0.1:9000\",type=\"s3\"}": 73360,
+              "minio_api_requests_total{name=\"HeadObject\",server=\"127.0.0.1:9000\",type=\"s3\"}": 17623,
+              "minio_api_requests_total{name=\"ListObjectVersions\",server=\"127.0.0.1:9000\",type=\"s3\"}": 0,
+              "minio_api_requests_total{name=\"ListObjectsV2\",server=\"127.0.0.1:9000\",type=\"s3\"}": 1051,
+              "minio_api_requests_total{name=\"PutBucket\",server=\"127.0.0.1:9000\",type=\"s3\"}": 0,
+              "minio_api_requests_total{name=\"PutObject\",server=\"127.0.0.1:9000\",type=\"s3\"}": 7043,
+              "minio_api_requests_traffic_received_bytes{server=\"127.0.0.1:9000\",type=\"s3\"}": 52509907,
+              "minio_api_requests_traffic_sent_bytes{server=\"127.0.0.1:9000\",type=\"s3\"}": 487487212
+            }
+          },
+          "MeasurementCost": {
+            "elapsed_seconds": 90.208260791,
+            "whole_stack_cpu_seconds": 285.681588,
+            "max_clock_discontinuity_seconds": 0.004144666,
+            "minio_s3_counter_deltas": {
+              "minio_api_requests_total{name=\"CopyObject\",server=\"127.0.0.1:9000\",type=\"s3\"}": 0,
+              "minio_api_requests_total{name=\"DeleteMultipleObjects\",server=\"127.0.0.1:9000\",type=\"s3\"}": 37,
+              "minio_api_requests_total{name=\"DeleteObject\",server=\"127.0.0.1:9000\",type=\"s3\"}": 119,
+              "minio_api_requests_total{name=\"GetBucketVersioning\",server=\"127.0.0.1:9000\",type=\"s3\"}": 0,
+              "minio_api_requests_total{name=\"GetObject\",server=\"127.0.0.1:9000\",type=\"s3\"}": 15047,
+              "minio_api_requests_total{name=\"HeadObject\",server=\"127.0.0.1:9000\",type=\"s3\"}": 18071,
+              "minio_api_requests_total{name=\"ListObjectVersions\",server=\"127.0.0.1:9000\",type=\"s3\"}": 0,
+              "minio_api_requests_total{name=\"ListObjectsV2\",server=\"127.0.0.1:9000\",type=\"s3\"}": 113,
+              "minio_api_requests_total{name=\"PutBucket\",server=\"127.0.0.1:9000\",type=\"s3\"}": 0,
+              "minio_api_requests_total{name=\"PutObject\",server=\"127.0.0.1:9000\",type=\"s3\"}": 735,
+              "minio_api_requests_traffic_received_bytes{server=\"127.0.0.1:9000\",type=\"s3\"}": 9052966,
+              "minio_api_requests_traffic_sent_bytes{server=\"127.0.0.1:9000\",type=\"s3\"}": 96426228
+            }
+          }
+        },
+        "phase_ms": {
+          "source_domain": {
+            "count": 484,
+            "sum": 94397,
+            "max": 2043
+          },
+          "membership_scan": {
+            "count": 233,
+            "sum": 38029,
+            "max": 1942
+          },
+          "membership_build": {
+            "count": 82,
+            "sum": 245621,
+            "max": 17438
+          },
+          "membership_publish": {
+            "count": 81,
+            "sum": 37443,
+            "max": 1188
+          },
+          "field_reclaim_plan": {
+            "count": 13,
+            "sum": 66469,
+            "max": 11859
+          },
+          "posting_scan": {
+            "count": 229,
+            "sum": 136217,
+            "max": 2675
+          },
+          "field_value_incremental_replace": {
+            "count": 120,
+            "sum": 112819,
+            "max": 2882
+          },
+          "field_compaction_execute": {
+            "count": 16,
+            "sum": 48486,
+            "max": 14142
+          }
+        }
+      }
+    },
+    "selective_p95_growth": 2.380658436213992,
+    "qps_retention": 0.3916349809885931,
+    "pair_report": "tests/readcapacity/growth-pair-idlerebind-2026-11-17.json"
+  },
+  "resources_or_deadlines_changed": false,
+  "aws_or_model_calls": false,
+  "axes": {
+    "corpus_growth": "See integrated_growth; frozen 296/4736-record screen",
+    "relevant_out_of_core": "NOT RUN",
+    "added_capacity": "NOT RUN on this candidate",
+    "live_model_accuracy": "NOT RUN; scripted query plans only"
+  },
+  "decision": "REJECT full architecture acceptance: 1472 exact answers and no query errors, but both rungs miss burst visibility; large rung also misses QPS retention (0.392 vs 0.5) and drain. Retain snapshot-consistency correction; do not claim a performance improvement or repeat the same build.",
+  "follow_up": {
+    "candidate": "Fenced raw-source eligibility before optional index pin/catalog work",
+    "component_validation": "PASS raw-eligibility-pin-semantics-tests.log, raw-eligibility-root.log",
+    "retained_initial_test_failure": "raw-eligibility-tests.log initially counted deliberately retained expired pins as leaks; corrected test checks zero pin writes for ineligible captures and zero live pins after release",
+    "integrated": {
+      "evidence": "raw-eligibility-trace.log",
+      "type": "Retained completed large fixture; independent exact oracle, four readers, four real-changing five-operation bursts, originals restored via CRUD",
+      "exactness_and_availability": "PASS",
+      "verified_refresh_ms": [
+        17725,
+        15768,
+        21788,
+        17831
+      ],
+      "visibility_prerequisite": "FAIL all four exceed unchanged 15000ms bound",
+      "fresh_growth_pair": "NOT RUN for this follow-up; failed burst prerequisite, no unchanged repeat seeking a pass",
+      "performance_claim": "None; fixture history and concurrent maintenance differ, so diagnostic timings are not an A/B causal comparison"
+    },
+    "build": {
+      "source_archive_sha256": "622468d04bc015d24f8b4b4163979059f97a6730ea8c6d693415a25291d42008",
+      "api_sha256": "8f8abd9db301fa7e87eb67ee102d2fca3c3007e8a504bdce0b8e4957724ac904",
+      "builder_image": "sha256:43fcc9c259c47e433837c10fc9336a5a0ef1774584d967fb7ef799bd0b69d777",
+      "source_copy": "full_inventory_and_byte_comparison_passed",
+      "build_directory": "/build/source",
+      "command": "go build -o /tmp/capacity-app ./cmd/json-collections",
+      "lake_test_sha256": "c691ec794ae6708e9aba87c0a01d51b8e6fe3e94044817e8640831a798c511f6",
+      "maintenance_source": "byte_identical_to_idle_rebind_archive",
+      "maintenance_sha256": "626a7760bca9e0b75fc56de97c11c0852237158af80f9d26e4029ba6f7e80fe3"
+    }
+  },
+  "observed_contention": {
+    "evidence": "publisher-small.log and both arm cost ledgers",
+    "baseline_compaction_ms": 20012,
+    "interpretation": "A compaction turn overlaps missed burst windows; control/publisher/MinIO CPU throttling is measured. Correlation does not isolate the full critical path. Memory was within fixed container caps.",
+    "next_required_evidence": "Repeated trace narrows the delay to raw publication plus queued/repeated schema jobs; distinguish legitimate per-record publication from equivalent raw maintenance, then test bounded publication coalescing against immutable retry/receipt and exactness gates. No full growth rerun before burst prerequisite passes."
+  },
+  "attribution_diagnostic": {
+    "evidence": [
+      "queue-trace.log",
+      "queue-trace.jsonl"
+    ],
+    "type": "One five-operation burst plus read-only one-second queue/lease sampling, all original records restored",
+    "result": "PASS exact reads; 8567ms visibility",
+    "observed": "All sampled shared index shards idle without compaction debt. Items schema is queued at 3-4s, active at 5-6s, complete by 7s. All three schemas complete before the answer, field/typed work continues afterward. This does not reproduce or attribute the repeated-burst failure.",
+    "limitation": "Diagnostic query probe takes 47-172ms including docker exec; not a frozen acceptance cost comparison. Repeated-burst tracing is a separately named diagnostic, not a growth rerun.",
+    "repeated": {
+      "evidence": [
+        "queue-trace-repeated.log",
+        "queue-trace-repeated.jsonl",
+        "queue-trace-repeated-writer.log"
+      ],
+      "verified_refresh_ms": [
+        7698,
+        8296,
+        15843,
+        21674
+      ],
+      "exactness_and_availability": "PASS",
+      "visibility": "FAIL later bursts; no growth rerun",
+      "samples": 71,
+      "probe_errors": 0,
+      "samples_with_nonidle_index_shard": 0,
+      "schema_request_transitions": [
+        {
+          "at_ms": 2008,
+          "collection": "items",
+          "requested_before": 214,
+          "requested_after": 215
+        },
+        {
+          "at_ms": 3013,
+          "collection": "groups",
+          "requested_before": 29,
+          "requested_after": 30
+        },
+        {
+          "at_ms": 3013,
+          "collection": "owners",
+          "requested_before": 41,
+          "requested_after": 42
+        },
+        {
+          "at_ms": 17040,
+          "collection": "items",
+          "requested_before": 215,
+          "requested_after": 216
+        },
+        {
+          "at_ms": 18044,
+          "collection": "groups",
+          "requested_before": 30,
+          "requested_after": 31
+        },
+        {
+          "at_ms": 18044,
+          "collection": "owners",
+          "requested_before": 42,
+          "requested_after": 43
+        },
+        {
+          "at_ms": 33077,
+          "collection": "owners",
+          "requested_before": 43,
+          "requested_after": 44
+        },
+        {
+          "at_ms": 34077,
+          "collection": "groups",
+          "requested_before": 31,
+          "requested_after": 32
+        },
+        {
+          "at_ms": 36082,
+          "collection": "items",
+          "requested_before": 216,
+          "requested_after": 217
+        },
+        {
+          "at_ms": 49116,
+          "collection": "owners",
+          "requested_before": 44,
+          "requested_after": 45
+        },
+        {
+          "at_ms": 49116,
+          "collection": "items",
+          "requested_before": 217,
+          "requested_after": 218
+        },
+        {
+          "at_ms": 50120,
+          "collection": "groups",
+          "requested_before": 32,
+          "requested_after": 33
+        },
+        {
+          "at_ms": 52126,
+          "collection": "items",
+          "requested_before": 218,
+          "requested_after": 219
+        },
+        {
+          "at_ms": 69189,
+          "collection": "groups",
+          "requested_before": 33,
+          "requested_after": 34
+        },
+        {
+          "at_ms": 70189,
+          "collection": "owners",
+          "requested_before": 45,
+          "requested_after": 46
+        }
+      ],
+      "conclusion": "Later bursts slow despite every sampled index shard remaining idle. The 20-second compaction overlap in the prior frozen baseline is not sufficient to identify the repeated-burst cause. Schema claim/execution and multiple items source requests are visible; raw publication/maintenance and per-step source/engine timing still need attribution. No causal performance claim.",
+      "timing_observations": [
+        "Third burst (scheduled 30s): items schema request first appears at 36.08s, is claimed around 40.09s, and completes by 44.10s. Verified response at 45.843s. These are 1s-sampled state boundaries, not exact internal spans.",
+        "Fourth burst (scheduled 45s): items schema requested versions 218 and 219 appear around 49.12s and 52.13s within one five-operation burst; the second refresh is queued until around 57s. Visibility is 21.674s. All 71 samples show index shards idle."
+      ]
+    }
+  }
+}

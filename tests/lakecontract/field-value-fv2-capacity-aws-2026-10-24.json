@@ -1,0 +1,58 @@
+{
+  "version": "field-value-fv2-capacity-real-s3-evidence-v1",
+  "date": "2026-10-24",
+  "gate": "FV2 real-S3 added-resource capacity",
+  "status": "pass",
+  "test": "TestLakeFieldValueFV2CapacityArm",
+  "raw_log": "field-value-fv2-capacity-aws-2026-10-24.log",
+  "environment": {
+    "object_store": "AWS S3 with versioning enabled",
+    "catalog": "Lakekeeper with PostgreSQL",
+    "host": "disposable m7g.2xlarge Graviton instance",
+    "public_inbound_access": false,
+    "cleanup": "all 11 Terraform-managed resources destroyed; final Terraform state empty"
+  },
+  "fixture": {
+    "collections": 8,
+    "records_per_collection": 128,
+    "records": 1024,
+    "expected_occurrences": 2048,
+    "field_buckets_per_table": 16,
+    "physical_scope_shards": 8,
+    "collections_selected_on_distinct_shards": true,
+    "normalized_known_noise_boolean_per_occurrence": true
+  },
+  "arms": {
+    "one_worker": {
+      "application_cpus": 2,
+      "application_memory_gib": 2,
+      "postgres_cpus": 0.5,
+      "catalog_cpus": 1,
+      "elapsed_ms": 7380,
+      "records_per_second": 138.738,
+      "retries": 0,
+      "records_exact": 1024,
+      "occurrences_exact": 2048
+    },
+    "two_workers": {
+      "application_cpus": 4,
+      "application_memory_gib": 4,
+      "postgres_cpus": 1,
+      "catalog_cpus": 2,
+      "elapsed_ms": 3600,
+      "records_per_second": 284.373,
+      "retries": 0,
+      "records_exact": 1024,
+      "occurrences_exact": 2048
+    },
+    "scale_factor": 2.049712,
+    "minimum_scale_factor": 1.5,
+    "per_worker_application_memory_gib": 2,
+    "answer_semantics_changed": false
+  },
+  "limits": [
+    "This is one finite real-S3 added-capacity rung, not a 5-TB or 50-TB benchmark.",
+    "The fixture intentionally distributes collections across eight shards; the separate skew gate qualifies one hot shard.",
+    "Scaling is obtained from independent physical shards and added shared-service capacity, not concurrent commits to one Iceberg table."
+  ]
+}

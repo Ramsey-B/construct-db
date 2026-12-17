@@ -1,0 +1,86 @@
+{
+  "date": "2026-11-03",
+  "gate": "P4.V structural correction step 3: direct bucket registration and atomic generation publication",
+  "status": "integrated_publication_pass_lifecycle_and_native_catalog_capacity_open",
+  "scope": "Real captured Iceberg inventory, MinIO, PostgreSQL and bounded map/reduction/regroup/export children through native Iceberg registration and exact pinned DuckDB reads. Qualification-only; no service activation, AWS calls or model calls.",
+  "implementation": {
+    "publisher": "internal/lakerecords/count_summary_generation.go",
+    "engine_port": "internal/lakerecords/bucket_register_command.go",
+    "registrar": "internal/lakemaintenance/bulk_existing.go",
+    "tests": ["internal/lakerecords/count_summary_generation_test.go", "internal/lakerecords/count_summary_generation_control_test.go", "internal/lakemaintenance/bulk_existing_test.go"],
+    "authority": "Freeze the entire currently covered source vector plus accepted export roots. Persist the exact pending request and predecessor before catalog IO; acknowledge each committed snapshot before advancing the cursor. Missing ordinals/roots fail closed.",
+    "registration": "At most 128 original object descriptors per frame. Check ETag/version/length around bounded native footer conversion and verify footer row count/schema. Append accepted disjoint files without the library's whole-table duplicate scan. Disable opportunistic manifest merging. Never copy or rewrite payloads.",
+    "replay": "Snapshot summary binds operation, complete request and expected parent. Only an identical current-head commit replays. A different file descriptor, object identity, table or predecessor rejects.",
+    "visibility": "Generation-specific standard Iceberg tables stay hidden from serving until one PostgreSQL transaction updates both snapshot pointers and the publication marker after checking both heads and source coverage. Old pins retain exact previous tables/snapshots.",
+    "holds": "Publication-in-progress blocks source release/cancellation. A durable published-generation marker permits normal build release. No database lock spans catalog or bucket IO."
+  },
+  "real_integrated_run": {
+    "test": "TestCountSummaryGenerationIcebergProcess",
+    "test_seconds": 181.15,
+    "package_seconds": 182.199,
+    "race_detector": "PASS",
+    "data_files": 3,
+    "delete_files": 4,
+    "map_tasks": 9,
+    "exact_memberships": 125,
+    "value_rows": 59,
+    "parent_groups": 60,
+    "field_rows": 1,
+    "export_files": 5,
+    "field_measures_before_registration": {"memberships":125,"occurrences":264,"distinct_values":59,"duplicate_values":59,"max_multiplicity":3,"keyed_records":60,"max_values_per_record":3},
+    "registered_value_oracle": "All 59 digest -> membership/occurrence pairs equal independent Go maps constructed from the source updates/deletes. No duplicate digest rows.",
+    "registered_field_oracle": {"memberships":125,"occurrences":264,"distinct_values":59},
+    "old_new_generation_value_overlap": 59,
+    "registered_paths": "Exactly the five accepted export URIs, once each, verified using iceberg_metadata. The old-generation fixture is separately created by test-only SQL; the candidate does not use that copy path.",
+    "registration_calls": 6,
+    "faults": "One error before any catalog commit; one successful real commit whose response is discarded before control acknowledgement; exact retry; changed request replay rejected. Upstream post-upload OOM/retry occurs separately in map, membership, regroup and export stages.",
+    "coordinator_restart": "New publisher instance on every turn, pending request and acknowledgements loaded from PostgreSQL.",
+    "partial_visibility": "Every incomplete turn still returns the old published descriptor. Both new pointers appear only at completion.",
+    "old_pinned_read": "Exact old value results remain readable after new publication.",
+    "source_release": "Cancellation rejected during publication; normal release succeeds after atomic publication.",
+    "worker_memory_cap_bytes": 402653184,
+    "healthy_membership_peak_bytes": 138854400,
+    "healthy_regroup_peak_bytes": 128344064,
+    "healthy_export_peak_bytes": 42123264,
+    "resource_scope": "Those peaks apply to bounded worker children, not the native registrar. Registrar/catalog metadata growth and hard process isolation remain a separate required gate.",
+    "latency_scope": "Race-instrumented finite pipeline and fault test, not a query latency or throughput benchmark."
+  },
+  "wide_control_run": {
+    "scope": "Real PostgreSQL accepted-receipt paging with a mock catalog; not 4097 actual Parquet files or a native Iceberg capacity result.",
+    "files": 4097,
+    "max_files_per_frame": 128,
+    "commits": 34,
+    "lost_ack_replays": 1,
+    "duplicate_registered_files": 0,
+    "linux_race_package_seconds": 11.629,
+    "macos_race_package_seconds": 14.783,
+    "negative_controls": ["omitted collection in source vector", "missing export range before registration", "source release before publication", "partial generation visibility"]
+  },
+  "failure_and_fix": {
+    "initial_integrated_run": "Failed at generation turn 3 before the first registration: the root adapter incorrectly validated a 68-byte idempotency token as a maximum-63-byte SQL identifier. Upstream data/export oracles passed.",
+    "correction": "Separate bounded operation-token validation preserves the full SHA256. TestBucketRegisterOperationPreservesFullDigest guards the regression; final integrated rerun passes."
+  },
+  "validation": {
+    "root": "PASS go test ./...; final lakerecords package 57.725s",
+    "root_vet": "PASS go vet ./...",
+    "source_fence": "PASS TestCountSummaryProjectionCoverageIsDurableAndSourceFenced with real PostgreSQL under -race; package 2.055s",
+    "maintenance": "PASS go test . in separately pinned module, 1.570s; targeted final -race 2.682s",
+    "maintenance_vet": "PASS go vet ./... in separately pinned module",
+    "native_warning": "Existing macOS LC_DYSYMTAB linker warning; race gates pass.",
+    "sandbox": "Initial unrestricted-suite attempt inside the sandbox could not bind httptest loopback listeners; rerun with local-network permission passed."
+  },
+  "reproduction": {
+    "compose": "tests/lakecontract/compose.count-summary-tasks.yaml --profile inventory",
+    "registrar": "In internal/lakemaintenance: GOPROXY=off go build -o /tmp/count-generation-registrar ./cmd/lake-compact",
+    "integration": "GOPROXY=off COUNT_TASK_CGROUP_TEST=/sys/fs/cgroup/tasks COUNT_TASK_REGISTER_BINARY=/tmp/count-generation-registrar go test -race ./internal/lakerecords -run '^Test(CountSummaryGenerationIcebergProcess|BucketRegisterOperationPreservesFullDigest)$' -count=1 -v -timeout 8m",
+    "controls": "go test -race ./internal/lakerecords -run '^TestCountSummaryGeneration(PagedControl|RequiresWholeSourceVector|RejectsMissingRange)$' -count=1 -v -timeout 2m",
+    "fixture": "Disposable cached Linux Go image, private cgroup namespace, no host mounts, 4-GiB/two-CPU test container and isolated PostgreSQL/MinIO/Lakekeeper. Explicit fixture-only credentials. Bootstrap the disposable catalog once."
+  },
+  "remaining": [
+    "Safe abandonment of source-superseded generations while registration may be in flight",
+    "Orphan/intermediate reclamation and old generation retirement honoring published references and historical pins, including files outside generation table directories",
+    "Actual high-file-count Iceberg metadata/history/manifest-list cost measurements and hard registrar process resource boundary",
+    "Explicit closure of inherited 4-MiB source-vector and empty-generation publication restrictions before broad activation",
+    "Fixed-per-worker 1/2/4-worker and doubled-data/capacity qualification; service activation only after lifecycle/resource gates"
+  ]
+}

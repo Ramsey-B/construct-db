@@ -1,0 +1,124 @@
+{
+  "gate": "P3.S3 cold cross-kernel old/current cursor qualification",
+  "date_local": "2026-10-18",
+  "result": "Accuracy/restart checks pass; overall latency gate FAIL",
+  "protocols": [
+    "scaleout-cold-cursors-protocol-2026-10-18.json",
+    "scaleout-cold-cursors-resume-protocol-2026-10-18.json"
+  ],
+  "implementation": "Test harness and evidence only. No production query/compiler, image, memory, queue, deadline, cache or schema-readiness change.",
+  "profile": {
+    "warehouse": "preflight_1792189264997283105",
+    "roots": 33533,
+    "logical_collections": 4,
+    "primary_vm": "8CPU/16GiB",
+    "remote_vm": "2CPU/4GiB",
+    "reader": "2CPU/1GiB per replica",
+    "engine": "256MB/512MB spill/20s execution deadline",
+    "bucket": "2CPU/512MiB",
+    "image": "sha256:b3985ea6c5596cfa826e3539bdf31d64b81aa8cee780c0edfc94d0f2ecdfac47",
+    "network": "Existing private VM TCP relays bound to192.168.5.1, accepting192.168.5.3 only. Loopback SSH forwards for observation/API; no LAN exposure."
+  },
+  "original": {
+    "log": "scaleout-cold-cursors-2026-10-18.log",
+    "resources": "scaleout-cold-cursors-2026-10-18-services.json",
+    "exact_page_operations": 2,
+    "cold_old_client_ms": 17957,
+    "cold_old_server_ms": 18140.125,
+    "cold_old_phase_ms": {
+      "compact_stage": 4526.61,
+      "source_check": 179.048,
+      "raw_integrity": 12967.727,
+      "matching_page": 174.644
+    },
+    "cold_old_meter_bytes": 1699215452,
+    "cold_old_meter_requests": 3843,
+    "latency_target_ms": 15000,
+    "harness_error": "Current-page start returned400 because the test used legacy top-level After on join_tree_v1. No current data result accepted. Deferred original-byte restoration reached published receipt.",
+    "correction": "coldCursorAfter places receipt on matching CollectionVersion and copies the collection slice. TestColdCursorReceiptBinding validates with production ValidQueryBindings and protects the original query. Start prerequisite now validates locally too.",
+    "verdict": "Correct old raw bytes after replacement; cold latency target failed; remaining steps unrun."
+  },
+  "resume": {
+    "log": "scaleout-cold-cursors-resume-2026-10-18.log",
+    "resources": "scaleout-cold-cursors-resume-2026-10-18-services.json",
+    "scope": "Fresh old-cursor/replacement prerequisites; intentionally skips/refrains from regrading the failed first cold-old measurement. Continues only current/restart/old-replay/current-result checks.",
+    "exact_page_operations": 5,
+    "continuation_client_ms": {
+      "current_before_restart": 18136,
+      "cold_current_after_restart": 17557,
+      "old_after_restart": 17164
+    },
+    "cold_current_server_ms": 17764.173,
+    "cold_current_phase_ms": {
+      "compact_stage": 4304.261,
+      "source_checks": [
+        183.159,
+        198.332
+      ],
+      "raw_integrity": 12634.704,
+      "matching_page": 181.32
+    },
+    "current_answers": {
+      "exact": 3,
+      "count": 8384,
+      "client_ms": {
+        "count": 4990,
+        "sum": 3066,
+        "raw": 2916
+      }
+    },
+    "validation": [
+      "Original pinned bytes after replacement and reader restart",
+      "Replacement bytes on current cursor before and after restart",
+      "Continuation source vectors and expiry equal their own initial page",
+      "Old and current source vectors differ",
+      "Original guard inode preserved",
+      "Full-population exact count and integer sum; exact selected raw record",
+      "Original-byte restoration submitted through API and receipt published"
+    ],
+    "verdict": "All accuracy assertions pass; cold-current15s target fails, so Go test intentionally exits1."
+  },
+  "aggregate": {
+    "exact_page_operations_across_attempts": 7,
+    "note": "Not one uninterrupted six-page pass: original attempt2 pages, labeled resume5 pages. Distinct prerequisites and retained failure labels.",
+    "writes": "Four full-record API replacements total (change/restore in each attempt); trailing JSON whitespace distinguishes original bytes without altering field types or membership. No population change, metadata repair, compaction, snapshot expiry or object deletion.",
+    "application_cap_events": 0,
+    "application_oom_events": 0,
+    "application_oom_kills": 0,
+    "sampled_cgroup_peak_bytes": {
+      "primary": 904937472,
+      "remote": 628510720,
+      "background": 300335104
+    },
+    "memory_note": "Remote pre-restart memory.events retained in resume log; post-restart cgroup checked separately, never subtract counters across restart. Sampled peaks, not guaranteed maxima.",
+    "post_shutdown": {
+      "query_owners": 0,
+      "query_uses": 0
+    }
+  },
+  "attribution": {
+    "cold_scan": "Raw integrity dominates:12.63–12.97s. Compact-source staging4.30–4.53s. Full matching raw integrity runs on each page; compact schema/planning does not eliminate this byte cost.",
+    "first_cold_interval": "Closest sampled17.1s interval: remote reader15.20CPU-s, MinIO11.42CPU-s, meter4.16CPU-s; none has quota-throttling time. Background9.69CPU-s, control4.87CPU-s. Not isolated I/O/network causality.",
+    "relay": "socat help confirms default8192-byte relay buffer. No buffer or transport tuning attempted; contribution unproven.",
+    "next": "One bounded same-cut local/remote scan control with source/bucket/relay/VM measurements before an evidence-backed optimization. Preserve full matching and off-page integrity; no unchanged qualification rerun or budget increase."
+  },
+  "limitations": [
+    "Cold means fresh remote process/engine, not flushed shared bucket or OS caches.",
+    "Two VMs share physical CPU/disk; not independent-hardware throughput or whole-host reboot recovery.",
+    "Scripted queries/executor checks, no live LLM inference.",
+    "Initial harness error and both latency misses remain failures; correctness does not waive latency target."
+  ],
+  "traces": [
+    "scaleout-cold-cursors-primary-2026-10-18.log",
+    "scaleout-cold-cursors-remote-2026-10-18.log",
+    "scaleout-cold-cursors-background-2026-10-18.log"
+  ],
+  "verification": [
+    "go test ./tests/lakecontract -count=1 PASS (opt-in integrations skipped without flags)",
+    "TestColdCursorReceiptBinding PASS",
+    "TestLayoutLoadOracle and TestLayoutRebindableConflict PASS",
+    "go vet ./tests/lakecontract PASS",
+    "node --check scripts/run-scaleout.mjs PASS"
+  ],
+  "cleanup": "Verified: qualification readers/workers stopped gracefully; namespace owners/uses zero. Temporary loopback forwards19000/15439/18092 and private relays19010/18191/15449 no longer listen; bucket/control CPU quotas reset to0.5. Primary restored4CPU/16GiB with all seven original services healthy; secondary restored8CPU/24GiB and stopped. All fixture snapshots, data, guard volumes and failed evidence retained; corrected application image retained on both VMs."
+}

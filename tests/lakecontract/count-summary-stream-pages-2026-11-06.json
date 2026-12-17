@@ -1,0 +1,105 @@
+{
+  "date": "2026-11-06",
+  "gate": "P4.V streaming correction: byte-oversized groups and source-bound page indexes",
+  "status": "automatic native/reconstructed page integration exact; unchanged full-suite confirmation PASS; production selection unchanged",
+  "aws_calls": 0,
+  "model_calls": 0,
+  "implementation": {
+    "routing": "inline/prepared footers plus native offset indexes or registered reconstructed header indexes; existing immutable bucket contract and ownership machinery",
+    "durability": "one task per coarse unit; no durable window tasks; header-backed units bind one physical group and immutable header reference",
+    "verification": "source/proof/group/footer/checksum validated, header registration checked inside enrollment transaction, complete descriptor replanned before reading rows",
+    "memory": "per-source 1 MiB cache, 16 KiB aligned immutable-source blocks, at most 64 retained blocks; actual fetched bytes charged to shared IO budget; discarded between turns/units",
+    "tradeoff": "bounded read-ahead reduces bucket round trips but may fetch unused bytes; not a claim that all workload IO decreases",
+    "factory_enabled": false
+  },
+  "fixture": {
+    "path": "real PostgreSQL, MinIO, Lakekeeper; automatic captured-snapshot inventory, direct coarse enrollment and membership execution",
+    "ordinary_original_rows": 128,
+    "prepared_and_page_original_rows": 512,
+    "original_files": 2,
+    "rows_per_original_file": 256,
+    "groups_per_original_file": 32,
+    "byte_page_canonical_width": 16384,
+    "native_footer_bytes_each": 1117263,
+    "reconstructed_footer_bytes_each": 1109031,
+    "native_source_bytes": [10648756, 10648758],
+    "reconstructed_source_bytes": [10630267, 10630269],
+    "mutation": "actual Iceberg update and delete; update narrows canonical_value only in page cases to isolate splittable original pages, not claim new-write indivisible-page repair",
+    "oracle": "all membership counts must match independent Go expected results and captured-snapshot iceberg_scan; newer head ignored",
+    "limits": {"worker_cpus": 2, "worker_memory_bytes": 536870912, "swap_enabled": false, "engine_memory_mib": 128, "engine_spill_mib": 256, "window_decoded_bytes": 98304, "window_compressed_bytes": 2097152, "window_rows": 16, "windows_per_unit": 4, "suite_deadline_seconds": 90},
+    "test_loop_correction": "byte-page execution bound is 600 calls rather than the old fixture's arbitrary 100; source geometry is 512 original rows plus updated rows. Byte/time/memory limits and exact-output oracle unchanged. Inventory turn bound was set to 400 before first run to include per-group header ownership/ready checkpoints."
+  },
+  "failed_experiments": [
+    {"image": "sha256:758ef07bf7b7c7148bb69e92e8714df8e62306369d37bcecd8192e33f33518d3", "result": "90-second suite timeout during reconstructed-header case; ordinary/prepared/native-index exact cases completed"},
+    {"image": "sha256:6717181d0d5c9bb8791ce6f0e5ebcc0be483f2a867a38e3c4d71bee9b0d09990", "result": "exact-range cache still timed out at 90 seconds, during header-backed execution"},
+    {"image": "sha256:51c63d16baeb21ffca45722f62def2ec2a639f757f2a96fc2b341494b833e95d", "result": "prefix-reusing cache reached old 100-call harness cap; durable DB showed 100 completed units and 29 pending, not repeated failures; reconstructed case stopped at 56.79 seconds without final oracle comparison"},
+    {"image": "sha256:b6cb8a9fe1447f1cbe1c1917eb84f30643c5e17a7b2dce07be5c34d884510126", "result": "inventory cache plus corrected harness still hit 90-second suite deadline; many progressive small header GETs remained"},
+    {"image": "sha256:d7ab99e30a8af4c4136ac53f583675d8029ab3de17d8a0a997050c9ccfc586f3", "result": "16 KiB block cache completed all units, but test assumed one 128-result page for 129 units; inventory test stopped at 63.13 seconds, reconstructed case at 39.51 seconds, before full oracle; corrected harness uses existing keyset pagination"},
+    {"image": "sha256:7a8fa1d1d9fd272a78e50bcbd94122f9c806c780861df45a61717e09208bf55f", "result": "all streaming tests and all four exact inventory cases passed; whole suite exit 1 because unchanged BatchSchedulingAndFallback/durable-solo-fallback reported unexpected work 0 1; ten focused unchanged repeats then passed; cause not established, not a claimed runtime fix"}
+  ],
+  "exact_inventory_run": {
+    "seconds": 42.38,
+    "ordinary": {"units": 3, "windows": 9, "exact_memberships": 40, "seconds": 2.20},
+    "prepared": {"units": 17, "windows": 68, "exact_memberships": 40, "seconds": 4.68},
+    "native_index": {"units": 33, "windows": 132, "prepared_footers": 2, "header_units": 0, "inventory_turns": 67, "exact_memberships": 40, "seconds": 8.70},
+    "reconstructed_index": {"units": 129, "windows": 516, "prepared_footers": 2, "header_units": 128, "inventory_turns": 291, "exact_memberships": 40, "seconds": 26.80},
+    "checks": ["real updates and position deletes", "fresh coordinator/dispatcher each turn", "newer head ignored", "all result pages consumed", "omitted delete/file rejected", "unfinished build not runnable", "no durable per-window rows"],
+    "scope": "automatic inventory through exact unit outputs; no reduction/publication, live model, process-kill or end-to-end scale rung"
+  },
+  "unchanged_confirmation": {
+    "suite": "PASS, all tests in compose.count-summary-stream.yaml within the unchanged 90-second deadline",
+    "container_elapsed_seconds": 46.874365,
+    "inventory_seconds": 42.13,
+    "ordinary_seconds": 2.20,
+    "prepared_seconds": 4.77,
+    "native_index_seconds": 8.72,
+    "reconstructed_index_seconds": 26.44,
+    "counts": "same exact 40 memberships in all four inventory cases; 33/132 native and 129/516 reconstructed units/windows",
+    "executor": "65536 source rows, 62084 live, 4096 exact memberships; one engine/two outputs versus eight/sixteen; 0.380473 seconds stream vs 0.613676 legacy execution-only",
+    "durable_control": "65536 physical rows, eight transient windows, four durable units, two hosts; exact results, stale completion rejection and restart pass",
+    "peak_bytes_at_end_of_executor_test": 180228096,
+    "peak_scope": "cumulative worker peak through executor fixture, not every later test or a scale-out measurement",
+    "legacy_batch": "PASS on unchanged full-suite repeat; earlier unexplained failure retained, not dismissed as fixed"
+  },
+  "regressions": {
+    "affected_packages": "go test ./internal/lakerecords ./internal/countworker ./internal/taskprocess -count=1: PASS 80.927 / 1.792 / 1.018 seconds on final runtime code; followed by test-only result pagination correction",
+    "race": "go test -race ./internal/lakerecords -run '^TestCountSummary(Stream|Header)' -count=1: PASS 60.866 seconds on final runtime code; external fixtures skip here and run in Compose",
+    "final_fixture_compile_and_component": "go test ./internal/lakerecords -run '^TestCountSummaryStream' -count=1: PASS 3.596 seconds after pagination correction",
+    "vet": "go vet ./internal/lakerecords: PASS after final pagination correction",
+    "legacy_batch_repeats": "ten unchanged focused PostgreSQL repeats PASS; one earlier failure retained above"
+  },
+  "component_checks": {
+    "byte_pages": "Parquet data page V1/V2, native/reconstructed index; each returns all 32768 rows and all three columns exactly with fresh source readers per unit",
+    "geometry": {"v1_native": {"units": 5, "windows": 20}, "v1_reconstructed": {"units": 6, "windows": 20}, "v2_native": {"units": 6, "windows": 24}, "v2_reconstructed": {"units": 7, "windows": 24}},
+    "guards": ["wrong source proof rejected", "wrong group rejected", "bad checksum rejected", "descriptor replay unchanged", "ordinary unit JSON identity omits zero header", "missing next-group header preserves complete prefix", "generic IO failure cannot change partial unit geometry"],
+    "cache": ["retained bytes/count bounded", "caller buffer mutation isolated", "growing prefix replacement", "oversized/failed reads not retained", "cancellation checked on hits", "unaligned/cross-block reads exact", "source-end partial EOF exact", "eight growing probes require three physical reads with 16 KiB blocks"]
+  },
+  "environment": {
+    "worker_image": "sha256:fab128df113fbf3248212a742a4a29ae21949eb072029f45275444daff313e01",
+    "worker_image_config": "sha256:7a8fa1d1d9fd272a78e50bcbd94122f9c806c780861df45a61717e09208bf55f",
+    "storage": "isolated local disk-backed test volumes; no application/provider credentials",
+    "final_worker_exit": 0,
+    "oom_killed": false,
+    "services_after_test": "stopped; volumes preserved"
+  },
+  "reproduce": [
+    "docker --context colima-json-capacity build --network=none -f tests/lakecontract/Dockerfile.count-runtime-test --build-arg COUNT_RUNTIME_IMAGE=count-empty-map:local -t count-stream-control-test:local .",
+    "COUNT_TASK_MINIO_IMAGE=minio/minio:RELEASE.2025-04-22T22-12-26Z COUNT_TASK_POSTGRES_IMAGE=count-capacity-postgres:local docker --context colima-json-capacity compose -f tests/lakecontract/compose.count-summary-stream.yaml up -d --pull never --wait catalog",
+    "COUNT_TASK_MINIO_IMAGE=minio/minio:RELEASE.2025-04-22T22-12-26Z COUNT_TASK_POSTGRES_IMAGE=count-capacity-postgres:local docker --context colima-json-capacity compose -f tests/lakecontract/compose.count-summary-stream.yaml up --no-deps --pull never --abort-on-container-exit --exit-code-from worker worker"
+  ],
+  "source_sha256": {
+    "internal/lakerecords/count_summary_stream.go": "8dd45c2436c84230f45cc67f2a8c65790ed7fd648176f509994c1f1dd1c9aaa8",
+    "internal/lakerecords/count_summary_stream_source.go": "c1a1b54a0a2b0929d2d6ffb8a72acc5af477694095f304cdb90f267f7c6ae915",
+    "internal/lakerecords/count_summary_stream_executor.go": "84ee0687f6d97392ef96d06ef09cf056e0049f182f529c5065b53caff799490d",
+    "internal/lakerecords/count_summary_stream_store.go": "7019b3e98210d5874c2c561a0d8eefb0a60387dca6c552978faae5e857bfe89f",
+    "internal/lakerecords/count_summary_inventory.go": "6258885063ed52b9d3bb719d0e717e6a0c2346a12c4b28c8a9b9583162bdbd61",
+    "internal/lakerecords/count_summary_header_inventory.go": "b8c44942bb6c705ac6b0713dea0c5888fe8a7acd5a4a1b7133e4e920d7926505",
+    "internal/lakerecords/count_summary_stream_page_cache.go": "8690cc7340a9d4005ad532e2e3e3fd81fe37e0307b5ce88cced023c3a616417c",
+    "internal/lakerecords/count_summary_stream_page_cache_test.go": "fef11a24f7e5aa643e99ee11aa24b68757660008c94aa2f8ffc23284d20fb414",
+    "internal/lakerecords/count_summary_stream_pages_test.go": "f4bd82bb5d3683659c59684c2561abb29665fed6b2a924242bbc8bb8f31bac65",
+    "internal/lakerecords/count_summary_inventory_test.go": "0e7a5b79863e7fc8f5371ed7541410765594df38a225f9821b57f34a0f7118db",
+    "internal/lakerecords/count_summary_large_footer_iceberg_test.go": "733621b7125d67d5f1ef90783ed2108c7556a5c7eccf77e890f0b01cadd9e677",
+    "tests/lakecontract/compose.count-summary-stream.yaml": "6a7cca21795b91d9974fdb2ee01684eb79063438501142da9b934532c2cd9b09"
+  },
+  "remaining": ["indivisible page/dictionary source-bound rewrite adapter", "bounded split/yield for output/stage/skew", "process-isolated streaming host", "stream reduction and complete-generation publication", "comparative 1/2/4-worker and proportional-data/resource ladder with concurrent ingestion and unchanged frozen NL exactness gate"]
+}

@@ -1,0 +1,9 @@
+{
+  "gate": "P3.S3 native inventory paging, first adapter subgate",
+  "finding": "Pinned iceberg_metadata exposes manifest sequence but not effective per-file sequence or partition descriptors. Replacing the existing native planner with that function would lose delete applicability evidence.",
+  "scope": "Replace whole-manifest and whole-delete-target slices with keyset pages in the active native adapter. Keep original sequence inheritance, partition and delete checks. This does NOT remove the outer 4096-unit inventory ceiling or make its build resumable across service turns; those remain the next subgate.",
+  "bounds": "128 entries and 256 KiB encoded entry payload per page, one lookahead; existing 128-entry/64-KiB-per-entry immutable metadata cache. No all-manifest wrapper or larger schema budget.",
+  "tests": "Finite >4096-entry complete ordered traversal with reader recreation, byte-driven continuation, duplicate/nonprogress/corrupt/partial-page rejection; real retained 9001-entry Avro fixture from MinIO separately from full write/query regressions. Native bucket lifecycle and delete/replacement checks must remain exact.",
+  "budget": "One focused integration run plus one correction only for an observed defect, and one native lifecycle regression suite. No old concurrent-write load rerun: total-inventory/aggregation semantics are unchanged. No live-model calls.",
+  "io_caveat": "DuckDB keyset selection may rescan the selected Avro/Parquet object. Bounded Go pages are not object-byte-range reads, constant IO, or a completed source-volume scaling claim."
+}

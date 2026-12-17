@@ -1,0 +1,1206 @@
+{
+  "date": "2026-10-10",
+  "gate": "P1 bounded maintenance during foreground publication/query traffic",
+  "decision": "Failed: original launcher raced before planning; in-process initial snapshot binding fixes that boundary, but corrected jobs all lose strict table-wide commit CAS to the active publisher. Stop unchanged retries; next coordinate bounded fair maintenance turns through existing per-collection publication authority, preserving snapshot CAS, nonblocking readers, durable admission and unknown-outcome recovery.",
+  "environment": {
+    "docker_context": "colima-json-qualification",
+    "compose": "tests/lakecontract/compose.yaml",
+    "image": "sha256:32a3ce23a18e3cad98b29848c5ded9eb9867706f0ccc7501518e7cc44b42798d",
+    "runner_cpu": 2,
+    "runner_memory_bytes": 2147483648,
+    "runner_mounts": [],
+    "duckdb": "1.5.5",
+    "duckdb_threads": 2,
+    "duckdb_memory": "256MB",
+    "lakekeeper": "0.14.0",
+    "catalog_cpu": 1,
+    "catalog_memory": "768MiB",
+    "postgres_cpu": 0.5,
+    "postgres_memory": "512MiB",
+    "minio_cpu": 0.5,
+    "minio_memory": "512MiB",
+    "toolchain": "go1.26.8",
+    "race": true,
+    "dependency": "iceberg-go v0.7.0 + unchanged hash-locked local scoped-commit patch",
+    "base_image_reused": true,
+    "no_new_services": true
+  },
+  "frozen_experiment": {
+    "command": "LAKE_MAINTENANCE_TRAFFIC=1 LAKE_SCOPED_COMMIT=1 GOMAXPROCS=2 lake-test -test.run '^TestLakeMaintenanceTraffic$' -test.v -test.timeout 240s",
+    "records": 224,
+    "hot_records": 64,
+    "unrelated_files": 40,
+    "layout": "qualification-only bucket[16](record_id), single collection/spec 0; deterministic scoped-ids fixture",
+    "setup": "At most three bounded bucket-manifest jobs, including no-op detection; cost recorded separately.",
+    "planned_seconds": 60,
+    "planned_mutations": 600,
+    "offered_writes_per_second": 10,
+    "submitters": 1,
+    "publishers": 1,
+    "query_clients": 2,
+    "planned_queries": 120,
+    "offered_queries_per_second": 2,
+    "query_shapes": [
+      "original raw records",
+      "exact integer sum",
+      "grouped count/sum",
+      "compound self-join",
+      "correlated nested-array count/grouping"
+    ],
+    "maintenance_jobs": 12,
+    "maintenance_schedule_seconds": "2,7,12,...57; alternating two-file scoped data and bucket manifests",
+    "attempts_per_job_max": 3,
+    "maintenance_age_max_seconds": 10,
+    "completion_tail_max_seconds": 15,
+    "gates": {
+      "wrong_answers": 0,
+      "missed_acknowledged_keys": 0,
+      "write_p95_ms": 2000,
+      "query_p95_ms": 5000,
+      "oldest_pending_seconds": 10,
+      "non_noop_data_commits_min": 2,
+      "non_noop_manifest_commits_min": 2,
+      "writes_and_queries_complete_during_attempts": true
+    },
+    "all_previous_job_budgets_unchanged": true,
+    "stop_rule": "Correctness/backlog/retry-cap failure stops. No unchanged confirmation after these stop conditions. Original five-minute multi-tenant workload not rerun."
+  },
+  "initial_failure": {
+    "exit_code": 1,
+    "warehouse": [
+      "preflight_1791643732297343562"
+    ],
+    "result": {
+      "completed": 50,
+      "data_commits": 0,
+      "elapsed_seconds": 6.868560957,
+      "maintenance_attempts": 3,
+      "maintenance_jobs": 0,
+      "manifest_commits": 0,
+      "max_maintenance_age_seconds": 4.327908979,
+      "max_pending_seconds": 1.339918,
+      "offered": 64,
+      "publication_phases": {
+        "batch.cleanup": {
+          "attempts": 9,
+          "records": 57,
+          "total_ms": 35.77022
+        },
+        "batch.commit": {
+          "attempts": 9,
+          "records": 57,
+          "total_ms": 444.712129
+        },
+        "batch.heads": {
+          "attempts": 9,
+          "records": 57,
+          "total_ms": 861.6503050000001
+        },
+        "batch.layout": {
+          "attempts": 9,
+          "records": 57,
+          "total_ms": 10.112580000000001
+        },
+        "batch.merge": {
+          "attempts": 9,
+          "records": 57,
+          "total_ms": 755.3013070000001
+        },
+        "batch.open": {
+          "attempts": 9,
+          "records": 57,
+          "total_ms": 132.67856500000002
+        },
+        "batch.projections": {
+          "attempts": 9,
+          "records": 57,
+          "total_ms": 186.17493
+        },
+        "batch.stage": {
+          "attempts": 9,
+          "records": 57,
+          "total_ms": 131.253358
+        },
+        "claim": {
+          "attempts": 58,
+          "records": 0,
+          "total_ms": 235.55756300000004
+        },
+        "finish": {
+          "attempts": 9,
+          "records": 57,
+          "total_ms": 79.48448200000001
+        },
+        "heads.open": {
+          "attempts": 10,
+          "records": 64,
+          "total_ms": 252.516362
+        },
+        "heads.read": {
+          "attempts": 10,
+          "records": 64,
+          "total_ms": 882.991703
+        },
+        "prepare": {
+          "attempts": 10,
+          "records": 64,
+          "total_ms": 1155.9616270000001
+        },
+        "publish": {
+          "attempts": 9,
+          "records": 57,
+          "total_ms": 4888.011442
+        },
+        "verify.heads": {
+          "attempts": 9,
+          "records": 57,
+          "total_ms": 1355.524558
+        },
+        "verify.open": {
+          "attempts": 9,
+          "records": 57,
+          "total_ms": 0.008544999999999999
+        },
+        "verify.projections": {
+          "attempts": 9,
+          "records": 57,
+          "total_ms": 965.152366
+        }
+      },
+      "queries": 8,
+      "queries_during_maintenance": 5,
+      "query_p95_ms": 1861.492778,
+      "warehouse": "preflight_1791643732297343562",
+      "worker_errors": 0,
+      "write_p95_ms": 1437.532345,
+      "writes_during_maintenance": 33
+    },
+    "attempts": [
+      {
+        "Job": 0,
+        "Attempt": 0,
+        "Kind": "data",
+        "Outcome": "maintenance snapshot conflict; replan as a new job",
+        "ScheduledMS": 1541.037805,
+        "ElapsedMS": 1504.572386,
+        "Result": {
+          "CommitMode": "bucket-exclusive",
+          "Kind": "data",
+          "Scope": "snapshot=4936912312219027848;spec=0;bucket=0",
+          "PlannedManifests": 0,
+          "SelectedManifests": 0,
+          "RemovedManifests": 0,
+          "AddedManifests": 0,
+          "VerifiedManifestFiles": 0,
+          "PlanningIO": {
+            "Opens": 0,
+            "ReadBytes": 0,
+            "MetadataBytes": 0,
+            "WriteBytes": 0,
+            "ManifestListBytes": 0
+          },
+          "RewriteIO": {
+            "Opens": 0,
+            "ReadBytes": 0,
+            "MetadataBytes": 0,
+            "WriteBytes": 0,
+            "ManifestListBytes": 0
+          },
+          "CommitIO": {
+            "Opens": 0,
+            "ReadBytes": 0,
+            "MetadataBytes": 0,
+            "WriteBytes": 0,
+            "ManifestListBytes": 0
+          },
+          "TotalIO": {
+            "Opens": 0,
+            "ReadBytes": 0,
+            "MetadataBytes": 0,
+            "WriteBytes": 0,
+            "ManifestListBytes": 0
+          },
+          "Operation": "traffic-0-0",
+          "Before": "778476831508283949",
+          "After": "0",
+          "Replayed": false,
+          "Noop": false,
+          "PlannedDataFiles": 0,
+          "PlannedDeleteFiles": 0,
+          "RemovedDataFiles": 0,
+          "AddedDataFiles": 0,
+          "RemovedDeleteFiles": 0,
+          "InputBytes": 0,
+          "OutputBytes": 0
+        }
+      },
+      {
+        "Job": 0,
+        "Attempt": 1,
+        "Kind": "data",
+        "Outcome": "maintenance snapshot conflict; replan as a new job",
+        "ScheduledMS": 3129.469767,
+        "ElapsedMS": 1456.790288,
+        "Result": {
+          "CommitMode": "bucket-exclusive",
+          "Kind": "data",
+          "Scope": "snapshot=1247052939028745056;spec=0;bucket=0",
+          "PlannedManifests": 0,
+          "SelectedManifests": 0,
+          "RemovedManifests": 0,
+          "AddedManifests": 0,
+          "VerifiedManifestFiles": 0,
+          "PlanningIO": {
+            "Opens": 0,
+            "ReadBytes": 0,
+            "MetadataBytes": 0,
+            "WriteBytes": 0,
+            "ManifestListBytes": 0
+          },
+          "RewriteIO": {
+            "Opens": 0,
+            "ReadBytes": 0,
+            "MetadataBytes": 0,
+            "WriteBytes": 0,
+            "ManifestListBytes": 0
+          },
+          "CommitIO": {
+            "Opens": 0,
+            "ReadBytes": 0,
+            "MetadataBytes": 0,
+            "WriteBytes": 0,
+            "ManifestListBytes": 0
+          },
+          "TotalIO": {
+            "Opens": 0,
+            "ReadBytes": 0,
+            "MetadataBytes": 0,
+            "WriteBytes": 0,
+            "ManifestListBytes": 0
+          },
+          "Operation": "traffic-0-1",
+          "Before": "3123753996764463527",
+          "After": "0",
+          "Replayed": false,
+          "Noop": false,
+          "PlannedDataFiles": 0,
+          "PlannedDeleteFiles": 0,
+          "RemovedDataFiles": 0,
+          "AddedDataFiles": 0,
+          "RemovedDeleteFiles": 0,
+          "InputBytes": 0,
+          "OutputBytes": 0
+        }
+      },
+      {
+        "Job": 0,
+        "Attempt": 2,
+        "Kind": "data",
+        "Outcome": "maintenance snapshot conflict; replan as a new job",
+        "ScheduledMS": 4360.933756,
+        "ElapsedMS": 1205.912395,
+        "Result": {
+          "CommitMode": "bucket-exclusive",
+          "Kind": "data",
+          "Scope": "snapshot=3123753996764463527;spec=0;bucket=0",
+          "PlannedManifests": 0,
+          "SelectedManifests": 0,
+          "RemovedManifests": 0,
+          "AddedManifests": 0,
+          "VerifiedManifestFiles": 0,
+          "PlanningIO": {
+            "Opens": 0,
+            "ReadBytes": 0,
+            "MetadataBytes": 0,
+            "WriteBytes": 0,
+            "ManifestListBytes": 0
+          },
+          "RewriteIO": {
+            "Opens": 0,
+            "ReadBytes": 0,
+            "MetadataBytes": 0,
+            "WriteBytes": 0,
+            "ManifestListBytes": 0
+          },
+          "CommitIO": {
+            "Opens": 0,
+            "ReadBytes": 0,
+            "MetadataBytes": 0,
+            "WriteBytes": 0,
+            "ManifestListBytes": 0
+          },
+          "TotalIO": {
+            "Opens": 0,
+            "ReadBytes": 0,
+            "MetadataBytes": 0,
+            "WriteBytes": 0,
+            "ManifestListBytes": 0
+          },
+          "Operation": "traffic-0-2",
+          "Before": "3095768076547608356",
+          "After": "0",
+          "Replayed": false,
+          "Noop": false,
+          "PlannedDataFiles": 0,
+          "PlannedDeleteFiles": 0,
+          "RemovedDataFiles": 0,
+          "AddedDataFiles": 0,
+          "RemovedDeleteFiles": 0,
+          "InputBytes": 0,
+          "OutputBytes": 0
+        }
+      }
+    ],
+    "setup_jobs": [
+      {
+        "warehouse": "preflight_1791643732297343562",
+        "job": "traffic-seed-cluster-0",
+        "cli_wall_ms": 2040.129997,
+        "result": {
+          "CommitMode": "upstream-global",
+          "Kind": "bucket-manifests",
+          "Scope": "",
+          "PlannedManifests": 46,
+          "SelectedManifests": 32,
+          "RemovedManifests": 32,
+          "AddedManifests": 10,
+          "VerifiedManifestFiles": 32,
+          "PlanningIO": {
+            "Opens": 33,
+            "ReadBytes": 212913,
+            "MetadataBytes": 212913,
+            "WriteBytes": 0,
+            "ManifestListBytes": 9747
+          },
+          "RewriteIO": {
+            "Opens": 85,
+            "ReadBytes": 565771,
+            "MetadataBytes": 565771,
+            "WriteBytes": 77858,
+            "ManifestListBytes": 9747
+          },
+          "CommitIO": {
+            "Opens": 0,
+            "ReadBytes": 0,
+            "MetadataBytes": 0,
+            "WriteBytes": 0,
+            "ManifestListBytes": 0
+          },
+          "TotalIO": {
+            "Opens": 118,
+            "ReadBytes": 778684,
+            "MetadataBytes": 778684,
+            "WriteBytes": 77858,
+            "ManifestListBytes": 19494
+          },
+          "Operation": "traffic-seed-cluster-0",
+          "Before": "5287288167555810744",
+          "After": "626310853321475149",
+          "Replayed": false,
+          "Noop": false,
+          "PlannedDataFiles": 0,
+          "PlannedDeleteFiles": 0,
+          "RemovedDataFiles": 0,
+          "AddedDataFiles": 0,
+          "RemovedDeleteFiles": 0,
+          "InputBytes": 0,
+          "OutputBytes": 0
+        }
+      },
+      {
+        "warehouse": "preflight_1791643732297343562",
+        "job": "traffic-seed-cluster-1",
+        "cli_wall_ms": 1956.17334,
+        "result": {
+          "CommitMode": "upstream-global",
+          "Kind": "bucket-manifests",
+          "Scope": "",
+          "PlannedManifests": 24,
+          "SelectedManifests": 20,
+          "RemovedManifests": 20,
+          "AddedManifests": 8,
+          "VerifiedManifestFiles": 33,
+          "PlanningIO": {
+            "Opens": 21,
+            "ReadBytes": 137305,
+            "MetadataBytes": 137305,
+            "WriteBytes": 0,
+            "ManifestListBytes": 3012
+          },
+          "RewriteIO": {
+            "Opens": 57,
+            "ReadBytes": 396762,
+            "MetadataBytes": 396762,
+            "WriteBytes": 65052,
+            "ManifestListBytes": 3012
+          },
+          "CommitIO": {
+            "Opens": 0,
+            "ReadBytes": 0,
+            "MetadataBytes": 0,
+            "WriteBytes": 0,
+            "ManifestListBytes": 0
+          },
+          "TotalIO": {
+            "Opens": 78,
+            "ReadBytes": 534067,
+            "MetadataBytes": 534067,
+            "WriteBytes": 65052,
+            "ManifestListBytes": 6024
+          },
+          "Operation": "traffic-seed-cluster-1",
+          "Before": "626310853321475149",
+          "After": "777774072437959539",
+          "Replayed": false,
+          "Noop": false,
+          "PlannedDataFiles": 0,
+          "PlannedDeleteFiles": 0,
+          "RemovedDataFiles": 0,
+          "AddedDataFiles": 0,
+          "RemovedDeleteFiles": 0,
+          "InputBytes": 0,
+          "OutputBytes": 0
+        }
+      },
+      {
+        "warehouse": "preflight_1791643732297343562",
+        "job": "traffic-seed-cluster-2",
+        "cli_wall_ms": 1472.097881,
+        "result": {
+          "CommitMode": "upstream-global",
+          "Kind": "bucket-manifests",
+          "Scope": "",
+          "PlannedManifests": 12,
+          "SelectedManifests": 0,
+          "RemovedManifests": 0,
+          "AddedManifests": 0,
+          "VerifiedManifestFiles": 0,
+          "PlanningIO": {
+            "Opens": 1,
+            "ReadBytes": 2470,
+            "MetadataBytes": 2470,
+            "WriteBytes": 0,
+            "ManifestListBytes": 2470
+          },
+          "RewriteIO": {
+            "Opens": 0,
+            "ReadBytes": 0,
+            "MetadataBytes": 0,
+            "WriteBytes": 0,
+            "ManifestListBytes": 0
+          },
+          "CommitIO": {
+            "Opens": 0,
+            "ReadBytes": 0,
+            "MetadataBytes": 0,
+            "WriteBytes": 0,
+            "ManifestListBytes": 0
+          },
+          "TotalIO": {
+            "Opens": 1,
+            "ReadBytes": 2470,
+            "MetadataBytes": 2470,
+            "WriteBytes": 0,
+            "ManifestListBytes": 2470
+          },
+          "Operation": "traffic-seed-cluster-2",
+          "Before": "777774072437959539",
+          "After": "777774072437959539",
+          "Replayed": false,
+          "Noop": true,
+          "PlannedDataFiles": 0,
+          "PlannedDeleteFiles": 0,
+          "RemovedDataFiles": 0,
+          "AddedDataFiles": 0,
+          "RemovedDeleteFiles": 0,
+          "InputBytes": 0,
+          "OutputBytes": 0
+        }
+      }
+    ],
+    "failed_io_probe": {
+      "VerifiedManifestFiles": 0,
+      "Kind": "bucket-manifests",
+      "PlannedManifests": 0,
+      "SelectedManifests": 0,
+      "RemovedManifests": 0,
+      "AddedManifests": 0,
+      "Operation": "traffic-budget-refusal",
+      "Before": "777774072437959539",
+      "After": "0",
+      "Replayed": false,
+      "Noop": false,
+      "PlannedDataFiles": 0,
+      "PlannedDeleteFiles": 0,
+      "RemovedDataFiles": 0,
+      "AddedDataFiles": 0,
+      "RemovedDeleteFiles": 0,
+      "InputBytes": 0,
+      "OutputBytes": 0,
+      "PlanningIO": {
+        "Opens": 1,
+        "ReadBytes": 0,
+        "MetadataBytes": 0,
+        "WriteBytes": 0,
+        "ManifestListBytes": 0
+      },
+      "TotalIO": {
+        "Opens": 1,
+        "ReadBytes": 0,
+        "MetadataBytes": 0,
+        "WriteBytes": 0,
+        "ManifestListBytes": 0
+      },
+      "RewriteIO": {
+        "Opens": 0,
+        "ReadBytes": 0,
+        "MetadataBytes": 0,
+        "WriteBytes": 0,
+        "ManifestListBytes": 0
+      },
+      "CommitIO": {
+        "Opens": 0,
+        "ReadBytes": 0,
+        "MetadataBytes": 0,
+        "WriteBytes": 0,
+        "ManifestListBytes": 0
+      },
+      "Scope": "",
+      "CommitMode": "upstream-global"
+    },
+    "outcome_lines": [
+      "    maintenance_traffic_test.go:465: maintenance job 0 exhausted three attempts",
+      "--- FAIL: TestLakeMaintenanceTraffic (39.11s)",
+      "FAIL"
+    ],
+    "source_sha256": {
+      "tests/lakecontract/maintenance_traffic_test.go": "ae43b282ed4cda9eb2aa798dbe32cbe60095f69d43126da924a38626785073ce",
+      "tests/lakecontract/workload_test.go": "6661843ef2ee7467da724c1d0b904d4e2de93526e843380cf4435671cc1d3365",
+      "tests/lakecontract/scoped_compaction_test.go": "79097a366993de67ce350119b6642ac54796076c4515c9cdef7c14c9fb55da76",
+      "tests/lakecontract/query_test.go": "cce2cbf8768f4e66303a0e4ac33bf209fec0068ad98755cd418b850ee6f93059",
+      "internal/lakemaintenance/cmd/lake-compact/main.go": "2a49ca3e887d4b85a04a5fff705f2dba5bf452549e78a0f72fa57aee99466df1",
+      "internal/lakemaintenance/compact.go": "3d219ca8b121459a6d9e0e833d40c3654f6e8dc6281f89a7728dcb5acba0234d",
+      "internal/lakemaintenance/manifests.go": "2c27badae34013cc514164d95b41b19a266e611da3850b0a6c6c2e4493dbb183",
+      "internal/lakemaintenance/manifest_buckets.go": "26e330545f775882d1be667c44a572ccf0a9dc8797861417f93a02ec830cbcae",
+      "internal/lakemaintenance/upstream/bucket_rewrite.go.txt": "223d8c352c0d23fca09e291bac3365b0685c141f2af86bb5c547f9f28837d141",
+      "tests/lakecontract/compose.yaml": "1185f200076c3b0ce511609f3faefac92bfc2b6ab96c4d82615314d548b2d239"
+    },
+    "binary_sha256": {
+      "/usr/local/bin/lake-test": "ff39af1ca7bd33b958e86d4affde33e32422c6dc93577e037aa557dafb7fcc66",
+      "/usr/local/bin/lake-compact": "82d5e81af00a7bdd0c6a20fb1649f673087f7dc445a4d5e24da79ec08194f832"
+    },
+    "diagnosis": "All three supplied scopes differ from the process-loaded Before snapshot; zero FileIO. Parent captured head before CLI startup; ordinary publication advanced it during startup.",
+    "observed_vs_durable": "Poller observed 50 completions; final durable receipt count is 57 post-seed completions plus 228 seed receipts, with seven pending retained."
+  },
+  "correction": {
+    "change": "-snapshot-current binds once at first authoritative in-process table load. No follow-latest scans, no relaxed CAS or rebase. Completed markers reuse original scope; malformed/cross-kind/cross-scope markers reject. Caller scope is copied. Unknown outcomes in traffic use the returned explicit snapshot/spec/bucket on retry.",
+    "source_sha256": {
+      "tests/lakecontract/maintenance_traffic_test.go": "7ad7cb9a8547ea550cc1d2ebaeb7e6f30090a2cb9d0f0aa7d3b54a474513fa0d",
+      "tests/lakecontract/scoped_compaction_test.go": "5afa42a4c3c396e3a46f4f93a1df3275c2750eb709ec122172d9b62aa925e739",
+      "internal/lakemaintenance/compact.go": "03b9a32fa18b32b195fd7784944388fab4f5b3a3d2e92137e4dc5b9b169ef45d",
+      "internal/lakemaintenance/scope.go": "5e974fb1f5cc57b2f3233b7a8cb2cd5d04f21a48f9d40a0090780a37bca3e679",
+      "internal/lakemaintenance/scope_test.go": "18e39d4b858587f3cd8b828e322009d576b4e992c6d320d6a3fff21370921a96",
+      "internal/lakemaintenance/cmd/lake-compact/main.go": "b04e2767f3916baac332b0e22e6c736179a34984b0ba3764d439b4d41d70f5c6"
+    },
+    "binary_sha256": {
+      "/usr/local/bin/lake-test": "933ce6a1b28935dc97c6aa3bc808f55f3d589df38de8f451a27454e90d1f89e5",
+      "/usr/local/bin/lake-compact": "2dca9965514e1851ec1f16cfeac8e5ae5373103ed791847118f994829d59ee20"
+    },
+    "default_explicit_snapshot_behavior": "unchanged",
+    "fault_command": "LAKE_SCOPED_COMPACTION=1 LAKE_SCOPED_COMMIT=1 LAKE_SCOPE_BIND_CURRENT=1 GOMAXPROCS=2 lake-test -test.run '^TestLakeScopedCompactionFaults$' -test.v -test.timeout 120s",
+    "fault_exit_code": 0,
+    "fault_log": "=== RUN   TestLakeScopedCompactionFaults\n=== RUN   TestLakeScopedCompactionFaults/data/false\n    scoped_compaction_test.go:207: retained warehouse=preflight_1791644108070951655 id=01a1264f-8527-7db3-92db-7de15a4679dd\n=== RUN   TestLakeScopedCompactionFaults/data/true\n    scoped_compaction_test.go:207: retained warehouse=preflight_1791644115080669328 id=01a1264f-a08c-7471-ac9e-81313257f88c\n    scoped_compaction_test.go:281: compaction_result {\"VerifiedManifestFiles\":0,\"Kind\":\"data\",\"PlannedManifests\":0,\"SelectedManifests\":0,\"RemovedManifests\":0,\"AddedManifests\":0,\"Operation\":\"fault\",\"Before\":0,\"After\":4136152597691588217,\"Replayed\":true,\"Noop\":false,\"PlannedDataFiles\":0,\"PlannedDeleteFiles\":0,\"RemovedDataFiles\":0,\"AddedDataFiles\":0,\"RemovedDeleteFiles\":0,\"InputBytes\":0,\"OutputBytes\":0,\"PlanningIO\":{\"Opens\":0,\"ReadBytes\":0,\"MetadataBytes\":0,\"WriteBytes\":0,\"ManifestListBytes\":0},\"TotalIO\":{\"Opens\":0,\"ReadBytes\":0,\"MetadataBytes\":0,\"WriteBytes\":0,\"ManifestListBytes\":0},\"RewriteIO\":{\"Opens\":0,\"ReadBytes\":0,\"MetadataBytes\":0,\"WriteBytes\":0,\"ManifestListBytes\":0},\"CommitIO\":{\"Opens\":0,\"ReadBytes\":0,\"MetadataBytes\":0,\"WriteBytes\":0,\"ManifestListBytes\":0},\"Scope\":\"snapshot=7311481786662600834;spec=0;bucket=0\",\"CommitMode\":\"bucket-exclusive\"}\n    scoped_compaction_test.go:281: maintenance_job {\"warehouse\":\"preflight_1791644115080669328\",\"job\":\"fault\",\"cli_wall_ms\":1449.058002,\"result\":{\"CommitMode\":\"bucket-exclusive\",\"Kind\":\"data\",\"Scope\":\"snapshot=7311481786662600834;spec=0;bucket=0\",\"PlannedManifests\":0,\"SelectedManifests\":0,\"RemovedManifests\":0,\"AddedManifests\":0,\"VerifiedManifestFiles\":0,\"PlanningIO\":{\"Opens\":0,\"ReadBytes\":0,\"MetadataBytes\":0,\"WriteBytes\":0,\"ManifestListBytes\":0},\"RewriteIO\":{\"Opens\":0,\"ReadBytes\":0,\"MetadataBytes\":0,\"WriteBytes\":0,\"ManifestListBytes\":0},\"CommitIO\":{\"Opens\":0,\"ReadBytes\":0,\"MetadataBytes\":0,\"WriteBytes\":0,\"ManifestListBytes\":0},\"TotalIO\":{\"Opens\":0,\"ReadBytes\":0,\"MetadataBytes\":0,\"WriteBytes\":0,\"ManifestListBytes\":0},\"Operation\":\"fault\",\"Before\":0,\"After\":4136152597691588217,\"Replayed\":true,\"Noop\":false,\"PlannedDataFiles\":0,\"PlannedDeleteFiles\":0,\"RemovedDataFiles\":0,\"AddedDataFiles\":0,\"RemovedDeleteFiles\":0,\"InputBytes\":0,\"OutputBytes\":0}}\n--- PASS: TestLakeScopedCompactionFaults (14.64s)\n    --- PASS: TestLakeScopedCompactionFaults/data/false (6.98s)\n    --- PASS: TestLakeScopedCompactionFaults/data/true (7.66s)\nPASS\n"
+  },
+  "corrected_failure": {
+    "exit_code": 1,
+    "warehouse": [
+      "preflight_1791644155688431205"
+    ],
+    "result": {
+      "completed": 76,
+      "data_commits": 0,
+      "elapsed_seconds": 9.436823055,
+      "maintenance_attempts": 3,
+      "maintenance_jobs": 0,
+      "manifest_commits": 0,
+      "max_maintenance_age_seconds": 6.820420575,
+      "max_pending_seconds": 1.513213,
+      "offered": 90,
+      "publication_phases": {
+        "batch.cleanup": {
+          "attempts": 13,
+          "records": 83,
+          "total_ms": 14.532894999999998
+        },
+        "batch.commit": {
+          "attempts": 13,
+          "records": 83,
+          "total_ms": 765.73243
+        },
+        "batch.heads": {
+          "attempts": 13,
+          "records": 83,
+          "total_ms": 1747.6625279999998
+        },
+        "batch.layout": {
+          "attempts": 13,
+          "records": 83,
+          "total_ms": 52.239052
+        },
+        "batch.merge": {
+          "attempts": 13,
+          "records": 83,
+          "total_ms": 1590.9901729999997
+        },
+        "batch.open": {
+          "attempts": 13,
+          "records": 83,
+          "total_ms": 153.466737
+        },
+        "batch.projections": {
+          "attempts": 13,
+          "records": 83,
+          "total_ms": 402.72008100000005
+        },
+        "batch.stage": {
+          "attempts": 13,
+          "records": 83,
+          "total_ms": 186.88205400000004
+        },
+        "claim": {
+          "attempts": 60,
+          "records": 0,
+          "total_ms": 86.02487399999998
+        },
+        "finish": {
+          "attempts": 12,
+          "records": 76,
+          "total_ms": 44.674592000000004
+        },
+        "heads.open": {
+          "attempts": 13,
+          "records": 83,
+          "total_ms": 245.82722299999998
+        },
+        "heads.read": {
+          "attempts": 13,
+          "records": 83,
+          "total_ms": 1091.93587
+        },
+        "prepare": {
+          "attempts": 13,
+          "records": 83,
+          "total_ms": 1456.243509
+        },
+        "publish": {
+          "attempts": 13,
+          "records": 83,
+          "total_ms": 7836.071218
+        },
+        "verify.heads": {
+          "attempts": 13,
+          "records": 83,
+          "total_ms": 2006.844234
+        },
+        "verify.open": {
+          "attempts": 13,
+          "records": 83,
+          "total_ms": 0.010959
+        },
+        "verify.projections": {
+          "attempts": 12,
+          "records": 76,
+          "total_ms": 886.474471
+        }
+      },
+      "queries": 11,
+      "queries_during_maintenance": 10,
+      "query_p95_ms": 2424.311673,
+      "warehouse": "preflight_1791644155688431205",
+      "worker_errors": 0,
+      "write_p95_ms": 1582.675704,
+      "writes_during_maintenance": 67
+    },
+    "attempts": [
+      {
+        "Job": 0,
+        "Attempt": 0,
+        "Kind": "data",
+        "Outcome": "maintenance snapshot conflict; replan as a new job",
+        "ScheduledMS": 2448.278349,
+        "ElapsedMS": 2441.00536,
+        "Result": {
+          "CommitMode": "bucket-exclusive",
+          "Kind": "data",
+          "Scope": "snapshot=4861860041980461094;spec=0;bucket=0",
+          "PlannedManifests": 0,
+          "SelectedManifests": 0,
+          "RemovedManifests": 0,
+          "AddedManifests": 0,
+          "VerifiedManifestFiles": 0,
+          "PlanningIO": {
+            "Opens": 13,
+            "ReadBytes": 77070,
+            "MetadataBytes": 77070,
+            "WriteBytes": 0,
+            "ManifestListBytes": 5397
+          },
+          "RewriteIO": {
+            "Opens": 13,
+            "ReadBytes": 50981,
+            "MetadataBytes": 0,
+            "WriteBytes": 20703,
+            "ManifestListBytes": 0
+          },
+          "CommitIO": {
+            "Opens": 15,
+            "ReadBytes": 96117,
+            "MetadataBytes": 96117,
+            "WriteBytes": 23944,
+            "ManifestListBytes": 16191
+          },
+          "TotalIO": {
+            "Opens": 41,
+            "ReadBytes": 224168,
+            "MetadataBytes": 173187,
+            "WriteBytes": 44647,
+            "ManifestListBytes": 21588
+          },
+          "Operation": "traffic-0-0",
+          "Before": "4861860041980461094",
+          "After": "0",
+          "Replayed": false,
+          "Noop": false,
+          "PlannedDataFiles": 10,
+          "PlannedDeleteFiles": 11,
+          "RemovedDataFiles": 0,
+          "AddedDataFiles": 0,
+          "RemovedDeleteFiles": 0,
+          "InputBytes": 0,
+          "OutputBytes": 0
+        }
+      },
+      {
+        "Job": 0,
+        "Attempt": 1,
+        "Kind": "data",
+        "Outcome": "maintenance snapshot conflict; replan as a new job",
+        "ScheduledMS": 4535.204387,
+        "ElapsedMS": 2085.243021,
+        "Result": {
+          "CommitMode": "bucket-exclusive",
+          "Kind": "data",
+          "Scope": "snapshot=4794125007427683935;spec=0;bucket=0",
+          "PlannedManifests": 0,
+          "SelectedManifests": 0,
+          "RemovedManifests": 0,
+          "AddedManifests": 0,
+          "VerifiedManifestFiles": 0,
+          "PlanningIO": {
+            "Opens": 19,
+            "ReadBytes": 112307,
+            "MetadataBytes": 112307,
+            "WriteBytes": 0,
+            "ManifestListBytes": 6485
+          },
+          "RewriteIO": {
+            "Opens": 17,
+            "ReadBytes": 54973,
+            "MetadataBytes": 0,
+            "WriteBytes": 0,
+            "ManifestListBytes": 0
+          },
+          "CommitIO": {
+            "Opens": 21,
+            "ReadBytes": 137571,
+            "MetadataBytes": 137571,
+            "WriteBytes": 17552,
+            "ManifestListBytes": 19455
+          },
+          "TotalIO": {
+            "Opens": 57,
+            "ReadBytes": 304851,
+            "MetadataBytes": 249878,
+            "WriteBytes": 17552,
+            "ManifestListBytes": 25940
+          },
+          "Operation": "traffic-0-1",
+          "Before": "4794125007427683935",
+          "After": "0",
+          "Replayed": false,
+          "Noop": false,
+          "PlannedDataFiles": 13,
+          "PlannedDeleteFiles": 15,
+          "RemovedDataFiles": 0,
+          "AddedDataFiles": 0,
+          "RemovedDeleteFiles": 0,
+          "InputBytes": 0,
+          "OutputBytes": 0
+        }
+      },
+      {
+        "Job": 0,
+        "Attempt": 2,
+        "Kind": "data",
+        "Outcome": "maintenance snapshot conflict; replan as a new job",
+        "ScheduledMS": 6927.593311,
+        "ElapsedMS": 2391.877633,
+        "Result": {
+          "CommitMode": "bucket-exclusive",
+          "Kind": "data",
+          "Scope": "snapshot=584567408337634288;spec=0;bucket=0",
+          "PlannedManifests": 0,
+          "SelectedManifests": 0,
+          "RemovedManifests": 0,
+          "AddedManifests": 0,
+          "VerifiedManifestFiles": 0,
+          "PlanningIO": {
+            "Opens": 25,
+            "ReadBytes": 149144,
+            "MetadataBytes": 149144,
+            "WriteBytes": 0,
+            "ManifestListBytes": 7571
+          },
+          "RewriteIO": {
+            "Opens": 24,
+            "ReadBytes": 61372,
+            "MetadataBytes": 0,
+            "WriteBytes": 0,
+            "ManifestListBytes": 0
+          },
+          "CommitIO": {
+            "Opens": 27,
+            "ReadBytes": 179019,
+            "MetadataBytes": 179019,
+            "WriteBytes": 17775,
+            "ManifestListBytes": 22713
+          },
+          "TotalIO": {
+            "Opens": 76,
+            "ReadBytes": 389535,
+            "MetadataBytes": 328163,
+            "WriteBytes": 17775,
+            "ManifestListBytes": 30284
+          },
+          "Operation": "traffic-0-2",
+          "Before": "584567408337634288",
+          "After": "0",
+          "Replayed": false,
+          "Noop": false,
+          "PlannedDataFiles": 16,
+          "PlannedDeleteFiles": 22,
+          "RemovedDataFiles": 0,
+          "AddedDataFiles": 0,
+          "RemovedDeleteFiles": 0,
+          "InputBytes": 0,
+          "OutputBytes": 0
+        }
+      }
+    ],
+    "setup_jobs": [
+      {
+        "warehouse": "preflight_1791644155688431205",
+        "job": "traffic-seed-cluster-0",
+        "cli_wall_ms": 2005.175838,
+        "result": {
+          "CommitMode": "upstream-global",
+          "Kind": "bucket-manifests",
+          "Scope": "",
+          "PlannedManifests": 46,
+          "SelectedManifests": 32,
+          "RemovedManifests": 32,
+          "AddedManifests": 10,
+          "VerifiedManifestFiles": 32,
+          "PlanningIO": {
+            "Opens": 33,
+            "ReadBytes": 212915,
+            "MetadataBytes": 212915,
+            "WriteBytes": 0,
+            "ManifestListBytes": 9749
+          },
+          "RewriteIO": {
+            "Opens": 85,
+            "ReadBytes": 565613,
+            "MetadataBytes": 565613,
+            "WriteBytes": 77785,
+            "ManifestListBytes": 9749
+          },
+          "CommitIO": {
+            "Opens": 0,
+            "ReadBytes": 0,
+            "MetadataBytes": 0,
+            "WriteBytes": 0,
+            "ManifestListBytes": 0
+          },
+          "TotalIO": {
+            "Opens": 118,
+            "ReadBytes": 778528,
+            "MetadataBytes": 778528,
+            "WriteBytes": 77785,
+            "ManifestListBytes": 19498
+          },
+          "Operation": "traffic-seed-cluster-0",
+          "Before": "363435813469309672",
+          "After": "5835278196185574517",
+          "Replayed": false,
+          "Noop": false,
+          "PlannedDataFiles": 0,
+          "PlannedDeleteFiles": 0,
+          "RemovedDataFiles": 0,
+          "AddedDataFiles": 0,
+          "RemovedDeleteFiles": 0,
+          "InputBytes": 0,
+          "OutputBytes": 0
+        }
+      },
+      {
+        "warehouse": "preflight_1791644155688431205",
+        "job": "traffic-seed-cluster-1",
+        "cli_wall_ms": 1880.827425,
+        "result": {
+          "CommitMode": "upstream-global",
+          "Kind": "bucket-manifests",
+          "Scope": "",
+          "PlannedManifests": 24,
+          "SelectedManifests": 18,
+          "RemovedManifests": 18,
+          "AddedManifests": 6,
+          "VerifiedManifestFiles": 24,
+          "PlanningIO": {
+            "Opens": 19,
+            "ReadBytes": 121292,
+            "MetadataBytes": 121292,
+            "WriteBytes": 0,
+            "ManifestListBytes": 3019
+          },
+          "RewriteIO": {
+            "Opens": 49,
+            "ReadBytes": 332881,
+            "MetadataBytes": 332881,
+            "WriteBytes": 49124,
+            "ManifestListBytes": 3019
+          },
+          "CommitIO": {
+            "Opens": 0,
+            "ReadBytes": 0,
+            "MetadataBytes": 0,
+            "WriteBytes": 0,
+            "ManifestListBytes": 0
+          },
+          "TotalIO": {
+            "Opens": 68,
+            "ReadBytes": 454173,
+            "MetadataBytes": 454173,
+            "WriteBytes": 49124,
+            "ManifestListBytes": 6038
+          },
+          "Operation": "traffic-seed-cluster-1",
+          "Before": "5835278196185574517",
+          "After": "6122946795839513419",
+          "Replayed": false,
+          "Noop": false,
+          "PlannedDataFiles": 0,
+          "PlannedDeleteFiles": 0,
+          "RemovedDataFiles": 0,
+          "AddedDataFiles": 0,
+          "RemovedDeleteFiles": 0,
+          "InputBytes": 0,
+          "OutputBytes": 0
+        }
+      },
+      {
+        "warehouse": "preflight_1791644155688431205",
+        "job": "traffic-seed-cluster-2",
+        "cli_wall_ms": 1459.773286,
+        "result": {
+          "CommitMode": "upstream-global",
+          "Kind": "bucket-manifests",
+          "Scope": "",
+          "PlannedManifests": 12,
+          "SelectedManifests": 0,
+          "RemovedManifests": 0,
+          "AddedManifests": 0,
+          "VerifiedManifestFiles": 0,
+          "PlanningIO": {
+            "Opens": 1,
+            "ReadBytes": 2466,
+            "MetadataBytes": 2466,
+            "WriteBytes": 0,
+            "ManifestListBytes": 2466
+          },
+          "RewriteIO": {
+            "Opens": 0,
+            "ReadBytes": 0,
+            "MetadataBytes": 0,
+            "WriteBytes": 0,
+            "ManifestListBytes": 0
+          },
+          "CommitIO": {
+            "Opens": 0,
+            "ReadBytes": 0,
+            "MetadataBytes": 0,
+            "WriteBytes": 0,
+            "ManifestListBytes": 0
+          },
+          "TotalIO": {
+            "Opens": 1,
+            "ReadBytes": 2466,
+            "MetadataBytes": 2466,
+            "WriteBytes": 0,
+            "ManifestListBytes": 2466
+          },
+          "Operation": "traffic-seed-cluster-2",
+          "Before": "6122946795839513419",
+          "After": "6122946795839513419",
+          "Replayed": false,
+          "Noop": true,
+          "PlannedDataFiles": 0,
+          "PlannedDeleteFiles": 0,
+          "RemovedDataFiles": 0,
+          "AddedDataFiles": 0,
+          "RemovedDeleteFiles": 0,
+          "InputBytes": 0,
+          "OutputBytes": 0
+        }
+      }
+    ],
+    "failed_io_probe": {
+      "VerifiedManifestFiles": 0,
+      "Kind": "bucket-manifests",
+      "PlannedManifests": 0,
+      "SelectedManifests": 0,
+      "RemovedManifests": 0,
+      "AddedManifests": 0,
+      "Operation": "traffic-budget-refusal",
+      "Before": "6122946795839513419",
+      "After": "0",
+      "Replayed": false,
+      "Noop": false,
+      "PlannedDataFiles": 0,
+      "PlannedDeleteFiles": 0,
+      "RemovedDataFiles": 0,
+      "AddedDataFiles": 0,
+      "RemovedDeleteFiles": 0,
+      "InputBytes": 0,
+      "OutputBytes": 0,
+      "PlanningIO": {
+        "Opens": 1,
+        "ReadBytes": 0,
+        "MetadataBytes": 0,
+        "WriteBytes": 0,
+        "ManifestListBytes": 0
+      },
+      "TotalIO": {
+        "Opens": 1,
+        "ReadBytes": 0,
+        "MetadataBytes": 0,
+        "WriteBytes": 0,
+        "ManifestListBytes": 0
+      },
+      "RewriteIO": {
+        "Opens": 0,
+        "ReadBytes": 0,
+        "MetadataBytes": 0,
+        "WriteBytes": 0,
+        "ManifestListBytes": 0
+      },
+      "CommitIO": {
+        "Opens": 0,
+        "ReadBytes": 0,
+        "MetadataBytes": 0,
+        "WriteBytes": 0,
+        "ManifestListBytes": 0
+      },
+      "Scope": "",
+      "CommitMode": "upstream-global"
+    },
+    "outcome_lines": [
+      "    maintenance_traffic_test.go:468: maintenance job 0 exhausted three attempts",
+      "--- FAIL: TestLakeMaintenanceTraffic (42.03s)",
+      "FAIL"
+    ],
+    "diagnosis": "Every job's bound Scope equals Before. All three reached payload rewrite and commit validation, then strict catalog commit returned snapshot conflict. Planning data candidates grew 10->13->16; delete candidates 11->15->22 while the writer progressed. No maintenance job completed, so do not infer maintenance capacity from passing isolated tests.",
+    "attempt_totals": {
+      "Opens": 174,
+      "ReadBytes": 918554,
+      "MetadataBytes": 751228,
+      "WriteBytes": 79974,
+      "ManifestListBytes": 77812
+    },
+    "observed_vs_durable": "76 post-seed receipt completions; 228 seed receipts + 76 = 304 completed, fourteen pending retained. Cancellation may leave additional published data pending verification/completion; those operations were not counted as acknowledgments."
+  },
+  "measurement_semantics": "Consumed FileIO, not bucket wire bytes; catalog HTTP bounded separately but not counted in FileIO. TotalIO includes rejected jobs. Early-stop p95 values are diagnostics over completed samples, not a full-duration pass. Elapsed maintenance includes process/race-runtime overhead. Overlap counters mean completion observed while a maintenance process attempt was in flight, not guaranteed simultaneous payload I/O.",
+  "build_failure": {
+    "error": "Concurrent go test/go build in the 2GiB runner killed an Arrow compiler (signal: killed). memory.events oom=1, oom_kill=1.",
+    "resolution": "Finished compiler tasks sequentially with unchanged resources; build and tests passed. Counter remained 1 after both runtime traffic attempts, so no additional container OOM was observed.",
+    "runtime_gate_change": false
+  },
+  "validation": {
+    "host_default_and_patched_maintenance_race": "pass",
+    "host_maintenance_vet": "pass",
+    "linux_patched_maintenance_race": "pass",
+    "host_affected_race_and_vet": "pass",
+    "root_compile_only": "pass",
+    "current_scope_forced_conflict_and_response_loss": "pass",
+    "original_integration_regressions": {
+      "exit_code": 0,
+      "command": "LAKE_SCOPED_COMPACTION=1 LAKE_SCOPED_COMMIT=1 GOMAXPROCS=2 lake-test -test.run '^TestLake(ManifestRewrite|ManifestConflictAndRecovery|Compaction|CompactionConflictAndRecovery|BatchAdapter|QueryShapes|ScopedCompaction|ScopedCompactionFaults)$' -test.v -test.timeout 300s",
+      "passes": [
+        "--- PASS: TestLakeBatchAdapter (2.70s)",
+        "--- PASS: TestLakeCompaction (14.97s)",
+        "--- PASS: TestLakeManifestRewrite (13.48s)",
+        "--- PASS: TestLakeCompactionConflictAndRecovery (9.70s)",
+        "    --- PASS: TestLakeCompactionConflictAndRecovery/lost=false (5.29s)",
+        "    --- PASS: TestLakeCompactionConflictAndRecovery/lost=true (4.41s)",
+        "--- PASS: TestLakeManifestConflictAndRecovery (9.48s)",
+        "    --- PASS: TestLakeManifestConflictAndRecovery/lost=false (5.17s)",
+        "    --- PASS: TestLakeManifestConflictAndRecovery/lost=true (4.30s)",
+        "--- PASS: TestLakeQueryShapes (13.22s)",
+        "--- PASS: TestLakeScopedCompaction (42.40s)",
+        "    --- PASS: TestLakeScopedCompaction/1 (10.92s)",
+        "    --- PASS: TestLakeScopedCompaction/10 (31.48s)",
+        "--- PASS: TestLakeScopedCompactionFaults (14.24s)",
+        "    --- PASS: TestLakeScopedCompactionFaults/data/false (6.83s)",
+        "    --- PASS: TestLakeScopedCompactionFaults/data/true (7.41s)",
+        "PASS"
+      ]
+    },
+    "documentation_links": "pass: 178 Markdown files, 2306 local destinations, zero broken paths; anchors/remote URLs not checked",
+    "known_host_warning": "Unchanged LC_DYSYMTAB native-link warning; tests pass."
+  },
+  "receipts": [
+    {
+      "namespace": "preflight_1791588692070316003",
+      "complete": 12013,
+      "pending": 95
+    },
+    {
+      "namespace": "preflight_1791589981762797431",
+      "complete": 12046,
+      "pending": 93
+    },
+    {
+      "namespace": "preflight_1791596645494720007",
+      "complete": 8,
+      "pending": 8
+    },
+    {
+      "namespace": "preflight_1791643732297343562",
+      "complete": 285,
+      "pending": 7
+    },
+    {
+      "namespace": "preflight_1791644155688431205",
+      "complete": 304,
+      "pending": 14
+    }
+  ],
+  "remaining_work": [
+    "Bounded fair maintenance publication turns in existing collection authority; no new engine, global query lock or long PostgreSQL transaction around bucket work.",
+    "Freeze maintenance job and resolved scope durably before execution; hold unresolved outcomes for reconciliation before handing off publication ownership.",
+    "Keep normal writes admissible, preserve per-key ordering and measure publication delay/maintenance backlog rather than hiding coordination costs.",
+    "Retain snapshot CAS and stale-worker safety; scope fairness and budgets before an automatic production scheduler.",
+    "Rerun this exact traffic gate only after that substantive fix; original five-minute capacity gate, active-cut retention, broad scale and metadata/LLM integration remain open."
+  ],
+  "cleanup": "Isolated catalog/PostgreSQL/MinIO services stopped. Verified disposable lake-maintenance-traffic runner was stopped with no mounts, then removed it without deleting volumes. All bucket/database volumes, failed fixtures, pending receipts and images retained. Seven unrelated distributed/architecture containers remain running and healthy."
+}

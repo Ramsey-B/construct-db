@@ -1,0 +1,61 @@
+{
+  "gate": "P3.S3 native inventory paging, first adapter subgate",
+  "protocol": "schema-metadata-pages-protocol-2026-10-14.json",
+  "result": "PASS bounded per-object metadata paging and existing native lifecycle regressions; outer native inventory ceiling remains open",
+  "implementation": "Active native schema adapter consumes keyset pages of immutable manifest entries and grouped position-delete targets. Each page admits at most 128 entries and 256 KiB of encoded entries with one lookahead; path/string guards bound decoded rows. Cache keys include the cursor, object, tenant/collection, table UUID and codec. Current manifest-list sequence inheritance, partition and delete applicability checks are unchanged. Errors never return or cache a partial page.",
+  "environment": "Existing local lake-maintenance-handoff runner, 2 CPUs / 2 GiB, GOMAXPROCS=2; local MinIO, PostgreSQL and REST catalog; unchanged DuckDB/extensions",
+  "reader_fixture": {
+    "command": "/tmp/schema-metadata-pages-test -test.run '^TestSchemaMetadataPagesBucket$' -test.count=1 -test.v -test.timeout=75s",
+    "env": "LAKE_INTEGRATION=1 LAKE_SCHEMA_PAGE_FIXTURE_ROOT=s3://lake-preflight/cleanup-manifest-fixture-1791691349155/ LAKE_EXTENSION_DIRECTORY=/opt/duckdb/extensions",
+    "result": "PASS first run, 1.48s total",
+    "avro_entries": 9001,
+    "avro_pages": 71,
+    "max_entries_per_page": 128,
+    "reader_recreated_after_page": 17,
+    "position_delete_targets": 4097,
+    "position_delete_pages": 33,
+    "retained_delete_fixture": "s3://lake-preflight/cleanup-manifest-fixture-1791691349155/data/schema-delete-pages-1792010597342166399.parquet",
+    "oracle": "Every ordered target path checked against independently generated ordinal paths; manifest status/content/record count and grouped delete min/max/count checked. No missing/duplicate targets. Retained Avro fixture has synthetic file references, not 9001 populated collection files. Reader recreation is not durable worker-checkpoint recovery."
+  },
+  "host_components": {
+    "coverage": "4097-entry traversal with a fresh fake DB per page at ordinary and 3000-byte paths; byte-bound continuation requires more pages than the entry bound",
+    "rejections": "Duplicate inside a page and at lookahead boundary, partial-row error, canceled read, foreign object, wrong cache cursor, nonprogress, foreign cached path, encoded-byte overflow, entry overflow, empty nonterminal page",
+    "cache": "Cursor identity is key-bound; oversized cache entries bypass admission; failed loads cannot insert; checksum and scope isolation regressions retained",
+    "commands": [
+      "GOCACHE=/tmp/json-storage-protected-go-cache go test -race ./internal/lakerecords -run '^Test(Schema|PositionDelete)' -count=1",
+      "GOCACHE=/tmp/json-storage-protected-go-cache go vet ./internal/lakerecords ./tests/lakecontract"
+    ],
+    "result": "PASS; macOS race linker emits existing LC_DYSYMTAB warning, no test failure"
+  },
+  "integrated_regressions": {
+    "command": "/tmp/schema-page-contract-test -test.run '^TestLake(SchemaNativeUnits|SchemaNativeBucketUnits|SchemaMetadataCache|FieldRangeIngestion|FieldRangeHeterogeneous|SchemaIncompleteRefuses)$' -test.count=1 -test.v -test.timeout=180s",
+    "result": "All six tests PASS in one suite; no live-model calls",
+    "wide_lifecycle": {
+      "seconds": 7.77,
+      "widths": [512,2304],
+      "warehouses": ["preflight_1792010623496417106","preflight_1792010626526751535"],
+      "exact": "Current and retained sums, related original records, same-member filters, replacements/deletes and reader/worker restart",
+      "max_session_bytes": 3560,
+      "max_scripted_model_fields": 8,
+      "max_scripted_context_bytes": 6121
+    },
+    "native_units": {
+      "seconds": 10.21,
+      "warehouse": "preflight_1792010631135891409",
+      "final_records": 71,
+      "cached_units": 13,
+      "batches": [3,9],
+      "unrelated_data_bytes": [0,0],
+      "changed_raw_records": [1,1],
+      "data_bytes": [8466,8465],
+      "metadata_bytes": [10243,12342],
+      "delete_bytes": [2014,2014]
+    },
+    "bucket_partitioned": {"seconds":1.94,"warehouse":"preflight_1792010641214103653","result":"Insert/replacement/delete profiles equal full raw rebuilds"},
+    "metadata_cache": {"seconds":2.22,"warehouse":"preflight_1792010643153458340","cold_bytes":17282,"cached_bytes":3058,"avoided_objects":5,"entries_after_pressure":128,"payload_bytes":2327,"result":"Restart, checksum corruption, empty cache and eviction preserve exact native descriptors"},
+    "heterogeneous_union": {"seconds":2.24,"warehouse":"preflight_1792010645378824316","paths_before":578,"paths_after":387,"sums_before":21,"sums_after":29,"result":"Replacement/delete, restart and complete field paging exact"},
+    "incomplete_refusal": {"seconds":0.87,"warehouse":"preflight_1792010647619677729","result":"Incomplete inference cannot publish query authority"}
+  },
+  "boundaries": "No change to the outer 4096-unit/entry/delete-link cap, 8-MiB manifest-length budget, full manifest-list/file maps, all-unit contribution vector or prefix lookup. The new page loops currently execute within one protected discovery call; they are not durable turn checkpoints. Keyset SQL can rescan an entire immutable Avro/Parquet object per page: bounded Go materialization is not bounded object IO or constant scan cost. Existing 128-entry/64-KiB-per-entry metadata cache remains disposable; larger pages bypass it. No sustained-write or model-accuracy workload rerun, as specified by the frozen protocol.",
+  "next": "Persist a paged snapshot-bound native manifest/file/delete inventory and stream contribution-prefix validation/lookup from it. Remove the outer ceiling only after >4096 real source-unit coverage, replacement/delete invalidation, restart and exact query oracles pass. Then extend field-range inference to compatibility layouts."
+}
